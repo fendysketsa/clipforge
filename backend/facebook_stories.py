@@ -82,6 +82,14 @@ STYLES = {
             dict(label='Keadaan', caption='Situasi sederhana yang mudah dikenali.', icon='people'),
             dict(label='Pilihan baik', caption='Satu langkah kecil yang bisa ditiru.', icon='heart'),
         )),
+    'horor_lucu': dict(
+        label='Horor Lucu Ronda', layout='compare', title_prefix='Horor Lucu',
+        concept='Kisah malam yang seru dan menegangkan sebentar, lalu berujung tawa; bukan cerita menakutkan.',
+        hashtags=('#HororLucu', '#RondaMalam'), accent='#7A6BBE', accent_soft='#ECE9F7',
+        panels=(
+            dict(label='Kaget', caption='Bayangan di gelap terlihat mencurigakan.', icon='alert'),
+            dict(label='Ternyata', caption='Setelah dekat, suasananya jadi lebih ringan.', icon='spark'),
+        )),
 }
 STYLE_KEYS = tuple(STYLES)
 NARRATION_STAGE_TITLES = {
@@ -89,6 +97,7 @@ NARRATION_STAGE_TITLES = {
     'steps': ('Pertanyaan', 'Konteks', 'Tiga langkah', 'Kesimpulan'),
 }
 STYLE_HINTS = (
+    (('pocong', 'ronda', 'pak rt', 'ketua rt', 'hantu', 'horor', 'kain kafan', 'senter', 'berhantu'), 'horor_lucu'),
     (('dulu', 'sekarang', 'zaman', 'dahulu', 'perubahan', 'berubah'), 'dulu_sekarang'),
     (('mitos', 'fakta', 'hoax', 'hoaks', 'anggapan', 'katanya'), 'mitos_fakta'),
     (('salah', 'keliru', 'kesalahan', 'benar', 'tepat'), 'salah_benar'),
@@ -104,6 +113,7 @@ FRAMING = re.compile(r'\b(?:contoh|cerita|pengalaman|kebiasaan|situasi|bandingka
 # A moral story is a small scene with people, not a stack of label cards.
 # The hint only selects original vector poses; it never writes new facts.
 SCENE_HINTS = (
+    (('pocong', 'ronda', 'pak rt', 'ketua rt', 'hantu', 'horor', 'kain kafan', 'senter', 'berhantu'), 'pocong_ronda'),
     (('tersedak', 'minum', 'es', 'minuman', 'cepat'), 'drink_choking'),
     (('berbagi', 'alat tulis', 'pinjam', 'meminjam'), 'sharing'),
     (('maaf', 'mengakui', 'jatuh', 'buku'), 'apology'),
@@ -127,6 +137,7 @@ STYLE_SCENES = {
     'masalah_solusi': 'problem_solution',
     'tiga_langkah': 'three_steps',
     'pilihan_a_b': 'choice_ab',
+    'horor_lucu': 'pocong_ronda',
 }
 
 
@@ -181,6 +192,12 @@ DEFAULT_TOPICS = (
     dict(text='berbelanja dan menerima kembalian dari kasir dengan jujur', style='moral_anak'),
     dict(text='bermain kartu sambil bergiliran dengan teman', style='moral_anak'),
     dict(text='merapikan mainan bersama teman setelah selesai bermain', style='moral_anak'),
+    dict(text='pocong minta koin ke pak RT saat ronda malam', style='horor_lucu'),
+    dict(text='tim ronda mengira pocong itu tetangga yang pulang terlambat', style='horor_lucu'),
+    dict(text='pak RT menyalakan senter, pocong ikut berbaris ronda', style='horor_lucu'),
+    dict(text='pocong lupa mengikat kainnya di depan pos ronda', style='horor_lucu'),
+    dict(text='ronda malam jadi lebih ramai setelah pocong ikut ngobrol', style='horor_lucu'),
+    dict(text='pak RT menawarkan teh hangat ke pocong yang kedinginan', style='horor_lucu'),
 )
 _BANK_TEXT = {row['text'].casefold() for row in DEFAULT_TOPICS}
 
@@ -312,6 +329,14 @@ def _fallback_narration(style: str, topic: str) -> list[str]:
             'Satu kebiasaan baik tidak perlu besar untuk berarti. Coba di rumah atau di sekolah bersama teman. '
             'Ini cerita dan contoh, bukan aturan yang sama untuk semua orang.',
         ],
+        'horor_lucu': [
+            'Siapa yang berdiri di ujung gang?',
+            f'Kita bahas {topic}. Ini cerita lucu, bukan cerita yang menakutkan.',
+            'Tim ronda menyalakan senter. Pak RT menyapa dengan sopan. Sosok di depan ternyata cuma tetangga '
+            'yang pulang terlambat dan kainnya tersangkut di pagar.',
+            'Kadang yang menakutkan hanyalah bayangan kita sendiri. Tawa bareng tetangga membuat ronda terasa '
+            'lebih ringan. Ini contoh cerita rekaan, bukan kepercayaan atau aturan untuk semua orang.',
+        ],
     }
     return rows[style]
 
@@ -407,6 +432,12 @@ def author(source_plan, previous=(), config=None):
     config = config or {}
     if config.get('base_url') and config.get('model'):
         try:
+            tone_hint = ''
+            if plan['story']['style'] == 'horor_lucu':
+                tone_hint = ('Untuk gaya horor lucu, tunjukkan malam yang kaget sebentar lalu berujung tawa; '
+                             'jangan menakut-nakuti, jangan mengajarkan kepercayaan mistis, jangan menargetkan '
+                             'anak kecil, dan jangan menyajikan rekaan sebagai kejadian nyata. '
+                             'Pocong, Pak RT, dan tim ronda adalah tokoh kartun rekaan. ')
             raw = extract_json(chat_completion(AIConfig(enabled=True, base_url=config['base_url'],
                 model=config['model'], api_key=config.get('api_key', ''), timeout=90), [
                 {'role': 'system', 'content':
@@ -424,6 +455,7 @@ def author(source_plan, previous=(), config=None):
                     'Jika audiensnya anak sekolah, pakai kalimat pendek dan satu kebiasaan baik yang jelas, '
                     'beri contoh di sekolah atau di rumah, jangan menakut-nakuti, menghakimi, atau memaksakan '
                     'keyakinan; biarkan anak melihat akibat dari pilihannya. '
+                    + tone_hint
                     + _art_direction_hint(plan) +
                     'Balas JSON {"title":"...","narration":["...","...","...","..."],'
                     '"panels":[{"label":"...","caption":"...","icon":"..."}],"caption":"..."}.'},

@@ -21,6 +21,9 @@ URLS = {
     'insights': 'https://www.facebook.com/professional_dashboard/profile_insights/views/',
 }
 ORIGINALITY_URL = 'https://about.fb.com/news/2026/03/rewarding-original-creators-on-facebook/'
+# Read-only reference for operators. Opening it grants no rights, approval or
+# earnings; Facebook alone decides eligibility and payment.
+LICENSED_MUSIC_URL = 'https://www.facebook.com/licensed_music_about'
 
 
 def amount(value):
@@ -125,7 +128,8 @@ def parse_pages(pages: dict[str, str], *, account_verified=False, checked_at=Non
         'insights': {'period': insight_period.group(1) if insight_period else None,
                      'views': int(views.group(1).replace('.', '')) if views and account_verified else None,
                      'three_second_views': int(three_second.group(1).replace('.', '')) if three_second and account_verified else None},
-        'links': URLS, 'originality_policy_url': ORIGINALITY_URL,
+        'links': {**URLS, 'licensed_music': LICENSED_MUSIC_URL},
+        'originality_policy_url': ORIGINALITY_URL, 'licensed_music_info_url': LICENSED_MUSIC_URL,
         'limits': 'Status program, kelayakan setiap konten, bonus, dan pencairan adalah pemeriksaan berbeda. '
                   'Facebook menentukan kelayakan dan pendapatan aktual; tidak ada jaminan penghasilan atau waktu pencairan.',
     }
@@ -159,6 +163,11 @@ def actions(snapshot: dict) -> list[dict]:
     rows.append({'key':'measure', 'priority':'Setelah 24–48 jam', 'title':'Pilih topik dari hasil nyata',
                  'detail':'Bandingkan tayangan yang memenuhi syarat, retensi/waktu tonton yang tersedia, serta alasan penolakan. Ulangi masalah yang diminati dengan contoh baru; jangan mengunggah salinan yang sama.',
                  'href':URLS['insights']})
+    rows.append({'key':'licensed_music', 'priority':'Referensi', 'title':'Periksa aturan musik berlisensi Meta',
+                 'detail':'Halaman referensi Meta tentang musik berlisensi. Membaca halaman ini tidak memberikan hak, '
+                          'persetujuan, atau jaminan monetisasi; Facebook tetap menilai orisinalitas, kelayakan konten, '
+                          'dan tayangan yang memenuhi syarat.',
+                 'href':LICENSED_MUSIC_URL})
     return rows
 
 

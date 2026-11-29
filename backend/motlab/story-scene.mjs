@@ -7,6 +7,7 @@ const PALETTE = {
   tiga_langkah:{ink:'#173B45',accent:'#168F85',soft:'#E4EFE5',warm:'#F4E2CD'},
   pilihan_a_b:{ink:'#173B45',accent:'#6C7BA8',soft:'#E9EBF4',warm:'#EDE6F0'},
   moral_anak:{ink:'#173B45',accent:'#3E8E6F',soft:'#E6F1E8',warm:'#F7E6D2'},
+  horor_lucu:{ink:'#2A2440',accent:'#7A6BBE',soft:'#ECE9F7',warm:'#F0D9A8'},
 };
 const MUTED = '#54767B';
 
@@ -129,6 +130,9 @@ export function createStoryRenderer(ctx, data) {
     choice_ab:[{n:'Dimas',s:'#588db7',h:'#453a34'},{n:'Naya',s:'#e08a72',h:'#5b4638'}],
     cooking:[{n:'Ibu',s:'#c99433',h:'#4a3a30',apron:true},{n:'Anak',s:'#7c9b5b',h:'#453a34'}],
     card_game:[{n:'Rani',s:'#7c9b5b',h:'#4a3a30'},{n:'Dimas',s:'#588db7',h:'#453a34'}],
+    pocong_ronda:[{n:'Pocong',s:'#F2EFE6',h:'#3A3632',shroud:true},
+                   {n:'Pak RT',s:'#4b6f9c',h:'#3f352f',badge:true,sarong:true},
+                   {n:'Tim Ronda',s:'#7c9b5b',h:'#453a34',cap:true,flashlight:true}],
     everyday:[{n:'Raka',s:'#3e8e7a',h:'#453a34'},{n:'Naya',s:'#e08a72',h:'#5b4638'}],
   };
   const castOf=scene=>CAST[scene]||CAST.everyday;
@@ -147,6 +151,21 @@ export function createStoryRenderer(ctx, data) {
     ctx.fillStyle=floor;ctx.fillRect(0,1250,1080,670);
     for(let i=0;i<9;i++){const y=1290+i*i*8;path([[0,y],[1080,y]],'rgba(70,55,45,.13)',3);}
     ellipse(160,560,290,250,pal.soft);ellipse(1000,700,300,270,pal.warm);
+  }
+  function nightBackdrop(t){
+    const sky=ctx.createLinearGradient(0,300,0,1500);
+    sky.addColorStop(0,'#20243b');sky.addColorStop(.55,'#343a55');sky.addColorStop(1,'#4c4053');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,1080,1920);
+    ellipse(850,420,150,150,'#f5e6b8');circle(910,370,124,'#2b3049');
+    for(let i=0;i<18;i++)circle((i*137+90)%1040,360+(i*83)%520,i%4===0?3:2,'rgba(255,255,255,.65)');
+    polygon([[60,1180],[60,940],[260,800],[460,940],[460,1180]],'#28303f');
+    polygon([[600,1180],[600,900],[820,770],[1040,900],[1040,1180]],'#2b3344');
+    rect(150,1010,90,100,8,'rgba(240,200,120,.75)');rect(760,1010,90,100,8,'rgba(240,200,120,.6)');
+    const floor=ctx.createLinearGradient(0,1180,0,1920);
+    floor.addColorStop(0,'#3b3f4c');floor.addColorStop(1,'#20232d');
+    ctx.fillStyle=floor;ctx.fillRect(0,1180,1080,740);
+    path([[0,1400],[1080,1400]],'rgba(255,255,255,.08)',4);
+    path([[0,1600],[1080,1600]],'rgba(255,255,255,.06)',4);
   }
   function person(x,y,t,mood,shirt,scale=1,look={}){
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
@@ -167,6 +186,10 @@ export function createStoryRenderer(ctx, data) {
       rect(-16,sy+38,32,20,4,'#d8c9ad');path([[-34,sy+26],[34,sy+26]],'#c8b99c',3);
     }
     if(look.badge)rect(28,sy+4,18,22,3,'#f4edd8');
+    if(look.sarong){
+      polygon([[-50,sy+30],[50,sy+30],[62,sy+140],[-62,sy+140]],'#C8B99C');
+      path([[-56,sy+104],[56,sy+104]],'#A99576',5);
+    }
     path([[-8,sy-16],[0,sy+12],[8,sy-16]],'rgba(255,255,255,.32)',4);
     const armL=mood==='cough'?[-14,sy-26]:mood==='drink'?[40,sy-72]:mood==='help'?[-82,sy-16]:[-68,sy+28];
     const armR=mood==='help'?[84,sy-16]:mood==='drink'?[8,sy-30]:[68,sy+28];
@@ -206,6 +229,17 @@ export function createStoryRenderer(ctx, data) {
       ellipse(52,sy-20,10,10,'rgba(233,169,162,.85)');
     }
     if(mood==='help'){path([[-70,sy-30],[-30,sy-18]],'rgba(255,255,255,.25)',6);}
+    if(look.shroud){
+      polygon([[-64,sy-118],[-44,sy-122],[0,sy-152],[44,sy-122],[64,sy-118],[58,sy+92],[-58,sy+92]],'#F7F3E8');
+      ellipse(0,sy-66,44,50,'#F7F3E8');
+      ellipse(-17,sy-74,7,11,'#2A2440');ellipse(17,sy-74,7,11,'#2A2440');
+      path([[-56,sy+10],[0,sy-18],[56,sy+10]],'rgba(122,107,190,.45)',5);
+      ellipse(0,sy+92,11,20,'#E6DCC8');
+    }
+    if(look.flashlight){
+      polygon([[70,sy+8],[240,sy-56],[240,sy+78]],'rgba(255,232,160,.18)');
+      rect(62,sy-8,18,44,5,'#3c4752');ellipse(71,sy+8,9,9,'#F0D9A8');
+    }
     ctx.restore();
   }
   function glass(x,y,tilt=0){
@@ -236,10 +270,10 @@ export function createStoryRenderer(ctx, data) {
     const stage=model.stage_starts||[0,4,8], phase=model.phase, scene=model.scene;
     const inCough=scene==='drink_choking'&&phase>=2&&phase<3&&t>stage[1]+(stage[2]-stage[1])*.4;
     const tense=scene==='drink_choking'&&(inCough||phase===2);
-    dramaticBackdrop(t,pal,tense);
+    if(scene==='pocong_ronda')nightBackdrop(t);else dramaticBackdrop(t,pal,tense);
     ctx.save();
-    const zoom=scene==='drink_choking'?(phase===1?1.18:phase===2?1.28:1.03):(phase===2?1.1:1.02);
-    const shake=tense?Math.sin(t*23)*3.5:0;
+    const zoom=scene==='pocong_ronda'?1.04:scene==='drink_choking'?(phase===1?1.18:phase===2?1.28:1.03):(phase===2?1.1:1.02);
+    const shake=scene==='pocong_ronda'?Math.sin(t*9)*1.2:tense?Math.sin(t*23)*3.5:0;
     ctx.translate(540+shake,1000);ctx.scale(zoom,zoom);ctx.translate(-540,-1000);
     rect(110,930,860,26,12,'#c9b79a');rect(120,956,22,360,8,'#b5a184');rect(940,956,22,360,8,'#b5a184');
     const cast=castOf(scene), a=cast[0], b=cast[1]||cast[0];
@@ -276,6 +310,11 @@ export function createStoryRenderer(ctx, data) {
         text(String(i+1),x-7,860,30,34,'#fff',true,1);
       });
       object(540,1240,'box',pal.warm);
+    }else if(scene==='pocong_ronda'){
+      person(300,1180,t,phase<2?'curious':'calm',a.s,1.04,a);
+      person(560,1180,t,phase<2?'worried':'help',b.s,1.02,b);
+      person(830,1180,t,phase<2?'hold':'calm',cast[2].s,1.0,cast[2]);
+      bubble(560,860,phase>=2?'check':'?',phase>=2?pal.accent:'#d08a65');
     }else{
       person(360,1180,t,phase===0?'curious':phase===3?'calm':'help',a.s,1.18,a);
       person(790,1180,t,phase<2?'hold':'help',b.s,1.1,b);
@@ -296,9 +335,12 @@ export function createStoryRenderer(ctx, data) {
       myth_fact:'Cerita yang diulang belum tentu fakta.',wrong_right:'Urutan yang tepat membuat hasil lebih aman.',
       problem_solution:'Satu langkah kecil memulai perubahan.',three_steps:'Satu langkah demi langkah, tanpa terburu-buru.',
       choice_ab:'Pilih sesuai kebutuhan, bukan tekanan.',cooking:'Membantu di dapur dimulai dari langkah kecil.',
-      card_game:'Bermain bersama lebih seru kalau bergiliran.',everyday:'Satu kebiasaan baik cukup untuk hari ini.'};
-    text(notes[scene]||notes.everyday,150,640,780,36,pal.ink,true,2);
-    if(model.complete)text('Cerita selesai. Tidak ada janji hasil untuk semua orang.',150,700,780,23,MUTED,false,1);
+      card_game:'Bermain bersama lebih seru kalau bergiliran.',
+      pocong_ronda:'Kaget sebentar, tertawa bareng tetangga.',everyday:'Satu kebiasaan baik cukup untuk hari ini.'};
+    const night=model.scene==='pocong_ronda';
+    text(notes[scene]||notes.everyday,150,640,780,36,night?'#F7F3E8':pal.ink,true,2);
+    if(model.complete)text('Cerita selesai. Tidak ada janji hasil untuk semua orang.',150,700,780,23,
+      night?'#C9C4DB':MUTED,false,1);
   }
   return (t,index)=>{
     const model=data.frames[index];
@@ -308,13 +350,21 @@ export function createStoryRenderer(ctx, data) {
     // normalised to a safe everyday scene instead of falling back to text cards.
     if(!model.scene||model.scene==='cards'||model.scene==='steps')model.scene='everyday';
     personScene(model,t,pal);
-    const tense=model.scene==='drink_choking'&&model.phase>=2&&model.phase<3;
-    text('RYUUNDY  /  CERITA MORAL',85,95,880,23,tense?'#ffd9a0':pal.accent,true,1);
-    text(data.title,85,150,900,52,tense?'#fff3d8':pal.ink,true,3);
+    const tense=(model.scene==='drink_choking'&&model.phase>=2&&model.phase<3)
+      ||(model.scene==='pocong_ronda'&&model.phase<2);
+    text('RYUUNDY  /  '+(model.scene==='pocong_ronda'?'CERITA HOROR LUCU':'CERITA MORAL'),
+      85,95,880,23,tense?'#ffd9a0':pal.accent,true,1);
+    const night=model.scene==='pocong_ronda';
+    text(data.title,85,150,900,52,tense?'#fff3d8':night?'#F7F3E8':pal.ink,true,3);
     const cue=data.captionCues.find(c=>c.start<=t&&t<c.end);
-    if(cue){ctx.font=font(data.captionFontSize,true);ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle=pal.ink;
+    if(cue){ctx.font=font(data.captionFontSize,true);ctx.textAlign='center';ctx.textBaseline='top';
+      ctx.fillStyle=night?'#2A2440':pal.ink;
       cue.text.split('\n').forEach((v,i)=>ctx.fillText(v,540,1435+i*69));}
-    ['KENALI','LIHAT','PERBAIKI','SIMPULKAN'].forEach((label,i)=>{
-      const active=model.phase===i,x=90+i*250;rect(x,1668,210,7,3,active?pal.accent:'#D8D3C4');text(label,x,1698,220,19,active?pal.accent:MUTED,active,1);});
+    const phaseLabels=model.scene==='pocong_ronda'?['KENALI','LIHAT','TAWA','SIMPULKAN']
+      :['KENALI','LIHAT','PERBAIKI','SIMPULKAN'];
+    phaseLabels.forEach((label,i)=>{
+      const active=model.phase===i,x=90+i*250;
+      rect(x,1668,210,7,3,active?pal.accent:night?'#5A6076':'#D8D3C4');
+      text(label,x,1698,220,19,active?pal.accent:night?'#B9BDD1':MUTED,active,1);});
   };
 }
