@@ -80,6 +80,7 @@ def test_manual_review_short_is_quarantined_without_approving_qc(office):
     assert api.calls == [('defer', 'review')]
     incident = service.snapshot()['incidents'][0]
     assert incident['action'] == 'defer_manual_review' and incident['automatic'] is True
+    assert incident['state'] == 'needs_operator'
     assert api.jobs['review'].clips[0].render_qc_blocking is True
 
 

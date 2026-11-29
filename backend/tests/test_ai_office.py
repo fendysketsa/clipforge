@@ -311,6 +311,22 @@ def test_history_is_bounded_without_reordering_recent_decisions(office, monkeypa
     assert stored['tasks'][-1]['action'] == f'Inspection {ai_office.HISTORY_LIMIT + 3}'
 
 
+def test_office_todos_are_deduplicated_and_informational_fallbacks_stay_out():
+    incidents = [
+        dict(id='job:a', department='quality', title='ISU IJAZAH PRABOWO MEMANAS', action='defer_manual_review',
+             state='needs_operator', severity='warning'),
+        dict(id='policy:story-rights', department='quality', title='Cerita memakai jalur cron cadangan',
+             action='use_supported_cron', state='waiting', severity='info'),
+    ]
+    work = [dict(id='w1', title='ISU IJAZAH PRABOWO MEMANAS', stage='qc', state='blocked')]
+    department = dict(id='quality', work=work)
+    context = dict(activity=dict(departments=[department]))
+    rows = ai_office.office_todos(context, incidents)
+    assert len(rows) == 1
+    assert rows[0]['urgency'] == 'urgent' and rows[0]['source'] == 'incident'
+    assert rows[0]['severity'] == 'warning'
+
+
 def test_snapshot_is_read_only_compact_and_does_not_serialize_provider_secrets(office):
     service, api = office
     api.cron_enabled = True

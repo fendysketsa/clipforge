@@ -6,6 +6,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import tempfile
 import threading
 import time
@@ -39,30 +40,41 @@ def office_todos(context: dict | None, incidents: list[dict], director: dict | N
     """
     rows, seen = [], set()
     context = context or {}
+
+    def title_key(value):
+        return re.sub(r'\W+', ' ', str(value or '').casefold()).strip()[:120]
+
     for incident in (incidents or [])[:12]:
         key = str(incident.get('id') or '')
-        if not key or key in seen:
+        title = str(incident.get('title') or incident.get('action') or 'Blokir terbuka')[:180]
+        # An informational fallback already took effect; it stays in the
+        # incident board but must not crowd the operator's to-do list.
+        if not key or key in seen or incident.get('severity') == 'info':
+            continue
+        if title_key(title) in seen:
             continue
         seen.add(key)
+        seen.add(title_key(title))
         urgent = incident.get('state') == 'needs_operator' or incident.get('severity') == 'critical'
         rows.append(dict(
             id=key[:120], department=str(incident.get('department') or 'koordinator')[:80],
-            title=str(incident.get('title') or incident.get('action') or 'Blokir terbuka')[:180],
-            detail=str(incident.get('action') or '')[:180],
+            title=title, detail=str(incident.get('action') or '')[:180],
             urgency='urgent' if urgent else 'normal',
             mood='angry' if urgent else 'busy',
-            source='incident',
+            source='incident', severity=str(incident.get('severity') or 'warning'),
         ))
     goal = (director or {}).get('goal') or {}
     for step in (goal.get('steps') or [])[:8]:
         key = str(step.get('id') or '') or f"goal:{step.get('action','')}"[:120]
-        if key in seen:
+        title = str(step.get('title') or step.get('action') or 'Tindak lanjut arahan')[:180]
+        if key in seen or title_key(title) in seen:
             continue
         seen.add(key)
+        seen.add(title_key(title))
         urgent = step.get('status') == 'needs_operator'
         rows.append(dict(
             id=key[:120], department=str(step.get('department') or 'koordinator')[:80],
-            title=str(step.get('title') or step.get('action') or 'Tindak lanjut arahan')[:180],
+            title=title,
             detail=str(step.get('action') or '')[:180],
             urgency='urgent' if urgent else 'normal',
             mood='angry' if urgent else 'waiting',
@@ -71,12 +83,14 @@ def office_todos(context: dict | None, incidents: list[dict], director: dict | N
     for department in (context.get('activity') or {}).get('departments', ()) or ():
         for work in (department.get('work') or [])[:8]:
             key = str(work.get('id') or work.get('job_id') or work.get('upload_id') or '')
-            if not key or key in seen:
+            title = str(work.get('title') or work.get('stage') or 'Pekerjaan berjalan')[:180]
+            if not key or key in seen or title_key(title) in seen:
                 continue
             seen.add(key)
+            seen.add(title_key(title))
             rows.append(dict(
                 id=key[:120], department=str(department.get('id') or 'produksi')[:80],
-                title=str(work.get('title') or work.get('stage') or 'Pekerjaan berjalan')[:180],
+                title=title,
                 detail=str(work.get('stage') or '')[:180],
                 urgency='normal', mood='busy' if work.get('state') == 'running' else 'waiting',
                 source='work',

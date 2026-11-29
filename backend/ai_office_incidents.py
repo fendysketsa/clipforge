@@ -67,7 +67,11 @@ def detect(api, context):
                      if quarantine else
                      'Hasil tersedia, tetapi pemeriksaan kualitas atau review publikasi belum selesai. Upload tetap ditahan.'),
                     'review_quality' if long_review else 'defer_manual_review' if quarantine else 'review_quality',
-                    automatic=bool(long_review or quarantine), job_id=identity)
+                    automatic=bool(long_review or quarantine),
+                    # A human review gate is an operator decision, not a task
+                    # the director can finish by itself.
+                    state='needs_operator' if quarantine and not long_review else 'waiting',
+                    job_id=identity)
             elif (identity not in owned and getattr(request, 'scheduled_public_source_credit', False)
                   and not getattr(request, 'review_only', False)):
                 add('job:' + identity, 'distribution', title,
