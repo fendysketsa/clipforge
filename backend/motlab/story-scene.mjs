@@ -464,6 +464,79 @@ export function createStoryRenderer(ctx, data) {
     if(mark==='?')text('?',x-11,y-25,40,44,color,true,1);
     else path([[x-16,y],[x-4,y+13],[x+18,y-15]],color,6);
   }
+  function arrow(x1,y1,x2,y2,color,width=6){
+    path([[x1,y1],[x2,y2]],color,width);
+    const a=Math.atan2(y2-y1,x2-x1), s=18;
+    polygon([[x2,y2],[x2-Math.cos(a-.5)*s,y2-Math.sin(a-.5)*s],
+             [x2-Math.cos(a+.5)*s,y2-Math.sin(a+.5)*s]],color);
+  }
+  function highlightRing(x,y,r,color){
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.strokeStyle=color;ctx.lineWidth=6;ctx.setLineDash([14,10]);ctx.stroke();ctx.setLineDash([]);
+  }
+  function simulationBackdrop(t){
+    const wall=ctx.createLinearGradient(0,0,0,1920);
+    wall.addColorStop(0,'#DCE7EA');wall.addColorStop(.62,'#F1F3E9');wall.addColorStop(1,'#D8D0BC');
+    ctx.fillStyle=wall;ctx.fillRect(0,0,1080,1920);
+    rect(90,330,300,300,18,'rgba(255,255,255,.45)','rgba(120,150,160,.35)',6);
+    path([[240,330],[240,630]],'rgba(120,150,160,.35)',6);
+    path([[90,480],[390,480]],'rgba(120,150,160,.35)',6);
+    rect(0,1250,1080,670,'#CBC3AE');
+    for(let i=0;i<7;i++)path([[i*180,1250],[i*180-70,1920]],'rgba(90,80,65,.12)',3);
+  }
+  function simulationScene(model,t,pal,data){
+    // Grounded process simulation: one machine, visible input → mechanism → output.
+    simulationBackdrop(t);
+    const focus=(model.shot&&model.shot.focus)||'none';
+    rect(300,470,480,54,10,'#5B7C86');
+    polygon([[360,524],[720,524],[660,720],[420,720]],'#7FA0A6');
+    polygon([[420,720],[660,720],[640,790],[440,790]],'#6C8D94');
+    for(let i=0;i<7;i++){
+      const px=440+(i*34)%180, py=560+(i*47)%150;
+      ellipse(px,py,7,5,'#D9A94E');
+    }
+    rect(310,1080,470,46,12,'#4E666D');
+    for(let i=0;i<10;i++){
+      const px=330+((i*58+t*90)%430);
+      rect(px,1090,26,9,4,'#D9A94E');
+    }
+    rect(350,740,380,340,14,'#6C8D94');rect(390,790,300,260,10,'#DCE6E2');
+    const rollers=[[445,900],[635,900]];
+    rollers.forEach(([x,y],i)=>{
+      circle(x,y,82,'#466A72','#33525B',6);
+      circle(x,y,58,'#8FB0B2');
+      for(let s=0;s<4;s++){
+        const a=t*2.4+i*Math.PI/4+s*Math.PI/2;
+        path([[x+Math.cos(a)*16,y+Math.sin(a)*16],[x+Math.cos(a)*50,y+Math.sin(a)*50]],'#466A72',9);
+      }
+    });
+    rect(210,860,80,150,16,'#5B7C86');ellipse(250,860,42,18,'#7FA0A6');
+    circle(250,930,44,'#9FBCC0');
+    for(let s=0;s<4;s++){
+      const a=t*4+s*Math.PI/2;
+      path([[250,930],[250+Math.cos(a)*38,930+Math.sin(a)*38]],'#466A72',7);
+    }
+    ellipse(890,1240,110,48,'#D9A94E');ellipse(890,1218,78,34,'#E8C271');
+    arrow(540,800,540,1060,'#C06B4A',7);
+    arrow(760,1110,880,1180,'#C06B4A',7);
+    if(focus==='input')highlightRing(540,640,190,'#F4D35E');
+    else if(focus==='mechanism'){highlightRing(445,900,104,'#F4D35E');highlightRing(635,900,104,'#F4D35E');}
+    else if(focus==='output')highlightRing(890,1225,150,'#F4D35E');
+    else if(focus==='warning')bubble(890,700,'!','#C06B4A');
+    if(phaseAtLabel(focus))text(phaseAtLabel(focus),100,1370,880,34,pal.ink,true,1);
+    rect(70,1600,940,220,26,'rgba(24,38,44,.82)');
+    const cue=data.captionCues.find(c=>c.start<=t&&t<c.end);
+    if(cue){
+      ctx.font=font(data.captionFontSize||42,true);ctx.textAlign='center';ctx.textBaseline='top';
+      ctx.fillStyle='#FFF6E2';
+      cue.text.split('\n').slice(0,2).forEach((v,i)=>ctx.fillText(v,540,1640+i*72));
+    }
+  }
+  function phaseAtLabel(focus){
+    return {input:'Input: bahan masuk',mechanism:'Mekanisme: bagian yang bekerja',
+      output:'Output: hasil keluar',comparison:'Bandingkan sebelum dan sesudah',
+      warning:'Periksa bagian ini'}[focus]||'';
+  }
   function object(x,y,kind,color){
     if(kind==='book'){rect(x-40,y-30,80,60,8,color);path([[x,y-30],[x,y+30]],'#fff',4);}
     else if(kind==='box'){rect(x-45,y-35,90,70,8,color);rect(x-45,y-35,90,16,5,'#fff');}
@@ -659,6 +732,14 @@ export function createStoryRenderer(ctx, data) {
     // A topic Reel is always a cartoon scene. Unknown/legacy card layouts are
     // normalised to a safe everyday scene instead of falling back to text cards.
     if(!model.scene||model.scene==='cards'||model.scene==='steps')model.scene='everyday';
+    if(model.visual_scene&&model.visual_scene.simulation){
+      simulationScene(model,t,pal,data);
+      ctx.font=font(30,true);ctx.textAlign='left';ctx.textBaseline='top';
+      let label=`SIMULASI · ${String(data.title||'').split(':').pop().trim()}`;
+      if(label.length>64){label=label.slice(0,63);const cut=label.lastIndexOf(' ');if(cut>20)label=label.slice(0,cut)+'…';}
+      ctx.fillStyle='#2A4A52';ctx.fillText(label,80,95);
+      return;
+    }
     if(model.production_scene){
       productionScene(model,t,pal,data);
       comicText('RYUUNDY  /  CERITA',80,90,920,44,'#FFFFFF','#173B45',1);

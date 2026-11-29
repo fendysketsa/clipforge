@@ -8643,7 +8643,7 @@ def create_tiktok_upload_record(
     if issue:
         raise HTTPException(status_code=409, detail=issue.replace("YouTube", "TikTok"))
     if tiktok_permissioned_repost_ok(job.request):
-        log("TIKTOK_REPOST_BASIS: izin tertulis pemilik tercatat; gate hak dan klaim tetap berlaku.")
+        print("TIKTOK_REPOST_BASIS: izin tertulis pemilik tercatat; gate hak dan klaim tetap berlaku.", flush=True)
     clip_path = output_path_from_url(clip.url)
     if clip_path is None or not clip_path.is_file():
         raise HTTPException(status_code=404, detail="File clip tidak ditemukan di outputs")
@@ -22079,8 +22079,12 @@ def run_long_qc(job_id: str, clip_url: str) -> None:
                             record["upload_hold"] = live_issue
                             save_long_qc(path, record)
                             return
+                        # A QC-approved Long must not be buried as Only you.
+                        # safe_tiktok_visibility keeps the explicit operator
+                        # switch as the authority; with auto-public enabled this
+                        # reaches the same public audience as cron Shorts.
                         upload = create_tiktok_upload_record(job_id, TikTokUploadRequest(
-                            clip_url=clip_url, visibility="only_you",
+                            clip_url=clip_url, visibility=safe_tiktok_visibility("public"),
                         ), allow_audited_automation=True)
                         # Persist before the QC pointer and before starting
                         # the worker so a crash cannot mint a new submission.

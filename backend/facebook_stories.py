@@ -33,6 +33,9 @@ VISUAL_ACCESSORY = ('none', 'glasses', 'cap', 'badge', 'apron', 'scarf', 'flashl
                     'cup', 'phone', 'sarong', 'shroud')
 VISUAL_SHOT_ROLES = ('hook', 'context', 'turn', 'payoff')
 VISUAL_CAMERA = ('wide', 'medium', 'close', 'low')
+VISUAL_FOCUS = ('none', 'input', 'mechanism', 'output', 'comparison', 'warning')
+VISUAL_PROCESS_WORDS = ('cara kerja', 'proses', 'mesin', 'sistem', 'gabah', 'beras',
+                        'pembuatan', 'pengolahan', 'bagaimana', 'kenapa bisa', 'kok bisa')
 VISUAL_PROPS = ('none', 'book', 'phone', 'coin', 'cup', 'flashlight', 'broom',
                 'box', 'cards', 'pan', 'lamp', 'sign', 'glass')
 VISUAL_TEXT_LIMIT = 24
@@ -193,8 +196,9 @@ def infer_visual(topic: str, style: str = '') -> dict:
     mood = ('funny' if style == 'horor_lucu' or has('lucu', 'ketawa', 'tawa')
             else 'tense' if has('horor', 'takut', 'seram', 'gemetar', 'gila')
             else 'calm')
+    simulation = any(word in folded for word in VISUAL_PROCESS_WORDS)
     return dict(time_of_day=time_of_day, setting=setting, mood=mood,
-                basis='keyword_fallback')
+                simulation=simulation, basis='keyword_fallback')
 
 
 def clean_visual(raw, fallback=None) -> dict:
@@ -210,6 +214,7 @@ def clean_visual(raw, fallback=None) -> dict:
         time_of_day=pick('time_of_day', VISUAL_TIMES, 'day'),
         setting=pick('setting', VISUAL_SETTINGS, 'neutral'),
         mood=pick('mood', VISUAL_MOODS, 'calm'),
+        simulation=bool(value.get('simulation')) if isinstance(raw, dict) else bool(fallback.get('simulation')),
         basis='model' if isinstance(raw, dict) else str(fallback.get('basis') or 'keyword_fallback'),
     )
 
@@ -257,10 +262,14 @@ def clean_storyboard(raw, fallback=None) -> list[dict]:
                 mood=_enum(item.get('mood'), VISUAL_MOODS, base['mood']),
                 camera=_enum(item.get('camera'), VISUAL_CAMERA, 'medium'),
                 prop=_enum(item.get('prop'), VISUAL_PROPS, 'none'),
+                focus=_enum(item.get('focus'), VISUAL_FOCUS, 'none'),
             ))
+    focuses = (['input', 'mechanism', 'mechanism', 'output'] if base.get('simulation')
+               else ['mechanism', 'output', 'warning', 'output'])
     while len(rows) < 4:
         rows.append(dict(role=VISUAL_SHOT_ROLES[len(rows)], time_of_day=base['time_of_day'],
-                         setting=base['setting'], mood=base['mood'], camera='medium', prop='none'))
+                         setting=base['setting'], mood=base['mood'], camera='medium', prop='none',
+                         focus=focuses[len(rows)]))
     return rows
 
 
@@ -589,19 +598,22 @@ def author(source_plan, previous=(), config=None):
                     'accessory: none|glasses|cap|badge|apron|scarf|flashlight|cup|phone|sarong|shroud. '
                     'Turunkan penampilan tokoh dari kata naskah (misal "orang gila": rambut wild, '
                     'ekspresi wide atau silly); jangan meniru orang nyata, tokoh terkenal, atau karya pihak ketiga. '
+                    'Jika topik menjelaskan proses atau cara kerja alat, set visual_scene.simulation=true agar adegan '
+                    'menjadi simulasi dengan bagian mesin yang disorot dan alur material yang jelas; jangan mengarang '
+                    'angka, nama alat, atau klaim yang tidak ada di naskah. '
                     'Pecah topik menjadi breakdown satu kalimat, lalu storyboard empat adegan berurutan '
                     '(hook, context, turn, payoff). Tiap adegan tentukan time_of_day, setting, mood, '
-                    'camera: wide|medium|close|low, dan prop: none|book|phone|coin|cup|flashlight|broom|box|cards|pan|lamp|sign|glass '
-                    'yang benar-benar mendukung naskah. '
+                    'camera: wide|medium|close|low, prop: none|book|phone|coin|cup|flashlight|broom|box|cards|pan|lamp|sign|glass, '
+                    'dan focus: none|input|mechanism|output|comparison|warning sesuai bagian yang sedang dijelaskan. '
                     + tone_hint
                     + _art_direction_hint(plan) +
                     'Balas JSON {"title":"...","narration":["...","...","...","..."],'
                     '"panels":[{"label":"...","caption":"...","icon":"..."}],"caption":"...",'
-                    '"visual_scene":{"time_of_day":"...","setting":"...","mood":"..."},'
+                    '"visual_scene":{"time_of_day":"...","setting":"...","mood":"...","simulation":true/false},'
                     '"characters":[{"hair":"...","expression":"...","accessory":"..."}],'
                     '"breakdown":"...",'
                     '"storyboard":[{"role":"hook","time_of_day":"...","setting":"...","mood":"...",'
-                    '"camera":"...","prop":"..."}, ... empat adegan]}.'},
+                    '"camera":"...","prop":"...","focus":"..."}, ... empat adegan]}.'},
                 {'role': 'user', 'content': json.dumps(dict(
                     topic=plan['story']['topic_text'], style=plan['story']['style'],
                     style_label=STYLES[plan['story']['style']]['label'],
@@ -614,7 +626,7 @@ def author(source_plan, previous=(), config=None):
                     allowed_characters=dict(hair=list(VISUAL_HAIR), expression=list(VISUAL_EXPRESSION),
                                             accessory=list(VISUAL_ACCESSORY)),
                     allowed_storyboard=dict(role=list(VISUAL_SHOT_ROLES), camera=list(VISUAL_CAMERA),
-                                            prop=list(VISUAL_PROPS)),
+                                            prop=list(VISUAL_PROPS), focus=list(VISUAL_FOCUS)),
                     fallback_visual=plan['story'].get('visual_scene') or infer_visual(
                         plan['story']['topic_text'], plan['story']['style'])), ensure_ascii=False)},
             ], temperature=0.7))
@@ -686,7 +698,8 @@ def verify_plan(value):
     if (not isinstance(visual, dict)
             or visual.get('time_of_day') not in VISUAL_TIMES
             or visual.get('setting') not in VISUAL_SETTINGS
-            or visual.get('mood') not in VISUAL_MOODS):
+            or visual.get('mood') not in VISUAL_MOODS
+            or not isinstance(visual.get('simulation'), bool)):
         raise ValueError('Arahan visual cerita tidak dikenal.')
     looks = story.get('characters')
     if not isinstance(looks, list) or len(looks) > 3:
@@ -708,7 +721,8 @@ def verify_plan(value):
                 or shot.get('setting') not in VISUAL_SETTINGS
                 or shot.get('mood') not in VISUAL_MOODS
                 or shot.get('camera') not in VISUAL_CAMERA
-                or shot.get('prop') not in VISUAL_PROPS):
+                or shot.get('prop') not in VISUAL_PROPS
+                or shot.get('focus') not in VISUAL_FOCUS):
             raise ValueError('Adegan storyboard tidak dikenal.')
 
 

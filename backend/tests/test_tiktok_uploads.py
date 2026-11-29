@@ -310,6 +310,32 @@ def test_tiktok_upload_record_is_always_only_you(monkeypatch, tmp_path):
     assert any("Only you" in line for line in upload.logs)
 
 
+def test_permissioned_youtube_repost_creates_public_upload_without_a_broken_logger(monkeypatch, tmp_path):
+    output_root = tmp_path / "outputs"
+    video = output_root / "demo" / "clip_02.mp4"
+    video.parent.mkdir(parents=True)
+    video.write_bytes(b"permissioned-render")
+    clip = ClipFile(name=video.name, url="/outputs/demo/clip_02.mp4",
+        size_bytes=video.stat().st_size, title="Hikmah sabar", is_correct=True)
+    job = ClipJob(id="job-permissioned", status="completed", created_at=api.now_iso(),
+        updated_at=api.now_iso(),
+        request=ClipJobRequest(source_file="owned.mp4", confirm_source_rights=True,
+            source_rights_evidence="Izin tertulis dari pemilik untuk memposting ulang ke TikTok."),
+        clips=[clip])
+    monkeypatch.setattr(api, "OUTPUTS_DIR", output_root)
+    monkeypatch.setattr(api, "jobs", {job.id: job})
+    monkeypatch.setattr(api, "tiktok_uploads", {})
+    monkeypatch.setattr(api, "youtube_monetization_preflight_issue", lambda *_args: None)
+    monkeypatch.setenv("TIKTOK_ALLOW_PUBLIC_AUTO_UPLOAD", "true")
+    monkeypatch.setenv("TIKTOK_DEFAULT_VISIBILITY", "public")
+
+    upload = create_tiktok_upload_record(job.id, TikTokUploadRequest(
+        clip_url=clip.url, visibility="public"), allow_audited_automation=True)
+
+    assert upload.visibility == "public"
+    assert api.tiktok_permissioned_repost_ok(job.request) is True
+
+
 def test_tiktok_public_upload_requires_explicit_switch(monkeypatch, tmp_path):
     output_root = tmp_path / "outputs"
     video = output_root / "demo" / "clip_01.mp4"

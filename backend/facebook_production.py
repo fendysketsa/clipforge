@@ -305,9 +305,13 @@ def assemble(source_plan,raw,previous=()):
     plan['story']['panels'] = text['panels']
     plan['story']['layout'] = 'steps' if len(text['panels']) == 3 else 'compare'
     plan['story']['breakdown'] = plan['production']['analysis']['meaning']
-    plan['story']['storyboard'] = [dict(role=role, camera=s['camera'], setting=s['setting'],
-        time_of_day=s['time_of_day'], mood='calm', prop=s['object']['kind'])
-        for role,s in zip(stories.VISUAL_SHOT_ROLES,plan['production']['scenes'])]
+    plan['story']['visual_scene'] = stories.clean_visual(plan['story'].get('visual_scene'))
+    plan['story']['storyboard'] = stories.clean_storyboard([
+        dict(role=role, camera=s['camera'], setting=s['setting'],
+             time_of_day=s['time_of_day'], mood='calm', prop=s['object']['kind'],
+             focus='mechanism' if role in ('context','turn') else 'none')
+        for role,s in zip(stories.VISUAL_SHOT_ROLES,plan['production']['scenes'])],
+        plan['story']['visual_scene'])
     plan['authoring'] = 'semantic_production_pending_render_qc'
     plan['script_sha256'] = stories.script_identity(plan)
     if plan['script_sha256'] in set(previous):

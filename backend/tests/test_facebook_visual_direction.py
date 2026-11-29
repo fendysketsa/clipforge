@@ -26,6 +26,23 @@ def test_unknown_model_values_fall_back_to_safe_enums():
     assert looks[1] == {'hair': 'neat', 'expression': 'calm', 'accessory': 'none'}
 
 
+def test_process_topics_request_a_grounded_simulation():
+    visual = stories.infer_visual('cara kerja mesin penggilingan gabah jadi beras')
+    assert visual['simulation'] is True
+    board = stories.clean_storyboard([], visual)
+    assert [shot['focus'] for shot in board] == ['input', 'mechanism', 'mechanism', 'output']
+    assert all(shot['prop'] == 'none' for shot in board)
+    assert stories.infer_visual('anak jujur mengembalikan uang kembalian')['simulation'] is False
+
+
+def test_renderer_has_a_process_simulation_path():
+    source = (pathlib.Path(stories.__file__).parent / 'motlab' / 'story-scene.mjs').read_text()
+    assert 'function simulationScene(' in source
+    assert 'model.visual_scene.simulation' in source
+    assert 'highlightRing(' in source and 'function arrow(' in source
+    assert 'SIMULASI · ' in source
+
+
 def test_author_model_supplies_visual_and_character_looks(monkeypatch):
     plan = stories.plan('visual-seed', 'reel', 'orang gila di pasar bikin warga bingung',
                         style='mitos_fakta')
