@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from typing import Any
 
@@ -8,6 +9,10 @@ from islamic_text import repair_islamic_asr_text
 
 
 TIKTOK_STRATEGY_VERSION = 3
+VIRAL_MODE_VERSION = 1
+# Threshold used only when observing public candidates. No clip is claimed to
+# have reached it: structural patterns are experiments, not view predictions.
+VIRAL_REFERENCE_MIN_VIEWS = 1_000_000
 
 _SERIES: dict[str, dict[str, Any]] = {
     "tanya_jawab_islam": {
@@ -162,12 +167,42 @@ def _select_series(content: str, headline: str) -> tuple[str, str]:
     return "kajian_islam_ringkas", "Isi tidak memaksakan format tanya-jawab, koreksi, atau nasihat tertentu."
 
 
+def viral_active(stable_key: str = "") -> bool:
+    """Pick a bounded share of TikTok clips for the viral-structure treatment.
+
+    ``off`` keeps the previous behaviour everywhere; ``always`` applies it to
+    every clip; ``rotating`` (default) applies it to roughly one in N clips so
+    the normal mode keeps running alongside it.
+    """
+    mode = os.environ.get("TIKTOK_VIRAL_MODE", "rotating").strip().casefold()
+    if mode == "off":
+        return False
+    if mode == "always":
+        return True
+    try:
+        every = max(2, min(12, int(os.environ.get("TIKTOK_VIRAL_EVERY_N", "3"))))
+    except (TypeError, ValueError):
+        every = 3
+    digest = hashlib.sha256(f"{stable_key}:tiktok-viral".encode("utf-8")).hexdigest()
+    return int(digest[:8], 16) % every == 0
+
+
+def _viral_opening(source_hook: str, headline: str, variant: int) -> str:
+    subject = _clean(headline or source_hook, 70)
+    if variant == 0:
+        return _clean(f"{source_hook} — cek sampai akhir.", 150)
+    if variant == 1:
+        return _clean(f"Apa yang paling sering terlewat dari {subject}?", 150)
+    return _clean(f"Sebelum menjawab: {source_hook}", 150)
+
+
 def build_tiktok_strategy(
     *,
     title: str = "",
     hook: str = "",
     text: str = "",
     stable_key: str = "",
+    viral: bool = False,
 ) -> dict[str, Any]:
     """Create a stable, source-grounded TikTok package without inventing religious claims."""
     clean_title = _clean(title, 120)
@@ -185,8 +220,18 @@ def build_tiktok_strategy(
     else:
         opening_hook = f"Poin penting dari penjelasan ini: {source_hook}"
     opening_hook = _clean(opening_hook, 150)
+    visual_recipe = profile["visuals"][variant]
+    cta = profile["cta"]
+    mode = "viral_structure" if viral else "normal"
+    if viral:
+        # Structural treatment only: a faster, grounded open loop and a
+        # content-derived question. Nothing here claims a view count.
+        opening_hook = _viral_opening(source_hook, headline, variant)
+        visual_recipe = ("Kartu konteks 1,9 detik dari kata kunci sumber, lalu close-up pembicara; "
+                         "reframe hanya saat poin baru, teks tidak menutupi wajah.")
+        cta = f"Bagian dari {_clean(headline or source_hook, 60)} yang mana yang paling mengena?"
     experiment_id = hashlib.sha256(
-        f"{series_id}|{stable_key}|{opening_hook}".encode("utf-8")
+        f"{series_id}|{stable_key}|{opening_hook}|{mode}".encode("utf-8")
     ).hexdigest()[:12]
     return {
         "version": TIKTOK_STRATEGY_VERSION,
@@ -196,10 +241,14 @@ def build_tiktok_strategy(
         "content_pillar": profile["pillar"],
         "selection_reason": selection_reason,
         "hook_variant": variant + 1,
+        "mode": mode,
+        "viral_mode_version": VIRAL_MODE_VERSION if viral else 0,
+        "viral_reference_min_views": VIRAL_REFERENCE_MIN_VIEWS if viral else None,
+        "views_guaranteed": False,
         "opening_hook": opening_hook,
-        "hook_window_seconds": 3,
-        "visual_recipe": profile["visuals"][variant],
-        "cta": profile["cta"],
+        "hook_window_seconds": 2 if viral else 3,
+        "visual_recipe": visual_recipe,
+        "cta": cta,
         "hashtags": list(profile["hashtags"]),
         "experiment_id": experiment_id,
         "measure": [
@@ -215,7 +264,7 @@ def build_tiktok_strategy(
             "Tidak menambah dalil, hukum, atau klaim yang tidak diucapkan sumber.",
             "Variasi visual harus memperjelas isi dan tidak menutupi pembicara.",
             "Performa adalah eksperimen terukur, bukan jaminan FYP atau monetisasi.",
-        ],
+        ] + (["Pola viral hanyalah struktur eksperimen; tidak ada klaim views atau followers."] if viral else []),
     }
 
 

@@ -329,6 +329,33 @@ def worker(monkeypatch, tmp_path):
     return job, path, uploads, audit
 
 
+def test_long_can_reference_the_already_published_paired_short(worker):
+    job = worker[0]
+    job.request.paired_short_job_id = "paired-short"
+    short = api.YouTubeUploadJob(id="paired-upload", source_job_id="paired-short",
+        clip_url="/outputs/short.mp4", clip_name="short.mp4", status="completed",
+        created_at=api.now_iso(), updated_at=api.now_iso(), visibility="public", title="Short",
+        upload_confirmed=True, video_url="https://www.youtube.com/watch?v=abcdefghijk")
+    api.youtube_uploads[short.id] = short
+    reference = api.paired_short_reference(job)
+    assert "abcdefghijk" in reference and "Versi lengkap" in reference
+
+
+def test_pass_queues_public_without_private_hold_in_daily_plan(worker, monkeypatch):
+    job, _, _, _ = worker
+    seen = []
+    monkeypatch.setattr(api, "daily_cron_plan_enabled", lambda: True)
+    monkeypatch.setattr(api, "create_youtube_upload_record", lambda job_id, request:
+        seen.append(request) or api.YouTubeUploadJob(id="public-upload", source_job_id=job_id,
+            clip_url=request.clip_url, clip_name="video.mp4", status="queued",
+            created_at=api.now_iso(), updated_at=api.now_iso(),
+            visibility=request.visibility, title="Test"))
+    monkeypatch.setattr(api, "queue_youtube_upload_jobs", lambda rows: None)
+    api.run_long_qc(job.id, job.clips[0].url)
+    assert len(seen) == 1
+    assert seen[0].visibility == "public" and seen[0].publish_at is None
+
+
 def test_pass_queues_private_once_and_preserves_human_hold(worker):
     job, _, uploads, _ = worker
     api.run_long_qc(job.id, job.clips[0].url)

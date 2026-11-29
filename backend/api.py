@@ -47,7 +47,7 @@ from source_rights import (
     source_rights_review_reasons,
     source_rights_risk_reasons,
 )
-from tiktok_strategy import build_tiktok_strategy, tiktok_caption_from_strategy, TIKTOK_STRATEGY_VERSION
+from tiktok_strategy import build_tiktok_strategy, tiktok_caption_from_strategy, viral_active, TIKTOK_STRATEGY_VERSION
 from telemetry import ProcessTelemetrySampler
 from whisper_cache import start_whisper_model_cache_maintenance
 from metadata_copy import choose_contextual_cta, contextual_engagement_copy
@@ -4361,6 +4361,7 @@ def current_tiktok_strategy_for_clip(clip: "ClipFile") -> dict[str, Any]:
             if value
         ),
         stable_key=clip.url or clip.name,
+        viral=viral_active(clip.url or clip.name),
     )
 
 
@@ -8606,6 +8607,22 @@ def cross_platform_cleanup_after(job_id: str, clip_url: str, completed_at: str) 
     return completed_upload_cleanup_after(completed_at) if tiktok_upload_is_confirmed(job_id, clip_url) else None
 
 
+def tiktok_permissioned_repost_ok(request) -> bool:
+    """A written permission from the owner is an accepted repost basis.
+
+    This is an explicit, auditable allow-path for a YouTube-owned video that the
+    owner permitted us to repost on TikTok. It does not bypass rights, claim or
+    publication gates; it only records why a non-CC source may be considered.
+    """
+    evidence = str(getattr(request, "source_rights_evidence", "") or "")
+    return bool(
+        getattr(request, "confirm_source_rights", False)
+        and len(evidence.split()) >= 6
+        and re.search(r"\b(izin|permission|tertulis|written|diperbolehkan|authorized)\b",
+                      evidence, re.I)
+    )
+
+
 def create_tiktok_upload_record(
     job_id: str,
     request: TikTokUploadRequest,
@@ -8625,6 +8642,8 @@ def create_tiktok_upload_record(
     issue = youtube_monetization_preflight_issue(job, clip)
     if issue:
         raise HTTPException(status_code=409, detail=issue.replace("YouTube", "TikTok"))
+    if tiktok_permissioned_repost_ok(job.request):
+        log("TIKTOK_REPOST_BASIS: izin tertulis pemilik tercatat; gate hak dan klaim tetap berlaku.")
     clip_path = output_path_from_url(clip.url)
     if clip_path is None or not clip_path.is_file():
         raise HTTPException(status_code=404, detail="File clip tidak ditemukan di outputs")
@@ -9527,6 +9546,20 @@ def queue_youtube_draft_recoveries_once(*, source_job_ids: set[str] | None = Non
         youtube_upload_creation_lock.release()
 
 
+def paired_short_reference(job) -> str:
+    """Link a Long back to the already-published Short that supplied its anchors."""
+    paired = str(getattr(getattr(job, 'request', None), 'paired_short_job_id', '') or '')
+    if not paired:
+        return ''
+    with youtube_uploads_lock:
+        rows = sorted((upload for upload in youtube_uploads.values()
+                       if upload.source_job_id == paired and upload.upload_confirmed and upload.video_url),
+                      key=lambda upload: upload.created_at)
+    if not rows:
+        return ''
+    return f"Versi lengkap dari Short yang sudah tayang: {rows[-1].video_url}"
+
+
 def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> YouTubeUploadJob:
     if not request.dry_run:
         ensure_no_archived_upload_resubmission("youtube", job_id, request.clip_url, "")
@@ -9825,6 +9858,10 @@ def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> 
         description = complete_youtube_description(job, clip, description, tags)
         description = append_youtube_chapters(description, clip)
         description = append_youtube_source_attribution(description, job)
+        short_reference = paired_short_reference(job)
+        if short_reference:
+            room = max(0, 5000 - len(short_reference) - 2)
+            description = f"{description[:room].rstrip()}\n\n{short_reference}"
     if job.request.scheduled_news_hot:
         metadata = metadata_for_job(job)
         news_note = (
@@ -15312,6 +15349,7 @@ def discover_clips(started_at: float, output_root: Path | None = None) -> list[C
                     for key in ("text", "core_message", "pov")
                 ),
                 stable_key=clip_url(path),
+                viral=viral_active(clip_url(path)),
             )
         subscriber_intent = growth.get("subscriber_intent")
         subscriber_intent = subscriber_intent if isinstance(subscriber_intent, dict) else {}
@@ -22000,8 +22038,13 @@ def run_long_qc(job_id: str, clip_url: str) -> None:
                     pending = pending_completed_job_upload_urls(job, [clip_url], platform="youtube")
                     if pending:
                         require_youtube_ready()
+                        # A QC-approved Long must reach the same public cadence
+                        # as Shorts. Under the daily plan, requesting public lets
+                        # the existing scheduler assign a real Long publish slot;
+                        # a Private upload has no slot and therefore no views.
                         upload = create_youtube_upload_record(job_id, YouTubeUploadRequest(
-                            clip_url=clip_url, visibility="private",
+                            clip_url=clip_url,
+                            visibility="public" if daily_cron_plan_enabled() else "private",
                         ))
                         with youtube_uploads_lock:
                             if upload.id not in youtube_uploads:

@@ -1,6 +1,4 @@
 """Post-restart verification must survive transient CDP navigation aborts."""
-import time
-
 import pytest
 
 import youtube_uploader as uploader
@@ -41,23 +39,23 @@ def test_safe_goto_does_not_retry_a_permanent_error():
 
 
 class MarkedTab:
-    def __init__(self, marked_at):
-        self.marked_at = marked_at
+    def __init__(self, loading):
+        self.loading = loading
         self.closed = False
 
     def is_closed(self):
         return False
 
     def evaluate(self, _script):
-        return self.marked_at
+        return self.loading
 
     def close(self):
         self.closed = True
 
 
-def test_idle_tab_cleanup_skips_a_tab_marked_by_a_live_worker(monkeypatch):
+def test_idle_tab_cleanup_skips_a_tab_that_is_still_navigating(monkeypatch):
     monkeypatch.setattr(uploader, "is_fendy_clipper_upload_tab", lambda _page: True)
-    fresh = MarkedTab(time.time() * 1000 - 1000)
-    old = MarkedTab(time.time() * 1000 - 300000)
-    assert uploader.close_idle_fendy_clipper_upload_tabs([fresh, old]) == 1
-    assert fresh.closed is False and old.closed is True
+    navigating = MarkedTab(True)
+    idle = MarkedTab(False)
+    assert uploader.close_idle_fendy_clipper_upload_tabs([navigating, idle]) == 1
+    assert navigating.closed is False and idle.closed is True

@@ -2181,14 +2181,13 @@ def close_idle_fendy_clipper_upload_tabs(pages: Iterable) -> int:
                 continue
             # A tab marked by a concurrent worker may still be navigating.
             # Closing it aborts its page.goto with net::ERR_ABORTED and can fail
-            # a post-restart verification. Only recycle genuinely old tabs.
+            # a post-restart verification. Skip only tabs actually loading;
+            # completed idle tabs are still recycled as before.
             try:
-                marked_at = page.evaluate("window.__fcUploadMarkedAt || 0") or 0
+                if page.evaluate("document.readyState === 'loading'"):
+                    continue
             except Exception:
-                marked_at = 0
-            age_ms = time.time() * 1000 - float(marked_at)
-            if marked_at and age_ms < 120000:
-                continue
+                pass
             page.close()
             closed += 1
         except Exception:

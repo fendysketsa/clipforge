@@ -44,7 +44,7 @@ from source_rights import (
     source_rights_review_reasons,
     source_rights_risk_reasons,
 )
-from tiktok_strategy import build_tiktok_strategy, tiktok_caption_from_strategy
+from tiktok_strategy import build_tiktok_strategy, tiktok_caption_from_strategy, viral_active
 from whisper_cache import cached_whisper_model_path
 from metadata_copy import choose_contextual_cta, contextual_engagement_copy
 from channel_branding import watermark_filter, watermark_metadata
@@ -15639,6 +15639,7 @@ def codex_growth_blueprint(
         hook=clip.hook,
         text=clip.text,
         stable_key=f"{clip.index}|{clip.start:.3f}|{clip.end:.3f}",
+        viral=viral_active(f"{clip.index}|{clip.start:.3f}|{clip.end:.3f}"),
     )
     return {
         "version": CODEX_GROWTH_FRAMEWORK_VERSION,
