@@ -186,6 +186,28 @@ def verify_remote(context, url: str, caption: str, profile_id: str) -> bool:
         page.close()
 
 
+def recent_story_urls(context,profile_id: str) -> list[str]:
+    """Read the verified owner's active Stories tray; never infer success from a toast."""
+    if active_user(context)!=profile_id:raise RuntimeError('Profil berubah saat mencari Story.')
+    own=own_profile(context,profile_id).get('profile_url')
+    if not own or urlparse(own).hostname not in {'www.facebook.com','facebook.com'}:
+        raise RuntimeError('Alamat profil pemilik belum terverifikasi.')
+    page=context.new_page();activity=start_background_page_activity(page)
+    try:
+        page.goto(own,wait_until='domcontentloaded',timeout=45000)
+        page.wait_for_timeout(3000)
+        if active_user(context)!=profile_id or '/login' in page.url:
+            raise RuntimeError('Sesi berubah saat membaca daftar Story.')
+        links=page.locator('a[href*="/stories/"]').evaluate_all('(els)=>els.map(e=>e.href)')
+        found=[url for link in links if (url:=story_url(link,profile_id))]
+        # Facebook often embeds the tray in JSON instead of plain anchors.
+        pattern=r'/stories/'+re.escape(profile_id)+r'/(\d+)'
+        for identifier in re.findall(pattern,page.content()):
+            found.append(f'https://www.facebook.com/stories/{profile_id}/{identifier}/')
+        return list(dict.fromkeys(found))[:12]
+    finally:stop_background_page_activity(activity);page.close()
+
+
 def recent_reel_urls(context,profile_id: str,profile_url: str='') -> list[str]:
     """Read the verified owner's Reel tab; never infer success from a toast."""
     if active_user(context)!=profile_id:raise RuntimeError('Profil berubah saat mencari Reel.')

@@ -351,7 +351,12 @@ class Runner:
                     else list(dict.fromkeys(([row['video_url']] if row.get('video_url') else [])
                         +list(row.get('candidate_video_urls') or []))))
                 discover=row.get('kind','reel')=='reel' and row.get('existing_reel_urls') is not None
-                if urls or discover:
+                # A Story can be published before Facebook returns its create
+                # ID. Recover by reading the owner's active Story tray; the
+                # caption/profile check still decides which URL is ours.
+                discover_story=(row.get('kind')=='story' and row.get('submission_started')
+                    and not row.get('remote_story_url'))
+                if urls or discover or discover_story:
                     data.update(row['id'],last_reconcile_at=now(),recovery_action=action)
                     if discover:
                         try:
@@ -359,6 +364,13 @@ class Runner:
                                 recent=browser.recent_reel_urls(context,row['profile_id'])
                             baseline=set(row['existing_reel_urls'])
                             urls=list(dict.fromkeys([url for url in recent if url not in baseline]+urls))
+                            data.update(row['id'],candidate_video_urls=urls[:12])
+                        except Exception:pass
+                    if discover_story:
+                        try:
+                            with self.api.social_upload_turn(),browser.connection() as context:
+                                recent=browser.recent_story_urls(context,row['profile_id'])
+                            urls=list(dict.fromkeys(recent+urls))
                             data.update(row['id'],candidate_video_urls=urls[:12])
                         except Exception:pass
                     for url in urls[:3]:

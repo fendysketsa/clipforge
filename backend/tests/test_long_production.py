@@ -60,6 +60,21 @@ def test_long_queues_even_with_full_short_buffers_and_zero_upload_quota(setup_lo
     assert len(api.long_production_state()['attempts']) == 1
 
 
+def test_long_duration_can_shrink_to_a_three_minute_minimum(setup_long, monkeypatch):
+    short, _, _ = setup_long
+    monkeypatch.setenv('AUTO_VIRAL_SCHEDULE_PAIRED_LONG_SECONDS', '180')
+    result = api.queue_review_long_once()
+    assert result['status'] == 'queued'
+    first_id = result['job_id']
+    assert api.jobs[first_id].request.compilation_target_seconds == 180
+    monkeypatch.setenv('AUTO_VIRAL_SCHEDULE_PAIRED_LONG_SECONDS', '60')
+    api.jobs.pop(first_id, None)
+    api.save_long_production_state({'enabled': True, 'daily_target': 2, 'attempts': []})
+    result = api.queue_review_long_once()
+    assert result['status'] == 'queued'
+    assert api.jobs[result['job_id']].request.compilation_target_seconds == 180
+
+
 def test_daily_plan_does_not_count_previous_day_repairs_towards_today_two_longs(setup_long, monkeypatch):
     from datetime import timedelta
     short, _, _ = setup_long

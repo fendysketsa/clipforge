@@ -457,8 +457,10 @@ def install(app, api):
         url = browser.story_url(request.video_url,row['profile_id']) if row.get('kind')=='story' else browser.reel_url(request.video_url)
         if not url:
             raise HTTPException(400, 'Gunakan permalink https://www.facebook.com/reel/ID/.')
-        if row.get('kind')=='story' and url!=row.get('remote_story_url'):
-            raise HTTPException(409, 'Story harus cocok dengan ID respons publikasi yang tersimpan.')
+        if row.get('kind')=='story':
+            allowed={row.get('remote_story_url')}|set(row.get('candidate_video_urls') or [])
+            if url not in allowed:
+                raise HTTPException(409, 'Story harus cocok dengan ID respons publikasi yang tersimpan.')
         with api.social_upload_turn(), browser.connection() as context:
             status = browser.session(context, expected_profile=row['profile_id'])
             verify = browser.verify_story if row.get('kind')=='story' else browser.verify_remote

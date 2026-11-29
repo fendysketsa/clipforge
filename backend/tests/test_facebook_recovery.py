@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import datetime,timedelta,timezone
 import io
 import json
@@ -7,6 +8,7 @@ import pytest
 import facebook_recovery as recovery
 import facebook_originals as originals
 import facebook_autopilot as policy
+import facebook_runner
 from test_facebook_autopilot import runner
 
 
@@ -135,6 +137,29 @@ def test_manual_ambiguous_post_uses_exact_remote_candidate_and_keeps_retry_budge
     assert verified==[(row['id'],row['remote_story_url'])]
     assert store.data['uploads'][row['id']]['attempts']==3
     assert worker.recover_uploads() is False
+
+
+def test_submitted_story_without_remote_id_is_reconciled_from_active_stories(runner,monkeypatch):
+    worker,store,_,_=runner
+    row=story()
+    row.update(status='needs_review',submission_started=True,attempts=1,
+        finished_at=NOW.isoformat(),profile_id='1234')
+    store.data['uploads'][row['id']]=dict(row)
+    seen=[]
+    worker.reconcile=lambda identifier,url:seen.append((identifier,url))
+    class Context:
+        def __enter__(self):return object()
+        def __exit__(self,*_args):return False
+    monkeypatch.setattr(facebook_runner.browser,'connection',lambda:Context())
+    monkeypatch.setattr(facebook_runner.browser,'recent_story_urls',
+        lambda _context,_profile:['https://www.facebook.com/stories/123/999/'])
+    monkeypatch.setattr(worker.api,'social_upload_turn',lambda:nullcontext())
+
+    assert worker.recover_uploads() is True
+    assert seen and seen[0][1].endswith('/999/')
+    saved=store.data['uploads'][row['id']]
+    assert saved['candidate_video_urls'][0].endswith('/999/')
+    assert saved['attempts']==1
 
 
 def test_failed_retry_dispatch_has_its_own_durable_cooldown(runner):

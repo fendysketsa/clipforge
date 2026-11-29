@@ -22375,7 +22375,9 @@ def queue_review_long_once() -> dict[str, Any]:
             state["last_source_selection"] = selection[:50]
             request = run.request.model_copy(deep=True, update={
                 "create_paired_long_video": True, "paired_long_video_count": 1,
-                "paired_long_duration": 300, "auto_publish_paired_long_video": False,
+                "paired_long_duration": max(180, min(600,
+                    env_int("AUTO_VIRAL_SCHEDULE_PAIRED_LONG_SECONDS", 300))),
+                "auto_publish_paired_long_video": False,
                 "auto_upload_youtube": False, "auto_upload_tiktok": False,
             })
             try:

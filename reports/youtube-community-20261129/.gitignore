@@ -1,0 +1,4 @@
+# Browser captures and intermediate local audit snapshots.
+*
+!.gitignore
+!final-verification.json

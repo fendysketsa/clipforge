@@ -1,0 +1,22 @@
+{
+  "checked_at": "2026-11-29T16:35:30.949148+00:00",
+  "backend_healthy": true,
+  "backend_and_bot_match_source": true,
+  "backend_release": "d40ceccbddf4f7c4908c2d655d08cbdf58e5ab5b42c04ae614868264a26dfbf7",
+  "frontend_ui_verified": true,
+  "frontend_build_id": "KlbcKWAsLlWE_KMMCG8bF",
+  "community_image_style_version": 2,
+  "community_scheduler_running": true,
+  "community_next_post_style": 2,
+  "community_config": {
+    "enabled": true,
+    "interval_days": 1,
+    "post_time": "07:00",
+    "timezone": "Asia/Jakarta"
+  },
+  "next_due_at": "2026-11-30T07:00:00+07:00",
+  "youtube_task_tests_passed": 214,
+  "isolated_youtube_commit_tests_passed": 104,
+  "remaining_changes_tests_passed": 128,
+  "remote_publication_claimed": false
+}
