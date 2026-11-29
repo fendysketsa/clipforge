@@ -19772,6 +19772,42 @@ def export_clip(
     return out_path
 
 
+def cover_short_anchors_in_compilation(sequence, transcript, short_anchor_ranges=()):
+    """Include the already-published Short moments in a fallback compilation.
+
+    The compilation must show material beyond the Shorts, but it also has to
+    cover each Short anchor. Expanding the owning cut (or adding a bounded
+    transcript moment) honours that rule instead of discarding the Long render.
+    """
+    if not sequence or not short_anchor_ranges:
+        return sequence
+    sequence = sorted(copy.deepcopy(sequence), key=lambda item: item.start)
+    for anchor in short_anchor_ranges:
+        if not isinstance(anchor, (list, tuple)) or len(anchor) != 2:
+            continue
+        lo, hi = anchor
+        if not isinstance(lo, (int, float)) or not isinstance(hi, (int, float)) or hi <= lo:
+            continue
+        owner = max(sequence, key=lambda item: max(0, min(item.end, hi) - max(item.start, lo)), default=None)
+        if owner is None:
+            continue
+        index = sequence.index(owner)
+        previous_end = sequence[index - 1].end if index > 0 else -1.0
+        next_start = sequence[index + 1].start if index + 1 < len(sequence) else float("inf")
+        want_lo, want_hi = max(previous_end, min(owner.start, lo)), min(next_start, max(owner.end, hi))
+        rows = [row for row in transcript
+                if row.start >= want_lo - .05 and row.end <= want_hi + .05 and row.text.strip()]
+        if not rows:
+            continue
+        owner.start, owner.end = rows[0].start, rows[-1].end
+        owner.duration = owner.end - owner.start
+        owner.text = " ".join(row.text.strip() for row in rows)
+    sequence = sorted(sequence, key=lambda item: item.start)
+    for position, item in enumerate(sequence, 1):
+        item.index = position
+    return sequence
+
+
 def build_long_compilation_fallback(candidates, transcript, short_anchor_ranges=()):
     """Use original moments, without the failed story's reordering/teaser cuts."""
     sequence = []
@@ -19792,8 +19828,14 @@ def build_long_compilation_fallback(candidates, transcript, short_anchor_ranges=
             continue
         candidate.index = len(sequence) + 1
         sequence.append(candidate)
-    material = cron_long_strategy.story_material(sequence, transcript)
-    audit = cron_long_strategy.validate_compilation(material, short_anchor_ranges)
+    audit = cron_long_strategy.validate_compilation(
+        cron_long_strategy.story_material(sequence, transcript), short_anchor_ranges)
+    if 'missing_required_short_anchor' in audit['reasons']:
+        covered = cover_short_anchors_in_compilation(sequence, transcript, short_anchor_ranges)
+        covered_audit = cron_long_strategy.validate_compilation(
+            cron_long_strategy.story_material(covered, transcript), short_anchor_ranges)
+        if len(covered_audit['reasons']) < len(audit['reasons']):
+            sequence, audit = covered, covered_audit
     director = {'version':3, 'strategy':'chronological_compilation_after_story_rejection',
                 'output_format':'compilation', 'quality_gate_passed':False,
                 'compilation_quality_gate_passed':audit['passed'],

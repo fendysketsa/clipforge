@@ -255,6 +255,7 @@ def install(app, api):
                 'autonomous_recovery_version': 1,
                 'education_catalogue_version': originals.education.VERSION,
                 'story_catalogue_version': stories.VERSION,
+                'production_engine': originals.production.capabilities(),
                 'story_styles': [dict(key=key,label=value['label'],description=value['concept'])
                                  for key,value in stories.STYLES.items()],
                 'topic_bank': [dict(row) for row in stories.DEFAULT_TOPICS],

@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 import shutil
+import subprocess
 
 import facebook_motion as motion
 import facebook_education as education
@@ -78,9 +79,53 @@ def render(plan, cues, length, folder, state, progress):
     output = folder / 'motlab_silent.mp4'
     def report(percent, stage, message):
         progress(40 + max(0, min(40, (percent - 82) * 6)), stage, message)
-    render_canvas_with_motlab(page=page, output=output, duration=length,
-        width=1080, height=1920, scene_dir=folder, progress=report)
+    if plan.get('production'):
+        stamp['scene_cache']=render_scenes(plan,page,output,folder,report)
+    else:
+        render_canvas_with_motlab(page=page, output=output, duration=length,
+            width=1080, height=1920, scene_dir=folder, progress=report)
     return output, stamp
+
+
+def render_scenes(plan,page,output,folder,progress):
+    """Render/reuse exact scene chunks; a changed scene never rerenders its peers."""
+    from deployment_runtime import write_json
+    payload=json.loads((page.parent/'film.json').read_text())
+    count=len(payload['frames']);records=[]
+    for index,stage in enumerate(plan['stages']):
+        start=math.ceil(stage['start']*motion.FPS)
+        end=math.ceil(plan['stages'][index+1]['start']*motion.FPS) if index<3 else count
+        if not 0<=start<end<=count:raise ValueError('Batas frame adegan tidak valid.')
+        chunk=folder/f'scene-{index+1:03}';chunk.mkdir(exist_ok=True)
+        media=chunk/'scene.mp4';receipt=chunk/'render.json'
+        value={**payload,'frames':payload['frames'][start:end],
+               'durationSeconds':(end-start)/motion.FPS,'timelineOffsetSeconds':start/motion.FPS}
+        value['story']={'version':stories.VERSION}
+        # Include only the scene's caption cues, so repairing one scene's visual
+        # data does not invalidate the cache of all other scenes.
+        value['captionCues']=[c for c in payload['captionCues'] if c['start']<end/motion.FPS and c['end']>start/motion.FPS]
+        identity=hashlib.sha256(json.dumps(dict(payload=value,
+            renderer=sha(page.parent/'scene.mjs'),story_renderer=sha(page.parent/'story-scene.mjs')),
+            sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        cached={}
+        try:cached=json.loads(receipt.read_text())
+        except (OSError,ValueError):pass
+        reuse=media.is_file() and cached.get('identity')==identity and cached.get('media_sha256')==sha(media)
+        if not reuse:
+            write_json(chunk/'film.json',value)
+            for name in ('film.html','scene.mjs','story-scene.mjs','project.json'):
+                shutil.copyfile(page.parent/name,chunk/name)
+            render_canvas_with_motlab(page=chunk/'film.html',output=media,duration=value['durationSeconds'],
+                width=1080,height=1920,scene_dir=chunk,progress=progress)
+            cached=dict(identity=identity,media_sha256=sha(media))
+            write_json(receipt,cached)
+        records.append(dict(scene_id=f'SCENE_{index+1:03}',**cached))
+    # Generated paths only; use a relative concat list, never model-provided paths.
+    manifest=folder/'scenes-concat.txt'
+    manifest.write_text(''.join(f"file 'scene-{i+1:03}/scene.mp4'\n" for i in range(4)))
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',str(manifest),
+                    '-c','copy',str(output)],check=True,capture_output=True,timeout=120)
+    return records
 
 
 def verify_evidence(folder, stamp):
@@ -95,3 +140,14 @@ def verify_evidence(folder, stamp):
         raise ValueError('Bukti render animasi edukasi berubah.')
     if manifest.get('story') and stamp.get('story_scene_sha256')!=sha(project/'story-scene.mjs'):
         raise ValueError('Bukti render cerita topik berubah.')
+    production=any(f.get('production_scene') for f in manifest.get('frames',[]))
+    if production:
+        records=stamp.get('scene_cache')
+        if not isinstance(records,list) or len(records)!=4:
+            raise ValueError('Bukti render per adegan belum lengkap.')
+        for i,record in enumerate(records):
+            path=folder/f'scene-{i+1:03}'
+            receipt=json.loads((path/'render.json').read_text())
+            if (record.get('scene_id')!=f'SCENE_{i+1:03}' or receipt.get('identity')!=record.get('identity')
+                    or record.get('media_sha256')!=sha(path/'scene.mp4')):
+                raise ValueError('Cache media adegan berubah.')

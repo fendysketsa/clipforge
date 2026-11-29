@@ -1488,6 +1488,38 @@ def ensure_upload_metadata_fields(page, title: str, description: str) -> None:
     log("METADATA_FIELDS_CONFIRMED: judul dan deskripsi sesuai metadata tersimpan.")
 
 
+def safe_goto(page, url: str, *, wait_until: str = "domcontentloaded", timeout: int = 30000) -> None:
+    """Navigate with bounded retries for transient CDP aborts.
+
+    After a backend/browser restart another worker may still be closing a tab in
+    the shared Chrome profile. A navigation started in that window fails with
+    ``net::ERR_ABORTED``; retrying only the navigation (never the upload itself)
+    recovers without duplicating a video or re-selecting a file.
+    """
+    last_error = None
+    for attempt in range(3):
+        try:
+            page.goto(url, wait_until=wait_until, timeout=timeout)
+            try:
+                page.wait_for_load_state("domcontentloaded", timeout=min(5000, timeout))
+            except Exception:
+                pass
+            return
+        except Exception as exc:
+            last_error = exc
+            detail = str(exc)
+            transient = ("ERR_ABORTED", "ERR_CONNECTION_RESET", "ERR_NETWORK_CHANGED",
+                         "ERR_TIMED_OUT", "ERR_CONNECTION_TIMED_OUT")
+            if not any(code in detail for code in transient) or attempt == 2:
+                break
+            log(f"Navigasi YouTube terhenti sementara ({detail.splitlines()[0][:160]}); mencoba lagi {attempt + 1}/2.")
+            try:
+                page.wait_for_timeout(800 * (attempt + 1))
+            except Exception:
+                time.sleep(0.8 * (attempt + 1))
+    raise UploadError(f"Navigasi YouTube gagal setelah tiga percobaan: {last_error}")
+
+
 def verify_saved_video_metadata(page, video_url: str, title: str, description: str) -> None:
     """Require persisted field values on the exact ID before reporting success."""
     require_reviewed_upload_metadata(title, description)
@@ -1496,7 +1528,7 @@ def verify_saved_video_metadata(page, video_url: str, title: str, description: s
     if not match:
         raise UploadError("Metadata tidak dapat diverifikasi tanpa video-id yang valid.")
     edit_url = f"https://studio.youtube.com/video/{match.group(1)}/edit"
-    page.goto(edit_url, wait_until="domcontentloaded", timeout=30000)
+    safe_goto(page, edit_url, timeout=30000)
     ensure_logged_in(page)
     title_box = page.locator('#title-textarea #textbox').first
     description_box = page.locator('#description-textarea #textbox').first
@@ -2120,7 +2152,8 @@ def close_upload_tab(page, *, force: bool = False) -> None:
 
 def mark_fendy_clipper_upload_tab(page) -> None:
     try:
-        script = f"window.name = {json.dumps(FENDY_CLIPPER_UPLOAD_PAGE_NAME)}"
+        script = (f"window.name = {json.dumps(FENDY_CLIPPER_UPLOAD_PAGE_NAME)}; "
+                  "window.__fcUploadMarkedAt = Date.now();")
         # Chromium clears window.name on cross-site navigation. Scope the
         # persistent marker to this owned page, never the borrowed context.
         initialize = getattr(page, 'add_init_script', None)
@@ -2144,9 +2177,20 @@ def close_idle_fendy_clipper_upload_tabs(pages: Iterable) -> int:
         if not is_fendy_clipper_upload_tab(page):
             continue
         try:
-            if not page.is_closed():
-                page.close()
-                closed += 1
+            if page.is_closed():
+                continue
+            # A tab marked by a concurrent worker may still be navigating.
+            # Closing it aborts its page.goto with net::ERR_ABORTED and can fail
+            # a post-restart verification. Only recycle genuinely old tabs.
+            try:
+                marked_at = page.evaluate("window.__fcUploadMarkedAt || 0") or 0
+            except Exception:
+                marked_at = 0
+            age_ms = time.time() * 1000 - float(marked_at)
+            if marked_at and age_ms < 120000:
+                continue
+            page.close()
+            closed += 1
         except Exception:
             continue
     if closed:
@@ -4904,7 +4948,7 @@ def ensure_saved_video_playlist(page, video_url: str, playlist: str, *, create_m
     edit_url = f"https://studio.youtube.com/video/{match.group(1)}/edit"
 
     def open_exact_video():
-        page.goto(edit_url, wait_until="domcontentloaded", timeout=30000)
+        safe_goto(page, edit_url, timeout=30000)
         ensure_logged_in(page)
         page.locator('ytcp-video-metadata-playlists').first.wait_for(state="visible", timeout=30000)
         if page.url.split('?', 1)[0].rstrip('/') != edit_url:
@@ -5710,7 +5754,56 @@ def force_fill_subtitle_textarea(page, text: str) -> bool:
         return False
 
 
-def type_subtitle_text(page, subtitle_text: str, timeout_ms: int = 15000) -> bool:
+def commit_subtitle_segment(page, subtitle_text: str) -> bool:
+    """Commit a caption with real key events so Studio enables the Done button.
+
+    Setting a textarea value through the DOM leaves YouTube's Polymer editor
+    without a committed caption, so its header "Selesai" stays disabled. Real
+    keyboard input plus a blur is what the editor treats as a completed line.
+    """
+    focus_script = """
+    () => {
+      const modal = document.querySelector('ytve-captions-editor-modal');
+      if (!modal) return false;
+      const roots = [modal];
+      for (let i = 0; i < roots.length; i += 1) {
+        const root = roots[i];
+        const fields = root.querySelectorAll
+          ? Array.from(root.querySelectorAll('textarea,[contenteditable="true"],[role="textbox"]'))
+          : [];
+        for (const field of fields) {
+          const rect = field.getBoundingClientRect?.();
+          if (!rect || rect.width <= 0 || rect.height <= 0) continue;
+          if (field.disabled || field.readOnly) continue;
+          field.scrollIntoView?.({ block: 'center', inline: 'center' });
+          field.focus?.();
+          field.click?.();
+          return true;
+        }
+        if (root.querySelectorAll) {
+          for (const node of root.querySelectorAll('*')) {
+            if (node.shadowRoot) roots.push(node.shadowRoot);
+          }
+        }
+      }
+      return false;
+    }
+    """
+    try:
+        if not page.evaluate(focus_script):
+            return False
+        page.keyboard.press("Control+A")
+        page.keyboard.press("Backspace")
+        page.keyboard.insert_text(subtitle_text)
+        page.keyboard.press("Tab")
+        time.sleep(0.5)
+        return True
+    except Exception as exc:
+        log(f"Gagal meng-commit segmen subtitle dengan input keyboard: {type(exc).__name__}")
+        return False
+
+
+def _type_subtitle_text(page, subtitle_text: str, timeout_ms: int = 15000) -> bool:
     subtitle_text = os.environ.get("YOUTUBE_MANUAL_SUBTITLE_TEXT", subtitle_text).strip() or subtitle_text or "FCN"
     add_patterns = (r"^tambahkan teks$", r"^add text$", r"^tambahkan subtitle$", r"^add subtitle$")
     ready_delay_ms = max(0, int(os.environ.get("YOUTUBE_SUBTITLE_EDITOR_READY_DELAY_MS", "2500")))
@@ -5905,6 +5998,17 @@ def type_subtitle_text(page, subtitle_text: str, timeout_ms: int = 15000) -> boo
     return False
 
 
+def type_subtitle_text(page, subtitle_text: str, timeout_ms: int = 15000) -> bool:
+    filled = _type_subtitle_text(page, subtitle_text, timeout_ms)
+    if not filled:
+        return False
+    if commit_subtitle_segment(page, subtitle_text):
+        log("Segmen subtitle dikomit dengan input keyboard asli.")
+    else:
+        log("Segmen subtitle tidak bisa dikomit lewat keyboard; mencoba tombol Selesai apa adanya.")
+    return True
+
+
 def subtitle_editor_open(page) -> bool:
     script = """
     () => {
@@ -5933,6 +6037,53 @@ def wait_for_subtitle_editor_closed(page, timeout_ms: int = 8000) -> bool:
     return not subtitle_editor_open(page)
 
 
+def commit_segment_done_button(page) -> bool:
+    """Press a segment-level Selesai when Studio keeps the header button off."""
+    script = """
+    () => {
+      const modal = document.querySelector('ytve-captions-editor-modal');
+      if (!modal) return false;
+      const roots = [modal];
+      const seen = new Set();
+      const names = /^(selesai|done|simpan|save|selesai mengedit)$/i;
+      for (let i = 0; i < roots.length && i < 400; i += 1) {
+        const root = roots[i];
+        if (!root || seen.has(root)) continue;
+        seen.add(root);
+        const buttons = root.querySelectorAll
+          ? Array.from(root.querySelectorAll('button,[role="button"],ytcp-button'))
+          : [];
+        for (const button of buttons) {
+          const host = button.closest?.('ytcp-button');
+          if (host?.id === 'publish-button' || button.id === 'publish-button') continue;
+          const label = String(button.getAttribute?.('aria-label') || button.textContent || '').trim();
+          if (!names.test(label)) continue;
+          if (button.disabled || host?.hasAttribute?.('disabled')) continue;
+          if ((button.getAttribute?.('aria-disabled') || '').toLowerCase() === 'true') continue;
+          const rect = button.getBoundingClientRect?.();
+          if (!rect || rect.width <= 0 || rect.height <= 0) continue;
+          button.scrollIntoView?.({ block: 'center', inline: 'center' });
+          button.click();
+          return true;
+        }
+        if (root.querySelectorAll) {
+          for (const node of root.querySelectorAll('*')) {
+            if (node.shadowRoot) roots.push(node.shadowRoot);
+          }
+        }
+      }
+      return false;
+    }
+    """
+    try:
+        clicked = bool(page.evaluate(script))
+    except Exception:
+        return False
+    if clicked:
+        log("Tombol Selesai pada segmen subtitle diklik sebelum menutup editor.")
+    return clicked
+
+
 def click_subtitle_done(page, timeout_ms: int = 12000) -> bool:
     deadline = time.monotonic() + timeout_ms / 1000
     clicked = False
@@ -5949,6 +6100,8 @@ def click_subtitle_done(page, timeout_ms: int = 12000) -> bool:
             try:
                 button = page.locator(selector).first
                 if not button.count() or not button.is_visible(timeout=400):
+                    continue
+                if not button.is_enabled():
                     continue
                 if (button.get_attribute("aria-disabled") or "").lower() == "true":
                     continue
@@ -5970,7 +6123,9 @@ def click_subtitle_done(page, timeout_ms: int = 12000) -> bool:
                       const button = modal.querySelector(
                         'ytcp-button#publish-button button, #publish-button button, ytcp-button#publish-button'
                       );
-                      if (!button || button.getAttribute?.('aria-disabled') === 'true') return false;
+                      if (!button || button.disabled || button.getAttribute?.('aria-disabled') === 'true') return false;
+                      const host = button.closest?.('ytcp-button');
+                      if (host?.hasAttribute?.('disabled')) return false;
                       button.scrollIntoView?.({ block: 'center', inline: 'center' });
                       button.click();
                       return true;
@@ -5980,6 +6135,8 @@ def click_subtitle_done(page, timeout_ms: int = 12000) -> bool:
             )
         except Exception:
             clicked = False
+        if not clicked and commit_segment_done_button(page):
+            clicked = True
         if not clicked:
             time.sleep(0.25)
 
@@ -6022,7 +6179,7 @@ def close_subtitle_editor(page, timeout_ms: int = 5000) -> bool:
         return False
 
 
-def add_manual_subtitle(page, subtitle_text: str = "FCN") -> bool:
+def add_manual_subtitle(page, subtitle_text: str = "FCN", long_form: bool = False) -> bool:
     subtitle_text = os.environ.get("YOUTUBE_MANUAL_SUBTITLE_TEXT", subtitle_text).strip() or subtitle_text or "FCN"
     subtitle_required = env_bool("YOUTUBE_MANUAL_SUBTITLE_REQUIRED", False)
     subtitle_enabled = env_bool("YOUTUBE_ADD_MANUAL_SUBTITLE", subtitle_required)
@@ -6032,7 +6189,15 @@ def add_manual_subtitle(page, subtitle_text: str = "FCN") -> bool:
     add_timeout_ms = int(os.environ.get("YOUTUBE_SUBTITLE_ADD_TIMEOUT_MS", "5000" if not subtitle_required else "10000"))
     mode_timeout_ms = int(os.environ.get("YOUTUBE_SUBTITLE_MODE_TIMEOUT_MS", "5000" if not subtitle_required else "10000"))
     type_timeout_ms = int(os.environ.get("YOUTUBE_SUBTITLE_TEXT_TIMEOUT_MS", "8000" if not subtitle_required else "15000"))
-    done_timeout_ms = int(os.environ.get("YOUTUBE_SUBTITLE_DONE_TIMEOUT_MS", "5000" if not subtitle_required else "12000"))
+    default_done_ms = 30000 if long_form else (5000 if not subtitle_required else 12000)
+    try:
+        configured_done_ms = int(os.environ.get("YOUTUBE_SUBTITLE_DONE_TIMEOUT_MS", "").strip() or default_done_ms)
+    except ValueError:
+        configured_done_ms = default_done_ms
+    # A long caption list takes longer to save; never cut its Done wait short.
+    done_timeout_ms = max(configured_done_ms, 30000) if long_form else configured_done_ms
+    if long_form:
+        log(f"Timeout tombol Selesai subtitle long-form diperpanjang menjadi {done_timeout_ms}ms.")
     log(f"Menambahkan subtitle manual: {subtitle_text}.")
     if not click_add_subtitle(page, timeout_ms=add_timeout_ms):
         save_debug_artifacts(page, "subtitle-add-button-not-found")
@@ -6057,6 +6222,7 @@ def add_manual_subtitle(page, subtitle_text: str = "FCN") -> bool:
         subtitle_filled = force_fill_subtitle_textarea(page, subtitle_text)
         if subtitle_filled:
             log(f"Subtitle force-fill terverifikasi: {subtitle_text}.")
+            commit_subtitle_segment(page, subtitle_text)
             time.sleep(0.5)
     if not subtitle_filled:
         save_debug_artifacts(page, "subtitle-textbox-not-found")
@@ -6813,9 +6979,9 @@ def verify_saved_video_in_studio(
             video_id = video_id_match.group(1)
             direct_timeout_ms = max(5000, (timeout_ms * 2) // 3)
             try:
-                verification_page.goto(
+                safe_goto(
+                    verification_page,
                     f"https://studio.youtube.com/video/{video_id}/edit",
-                    wait_until="domcontentloaded",
                     timeout=min(30000, max(15000, direct_timeout_ms)),
                 )
                 prepare_verification_page()
@@ -6974,7 +7140,7 @@ def resume_saved_draft_and_finalize(
     video_id = match.group(1)
     edit_url = f"https://studio.youtube.com/video/{video_id}/edit"
     log(f"Memulihkan draft YouTube berdasarkan video-id {video_id}; file tidak diupload ulang.")
-    page.goto(edit_url, wait_until="domcontentloaded", timeout=min(30000, timeout_ms))
+    safe_goto(page, edit_url, timeout=min(30000, timeout_ms))
     ensure_logged_in(page)
 
     observed_visibility = ''
@@ -7131,7 +7297,7 @@ def discard_studio_video(
         raise UploadError("Video klaim tidak memiliki video-id YouTube yang valid untuk dihapus.")
     video_id = match.group(1)
     edit_url = f"https://studio.youtube.com/video/{video_id}/edit"
-    page.goto(edit_url, wait_until="domcontentloaded", timeout=min(30000, timeout_ms))
+    safe_goto(page, edit_url, timeout=min(30000, timeout_ms))
     ensure_logged_in(page)
     try:
         page.wait_for_load_state("networkidle", timeout=min(10000, timeout_ms))
@@ -7607,7 +7773,7 @@ def schedule_saved_video(page, video_url: str, publish_at: str) -> str:
     if browser_timezone != expected_timezone:
         raise UploadError(f"Zona waktu browser {browser_timezone} berbeda dari jadwal {expected_timezone}.")
     edit_url = f"https://studio.youtube.com/video/{match.group(1)}/edit"
-    page.goto(edit_url, wait_until="domcontentloaded", timeout=30000)
+    safe_goto(page, edit_url, timeout=30000)
     ensure_logged_in(page)
     trigger = page.locator('ytcp-video-metadata-visibility #select-button').first
     trigger.wait_for(state="visible", timeout=30000)
@@ -8172,7 +8338,10 @@ def run_upload(args: argparse.Namespace) -> None:
             click_next_upload_step(page, timeout_ms=next_step_timeout_ms, expected_step="VIDEO_ELEMENTS")
             log("Masuk ke tab Elemen video.")
             subtitle_text = os.environ.get("YOUTUBE_MANUAL_SUBTITLE_TEXT", "FCN").strip() or "FCN"
-            subtitle_added = add_manual_subtitle(page, subtitle_text)
+            subtitle_added = add_manual_subtitle(
+                page, subtitle_text,
+                long_form=getattr(args, "thumbnail_content_type", "") == "long-form",
+            )
             if subtitle_added and subtitle_editor_open(page):
                 save_debug_artifacts(page, "subtitle-editor-still-open")
                 raise UploadError(

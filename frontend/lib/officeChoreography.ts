@@ -81,7 +81,8 @@ const CHAT_SPOTS: OfficePoint[] = [
   { x: 5, z: 4.4 }, { x: 6.8, z: 4.4 },
 ];
 
-export type OfficeWorkCue = { state: string; stage: string; stage_key?: string; title?: string };
+export type OfficeWorkCue = { state: string; stage: string; stage_key?: string; title?: string;
+  mood?: "angry" | "busy" | "waiting" | "calm"; urgent?: boolean };
 
 // The worker's own stage key is authoritative; the Indonesian label is only
 // a fallback for older snapshots. This only changes where an avatar stands —

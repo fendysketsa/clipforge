@@ -1,0 +1,12 @@
+*
+!.gitignore
+!README.md
+!regression.xml
+!live-status.json
+!render-check/
+render-check/*
+!render-check/verified.json
+!full-example/
+full-example/*
+!full-example/facebook_original.auto-qc.json
+!full-example/cleanup.json

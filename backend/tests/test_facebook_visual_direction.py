@@ -37,6 +37,13 @@ def test_author_model_supplies_visual_and_character_looks(monkeypatch):
         caption='Cerita contoh tentang orang yang berperilaku aneh di pasar.',
         visual_scene=dict(time_of_day='dusk', setting='street', mood='funny'),
         characters=[dict(hair='wild', expression='wide', accessory='scarf')],
+        breakdown='Contoh cerita tentang orang yang berperilaku aneh di pasar.',
+        storyboard=[
+            dict(role='hook', time_of_day='dusk', setting='street', mood='funny', camera='close', prop='sign'),
+            dict(role='context', time_of_day='dusk', setting='street', mood='funny', camera='medium', prop='cup'),
+            dict(role='turn', time_of_day='dusk', setting='street', mood='tense', camera='wide', prop='phone'),
+            dict(role='payoff', time_of_day='dusk', setting='street', mood='funny', camera='medium', prop='coin'),
+        ],
     )
     monkeypatch.setattr(stories, 'chat_completion', lambda *a, **k: json.dumps(raw))
     monkeypatch.setattr(stories, 'extract_json', json.loads)
@@ -46,6 +53,10 @@ def test_author_model_supplies_visual_and_character_looks(monkeypatch):
     assert value['story']['visual_scene']['basis'] == 'model'
     assert value['story']['characters'][0]['hair'] == 'wild'
     assert value['story']['characters'][0]['expression'] == 'wide'
+    assert value['story']['breakdown'].startswith('Contoh cerita')
+    assert [shot['role'] for shot in value['story']['storyboard']] == list(stories.VISUAL_SHOT_ROLES)
+    assert value['story']['storyboard'][0]['camera'] == 'close'
+    assert value['story']['storyboard'][0]['prop'] == 'sign'
     stories.verify_plan(value)
 
 
@@ -59,6 +70,9 @@ def test_scene_model_carries_visual_direction_into_frames():
     assert frame['visual_scene']['time_of_day'] == 'night'
     assert frame['visual_scene']['setting'] == 'street'
     assert frame['characters'][0]['hair'] == 'wild'
+    assert frame['breakdown'] == ''
+    assert len(frame['shot']['role']) > 0
+    assert frame['shot']['time_of_day'] == 'night'
 
 
 def test_renderer_draws_ai_chosen_time_and_looks():
@@ -66,3 +80,5 @@ def test_renderer_draws_ai_chosen_time_and_looks():
     assert 'function sceneBackdrop(' in source and 'function lookFrom(' in source
     assert 'hairStyle' in source and "hs==='wild'" in source
     assert "expr==='wide'" in source and 'model.characters' in source
+    assert 'model.shot' in source and 'cameraZoom' in source
+    assert "kind==='lamp'" in source and "kind==='sign'" in source

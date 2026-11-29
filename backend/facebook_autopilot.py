@@ -112,9 +112,11 @@ def eligible(current, settings, runs, uploads, monetization=None, *, blocked_kin
             age = (current-datetime.fromisoformat(value)).total_seconds()
             if 0<=age<3*3600:
                 return None
-    if any(row.get('status') in ACTIVE-{'qc_wait'} for row in runs.values()):
+    if any(row.get('status') in ACTIVE-{'qc_wait','needs_review'} for row in runs.values()):
         return None
-    held_kinds=set(blocked_kinds)|{row.get('kind','reel') for row in runs.values() if row.get('status')=='qc_wait'}
+    # An uncertain Story retains its upload identity and holds the Story lane;
+    # independent Reel slots may continue without replaying that submission.
+    held_kinds=set(blocked_kinds)|{row.get('kind','reel') for row in runs.values() if row.get('status') in {'qc_wait','needs_review'}}
     for slot in slots(current,settings,bonus_priority=bonus_plan(monetization,uploads,current)['priority']):
         if slot['due'] and slot['key'] not in runs and slot['kind'] not in held_kinds:
             return slot

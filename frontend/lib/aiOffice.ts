@@ -1,5 +1,17 @@
 export type OfficeState = "starting" | "working" | "waiting" | "disabled" | "degraded";
 
+export type OfficeMood = "angry" | "busy" | "waiting" | "calm";
+export type OfficeTodo = {
+  id: string; department: string; title: string; detail: string;
+  urgency: "urgent" | "normal" | "calm"; mood: OfficeMood; source: "incident" | "directive" | "work";
+};
+export const officeEmoticon: Record<OfficeMood, string> = {
+  angry: "😠", busy: "⚡", waiting: "⏳", calm: "🙂",
+};
+export const officeMoodLabel: Record<OfficeMood, string> = {
+  angry: "Perlu segera", busy: "Sedang dikerjakan", waiting: "Menunggu giliran", calm: "Siaga",
+};
+
 export type OfficeIncident = {
   id: string; department: string; title: string; reason: string; action: string;
   automatic: boolean; state: "waiting" | "needs_operator" | "resolved";
@@ -67,6 +79,7 @@ export type AIOfficeSnapshot = {
     id: string; name: string; role: string; state: Exclude<OfficeState, "starting">;
     detail: string; active_count: number;
   }[];
+  todos?: OfficeTodo[];
   tasks: {
     id: string; department: string; action: string;
     status: "running" | "completed" | "deferred" | "failed";
@@ -161,4 +174,20 @@ export function officeSpeech(snapshot: AIOfficeSnapshot, id: string, now: number
   const row = officeAgentWork(snapshot, id, now, failed);
   const work = row.work[0];
   return { kind: "status", text: work ? `${work.stage}${work.progress_percent != null && work.state === "running" ? ` · ${Math.round(work.progress_percent)}%` : ""}: ${work.title}` : row.detail };
+}
+
+/** To-dos survive refresh failures and stale activity: they come from the snapshot journal. */
+export function officeTodos(snapshot: AIOfficeSnapshot | null, department = "all"): OfficeTodo[] {
+  const rows = snapshot?.todos || [];
+  const filtered = department === "all" ? rows : rows.filter(row => row.department === department);
+  return [...filtered].sort((a, b) => (a.urgency === "urgent" ? -1 : 0) - (b.urgency === "urgent" ? -1 : 0));
+}
+
+export function officeEmotion(snapshot: AIOfficeSnapshot | null, id: string, now: number, failed = false) {
+  const urgent = officeIncidents(snapshot, "operator", id).some(row => row.severity === "critical" || row.state === "needs_operator");
+  const blocked = Boolean(snapshot?.director?.active_repair && snapshot.director.active_repair.department === id);
+  const work = officeAgentWork(snapshot, id, now, failed);
+  const mood: OfficeMood = urgent || blocked ? "angry" : !work.available ? "waiting"
+    : work.blocked_count > 0 ? "waiting" : work.running_count > 0 ? "busy" : "calm";
+  return { mood, urgent: mood === "angry", emoticon: officeEmoticon[mood], label: officeMoodLabel[mood] };
 }

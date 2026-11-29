@@ -282,7 +282,14 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
     audio_samples = evidence.get("audio_samples", [])
     prompt_evidence = {k: v for k, v in evidence.items() if k != "audio_samples"}
     facebook_original = evidence.get('target_platform') == 'facebook' and evidence.get('original_demo') is True
+    facebook_production = facebook_original and bool(evidence.get('production_contract'))
     format_instruction = (
+        'This is an original Indonesian 2D cartoon. Evaluate the category and narrative structure '
+        'declared in production_contract. For stories require a coherent event and resolution; '
+        'for education require a visual explanation; for tutorials require preparation, action and result. '
+        'Do not impose moral conflict on informative content or demand photographic/3D footage. '
+        'Match the actual actions and narration to the supplied topic and character Bible. '
+        if facebook_production else
         'This is a 26-55 second original Indonesian digital-skills tutorial, explicitly labelled as a simulation. '
         'Evaluate whether its animated objects demonstrate the narrated operation and result truthfully. '
         'Require an understandable immediate hook, a complete useful demonstration and a supported ending. '
@@ -297,6 +304,10 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
     )
     subject = 'original Facebook Short' if facebook_original else 'Long video'
     rights_and_repair = (
+        'Visuals and narration are authored original work. Verify evidence against the encoded output. '
+        'Only the identified scene cameras and actor motion can be repaired once, preserving narration, '
+        'character Bible, topic, object state and scene endpoints. Reject scenes requiring other changes. '
+        if facebook_production else
         'The original source plan documents authored visuals and narration; assess that evidence without '
         'treating permission to reuse somebody else\'s media as proof of originality. '
         'A repair may only correct typography/caption layout of the supplied simulation; '
@@ -328,6 +339,16 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
         "PASS requires every check true, confidence >=0.8, score floor met.\n"
         + json.dumps(prompt_evidence, ensure_ascii=False)
     )
+    if evidence.get('production_contract'):
+        prompt += ('\nFor this Facebook production also return production_checks with explicit booleans '
+            '{topic,meaning,character_consistency,motion,scene_continuity,audio_visual_sync,visual_quality}. '
+            'Judge actual supplied output frames and audio, never prompts alone. Verify the declared '
+            'actions and object interactions actually occur, identity stays stable and scene end states '
+            'lead to the next start. Camera zoom, idle swaying and text cards do not prove meaningful action. '
+            'Every production_check must be true for PASS_UPLOAD. For REPAIR_ONCE return scene_repairs '
+            'as a nonempty list of exact SCENE_001..SCENE_004 IDs. Only bounded visual camera/pose repairs '
+            'are available; narration, character Bible and endpoint state cannot change. '
+            'When those bounds cannot fix the problem return DROP_SOURCE. No invented quality scores.')
     content = [{"type": "text", "text": prompt}]
     for frame in frames:
         content.extend([

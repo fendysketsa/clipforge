@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { officeDirectives, officeIncidents, officeMotion, officeRepairAction, officeStatus, officeTime } from '../lib/aiOffice.ts';
+import { officeDirectives, officeEmotion, officeIncidents, officeMotion, officeRepairAction, officeStatus, officeTime, officeTodos } from '../lib/aiOffice.ts';
 
 const now = Date.parse('2026-11-21T01:00:00Z');
 const snapshot = overrides => ({version:1, enabled:true, worker_running:true, state:'working',
@@ -28,6 +28,31 @@ test('startup and an unavailable endpoint describe uncertainty without invented 
   assert.equal(officeStatus(null,now,false).state,'starting');
   assert.match(officeStatus(null,now,true).label,/belum tersedia/);
   assert.equal(officeStatus(snapshot({state:'starting',last_tick_at:null}),now).state,'starting');
+});
+
+test('to-dos persist on the snapshot and urgent work is marked angry', () => {
+  const value = snapshot({todos:[
+    {id:'a', department:'production', title:'Unggah menunggu verifikasi', detail:'verify_upload',
+      urgency:'urgent', mood:'angry', source:'incident'},
+    {id:'b', department:'quality', title:'Periksa reel', detail:'qc', urgency:'normal', mood:'busy', source:'work'},
+  ], activity:{version:1, available:true, observed_at:'2026-11-21T00:59:55Z', departments:[
+    {id:'quality', available:true, state:'running', running_count:1, queued_count:0, blocked_count:0, total_count:1,
+      detail:'', work:[{id:'w1', state:'running', title:'Periksa reel', stage:'qc', stage_key:'qc', kind:'short',
+        progress_percent:50, job_id:null, upload_id:null, platform:null, destination:'history'}]},
+  ]}, incidents:[{id:'a', department:'production', title:'Unggah menunggu verifikasi', reason:'x',
+    action:'verify_upload', automatic:false, state:'needs_operator', severity:'critical', destination:'settings'}]});
+  assert.equal(officeTodos(value).length,2);
+  assert.equal(officeTodos(value,'quality')[0].id,'b');
+  const mood = officeEmotion(value,'production',now,false);
+  assert.equal(mood.mood,'angry'); assert.equal(mood.urgent,true); assert.equal(mood.emoticon,'😠');
+  assert.equal(officeEmotion(value,'quality',now,false).mood,'busy');
+});
+
+test('to-dos and emotion stay readable when live activity is stale', () => {
+  const value = snapshot({last_tick_at:'2026-11-21T00:50:00Z', todos:[
+    {id:'c', department:'distribution', title:'Pantau unggahan', detail:'', urgency:'normal', mood:'waiting', source:'work'}]});
+  assert.equal(officeTodos(value)[0].id,'c');
+  assert.equal(officeEmotion(value,'distribution',now,false).mood,'waiting');
 });
 
 test('office times consistently use the operating timezone and handle missing data', () => {

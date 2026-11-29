@@ -328,12 +328,18 @@ export function createOfficeScene(host: HTMLElement,
     if (index % 3 === 0) { const bun = sphere(0, .2, -.19, .105, hairTone, head); bun.scale.set(1, .85, 1); }
     else if (index % 3 === 1) box(-.11, .1, -.16, .2, .16, .12, hairTone, head);
     else box(0, .11, -.19, .38, .22, .1, hairTone, head);
-    for (const side of [-1, 1]) {
+    const browMaterial = new THREE.MeshStandardMaterial({ color: hairTone, roughness: .8 });
+    const brows = [-1, 1].map(side => {
       sphere(side * .075, .04, .192, .019, "#2c392f", head);
-      box(side * .075, .087, .194, .06, .012, .008, hairTone, head);
-    }
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(.06, .012, .008), browMaterial);
+      brow.position.set(side * .075, .087, .194); head.add(brow); geometries.add(brow.geometry);
+      return brow;
+    });
     sphere(0, -.018, .208, .016, skin, head);
-    box(0, -.076, .192, .072, .009, .008, "#8c5d50", head);
+    const mouth = box(0, -.076, .192, .072, .009, .008, "#8c5d50", head);
+    // A small red alert above the head makes urgent work readable at a glance.
+    const alertBadge = sphere(0, .43, 0, .075, "#d9534f", head); alertBadge.visible = false;
+    const alertMark = box(0, .43, .075, .014, .06, .008, "#fffaf0", head); alertMark.visible = false;
     if (lead) {
       const lens = new THREE.TorusGeometry(.055, .008, 6, 14); geometries.add(lens);
       for (const side of [-1, 1]) {
@@ -395,6 +401,7 @@ export function createOfficeScene(host: HTMLElement,
     const glow = new THREE.Mesh(glowGeometry, glowMaterial);
     glow.rotation.x = -Math.PI / 2; glow.visible = false; scene.add(glow);
     return { group, body, head, legs, arms, mug, book, mouse, seat, station, prop, glow, glowMaterial,
+      brows, browMaterial, mouth, alertBadge, alertMark,
       notebook, phone, copier, cup, cards, point: { ...person.desk } as OfficePoint,
       path: [] as OfficePoint[], destination: "", pendingDestination: "", pendingSince: 0,
       speed: 0, rotation: person.desk.z > 0 ? 0 : Math.PI, greetUntil: 0 };
@@ -530,6 +537,14 @@ export function createOfficeScene(host: HTMLElement,
         : glowState === 'blocked' ? .13 : glowState === 'queued' ? .07 : 0;
       person.glow.visible = person.glowMaterial.opacity > .01;
       person.glow.position.set(pose.x, .014 + (pose.y ?? 0), pose.z);
+      const mood = work[profile.id]?.mood || 'calm', urgent = Boolean(work[profile.id]?.urgent);
+      person.alertBadge.visible = urgent; person.alertMark.visible = urgent;
+      if (urgent) person.alertBadge.scale.setScalar(1 + Math.sin(seconds * 6) * .13);
+      person.brows.forEach((brow, side) => {
+        brow.rotation.z = mood === 'angry' ? (side ? -.55 : .55) : mood === 'busy' ? (side ? -.2 : .2) : 0;
+      });
+      person.browMaterial.color.set(mood === 'angry' ? '#a23b32' : '#5a5340');
+      person.mouth.scale.y = mood === 'angry' ? .45 : mood === 'busy' ? 1.4 : 1;
       person.group.rotation.y = pose.rotation + (pose.activity === 'observing' ? Math.sin(seconds * .8) * .5 : 0);
       person.head.rotation.y = Math.sin(seconds * .6 + index) * .16;
       person.mouse.visible = pose.activity === 'desk' || pose.activity === 'observing';

@@ -31,7 +31,16 @@ VISUAL_HAIR = ('neat', 'messy', 'wild', 'long', 'curly', 'short', 'bald')
 VISUAL_EXPRESSION = ('calm', 'curious', 'worried', 'angry', 'wide', 'silly', 'smug', 'sad')
 VISUAL_ACCESSORY = ('none', 'glasses', 'cap', 'badge', 'apron', 'scarf', 'flashlight',
                     'cup', 'phone', 'sarong', 'shroud')
+VISUAL_SHOT_ROLES = ('hook', 'context', 'turn', 'payoff')
+VISUAL_CAMERA = ('wide', 'medium', 'close', 'low')
+VISUAL_PROPS = ('none', 'book', 'phone', 'coin', 'cup', 'flashlight', 'broom',
+                'box', 'cards', 'pan', 'lamp', 'sign', 'glass')
 VISUAL_TEXT_LIMIT = 24
+
+
+def _enum(value, allowed, default):
+    chosen = str(value or '').strip().casefold()
+    return chosen if chosen in allowed else default
 ICONS = ('clock', 'chat', 'spark', 'alert', 'check', 'lightbulb', 'list', 'hand', 'star', 'heart', 'book', 'phone', 'people', 'question')
 
 STYLES = {
@@ -221,6 +230,37 @@ def clean_characters(raw) -> list[dict]:
             expression=expression if expression in VISUAL_EXPRESSION else 'calm',
             accessory=accessory if accessory in VISUAL_ACCESSORY else 'none',
         ))
+    return rows
+
+
+def clean_breakdown(raw, limit: int = 240) -> str:
+    """A short prose concept for operators; never executable renderer input."""
+    value = re.sub(r'\s+', ' ', str(raw or '')).strip()
+    value = re.sub(r'[<>{}\[\]\\]', '', value)
+    if URL_OR_HANDLE.search(value) or CLAIMS.search(value):
+        return ''
+    return value[:limit]
+
+
+def clean_storyboard(raw, fallback=None) -> list[dict]:
+    """Four bounded, enumerated shots; unknown values fall back per field."""
+    base = fallback or infer_visual('', '')
+    rows = []
+    if isinstance(raw, list):
+        for item in raw[:4]:
+            if not isinstance(item, dict):
+                continue
+            rows.append(dict(
+                role=_enum(item.get('role'), VISUAL_SHOT_ROLES, VISUAL_SHOT_ROLES[min(len(rows), 3)]),
+                time_of_day=_enum(item.get('time_of_day'), VISUAL_TIMES, base['time_of_day']),
+                setting=_enum(item.get('setting'), VISUAL_SETTINGS, base['setting']),
+                mood=_enum(item.get('mood'), VISUAL_MOODS, base['mood']),
+                camera=_enum(item.get('camera'), VISUAL_CAMERA, 'medium'),
+                prop=_enum(item.get('prop'), VISUAL_PROPS, 'none'),
+            ))
+    while len(rows) < 4:
+        rows.append(dict(role=VISUAL_SHOT_ROLES[len(rows)], time_of_day=base['time_of_day'],
+                         setting=base['setting'], mood=base['mood'], camera='medium', prop='none'))
     return rows
 
 
@@ -430,11 +470,13 @@ def plan(seed: str, kind: str = 'reel', topic=None, style=None) -> dict:
     panels = [dict(row) for row in spec['panels']]
     narration = _fallback_narration(style, display_topic(topic_text, style))
     title = _safe_title(spec['title_prefix'], display_topic(topic_text, style))
+    visual = infer_visual(topic_text, style)
     story = dict(version=VERSION, style=style, layout=spec['layout'], topic_text=topic_text,
                  concept=spec['concept'], panels=panels, authored=False,
                  original_storyboard=True, claims='relatable_framing', cast='host',
                  scene=infer_scene(topic_text, style),
-                 visual_scene=infer_visual(topic_text, style), characters=[])
+                 visual_scene=visual, characters=[], breakdown='',
+                 storyboard=clean_storyboard([], visual))
     stages = [dict(title=name, text=text) for name, text in
               zip(NARRATION_STAGE_TITLES[spec['layout']], narration)]
     engagement = short_engagement.plan(title, ' '.join(stage['text'] for stage in stages), duration=30)
@@ -459,7 +501,7 @@ def script_identity(source_plan) -> str:
     return hashlib.sha256(re.sub(r'\W+', ' ', text).strip().encode()).hexdigest()
 
 
-def _validated_ai(raw, style):
+def _validated_ai(raw, style, *, require_framing=True):
     if not isinstance(raw, dict):
         raise ValueError('Naskah AI bukan objek JSON.')
     lines = raw.get('narration')
@@ -472,7 +514,7 @@ def _validated_ai(raw, style):
     if len(lines[0].split()) > 10 or len(lines[1].split()) > 20 or any(len(row.split()) > 38 for row in lines[2:]):
         raise ValueError('Salah satu tahap narasi terlalu panjang.')
     joined = ' '.join(lines)
-    if URL_OR_HANDLE.search(joined) or CLAIMS.search(joined) or not FRAMING.search(joined):
+    if URL_OR_HANDLE.search(joined) or CLAIMS.search(joined) or (require_framing and not FRAMING.search(joined)):
         raise ValueError('Narasi memuat klaim atau tautan yang tidak diizinkan.')
     panels = raw.get('panels')
     if not isinstance(panels, list) or not 2 <= len(panels) <= 3:
@@ -497,7 +539,9 @@ def _validated_ai(raw, style):
         raise ValueError('Judul atau caption memuat klaim terlarang.')
     return dict(title=title, narration=lines, panels=clean, caption=caption,
                 visual_scene=clean_visual(raw.get('visual_scene')),
-                characters=clean_characters(raw.get('characters')))
+                characters=clean_characters(raw.get('characters')),
+                breakdown=clean_breakdown(raw.get('breakdown')),
+                storyboard=clean_storyboard(raw.get('storyboard'), raw.get('visual_scene')))
 
 
 def _art_direction_hint(plan):
@@ -545,12 +589,19 @@ def author(source_plan, previous=(), config=None):
                     'accessory: none|glasses|cap|badge|apron|scarf|flashlight|cup|phone|sarong|shroud. '
                     'Turunkan penampilan tokoh dari kata naskah (misal "orang gila": rambut wild, '
                     'ekspresi wide atau silly); jangan meniru orang nyata, tokoh terkenal, atau karya pihak ketiga. '
+                    'Pecah topik menjadi breakdown satu kalimat, lalu storyboard empat adegan berurutan '
+                    '(hook, context, turn, payoff). Tiap adegan tentukan time_of_day, setting, mood, '
+                    'camera: wide|medium|close|low, dan prop: none|book|phone|coin|cup|flashlight|broom|box|cards|pan|lamp|sign|glass '
+                    'yang benar-benar mendukung naskah. '
                     + tone_hint
                     + _art_direction_hint(plan) +
                     'Balas JSON {"title":"...","narration":["...","...","...","..."],'
                     '"panels":[{"label":"...","caption":"...","icon":"..."}],"caption":"...",'
                     '"visual_scene":{"time_of_day":"...","setting":"...","mood":"..."},'
-                    '"characters":[{"hair":"...","expression":"...","accessory":"..."}]}.'},
+                    '"characters":[{"hair":"...","expression":"...","accessory":"..."}],'
+                    '"breakdown":"...",'
+                    '"storyboard":[{"role":"hook","time_of_day":"...","setting":"...","mood":"...",'
+                    '"camera":"...","prop":"..."}, ... empat adegan]}.'},
                 {'role': 'user', 'content': json.dumps(dict(
                     topic=plan['story']['topic_text'], style=plan['story']['style'],
                     style_label=STYLES[plan['story']['style']]['label'],
@@ -562,6 +613,8 @@ def author(source_plan, previous=(), config=None):
                                         mood=list(VISUAL_MOODS)),
                     allowed_characters=dict(hair=list(VISUAL_HAIR), expression=list(VISUAL_EXPRESSION),
                                             accessory=list(VISUAL_ACCESSORY)),
+                    allowed_storyboard=dict(role=list(VISUAL_SHOT_ROLES), camera=list(VISUAL_CAMERA),
+                                            prop=list(VISUAL_PROPS)),
                     fallback_visual=plan['story'].get('visual_scene') or infer_visual(
                         plan['story']['topic_text'], plan['story']['style'])), ensure_ascii=False)},
             ], temperature=0.7))
@@ -574,6 +627,8 @@ def author(source_plan, previous=(), config=None):
             plan['story']['visual_scene'] = clean_visual(
                 value['visual_scene'], plan['story'].get('visual_scene'))
             plan['story']['characters'] = value['characters']
+            plan['story']['breakdown'] = value['breakdown']
+            plan['story']['storyboard'] = value['storyboard']
             hashtags = STYLES[plan['story']['style']]['hashtags']
             plan['caption'] = strategy.public_caption(value['caption']) + '\n\n' + ' '.join('#' + tag for tag in hashtags)
             plan['caption'] = short_engagement.with_discussion(
@@ -622,7 +677,8 @@ def verify_plan(value):
     texts = [str(stage.get('text') or '') for stage in stages]
     if not all(texts) or URL_OR_HANDLE.search(' '.join(texts)) or CLAIMS.search(' '.join(texts)):
         raise ValueError('Narasi cerita tidak valid.')
-    if not 40 <= sum(len(text.split()) for text in texts) <= 120 or not FRAMING.search(' '.join(texts)):
+    if (not 40 <= sum(len(text.split()) for text in texts) <= 120
+            or not (FRAMING.search(' '.join(texts)) or value.get('production'))):
         raise ValueError('Panjang atau kerangka narasi cerita belum sesuai.')
     if 'http://' in str(value.get('caption')).lower() or 'https://' in str(value.get('caption')).lower():
         raise ValueError('Caption cerita masih memuat tautan.')
@@ -640,6 +696,20 @@ def verify_plan(value):
                 or look.get('expression') not in VISUAL_EXPRESSION
                 or look.get('accessory') not in VISUAL_ACCESSORY):
             raise ValueError('Penampilan tokoh tidak dikenal.')
+    breakdown = story.get('breakdown')
+    if not isinstance(breakdown, str) or len(breakdown) > 240 or re.search(r'[<>{}\[\]\\]', breakdown):
+        raise ValueError('Konsep cerita tidak valid.')
+    storyboard = story.get('storyboard')
+    if not isinstance(storyboard, list) or len(storyboard) != 4:
+        raise ValueError('Storyboard cerita harus empat adegan.')
+    for index, shot in enumerate(storyboard):
+        if (not isinstance(shot, dict) or shot.get('role') != VISUAL_SHOT_ROLES[index]
+                or shot.get('time_of_day') not in VISUAL_TIMES
+                or shot.get('setting') not in VISUAL_SETTINGS
+                or shot.get('mood') not in VISUAL_MOODS
+                or shot.get('camera') not in VISUAL_CAMERA
+                or shot.get('prop') not in VISUAL_PROPS):
+            raise ValueError('Adegan storyboard tidak dikenal.')
 
 
 def timeline(plan, segments=()):
@@ -687,13 +757,19 @@ def scene(plan, t):
         panels.append(dict(**row, id=f'panel-{index}', at=at,
                            reveal=round(progress, 4), active=t >= at))
     phase = 0 if t < stages[1]['start'] else 1 if t < stages[2]['start'] else 2 if t < stages[3]['start'] else 3
-    return dict(version=VERSION, style=story['style'], layout=story['layout'], phase=phase,
+    result = dict(version=VERSION, style=story['style'], layout=story['layout'], phase=phase,
                 topic_text=story['topic_text'], scene=story.get('scene', 'cards'),
                 visual_scene=story.get('visual_scene') or infer_visual(story.get('topic_text', ''), story['style']),
                 characters=story.get('characters') or [],
+                breakdown=story.get('breakdown') or '',
+                shot=(story.get('storyboard') or [None, None, None, None])[min(phase, 3)],
                 stage_starts=[stages[1]['start'], stages[2]['start'], stages[3]['start']],
                 panels=panels, complete=t >= clock['complete'],
                 clock=clock)
+    if plan.get('production'):
+        import facebook_production
+        result['production_scene'] = facebook_production.scene_at(plan, phase, t)
+    return result
 
 
 def frame(plan, t, cues):

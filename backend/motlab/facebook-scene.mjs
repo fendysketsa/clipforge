@@ -112,7 +112,7 @@ window.renderAt=async(t)=>{
   await window.ready;
   const index=Math.min(data.frames.length-1,Math.max(0,Math.round(t*data.fps)));
   if(educationRenderer){educationRenderer(t,index);return;}
-  if(storyRenderer){storyRenderer(t,index);return;}
+  if(storyRenderer){storyRenderer(t+(data.timelineOffsetSeconds||0),index);return;}
   const model=data.frames[index];
   ctx.globalAlpha=1;background();
   text('RYUUNDY  /  DIGITAL SEHARI-HARI',85,95,820,23,TEAL,true,1);

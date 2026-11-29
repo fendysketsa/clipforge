@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, CheckCheck, Clock3, Loader2, Radio, RefreshCw, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import toast from "react-hot-toast";
 import { deleteAIOfficeReview, getAIOffice, requestAIOfficeCheck, retryAIOfficeReview } from "../../lib/apiClient";
-import { officeActivityStatus, officeAgentWork, officeIncidents, officeTime, officeWorkLabel, type AIOfficeSnapshot } from "../../lib/aiOffice";
+import { officeActivityStatus, officeAgentWork, officeEmoticon, officeIncidents, officeMoodLabel, officeTime, officeTodos, officeWorkLabel, type AIOfficeSnapshot } from "../../lib/aiOffice";
 import { createPollingTask } from "../../lib/pollTask";
 import { OfficeLiveDesk } from "./OfficeLiveDesk";
 import { OfficeStudioFloor } from "./OfficeStudioFloor";
@@ -52,6 +52,7 @@ export function AIOfficePanel() {
     .flatMap(row => row.work.map(item => ({...item,department:row.id})))
     .sort((a,b) => ({running:0,queued:1,blocked:2}[a.state]-{running:0,queued:1,blocked:2}[b.state]));
   const incidents = officeIncidents(snapshot,"all",department);
+  const todos = officeTodos(snapshot, department);
   const observed = snapshot?.control_version === 2 && snapshot.incident_observation_available;
   return <section className="officeHQ" aria-labelledby="ai-office-title">
     <header className="officeHQHeading"><div><span className="studioEyebrow">RYUUNDY / OPERATIONS</span><h1 id="ai-office-title">Kantor AI</h1></div>
@@ -66,6 +67,14 @@ export function AIOfficePanel() {
         <span className="officeWorkProgress">{item.state === "running" && item.progress_percent != null ? `${Math.round(item.progress_percent)}%` : "—"}</span>
       </li>)}</ol>}
       {work.length > 12 ? <a className="officeWorkMore" href="/#history">Lihat pekerjaan lainnya <ArrowUpRight size={13} /></a> : null}
+    </section>
+    <section className="officeTodoBoard" aria-labelledby="office-todo-title" data-todo-count={todos.length}>
+      <header className="officeSectionHead"><h3 id="office-todo-title">To-do kantor{department !== "all" ? ` · ${names.get(department) || department}` : ""}</h3><span className="officeTotal">{todos.length} tercatat · {todos.filter(row => row.urgency === "urgent").length} mendesak</span></header>
+      {!todos.length ? <p className="officeWorkEmpty"><CheckCheck size={16} />Belum ada to-do terbuka pada pilihan ini.</p> : <ol className="officeTodoList">{todos.slice(0,16).map(row => <li key={`${row.source}:${row.id}`} className={`is-${row.urgency}`} data-todo-source={row.source} data-urgency={row.urgency} data-mood={row.mood}>
+        <span className="officeTodoMood" title={officeMoodLabel[row.mood]}>{officeEmoticon[row.mood]}</span>
+        <div><h4>{row.title}</h4><p>{names.get(row.department) || row.department}{row.detail ? ` · ${row.detail}` : ""}</p></div>
+        <span className="officeTodoUrgency">{row.urgency === "urgent" ? "SEGERA" : row.urgency === "normal" ? "Aktif" : "Siaga"}</span>
+      </li>)}</ol>}
     </section>
     {incidents.length || !observed && snapshot ? <details className="officeIncidentBoard"><summary><TriangleAlert size={14} />{observed ? `${incidents.length} kendala${incidents.some(row=>row.state==="needs_operator") ? " · perlu diperiksa" : ""}${snapshot?.director?.active_repair ? " · pimpinan memperbaiki" : ""}` : "Status kendala belum tersedia"}</summary><ol className="officeIncidentList">{incidents.map(item => <li key={item.id}><div><div className="officeIncidentMeta">{names.get(item.department)} · {item.state === "needs_operator" ? "Perlu keputusan Anda" : "Menunggu pemulihan"}</div><h4>{item.title}</h4><p>{item.reason}</p><a href={`/#${item.destination}`}>{item.destination === "settings" ? "Kelola koneksi" : "Lihat pekerjaan"}<ArrowUpRight size={12} /></a>{item.job_id && ["review_quality", "defer_manual_review"].includes(item.action) ? <span className="officeReviewActions"><button type="button" disabled={Boolean(reviewBusy)} onClick={() => void actOnReview(item.job_id!, "retry")}><RotateCcw size={12} />Ulangi beda pendekatan</button><button type="button" disabled={Boolean(reviewBusy)} onClick={() => void actOnReview(item.job_id!, "delete")}><Trash2 size={12} />Hapus dari antrean</button></span> : null}</div></li>)}</ol></details> : null}
   </section>;

@@ -14,7 +14,8 @@ const requiredJS = ['jobDirectorRecovery', 'history-four-columns', 'jobPlatformQ
   'Klip yang ditolak dibersihkan otomatis', 'Sedang dipulihkan', 'Rincian percobaan sebelumnya', 'Penanganan otomatis aktif', '/api/uploads/attention', 'overviewMetrics', 'overviewRecentRow', 'Semua produksi, satu tempat.', 'Buka navigasi',
   'fbWorkspace', 'facebook/uploads', 'Facebook Reels', 'fbControlGrid',
   'fbAutopilot', 'facebook/autopilot', 'facebook/storage/cleanup', 'fbStorage',
-  'Antrean produksi & upload', 'Buat Reel baru', 'Tonton preview', 'fbSeriesPicker', 'Tema animasi', 'Gunakan tema untuk jadwal'];
+  'Antrean produksi & upload', 'Buat Reel baru', 'Tonton preview', 'fbSeriesPicker', 'Tema animasi', 'Gunakan tema untuk jadwal',
+  'officeTodoBoard', 'officeTodoList', 'officeTodoMood', 'To-do kantor', 'data-urgency'];
 const grid = /\.outputWorkspacePane\s+\.jobList\s*\{[^}]*grid-template-columns\s*:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/;
 const resultGrid = /\.clipGrid\s*\{[^}]*grid-template-columns\s*:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/;
 function walk(dir) {

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Crosshair, ExternalLink, LocateFixed, Maximize2, MessageCircle, Minimize2, Minus, Plus, Radio, RotateCcw, RotateCw, Sun, Moon, Users } from "lucide-react";
-import { officeActivityStatus, officeAgentWork, officeRepairAction, officeWorkLabel, officeSpeech, type AIOfficeSnapshot } from "../../lib/aiOffice";
+import { officeActivityStatus, officeAgentWork, officeEmotion, officeRepairAction, officeWorkLabel, officeSpeech, type AIOfficeSnapshot } from "../../lib/aiOffice";
 import { OFFICE_PEOPLE, type OfficeActivity, type OfficeWorkCue } from "../../lib/officeChoreography";
 import type { createOfficeScene, OfficeProjection } from "../../lib/createOfficeScene";
 
@@ -46,7 +46,9 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
   const states = Object.fromEntries(workRows.map(row => [row.id, row.state]));
   const workCues: Record<string, OfficeWorkCue> = Object.fromEntries(workRows.map(row => [row.id, {
     state: row.state, stage: row.work[0]?.stage || "", stage_key: row.work[0]?.stage_key || "",
-    title: row.work[0]?.title || "" }]));
+    title: row.work[0]?.title || "",
+    mood: officeEmotion(snapshot, row.id, now, refreshFailed).mood,
+    urgent: officeEmotion(snapshot, row.id, now, refreshFailed).urgent }]));
   const activeRepair = snapshot.director?.active_repair || null;
   const leadIncident = (snapshot.incidents || []).find(row => row.state !== "needs_operator" && row.automatic) || null;
   const attentionSeat = repairSeat[activeRepair?.department || leadIncident?.department || ""] ?? null;
@@ -161,6 +163,7 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
           const speech = officeSpeech(snapshot, person.id, now, refreshFailed);
           const chatWith = chats[person.id];
           const chatName = OFFICE_PEOPLE.find(row => row.id === chatWith)?.name || chatWith;
+          const emotion = officeEmotion(snapshot, person.id, now, refreshFailed);
           // The answer is always the colleague's real queue status; no made-up work.
           const repairing = person.id === "director" && Boolean(repairBrief);
           const bubble = repairing ? repairBrief
@@ -171,11 +174,12 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
             className={`officeWalker officePersonLabel${selected === person.id ? " is-selected" : ""}`} style={{ ["--person-color" as string]: person.color }}
             data-person={person.id} data-work-state={work.state} data-stage={work.work[0]?.stage_key || undefined}
             data-progress={work.work[0]?.state === "running" && work.work[0]?.progress_percent != null ? Math.round(work.work[0].progress_percent) : undefined}
-            data-job-id={work.work[0]?.job_id || undefined} data-bubble="false" data-chat={chatWith || undefined} aria-pressed={selected === person.id}
-            aria-label={`${person.name}, ${person.role}. ${activityLabel[activity]}. ${bubble}`}
+            data-job-id={work.work[0]?.job_id || undefined} data-bubble="false" data-chat={chatWith || undefined}
+            data-mood={emotion.mood} data-urgent={emotion.urgent || undefined} aria-pressed={selected === person.id}
+            aria-label={`${person.name}, ${person.role}. ${activityLabel[activity]}. ${emotion.label}. ${bubble}`}
             onClick={() => onSelect(selected === person.id ? "all" : person.id)}>
-            <span className="officeSpeech"><span>{chatWith || repairing ? <MessageCircle size={10} /> : <Radio size={10} />}{repairing ? "Perbaikan" : chatWith ? "Obrolan" : officeWorkLabel[work.state]}</span><strong>{bubble}</strong></span>
-            <span className="officePersonName"><i />{person.name}<small>{person.role}</small></span>
+            <span className="officeSpeech"><span>{chatWith || repairing ? <MessageCircle size={10} /> : <Radio size={10} />}<b data-mood={emotion.mood}>{emotion.emoticon}</b>{repairing ? "Perbaikan" : chatWith ? "Obrolan" : officeWorkLabel[work.state]}</span><strong>{bubble}</strong></span>
+            <span className="officePersonName"><i />{emotion.emoticon} {person.name}<small>{person.role} · {emotion.label}</small></span>
           </button>;
         })}</div> : null}
       <div className="officeSceneTools" aria-label="Kontrol tampilan kantor"><button type="button" aria-label="Putar sudut pandang ke kiri" onClick={() => scene.current?.rotate(-Math.PI / 8)}><RotateCcw size={14} /></button>

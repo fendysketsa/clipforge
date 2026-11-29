@@ -31,6 +31,59 @@ def alive(thread) -> bool:
     return bool(thread is not None and thread.is_alive())
 
 
+def office_todos(context: dict | None, incidents: list[dict], director: dict | None = None) -> list[dict]:
+    """Durable, readable to-dos from observed work and open blockers.
+
+    This list is part of the snapshot, not derived from a transient UI filter,
+    so the office never loses its task board between refreshes.
+    """
+    rows, seen = [], set()
+    context = context or {}
+    for incident in (incidents or [])[:12]:
+        key = str(incident.get('id') or '')
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        urgent = incident.get('state') == 'needs_operator' or incident.get('severity') == 'critical'
+        rows.append(dict(
+            id=key[:120], department=str(incident.get('department') or 'koordinator')[:80],
+            title=str(incident.get('title') or incident.get('action') or 'Blokir terbuka')[:180],
+            detail=str(incident.get('action') or '')[:180],
+            urgency='urgent' if urgent else 'normal',
+            mood='angry' if urgent else 'busy',
+            source='incident',
+        ))
+    goal = (director or {}).get('goal') or {}
+    for step in (goal.get('steps') or [])[:8]:
+        key = str(step.get('id') or '') or f"goal:{step.get('action','')}"[:120]
+        if key in seen:
+            continue
+        seen.add(key)
+        urgent = step.get('status') == 'needs_operator'
+        rows.append(dict(
+            id=key[:120], department=str(step.get('department') or 'koordinator')[:80],
+            title=str(step.get('title') or step.get('action') or 'Tindak lanjut arahan')[:180],
+            detail=str(step.get('action') or '')[:180],
+            urgency='urgent' if urgent else 'normal',
+            mood='angry' if urgent else 'waiting',
+            source='directive',
+        ))
+    for department in (context.get('activity') or {}).get('departments', ()) or ():
+        for work in (department.get('work') or [])[:8]:
+            key = str(work.get('id') or work.get('job_id') or work.get('upload_id') or '')
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            rows.append(dict(
+                id=key[:120], department=str(department.get('id') or 'produksi')[:80],
+                title=str(work.get('title') or work.get('stage') or 'Pekerjaan berjalan')[:180],
+                detail=str(work.get('stage') or '')[:180],
+                urgency='normal', mood='busy' if work.get('state') == 'running' else 'waiting',
+                source='work',
+            ))
+    return rows[:24]
+
+
 class OfficeService:
     """One manager thread; workers alone own media, QC, remote IDs and publishing."""
     def __init__(self, api):
@@ -491,12 +544,14 @@ class OfficeService:
         live_incidents = context['incidents'] if context is not None else []
         incident_rows = [{**row, 'first_seen_at': saved_incidents.get(row['id'], {}).get('first_seen_at'),
                          'last_seen_at': saved_incidents.get(row['id'], {}).get('last_seen_at')} for row in live_incidents[:ai_office_incidents.LIMIT]]
+        goal = ai_office_director.goal_checklist(self.strategy, context or {})
+        todos = office_todos(context, live_incidents, {'goal': goal})
         return dict(version=VERSION, control_version=2, enabled=enabled, worker_running=worker_running, state=state, label=labels[state],
                     detail=('Koordinator dijeda; worker mengikuti jadwal dan setelan masing-masing.' if not enabled else
                             f'Pemeriksaan koordinator mengalami {error}; state dan pengaman tetap dipertahankan.' if error else
                             'Koordinator membagi arahan ke worker yang ada. QC, jadwal, dan konfirmasi platform tetap menentukan hasil.'),
                     last_tick_at=last, next_tick_at=next_tick if enabled else None,
-                    departments=departments, tasks=tasks,
+                    departments=departments, tasks=tasks, todos=todos,
                     activity=context['activity'] if context is not None else dict(version=ai_office_activity.VERSION,
                         available=False, observed_at=stamp(), departments=[]),
                     incidents=incident_rows, incident_observation_available=context is not None,
@@ -515,7 +570,7 @@ class OfficeService:
                         active_uploads=(context or {}).get('uploads', 0),
                         repairs=repairs[:12], active_repair=next((row for row in repairs if row['status'] == 'running'), None),
                         repair_count=len(repairs), autonomous_repair=True,
-                        goal=ai_office_director.goal_checklist(self.strategy, context or {}),
+                        goal=goal,
                         model_channel=ai_office_director.model_channel_snapshot(),
                         tool_registry={key: dict(value) for key, value in ai_office_director.TOOL_SPECS.items()},
                         open_incidents=len(live_incidents), needs_operator=sum(r['state'] == 'needs_operator' for r in live_incidents)),

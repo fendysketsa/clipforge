@@ -1,0 +1,16 @@
+{
+  "live_production_engine": null,
+  "enabled": true,
+  "series": "topik",
+  "scheduler_running": true,
+  "heartbeat": "2026-11-29T09:03:36.774726+00:00",
+  "next_slot": null,
+  "pending": [
+    {
+      "key": "2026-11-29:story:0",
+      "kind": "story",
+      "status": "needs_review",
+      "upload_confirmed": false
+    }
+  ]
+}

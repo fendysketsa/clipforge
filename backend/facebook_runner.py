@@ -14,6 +14,7 @@ import facebook_stories as stories
 import facebook_browser as browser
 import facebook_monetization as monetization
 import facebook_recovery as recovery
+import facebook_production as production
 
 
 def now():return datetime.now(timezone.utc).isoformat()
@@ -40,6 +41,7 @@ class Runner:
             result=policy.snapshot(data.data.get('autopilot'),data.data.get('autopilot_runs',{}),
                 list(data.data['uploads'].values()),data.data.get('activity'),monetization=data.data.get('monetization'))
             result.update(scheduler_running=bool(self.thread and self.thread.is_alive()),
+                production_engine=production.capabilities(),
                 series_catalog=originals.series_catalogue(),
                 topic_bank=[dict(row) for row in stories.DEFAULT_TOPICS],
                 story_styles=[dict(key=key,label=value['label'],description=value['concept'])
@@ -222,6 +224,9 @@ class Runner:
                 try:
                     meta=json.loads(media.with_suffix('.json').read_text())
                     valid_existing=meta.get('media_sha256')==originals.qc.sha256(media)
+                    if row.get('production_version'):
+                        source=folder/'source-plan.json'
+                        valid_existing=valid_existing and source.is_file() and meta.get('render_source_sha256')==originals.qc.sha256(source)
                 except (OSError,ValueError):pass
             if not valid_existing:
                 source_plan=row.get('authored_plan')
@@ -229,9 +234,12 @@ class Runner:
                     with data.lock:previous=[r['script_sha256'] for r in data.data['autopilot_runs'].values() if r.get('script_sha256')]
                     source_plan=originals.author(originals.plan(row['content_seed'],row['kind'],
                         topic=row.get('topic'),series=row.get('series','digital'),
-                        custom_topic=row.get('custom_topic'),style=row.get('style')),previous)
+                        custom_topic=row.get('custom_topic'),style=row.get('style')),
+                        previous,**({'production_version':row['production_version']} if row.get('production_version') else {}))
                     self.update(key,authored_plan=source_plan,script_sha256=source_plan['script_sha256'],title=source_plan['title'])
-                if row.get('repair_attempted'):source_plan.update(repair_attempted=True,caption_font_size=58)
+                if row.get('repair_attempted'):
+                    source_plan['repair_attempted']=True
+                    if not source_plan.get('production'):source_plan['caption_font_size']=58
                 media=originals.render(source_plan,folder,progress)
             sidecar=json.loads(media.with_suffix('.json').read_text())
             if job_id in api.cancelled_job_ids:raise InterruptedError('Produksi Facebook dibatalkan.')
@@ -252,7 +260,16 @@ class Runner:
             decision=record.get('audit') or {}
             if decision.get('decision')=='REPAIR_ONCE' and not row.get('repair_attempted'):
                 instructions=' '.join(decision.get('repair_instructions',[])).casefold()
-                if ('caption' in instructions or 'subtitle' in instructions) and any(
+                if sidecar.get('original_demo',{}).get('production') and record.get('scene_repairs'):
+                    self.update(key,repair_attempted=True,repair_instructions=decision['repair_instructions'])
+                    source_plan=production.repair(json.loads((folder/'source-plan.json').read_text()),
+                        record['scene_repairs'],decision['repair_instructions'],originals.provider_config())
+                    self.update(key,authored_plan=source_plan,repaired_scene_ids=source_plan['repaired_scene_ids'])
+                    media=originals.render(source_plan,folder,progress)
+                    clip=clip.model_copy(update={'size_bytes':media.stat().st_size})
+                    api.set_job(job_id,status='completed',clips=[clip],progress_percent=100,finished_at=now())
+                    record=originals.audit(media,job_id,clip_url,repair_attempted=True)
+                elif ('caption' in instructions or 'subtitle' in instructions) and any(
                         word in instructions for word in ('larger','increase','too small','lebih besar','terlalu kecil')):
                     self.update(key,repair_attempted=True,repair_instructions=decision['repair_instructions'])
                     source_plan=json.loads((folder/'source-plan.json').read_text())
@@ -423,7 +440,7 @@ class Runner:
                 recent_rows=sorted(runs.values(),key=lambda r:r.get('created_at',''))[-7:]
                 series=policy.config(data.data.get('autopilot'))['series']
                 if series==stories.SERIES_KEY:
-                    picked=stories.choose_topic(slot['content_seed'],
+                    picked=production.choose_topic(slot['content_seed'],
                         {r.get('custom_topic') for r in recent_rows},
                         [r.get('style') for r in recent_rows if r.get('style')])
                     content=stories.plan(slot['content_seed'],slot['kind'],picked['text'],style=picked['style'])
@@ -434,6 +451,7 @@ class Runner:
                 with data.lock:
                     if slot['key'] in data.data['autopilot_runs']:return
                     row={**slot,'title':content['title'],'topic':content['topic'],'series':series,
+                         'production_version':production.VERSION if content.get('story') else None,
                          'custom_topic':content.get('custom_topic'),
                          'style':(content.get('story') or {}).get('style'),
                          'status':'reserved','job_id':uuid.uuid4().hex,

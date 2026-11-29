@@ -1,0 +1,47 @@
+{
+  "test": "real_2d_render_only",
+  "media": "motlab_silent.mp4",
+  "renderer": {
+    "version": 1,
+    "engine": "motlab",
+    "package": "@motlab/cli",
+    "package_version": "0.3.0",
+    "upstream": "staryone/motlab",
+    "fps": 30,
+    "native_canvas": true,
+    "timeline_source": "measured_tts_frames",
+    "legacy_checkpoints_preserved": true,
+    "manifest_sha256": "7db54310465192cf24f08e180b03527b5875e86ddab237cf52beb49bc1a6a11b",
+    "scene_sha256": "bb34b818ffef727ce0d18ee097180689341cf83275aaaf2a354d6552bdfe39ba",
+    "frame_count": 360,
+    "captions_stable": true,
+    "independent_qc_required": true,
+    "story_scene_sha256": "d32ed03bc42fab395352c80060a5335a87433ec17afac9cf32995d469d0bde37",
+    "scene_cache": [
+      {
+        "scene_id": "SCENE_001",
+        "identity": "bc97cccb04cf8b889be8a554bf1622b7f7a772462c6a81e04359cb019389f938",
+        "media_sha256": "c4777ffc5e199b6c47356d25ff24dc24064cc330ce6dce121c3c22b2fc5c0c6d"
+      },
+      {
+        "scene_id": "SCENE_002",
+        "identity": "1e7cfea19eaff25f09ae6c3a759b43f560d412fed16a9349b97d386d367395d6",
+        "media_sha256": "d5d0cb7d42cd484d28a45516407d80b3d47c5245ad5893961b6fc71d0a7f68ce"
+      },
+      {
+        "scene_id": "SCENE_003",
+        "identity": "f2ad56a60afe03af6e45579413369864157f65632184f9b40d4b7c1a3502c2ea",
+        "media_sha256": "0352a155e445628638cf4b10ab5a6c7ee2fc3df267830fc90697c3cbec7585d9"
+      },
+      {
+        "scene_id": "SCENE_004",
+        "identity": "1a4954b3a70fb224eea4818bc1b5eaedd51e533eb45e224e6f4e2e1fb1abdaf5",
+        "media_sha256": "8a69be63cfaf99f0dd87e468d9f3453bdc4c3bb34a52c3f844882467422dc60b"
+      }
+    ]
+  },
+  "duration": 12,
+  "decode_verified": true,
+  "upload_allowed": false,
+  "note": "Visual fixture only; not a narrated final video or independent QC approval."
+}

@@ -27,6 +27,7 @@ import facebook_motion as motion
 import facebook_motlab as motlab
 import facebook_education as education
 import facebook_stories as stories
+import facebook_production as production
 from audio_mix import normalize_narration
 import long_video_qc as qc
 from llm import AIConfig,chat_completion,extract_json
@@ -193,13 +194,21 @@ def script_identity(plan):
     return hashlib.sha256(re.sub(r'\W+',' ',text).strip().encode()).hexdigest()
 
 
-def author(source_plan,previous=()):
+def author(source_plan,previous=(),*,production_version=None):
     """Author new narration grounded in the executable demonstration, then QC it.
 
     The finite source catalog is not an endless carousel of identical scripts.
     Missing author access may use an unused reviewed baseline, never replay it.
     """
     previous=set(previous)
+    if production_version is not None:
+        if production_version!=production.VERSION or not source_plan.get('story'):
+            raise ValueError('Versi engine produksi Facebook tidak didukung.')
+        try:return production.author(source_plan,previous,provider_config())
+        except HTTPError as exc:
+            if exc.code==422:
+                raise SourceRejected('Provider menolak rencana produksi; sumber tidak dialihkan.') from None
+            raise
     if source_plan.get('story'):
         return stories.author(source_plan,previous,provider_config())
     if source_plan.get('education'):
@@ -474,6 +483,7 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
     if plan.get('render_engine') not in (None,motlab.ENGINE):
         raise ValueError('Engine render Facebook tidak dikenal.')
     if use_motlab:motlab.require_motlab_runtime()
+    if plan.get('production'):production.validate(plan['production'],plan)
     folder.mkdir(parents=True,exist_ok=True)
     (folder/'source-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2))
     if plan.get('education'):
@@ -496,6 +506,8 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
         audio_design=creative.synthesize_sounds(sounds,creative.sound_plan(plan,length),length)
         plan['sound_design']=audio_design
     # The executed timings are persisted as part of the exact generated source.
+    if plan.get('production'):
+        (folder/'storyboard.json').write_text(json.dumps(production.export_storyboard(plan,length),ensure_ascii=False,indent=2))
     (folder/'source-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2))
     cues=strategy.phrase_cues(segments,0,length)
     if not cues or any(b-a<.6 for a,b,_ in cues):
@@ -586,6 +598,13 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
             *[clock['departure']+(clock['arrival']-clock['departure'])*q for q in (.11,.22,.5,.78,.9)],
             clock['arrival']+.2,clock['inspect']+.5})
     media.with_suffix('.json').write_text(json.dumps(sidecar,ensure_ascii=False,indent=2))
+    if plan.get('production'):
+        assets=[dict(name=p.name,sha256=qc.sha256(p),size_bytes=p.stat().st_size)
+                for p in (media,subtitle,thumbnail,folder/'storyboard.json',folder/'source-plan.json',narration)
+                if p.is_file()]
+        (folder/'assets.json').write_text(json.dumps(dict(version=1,assets=assets,
+            quality_report=media.with_suffix('.auto-qc.json').name,
+            publication_requires_independent_qc=True),ensure_ascii=False,indent=2))
     return media
 
 
@@ -639,6 +658,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         gates['media_integrity']=True
         if plan.get('story'):
             stories.verify_plan(plan)
+            if plan.get('production'):production.validate(plan['production'],plan)
             gates['meaning_preserved']=True
         elif plan.get('education'):
             education.verify_plan(plan)
@@ -675,6 +695,11 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         frames=[]
         timestamps={.5,1.8,length/2,length-.8,*[s['start']+.5 for s in plan['stages']],
                     *(sidecar.get('render_quality_qc') or {}).get('frame_timestamps_seconds',[])}
+        if plan.get('production'):
+            # Three measured frames per scene show initial state, action and
+            # result. The provider's twelve-frame bound then covers every scene.
+            timestamps={s['start']+(s['end']-s['start'])*q
+                        for s in plan['stages'] for q in (.1,.5,.9)}
         if len(timestamps)>48:raise ValueError('Terlalu banyak timestamp peringatan untuk satu audit.')
         for t in sorted(timestamps):
             output=subprocess.check_output(['ffmpeg','-v','error','-threads','1','-ss',str(t),'-i',str(media),
@@ -687,6 +712,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
                 '-t',str(span),'-vn','-ar','16000','-ac','1','-c:a','pcm_s16le','-f','wav','-'],timeout=30)
             samples.append(dict(start_seconds=t,duration_seconds=span,data=base64.b64encode(output).decode()))
         evidence=dict(target_platform='facebook',original_demo=True,job=context,plan=plan,
+            production_contract=plan.get('production'),
             media={'duration_seconds':length},output_subtitles=subtitles,audio_samples=samples,
             sound_design=design,
             education=plan.get('education'),
@@ -701,10 +727,22 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             evidence['audio_samples']=[]
         if reviewer:result=reviewer(evidence,frames)
         else:result,config=review_with_recovery(evidence,frames)
+        production_evidence={}
+        if plan.get('production'):
+            checks=result.get('production_checks')
+            if not isinstance(checks,dict) or any(type(checks.get(k)) is not bool for k in production.QC_CHECKS):
+                raise ValueError('QC belum memeriksa makna, tokoh, aksi dan kesinambungan hasil render.')
+            if result.get('decision')=='PASS_UPLOAD' and not all(checks[k] for k in production.QC_CHECKS):
+                raise ValueError('Izin unggah bertentangan dengan pemeriksaan hasil produksi.')
+            scene_repairs=result.get('scene_repairs',[])
+            if result.get('decision')=='REPAIR_ONCE' and (not isinstance(scene_repairs,list) or not scene_repairs
+                    or not all(s in {f'SCENE_{i+1:03}' for i in range(4)} for s in scene_repairs)):
+                raise ValueError('QC perbaikan belum menunjuk adegan yang valid.')
+            production_evidence=dict(production_checks=checks,scene_repairs=scene_repairs)
         decision=qc.validate_ai_result(result,context,gates,['Full media decode and generated source identity verified.'])
         if decision['decision']=='PASS_UPLOAD' and decision['confidence']<AUTO_CONFIDENCE_MIN:
             return dict(status='pending',message='Keyakinan QC belum mencapai ambang FB Pro 0.90.',audit=None)
-        return dict(status='reviewed',fingerprint=audit_fingerprint(media,context,provider=config),
+        return dict(status='reviewed',fingerprint=audit_fingerprint(media,context,provider=config),**production_evidence,
                     provider_model=config['model'],media_sha256=qc.sha256(media),
                     frame_timestamps_seconds=sorted(timestamps),audit=decision)
     except HTTPError as exc:
@@ -748,6 +786,10 @@ def automatic_pass(media: Path,job_id: str,clip_url: str) -> bool:
         if provider is None:return False
         context=dict(source_job_id=job_id,source_clip_url=clip_url,repair_attempted=audit.get('repair_attempted') is True,score_floor_met=True)
         sidecar=json.loads(media.with_suffix('.json').read_text())
+        plan=sidecar.get('original_demo') or {}
+        if plan.get('production'):
+            production.validate(plan['production'],plan)
+            if any((saved.get('production_checks') or {}).get(k) is not True for k in production.QC_CHECKS):return False
         if (sidecar.get('original_demo') or {}).get('render_engine')==motlab.ENGINE:
             motlab.verify_evidence(media.parent,sidecar.get('renderer'))
         return bool(saved.get('fingerprint')==audit_fingerprint(media,context,provider=provider)
