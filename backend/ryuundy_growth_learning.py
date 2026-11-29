@@ -59,6 +59,8 @@ def content_theme(text, signals, enabled_themes):
             return (key, None) if key in enabled_themes else ("unclassified", None)
     # Names identify the proven roleplay series even when old uploads carried
     # the wrong playlist/hashtag. Do not learn content identity from hashtags.
+    if "minecraft_story" in enabled_themes and re.search(r"\b(?:minecraft|skyblock|villager|creeper|ender dragon|nether|one block)\b", text):
+        return "minecraft_story", None
     if CHARACTERS.search(text) and "gaming_story" in enabled_themes:
         return "gaming_story", "character_roleplay"
     scores = {}

@@ -26,6 +26,7 @@ def source_files(root: Path) -> list[Path]:
         files.append(remotion / name)
     files.extend((remotion / 'src').rglob('*'))
     files.extend((root / 'assets' / 'branding').rglob('*'))
+    files.extend((root / 'assets' / 'youtube-community').rglob('*'))
     for name in ('package.json', 'package-lock.json', 'render.mjs', 'scene.mjs', 'facebook-scene.mjs', 'education-scene.mjs', 'story-scene.mjs'):
         files.append(root / 'motlab' / name)
     return sorted(path for path in files if path.is_file())
@@ -79,6 +80,8 @@ def verify_manifest(root: Path, source: Path | None = None) -> dict:
 
 
 def verify_dependencies() -> None:
+    from youtube_community_content import verify_artwork
+    verify_artwork()
     from hijridate import Gregorian
     Gregorian(2027, 2, 8).to_hijri()
     from PIL import Image, ImageDraw, ImageFont  # noqa: F401
@@ -200,8 +203,9 @@ def backend_contract(base: str) -> dict:
             or long.get('fallback_preserves_long_qc') is not True
             or not {'mystery_story', 'legend_folklore', 'domestic_politics',
                     'food_healthy_review', 'food_taste_review',
-                    'moral_animation_story', 'nostalgia_indonesia'} <= themes.keys()
-            or long.get('reference_catalog_version') != 1 or long.get('reference_count', 0) < 4
+                    'moral_animation_story', 'nostalgia_indonesia', 'minecraft_story'} <= themes.keys()
+            or long.get('reference_catalog_version') != 1 or long.get('reference_count', 0) < 8
+            or themes['minecraft_story'].get('short_only') is not True
             or themes['domestic_politics'].get('manual_review_required') is not True):
         raise RuntimeError('Cron Long strategy or RYUUNDY theme policy is stale')
     facebook = get_json(base + '/api/facebook/config')
@@ -226,6 +230,14 @@ def backend_contract(base: str) -> dict:
     facebook_worker=get_json(base + '/api/facebook/autopilot')
     if facebook_worker.get('version')!=1 or facebook_worker.get('scheduler_running') is not True:
         raise RuntimeError('Facebook automatic worker has not started')
+    community = get_json(base + '/api/youtube/community')
+    if (community.get('version') != 1 or community.get('platform') != 'youtube'
+            or community.get('target_channel_id') != 'UCAOZF9Qzj6DYoXKtLnP4UUQ'
+            or community.get('scheduler_running') is not True
+            or community.get('duplicate_guard') is not True
+            or community.get('original_images') is not True
+            or community.get('image_style_version') != 2):
+        raise RuntimeError('YouTube Community scheduler or publication guard is not ready')
     rendering = get_json(base + '/api/generation/rendering')
     if (rendering.get('version') != 1 or rendering.get('motlab_version') != '0.3.0'
             or rendering.get('motlab_installed') is not True

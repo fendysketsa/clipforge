@@ -86,6 +86,15 @@ def test_cron_skips_popular_short_sources_without_spending_render_attempts(setup
     assert not started
 
 
+def test_minecraft_short_campaign_does_not_enter_independent_long_queue(setup_long):
+    _, run, started = setup_long
+    run.request.cron_theme_key = 'minecraft_story'
+    result = api.queue_review_long_once()
+    assert result['status'] == 'waiting_for_eligible_short'
+    assert api.long_production_state()['attempts'] == []
+    assert not started
+
+
 def test_cron_ranks_long_demand_across_campaign_recency(setup_long):
     short, run, _ = setup_long
     other = short.model_copy(deep=True, update={'id': 'stronger-long-source'})

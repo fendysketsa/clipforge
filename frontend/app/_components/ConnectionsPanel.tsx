@@ -1,5 +1,6 @@
 import { ArrowUpRight, CheckCircle2, ChevronDown, Loader2, RefreshCw, Settings2, Youtube } from "lucide-react";
 import { FacebookConnection } from './FacebookConnection';
+import { YouTubeCommunityPanel } from './YouTubeCommunityPanel';
 
 type Props = {
   youtubeEnabled: boolean; tiktokEnabled: boolean;
@@ -23,6 +24,7 @@ export function ConnectionsPanel(props: Props) {
         <p>{props.youtubeMessage || "Belum ada informasi koneksi."}</p>
         <div className="connectionActions"><button type="button" onClick={props.onCapture}>Sinkronkan sesi browser</button><button type="button" onClick={props.onImport}>Impor sesi</button><button type="button" onClick={props.onNoCdp}>Gunakan sesi tersimpan</button></div>
       </details>
+      <YouTubeCommunityPanel />
     </section>
     <section className="connectionCard">
       <header><span className="connectionLogo">♪</span><div><h2>TikTok</h2><p>{props.tiktokHandle ? `@${props.tiktokHandle}` : "Distribusi video pendek."}</p></div></header>

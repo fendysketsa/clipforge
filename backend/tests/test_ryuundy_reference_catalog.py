@@ -8,13 +8,14 @@ import ryuundy_reference_catalog as catalog
 from youtube_playlists import classify_youtube_playlist
 
 
-def test_all_five_references_have_explicit_evidence_and_no_automatic_reupload():
+def test_all_references_have_explicit_evidence_and_no_automatic_reupload():
     report = api.get_ryuundy_references()
-    assert report['reference_count'] == 5
+    assert report['reference_count'] == 8
     assert {r['key'] for r in report['references']} == {
         'kartun_acing_moral_story', 'uah_contextual_sermon_short',
         'zamanemas_indonesia_1980', 'dunia_sjr_history_reference',
         'sensasi_trends_film_story_reference',
+        'minecraft_payudan_survival', 'minecraft_itssandwich_challenge', 'minecraft_remanrhn_villager',
     }
     for key in ['transcripts_verified', 'full_audiovisual_review_verified',
                 'retention_verified', 'grants_source_rights', 'automatic_reference_reupload']:
@@ -144,5 +145,5 @@ def test_sensasi_trends_reference_is_editorial_only_never_a_source():
 
 def test_capability_contract_exposes_reference_version_and_new_niches():
     contract = api.get_cron_long_strategy()
-    assert contract['reference_catalog_version'] == 1 and contract['reference_count'] == 5
+    assert contract['reference_catalog_version'] == 1 and contract['reference_count'] == 8
     assert {'moral_animation_story', 'nostalgia_indonesia'} <= {r['key'] for r in contract['themes']}

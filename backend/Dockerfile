@@ -89,6 +89,7 @@ RUN cd /app/motlab \
 RUN chmod 0755 /app/docker-entrypoint.sh \
     && mkdir -p outputs uploads data \
     && python /app/deployment_runtime.py build \
+    && python -c "from youtube_community_content import verify_artwork; verify_artwork(); print('Community illustrated artwork and typography verified')" \
     && python -c "import api; print('Backend import verified before container recreation')"
 
 EXPOSE 8010

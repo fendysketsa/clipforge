@@ -1,11 +1,38 @@
-"""Owner-supplied references: discovery hints and editorial structure, never rights grants."""
+"""Creator references: discovery hints and editorial structure, never rights grants."""
 from __future__ import annotations
 
 from copy import deepcopy
 
 VERSION = 1
-CHECKED_ON = "2026-11-25"
+CHECKED_ON = "2026-11-29"
 REFERENCES = (
+    {
+        "key": "minecraft_payudan_survival", "url": "https://www.youtube.com/@PaYuDan",
+        "title": "Minecraft survival dan tantangan", "creator": "PaYuDan",
+        "handle": "@PaYuDan", "channel_id": "UCUJ0K_e0ac1vBBqss99wudQ",
+        "theme_key": "minecraft_story", "duration_seconds": None,
+        "evidence": "public_youtube_channel_search_2026_11_29",
+        "youtube_channel_verified": True, "channel_search_enabled": True,
+        "adaptation": "Cari satu tantangan, ancaman dan penyelamatan Minecraft yang selesai dalam satu Short; views video panjang tidak membuktikan retensi Short atau izin penggunaan.",
+    },
+    {
+        "key": "minecraft_itssandwich_challenge", "url": "https://www.youtube.com/@ItsSandwich",
+        "title": "Minecraft hardcore dan cerita survival", "creator": "ItsSandwich",
+        "handle": "@ItsSandwich", "channel_id": "UCRTsD38mMGi7HnWFzlDUFYA",
+        "theme_key": "minecraft_story", "duration_seconds": None,
+        "evidence": "public_youtube_channel_search_2026_11_29",
+        "youtube_channel_verified": True, "channel_search_enabled": True,
+        "adaptation": "Pilih keputusan berisiko dan akibat yang terlihat; sertakan konteks tujuan pemain, jangan mengompres seluruh 100 hari atau mengarang akhir demi hook.",
+    },
+    {
+        "key": "minecraft_remanrhn_villager", "url": "https://www.youtube.com/@remanrhn",
+        "title": "Minecraft villager dan cerita komedi", "creator": "RemanRHN",
+        "handle": "@remanrhn", "channel_id": "UC-k9YuHccYMQJ4BgMKWuYEQ",
+        "theme_key": "minecraft_story", "duration_seconds": None,
+        "evidence": "public_youtube_channel_search_2026_11_29",
+        "youtube_channel_verified": True, "channel_search_enabled": True,
+        "adaptation": "Pilih setup singkat dan punchline/kejutan villager yang tuntas; pertahankan status fiksi, suara dan konteks sumber. Semua kandidat tetap wajib lolos hak penggunaan dan QC.",
+    },
     {
         "key": "kartun_acing_moral_story",
         "url": "https://www.youtube.com/watch?v=lJ7iSTmoAdc",
@@ -92,5 +119,5 @@ def editorial_brief(theme_key: str) -> str:
         return ""
     import visual_style_hints
     hint = visual_style_hints.prompt_hint(theme_key)
-    return ("Referensi pemilik channel, hanya struktur editorial: " + " ".join(parts)
+    return ("Referensi editorial channel, hanya struktur cerita: " + " ".join(parts)
             + " " + hint["text"])

@@ -1,0 +1,28 @@
+import { API_BASE } from './apiClient';
+
+export type CommunityPost = {
+  id: string; title: string; caption: string; status: string; due_at: string;
+  thumbnail_url: string; image_url: string; post_url: string; message?: string;
+  upload_confirmed: boolean; submission_started: boolean;
+  content: {label: string; reference: string; source_url: string};
+};
+export type CommunityState = {
+  version: number; target_handle: string; target_url: string; scheduler_running: boolean;
+  config: {enabled: boolean; interval_days: 1 | 3; post_time: string; timezone: string};
+  next_due_at: string; next_post: CommunityPost | null; posts: CommunityPost[]; message: string;
+};
+export async function communityRequest<T>(path = '', body?: unknown): Promise<T> {
+  const response = await fetch(`${API_BASE}/api/youtube/community${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: body === undefined ? undefined : {'Content-Type': 'application/json'},
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    throw new Error(typeof payload?.detail === 'string' ? payload.detail : response.status === 404
+      ? 'Fitur Community belum aktif pada backend yang berjalan.' : 'Community belum dapat diakses.');
+  }
+  return response.json() as Promise<T>;
+}
+export const communityImage = (path: string) => `${API_BASE}${path}`;

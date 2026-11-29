@@ -19,6 +19,7 @@ CRON_THEME_PLAYLISTS = {
     "mystery_story": "Horor",
     "humor_interlude": "Lucu",
     "gaming_story": "Gaming",
+    "minecraft_story": "Gaming",
     "famous_game_reaction": "Gaming",
     "quirky_animation": "Animasi",
     "reaction_clip_story": "Lucu",

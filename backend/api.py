@@ -4569,7 +4569,7 @@ def cleanup_orphan_output_roots(*, min_age_seconds: int | None = None) -> int:
     # Storyboards are shared source assets, not job-owned temporary outputs.
     # A retained story's KEYFRAME entries can still point here after rendering.
     # Individual unused boards are pruned by the reference-aware cleanup script.
-    protected: set[Path] = {(root / "storyboards").resolve()}
+    protected: set[Path] = {(root / "storyboards").resolve(), (root / "youtube-community").resolve()}
     for job in jobs.values():
         job_root = (root / job.id).resolve()
         if job_root.parent == root:
@@ -6189,6 +6189,7 @@ def youtube_description_summary(value: str) -> str:
         r"UNTUK DIRENUNGKAN|MENURUTMU|KALAU MENURUTMU|BAHAS MOMENNYA|"
         r"COBA BAYANGKAN|KALAU DI TEMPAT KERJA|"
         r"JIKA TOMBOL VIRALKAN TERSEDIA|"
+        r"KALAU KAMU MENIKMATI VIDEO INI,|TERIMA KASIH SUDAH MENONTON|"
         r"(?:🔥\s*)?DUKUNG(?: CHANNEL INI)?|(?:📱\s*)?CHANNEL|"
         r"(?:⚠️?\s*)?CATATAN KONTEN|"
         r"Sumber(?: \(CC BY\))?:|"
@@ -6292,6 +6293,9 @@ def complete_youtube_description(
         [
             f"{discussion_label}\n{question}",
             contextual_cta,
+            "Dukung channel ini dengan Like & Subscribe.",
+            "Terima kasih sudah menonton.\n"
+            "Sampai jumpa di video berikutnya.",
         ]
     )
     if display_tags:
@@ -19845,7 +19849,8 @@ def search_youtube_data_api_viral_sources(
         # chart seeds. The selected videos still pass all ordinary source gates.
         api_queries = merge_unique_queries(request.queries, api_queries)[:max_api_queries]
     preferred_specs = [] if director_lane or open_cron else cron_gaming_channel_query_specs(request, run_id)
-    reference_specs = [] if director_lane or open_cron else cron_reference_channel_query_specs(request, run_id)
+    reference_specs = ([] if director_lane or (open_cron and request.cron_theme_key != "minecraft_story")
+                       else cron_reference_channel_query_specs(request, run_id))
     # Reserve room for discovery across other channels within the same budget.
     if reference_specs and max_api_queries > 1:
         preferred_specs = [*preferred_specs, *reference_specs[:max_api_queries - 1]]
@@ -21359,6 +21364,9 @@ def source_theme_hashtags(
             " ".join(map(str, source.get("tags") or [])),
         ]
     ).casefold()
+    if re.search(r"\bminecraft\b", str(source.get("title") or ""), re.I):
+        return [*ryuundy_editorial_themes.HASHTAGS["minecraft_story"],
+                "VideoPanjang" if long_form else "ShortsIndonesia"]
     profiles: list[tuple[set[str], list[str]]] = [
         (
             {"roblox", "obby", "mabar", "gameplay", "roleplay roblox"},
@@ -22343,6 +22351,8 @@ def queue_review_long_once() -> dict[str, Any]:
         options.sort(key=lambda option: cron_long_strategy.source_profile(option_source(option))["rank"], reverse=True)
         selection = []
         for run, item in options:
+            if RYUUNDY_CRON_THEME_PROFILES.get(run.request.cron_theme_key, {}).get("short_only"):
+                continue
             short_id = str(item.get("job_id") or "")
             if not short_id or short_id in used or item.get("long_job_id"):
                 continue
@@ -26079,6 +26089,8 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
     # monetization profile deliberately chooses one materially distinct Short
     # per source. A source that yields no uploadable clip is replaced instead
     # of inflating a weak candidate merely to fill a quota.
+    if theme_profile.get("short_only"):
+        paired_long_enabled = False
     if daily_cron_plan_enabled():
         clips_per_video = 1
     if youtube_upload_requested:
@@ -27501,6 +27513,7 @@ def get_cron_long_strategy() -> dict[str, Any]:
         "reference_catalog_version": ryuundy_reference_catalog.VERSION,
         "reference_count": len(ryuundy_reference_catalog.REFERENCES),
         "themes": [{"key": key, "label": profile["label"],
+                    "short_only": bool(profile.get("short_only")),
                     "manual_review_required": ryuundy_editorial_themes.requires_manual_review(key)}
                    for key, profile in RYUUNDY_CRON_THEME_PROFILES.items()],
         "format_fit": [cron_long_strategy.format_fit(key) for key in RYUUNDY_CRON_THEME_PROFILES],
@@ -29913,6 +29926,9 @@ def cancel_job(job_id: str) -> dict[str, str | bool]:
 # Register the isolated Facebook workspace after the shared job/browser contracts.
 from facebook_api import install as install_facebook_workspace
 install_facebook_workspace(app, sys.modules[__name__])
+
+from youtube_community import install as install_youtube_community
+install_youtube_community(app, sys.modules[__name__])
 
 # Supervises existing owners only; does not create a competing production lane.
 from ai_office import install as install_ai_office

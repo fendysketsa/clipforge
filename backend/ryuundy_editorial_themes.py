@@ -4,6 +4,22 @@ from __future__ import annotations
 import re
 
 PROFILES = {
+    "minecraft_story": {
+        "label": "Minecraft: Survival, Tantangan & Momen Tak Terduga",
+        "tone": "energik, jelas dan natural; ikuti aksi Minecraft yang benar-benar terlihat, bedakan cerita game/fiksi dari kejadian nyata; jangan meniru kreator atau menjanjikan jutaan views",
+        "short_role": "utamakan momen 25–45 detik dengan masalah atau aksi terbaca pada dua detik awal, satu tujuan, perubahan situasi dan payoff tuntas; pilih penyelamatan, nyaris kalah, gagal lalu comeback, eksperimen atau kejutan lucu; buang salam, mining/building repetitif dan teriakan tanpa konteks; pertahankan HUD, objek ancaman dan hasil aksi, caption stabil; judul menyebut tantangan dan akibat sesuai sumber, tanpa akhir karangan atau pancingan part berikutnya",
+        "long_role": "niche ini khusus satu momen Short; jangan memperpanjang gameplay menjadi Long",
+        "duration_filter": "any",
+        "short_only": True,
+        "queries": [
+            "minecraft indonesia survival nyaris mati berhasil selamat",
+            "minecraft indonesia tantangan gagal lalu comeback mabar lucu",
+            "minecraft indonesia villager kejutan cerita lucu",
+            "PaYuDan minecraft survival hardcore tantangan indonesia",
+            "ItsSandwich minecraft survival tantangan cerita indonesia",
+            "RemanRHN minecraft villager cerita lucu indonesia",
+        ],
+    },
     "practical_knowledge": {
         "label": "Sains, Teknologi & Pengetahuan Praktis",
         "tone": "penasaran, jelas dan berbasis sumber; bedakan demonstrasi, hasil uji, opini dan janji; jangan mengarang statistik atau klaim kesehatan/keuntungan",
@@ -172,6 +188,7 @@ PROFILES = {
 }
 
 SIGNALS = {
+    "minecraft_story": {"minecraft", "skyblock", "villager", "creeper", "ender dragon", "nether", "one block"},
     "practical_knowledge": {"sains", "teknologi", "kecerdasan buatan", "eksperimen", "astronomi", "inovasi", "produktivitas", "cara kerja", "keterampilan"},
     "moral_animation_story": {"cerita moral", "animasi azab", "kartun acing", "cerita fiksi", "pedagang curang", "keserakahan", "kejujuran"},
     "nostalgia_indonesia": {"nostalgia", "tempo dulu", "zaman dulu", "jaman dulu", "1980", "1980 an", "arsip", "permainan tradisional", "kehidupan masa lalu"},
@@ -199,6 +216,7 @@ MEASURED_TREND_EDITOR_BRIEF = (
 )
 
 HASHTAGS = {
+    "minecraft_story": ["Minecraft", "MinecraftIndonesia", "GamingIndonesia"],
     "practical_knowledge": ["PengetahuanPraktis", "SainsTeknologi", "BelajarBersama"],
     "moral_animation_story": ["CeritaMoral", "AnimasiIndonesia", "CeritaFiksi"],
     "nostalgia_indonesia": ["NostalgiaIndonesia", "IndonesiaTempoDulu", "SejarahKehidupan"],
@@ -222,6 +240,11 @@ def requires_manual_review(theme_key: str) -> bool:
 def source_rejection_reason(info: dict, theme_key: str) -> str:
     text = " ".join([str(info.get("title") or ""), str(info.get("description") or ""),
                      " ".join(map(str, info.get("tags") or []))]).casefold()
+    if theme_key == "minecraft_story":
+        # Channel descriptions and promotional links do not prove game identity.
+        title = str(info.get("title") or "").casefold()
+        if not re.search(r"\b(?:minecraft|skyblock|villager|creeper|ender dragon|nether|one block)\b", title):
+            return "lane Minecraft membutuhkan aksi atau tantangan Minecraft pada judul sumber, bukan promosi channel"
     if theme_key == "moral_animation_story":
         if not re.search(r"\b(?:animasi|kartun|animation|animated)\b", text):
             return "lane cerita moral membutuhkan sumber animasi/kartun fiksi, bukan tuduhan kejadian nyata"

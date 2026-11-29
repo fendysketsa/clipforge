@@ -1,0 +1,89 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowUpRight, CalendarClock, ImageIcon, Loader2, Pause, Play } from 'lucide-react';
+import { communityImage, communityRequest, type CommunityState } from '../../lib/youtubeCommunity';
+
+const dateLabel = (value: string) => new Date(value).toLocaleString('id-ID', {
+  timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short',
+});
+const labels: Record<string, string> = {ready:'Siap sesuai jadwal', rendering:'Menyiapkan gambar',
+  publishing:'Mengirim posting', published:'Terpublikasi', needs_review:'Perlu pencocokan remote',
+  retry_wait:'Menunggu pemeriksaan sesi', rescheduled:'Jadwal diganti'};
+
+export function YouTubeCommunityPanel() {
+  const [state, setState] = useState<CommunityState | null>(null);
+  const [interval, setIntervalDays] = useState<1 | 3>(3);
+  const [time, setTime] = useState('07:00');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [remoteUrl, setRemoteUrl] = useState('');
+  const load = useCallback(async (initialize = false) => {
+    const value = await communityRequest<CommunityState>();
+    setState(value);
+    if (initialize) {setIntervalDays(value.config.interval_days); setTime(value.config.post_time);}
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    communityRequest<CommunityState>().then(value => {
+      if (alive) {setState(value); setIntervalDays(value.config.interval_days); setTime(value.config.post_time);}
+    }).catch(reason => {if (alive) setError(reason.message);});
+    const timer = setInterval(() => {void load().catch(() => {});}, 30_000);
+    return () => {alive = false; clearInterval(timer);};
+  }, [load]);
+  async function action(path: string, body: unknown) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await communityRequest(path, body);
+      await load(true);
+      setNotice(path === '/preview' ? 'Gambar dan caption pratinjau sudah siap.' : 'Perubahan tersimpan.');
+    } catch (reason) {setError(reason instanceof Error ? reason.message : 'Perubahan belum tersimpan.');}
+    finally {setBusy(false);}
+  }
+  const post = state?.next_post;
+  const uncertain = state?.posts.find(row => row.submission_started && !row.upload_confirmed);
+  return <section className="communityPanel" aria-label="Posting Community YouTube">
+    <header className="communityHeading"><CalendarClock size={19}/><div><h3>Community Islami</h3>
+      <p>Sahabat Nabi, pesan Al-Qur’an, dan pengingat kebaikan.</p></div></header>
+    <div className="communityStatus" role="status">
+      <span>{!state ? 'Menunggu koneksi backend' : !state.config.enabled ? 'Dijeda' :
+        uncertain ? 'Menunggu pencocokan posting' : state.scheduler_running ? 'Jadwal aktif' : 'Worker belum berjalan'}</span>
+      {state ? <button type="button" className="uiButton" disabled={busy} onClick={() => action('/settings', {
+        ...state.config, enabled: !state.config.enabled,
+      })}>{state.config.enabled ? <Pause size={13}/> : <Play size={13}/>}{state.config.enabled ? 'Jeda' : 'Aktifkan'}</button> : null}
+    </div>
+    <form className="communitySettings" onSubmit={event => {event.preventDefault(); void action('/settings', {
+      enabled: state?.config.enabled ?? true, interval_days: interval, post_time: time,
+    });}}>
+      <label>Frekuensi<select value={interval} onChange={event => setIntervalDays(Number(event.target.value) as 1 | 3)} disabled={busy || !state}>
+        <option value={3}>Setiap 3 hari</option><option value={1}>Setiap hari</option></select></label>
+      <label>Waktu WIB<input type="time" value={time} required disabled={busy || !state} onChange={event => setTime(event.target.value)}/></label>
+      <button className="uiButton" type="submit" disabled={busy || !state}>{busy ? <Loader2 size={14} className="spin"/> : null}Simpan</button>
+    </form>
+    {state ? <p className="communityNext">Posting berikutnya <strong>{dateLabel(state.next_due_at)} WIB</strong></p> : null}
+    {post?.image_url ? <div className="communityPreview">
+      <a href={communityImage(post.image_url)} target="_blank" rel="noreferrer" aria-label="Lihat gambar posting ukuran penuh">
+        {/* The backend serves the original poster and its own small preview. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={communityImage(post.thumbnail_url)} alt={post.title} width={120} height={120}/></a>
+      <div><small>{post.content.label} · {labels[post.status] || post.status}</small><h4>{post.title}</h4>
+        <a href={post.content.source_url} target="_blank" rel="noreferrer">{post.content.reference} <ArrowUpRight size={12}/></a></div>
+      <details><summary>Baca caption posting</summary><p>{post.caption}</p></details>
+    </div> : <p className="communityEmpty">Gambar persegi dan caption dengan rujukan akan disiapkan untuk jadwal berikutnya.</p>}
+    <div className="communityActions"><button className="uiButton" type="button" disabled={busy || !state}
+      onClick={() => action('/preview', {})}><ImageIcon size={14}/>Siapkan pratinjau</button>
+      <a href={state?.target_url || 'https://www.youtube.com/@ryuundy88/community'} target="_blank" rel="noreferrer">Buka Community <ArrowUpRight size={13}/></a></div>
+    {uncertain ? <form className="communityReconcile" onSubmit={event => {event.preventDefault();
+      void action(`/posts/${uncertain.id}/verify`, {post_url: remoteUrl || uncertain.post_url});}}>
+      <label>URL posting yang perlu dicocokkan<input type="url" value={remoteUrl || uncertain.post_url} placeholder="https://www.youtube.com/post/…"
+        onChange={event => setRemoteUrl(event.target.value)} disabled={busy} required/></label>
+      <button className="uiButton" disabled={busy} type="submit">Cocokkan posting</button>
+    </form> : null}
+    {state?.posts.some(row => row.upload_confirmed) ? <details className="communityHistory"><summary>Riwayat posting</summary><ul>
+      {state.posts.filter(row => row.upload_confirmed).slice(0, 5).map(row => <li key={row.id}><a href={row.post_url} target="_blank" rel="noreferrer">{row.title}</a><span>Terpublikasi</span></li>)}
+    </ul></details> : null}
+    {error ? <p className="communityError" role="alert">{error}</p> : null}
+    {notice ? <p role="status" className="communityNotice">{notice}</p> : null}
+    {state?.message && !error ? <p className="communityMessage">{state.message}</p> : null}
+  </section>;
+}

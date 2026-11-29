@@ -135,16 +135,19 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
           'native_checkpoint_json':True,'daily_plan_projection':True},
       '/api/facebook/config':{'version':1,'monetization_version':1,'autopilot_version':1,'activity_version':1,'bonus_priority_version':1,'creative_policy_version':2,'local_cleanup_version':1,'educational_motion_version':1,'originals_request_version':1,'original_renderer':{'engine':'motlab','version':1},'education_catalogue_version':1,'upload_retry_policy_version':1,'max_seconds':55,'target_email':'fendysketsa@gmail.com'},
       '/api/facebook/autopilot':{'version':1,'scheduler_running':True},
+      '/api/youtube/community':{'version':1,'platform':'youtube',
+          'target_channel_id':'UCAOZF9Qzj6DYoXKtLnP4UUQ','scheduler_running':True,
+          'duplicate_guard':True,'original_images':True,'image_style_version':2},
       '/api/generation/rendering':{'version':1,'motlab_version':'0.3.0','motlab_installed':True,
           'caption_plane':'outside_picture_transitions','motion_policy_version':1,'default_engine':'motlab'},
       '/api/automation/viral-cc/editorial-policy':{'version':1,'scope':'cron_only',
           'all_channel_search':True,'monthly_refresh':True,'manual_requests_modified':False},
       '/api/automation/viral-cc/schedule':{'short_schedule_policy_version':1,'short_schedule_daily_limit':7,'short_schedule_timezone':'Asia/Jakarta','daily_plan_version':1,'activity_version':1,'activity':{'state':'disabled'},'cron_director_effects_policy_version':4,'cron_source_process_limit':2,'enabled':False,'scheduler_running':False},
       '/api/automation/viral-cc/long-strategy':{'version':2,'semantic_story_review_required':True,
-          'reference_catalog_version':1,'reference_count':4,
+          'reference_catalog_version':1,'reference_count':8,
           'compilation_fallback_policy_version':1,'compilation_fallback_enabled':True,'fallback_preserves_long_qc':True,'themes':[
-          {'key':key,'manual_review_required':key=='domestic_politics'} for key in
-          ('mystery_story','legend_folklore','domestic_politics','food_healthy_review','food_taste_review','moral_animation_story','nostalgia_indonesia')]}}
+          {'key':key,'manual_review_required':key=='domestic_politics','short_only':key=='minecraft_story'} for key in
+          ('mystery_story','legend_folklore','domestic_politics','food_healthy_review','food_taste_review','moral_animation_story','nostalgia_indonesia','minecraft_story')]}}
     payloads['/api/ai-office']['control_version'] = 2
     payloads['/api/ai-office']['capabilities'].update(incident_ownership=True, observed_resolution=True, safe_delegate_only=True,
         autonomous_recovery=True,configured_qc_fallback=True,digital_director=True,strategic_directives=True,
