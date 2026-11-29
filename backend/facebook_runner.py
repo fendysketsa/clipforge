@@ -187,6 +187,16 @@ class Runner:
             for key,row in data.data.setdefault('autopilot_runs',{}).items():
                 upload=data.data['uploads'].get(row.get('upload_id'))
                 if not upload:continue
+                locally_closed=(upload.get('recovery_status')=='skipped' and upload.get('kind')=='story'
+                    and upload.get('status')=='needs_review' and not upload.get('video_url')
+                    and not upload.get('remote_story_url') and not upload.get('candidate_video_urls'))
+                if locally_closed:
+                    # Local terminal disposition; never re-open an unprovable post.
+                    if row.get('status')!='dropped':
+                        row.update(status='dropped',updated_at=now(),
+                            message='Story tanpa bukti identitas remote ditutup; tidak ada pengiriman ulang.')
+                        changed=True
+                    continue
                 values=dict(status=upload['status'],message=upload.get('message'),
                     upload_confirmed=upload.get('upload_confirmed') is True,video_url=upload.get('video_url'))
                 if values['upload_confirmed'] and row.get('upload_confirmed') is not True:
@@ -338,6 +348,22 @@ class Runner:
         data=self.store()
         with data.lock:uploads=[dict(row) for row in data.data['uploads'].values()]
         for row in uploads:
+            closure=recovery.close_unresolved_story(row)
+            if closure:
+                with data.lock:
+                    current=data.data['uploads'][row['id']]
+                    if recovery.close_unresolved_story(current)!=closure:continue
+                    data.update(row['id'],recovery_status='skipped',
+                        recovery_action=closure['decision'],recovery_at=now(),
+                        recovery_version=closure['version'],
+                        message='Story sudah dikirim tanpa bukti identitas remote; kartu ditutup lokal tanpa pengiriman ulang.')
+                    run=data.data['autopilot_runs'].get(str(current.get('autopilot_key') or '')) or {}
+                    if run.get('status')=='needs_review' and run.get('upload_id')==row['id']:
+                        run.update(status='dropped',finished_at=now(),updated_at=now(),
+                            message='Story tanpa bukti identitas remote ditutup; tidak ada pengiriman ulang.')
+                        data.data['autopilot_heartbeat']=now()
+                        data.save()
+                return True
             action=recovery.upload_plan(row)
             if action=='skip_expired_story':
                 with data.lock:

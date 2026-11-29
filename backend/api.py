@@ -15001,8 +15001,15 @@ def archive_unresolved_upload_record(platform: str, upload_id: str, expected_rev
                 or upload_attention.evidence_revision(upload.model_dump()) != expected_revision):
             return False
         saved = upload_attention_service.store.read()["items"].get(platform + "-" + upload_id, {})
-        actual_evidence = upload_attention.unknown_archive_evidence(platform, upload.model_dump(), saved,
-            media_exists=False, now=time.time())
+        decision = str(evidence.get("decision") or "")
+        if decision == "ARCHIVE_UNKNOWN":
+            actual_evidence = upload_attention.unknown_archive_evidence(platform, upload.model_dump(), saved,
+                media_exists=False, now=time.time())
+        elif decision == "ARCHIVE_ORPHAN_HOLD":
+            actual_evidence = upload_attention.orphaned_hold_evidence(platform, upload.model_dump(),
+                media_exists=False, now=time.time())
+        else:
+            return False
         if actual_evidence is None or actual_evidence != evidence:
             return False
         path = output_path_from_url(upload.clip_url)
@@ -15033,10 +15040,14 @@ def archive_unresolved_upload_record(platform: str, upload_id: str, expected_rev
         original.update(logs=[source_download.redact(line) for line in upload.logs],
                         error=source_download.redact(upload.error or ""))
         archived_at = now_iso()
+        archive_reason = ("Verifikasi otomatis sudah habis dan media tidak tersedia; identitas posting tetap dicadangkan, tanpa upload ulang."
+            if decision == "ARCHIVE_UNKNOWN" else
+            "Upload gagal sebelum pengiriman dan media lokal tidak tersedia; identitas posting tetap dicadangkan, tanpa upload ulang.")
         receipt = dict(version=1, disposition="unresolved_remote_archived", platform=platform,
             upload_id=upload_id, revision=expected_revision, archived_at=archived_at,
             original_upload=original, verification_evidence=evidence, remote_action="none",
-            upload_allowed=False, remote_outcome="unconfirmed", local_media_exists=False)
+            upload_allowed=False, remote_outcome="unconfirmed", local_media_exists=False,
+            decision=decision)
         target = YOUTUBE_UPLOADS_PATH.parent / "attention_archive" / platform / (upload_id + ".json")
         with lock:
             current = records.get(upload_id)
@@ -15046,7 +15057,7 @@ def archive_unresolved_upload_record(platform: str, upload_id: str, expected_rev
             write_json(target, receipt)
             records[upload_id] = current.model_copy(update=dict(attention_archived_at=archived_at,
                 attention_disposition="unresolved_remote_archived",
-                attention_archive_reason="Verifikasi otomatis sudah habis dan media tidak tersedia; identitas posting tetap dicadangkan, tanpa upload ulang."))
+                attention_archive_reason=archive_reason))
             try:
                 save()
             except OSError:

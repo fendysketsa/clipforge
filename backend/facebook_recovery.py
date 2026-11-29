@@ -5,6 +5,7 @@ import math
 
 QC_DELAYS=(300,900,3600,21600)
 VERSION=1
+UNRESOLVED_STORY_AGE_SECONDS=6*3600
 
 
 def retry_after_seconds(headers):
@@ -35,9 +36,39 @@ def qc_due(row,current=None):
     except (ValueError,TypeError,KeyError):return not value
 
 
+def close_unresolved_story(row,current=None):
+    """Close a submitted Story whose remote identity cannot ever be proven.
+
+    This is a local terminal disposition only. It never approves QC, deletes a
+    Post, asserts a remote outcome, or authorizes sending the same file again.
+    """
+    current=current or datetime.now(timezone.utc)
+    if (row.get('kind')!='story' or row.get('status')!='needs_review'
+            or row.get('upload_confirmed') is not False or row.get('submission_started') is not True
+            or row.get('video_url') or row.get('remote_story_url') or row.get('candidate_video_urls')):
+        return None
+    if row.get('recovery_status')=='skipped' or (
+            row.get('recovery_version')==VERSION and row.get('recovery_action')=='UNRESOLVED_STORY_CLOSED'):
+        return None
+    try:
+        stamp=datetime.fromisoformat(str(row.get('finished_at') or row.get('created_at') or ''))
+        if stamp.tzinfo is None:stamp=stamp.replace(tzinfo=timezone.utc)
+        if not row.get('last_reconcile_at') or (current-stamp).total_seconds()<UNRESOLVED_STORY_AGE_SECONDS:
+            return None
+        last=datetime.fromisoformat(str(row['last_reconcile_at']))
+        if last.tzinfo is None:last=last.replace(tzinfo=timezone.utc)
+        if last>current:return None
+    except (ValueError,TypeError,KeyError):return None
+    return dict(version=VERSION,decision='UNRESOLVED_STORY_CLOSED',
+        reason='story_submitted_remote_identity_unproven',remote_action='none',
+        upload_allowed=False,remote_outcome='unconfirmed')
+
+
 def upload_plan(row,current=None):
     current=current or datetime.now(timezone.utc)
     if row.get('status') not in {'failed','needs_review'} or row.get('upload_confirmed'):
+        return 'none'
+    if row.get('recovery_status')=='skipped':
         return 'none'
     if (row.get('status')=='needs_review' or row.get('submission_started')
             or row.get('video_url') or row.get('remote_story_url')):

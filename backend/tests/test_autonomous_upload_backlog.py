@@ -167,6 +167,56 @@ def test_changed_or_archived_row_rejects_late_reader_result(service):
     assert not service.unchanged(api.youtube_uploads[row.id], item)
 
 
+def orphan(**changes):
+    values = dict(id='orphan', source_job_id='source', clip_url='/outputs/source/clip.mp4', clip_name='clip.mp4',
+                  title='Judul lengkap', description='Deskripsi sumber.', target_channel='ryuundyofficial',
+                  status='failed', created_at='2026-10-01T00:00:00Z', updated_at='2026-11-20T00:00:00Z', logs=[])
+    return api.YouTubeUploadJob(**{**values, **changes})
+
+
+def test_orphan_hold_evidence_is_local_only_and_bounded():
+    row = orphan()
+    proof = policy.orphaned_hold_evidence('youtube', row.model_dump(), media_exists=False, now=NOW)
+    assert proof['decision'] == 'ARCHIVE_ORPHAN_HOLD'
+    assert proof['upload_allowed'] is False and proof['remote_deleted'] is False
+    assert proof['revision'] == policy.evidence_revision(row.model_dump())
+    assert policy.decision('youtube', row.model_dump(), [], media_exists=False, now=NOW)['action'] == 'hold'
+
+
+@pytest.mark.parametrize('guard', ['file', 'new', 'active', 'submitted', 'verified', 'rights', 'archived', 'dry'])
+def test_orphan_hold_never_closes_live_or_protected_records(guard):
+    row = orphan(); media = False
+    if guard == 'file':
+        media = True
+    elif guard == 'new':
+        row.created_at = datetime.fromtimestamp(NOW - policy.MIN_UNKNOWN_AGE_SECONDS + 1, timezone.utc).isoformat()
+    elif guard == 'active':
+        row.status = 'queued'
+    elif guard == 'submitted':
+        row = row.model_copy(update={'logs': ['Video dipilih: clip.mp4']})
+    elif guard == 'verified':
+        row = row.model_copy(update={'status': 'completed', 'upload_confirmed': True, 'video_url': VIDEO})
+    elif guard == 'rights':
+        row = row.model_copy(update={'error': 'Content ID claim'})
+    elif guard == 'archived':
+        row = row.model_copy(update={'attention_archived_at': '2026-11-21T00:00:00Z'})
+    elif guard == 'dry':
+        row = row.model_copy(update={'dry_run': True})
+    assert policy.orphaned_hold_evidence('youtube', row.model_dump(), media_exists=media, now=NOW) is None
+
+
+def test_stale_unsubmitted_hold_is_retired_without_browser_or_upload(service, monkeypatch):
+    row = orphan(); api.youtube_uploads[row.id] = row
+    calls = []
+    monkeypatch.setattr(api, 'archive_unresolved_upload_record',
+                        lambda *args: calls.append(args) or True, raising=False)
+    monkeypatch.setattr(service, 'observe', lambda *_: pytest.fail('Orphan hold must not use the browser'))
+    assert service.run_once() == 1
+    assert calls[0][:3] == ('youtube', row.id, policy.evidence_revision(row.model_dump()))
+    assert calls[0][3]['decision'] == 'ARCHIVE_ORPHAN_HOLD' and calls[0][3]['upload_allowed'] is False
+    assert service.store.read()['items']['youtube-' + row.id]['state'] == 'archived'
+
+
 def exact_proof(row, **changes):
     return dict(confirmed=True, video_url=VIDEO, title='Operator-edited title',
         description_sha256=policy.text_hash('Operator-edited description'),

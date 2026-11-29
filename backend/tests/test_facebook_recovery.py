@@ -36,6 +36,60 @@ def providers(monkeypatch):
     return primary
 
 
+def unresolved_story(**changes):
+    row=dict(id='story-1',kind='story',status='needs_review',autopilot_key='slot',profile_id='123',
+        submission_started=True,upload_confirmed=False,sha256='a'*64,
+        created_at=(NOW-timedelta(hours=9)).isoformat(),finished_at=(NOW-timedelta(hours=9)).isoformat(),
+        last_reconcile_at=(NOW-timedelta(minutes=5)).isoformat(),message='Story sudah dikirim, tetapi identitas remote belum terbukti.')
+    row.update(changes)
+    return row
+
+
+def test_unresolved_story_closure_is_local_only_and_bounded():
+    proof=recovery.close_unresolved_story(unresolved_story(),NOW)
+    assert proof and proof['decision']=='UNRESOLVED_STORY_CLOSED'
+    assert proof['remote_action']=='none' and proof['upload_allowed'] is False
+    assert proof['remote_outcome']=='unconfirmed'
+
+
+@pytest.mark.parametrize('guard',['reel','confirmed','not_submitted','remote_url','candidate','recent','no_reconcile','skipped'])
+def test_unresolved_story_never_closes_live_or_proven_records(guard):
+    row=unresolved_story()
+    if guard=='reel':row['kind']='reel'
+    elif guard=='confirmed':row['status']='completed';row['upload_confirmed']=True
+    elif guard=='not_submitted':row['submission_started']=False
+    elif guard=='remote_url':row['remote_story_url']='https://www.facebook.com/stories/123/456/'
+    elif guard=='candidate':row['candidate_video_urls']=['https://www.facebook.com/stories/123/456/']
+    elif guard=='recent':row['finished_at']=(NOW-timedelta(hours=2)).isoformat()
+    elif guard=='no_reconcile':row.pop('last_reconcile_at')
+    elif guard=='skipped':row['recovery_status']='skipped'
+    assert recovery.close_unresolved_story(row,NOW) is None
+
+
+def test_synchronize_keeps_locally_closed_story_dropped(runner):
+    worker,store,key,queued=runner
+    store.data['uploads']['story-1']=unresolved_story(recovery_status='skipped',
+        recovery_action='UNRESOLVED_STORY_CLOSED')
+    store.data['autopilot_runs'][key].update(upload_id='story-1',status='needs_review')
+    worker.synchronize()
+    assert store.data['autopilot_runs'][key]['status']=='dropped'
+    worker.synchronize()
+    assert store.data['autopilot_runs'][key]['status']=='dropped'
+
+
+def test_stale_unresolved_story_is_closed_without_browser_or_replay(runner,monkeypatch):
+    worker,store,key,queued=runner
+    row=unresolved_story(autopilot_key=key)
+    store.data['uploads'][row['id']]=row
+    store.data['autopilot_runs'][key].update(status='needs_review',upload_id=row['id'])
+    monkeypatch.setattr(facebook_runner.browser,'connection',lambda *_:pytest.fail('No browser for stale story closure'))
+    assert worker.recover_uploads() is True
+    saved=store.data['uploads'][row['id']]
+    assert saved['recovery_action']=='UNRESOLVED_STORY_CLOSED' and saved['recovery_status']=='skipped'
+    assert store.data['autopilot_runs'][key]['status']=='dropped'
+    assert not queued
+
+
 def test_rate_limit_switches_once_to_configured_same_endpoint_without_mutating_settings(monkeypatch):
     primary=providers(monkeypatch);calls=[]
     def review(evidence,frames,*,config):

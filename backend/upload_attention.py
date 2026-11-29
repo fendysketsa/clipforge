@@ -89,6 +89,34 @@ def unknown_archive_evidence(platform: str, row: dict, saved: dict, *, media_exi
                 remote_deleted=False, requires_operator=False)
 
 
+def orphaned_hold_evidence(platform: str, row: dict, *, media_exists: bool, now: float) -> dict | None:
+    """Retire a terminal hold that was never submitted and lost its local media.
+
+    This closes a permanently stuck queue card without asserting what happened
+    remotely. The adapter writes a private receipt before retiring the record,
+    and no upload or remote mutation is ever authorized by this evidence.
+    """
+    if (media_exists or row.get('attention_archived_at') or row.get('dry_run')
+            or row.get('status') != 'failed' or confirmed(platform, row) or submitted(platform, row)):
+        return None
+    message = str(row.get('error') or '').casefold()
+    if any(word in message for word in (
+            'kebijakan nol-klaim', 'copyright', 'content id', 'community guideline', 'pelanggaran', 'content safety')):
+        return None
+    try:
+        created = datetime.fromisoformat(str(row.get('created_at') or '').replace('Z', '+00:00'))
+        if created.tzinfo is None or now - created.timestamp() < MIN_UNKNOWN_AGE_SECONDS:
+            return None
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return dict(version=AUTONOMOUS_BACKLOG_VERSION, decision='ARCHIVE_ORPHAN_HOLD',
+                reason='submission_never_started_local_media_missing', revision=evidence_revision(row),
+                attempts=0, checked_at=None,
+                remote_id=youtube_id(row.get('video_url')) if platform == 'youtube' else tiktok_url(row.get('profile_url')),
+                message=str(row.get('error') or ''), upload_allowed=False,
+                remote_deleted=False, requires_operator=False)
+
+
 def youtube_id(value: str | None) -> str:
     try:
         parsed = urlparse(value or '')

@@ -268,6 +268,27 @@ class AttentionService:
                     # Do not overwrite the completed read evidence needed to
                     # safely retry an archive after a temporary storage error.
                     self.store.update(key, local_error_type=type(error).__name__)
+            # A terminal failed card whose local media is gone and whose
+            # submission never started can never be verified or retried. Retire
+            # it locally with a receipt; no browser, upload or remote claim.
+            for item in [row for row in snapshot['items'] if row['action'] == 'hold'][:64]:
+                live = self.current(item['platform'], item['upload_id'])
+                if not self.unchanged(live, item):
+                    continue
+                evidence = policy.orphaned_hold_evidence(item['platform'], live.model_dump(),
+                                                         media_exists=False, now=time.time())
+                if not evidence or evidence['revision'] != item['revision']:
+                    continue
+                try:
+                    success = self.api.archive_unresolved_upload_record(
+                        item['platform'], item['upload_id'], item['revision'], evidence)
+                    if success:
+                        self.store.update(item['id'], revision=item['revision'], state='archived',
+                            checked_at=time.time(), archive_evidence=evidence,
+                            message='Catatan upload gagal diarsipkan tanpa pengiriman ulang; hasil remote tidak diasumsikan.')
+                        changed += 1
+                except Exception as error:
+                    self.store.update(item['id'], revision=item['revision'], local_error_type=type(error).__name__)
             if getattr(self.api, 'social_upload_waiting_turns', []):
                 return changed
             for item in policy.due([item for item in snapshot['items'] if item['action'] in {'verify_remote','retry_upload'}], time.time())[:12]:
