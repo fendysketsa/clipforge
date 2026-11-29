@@ -55,6 +55,12 @@ def test_horror_scene_casts_three_stable_cartoon_characters():
     assert 'shroud:true' in source and 'sarong:true' in source and 'flashlight:true' in source
     assert "scene==='pocong_ronda'" in source
     assert 'CERITA HOROR LUCU' in source
+    # The horror lane is a full-frame cartoon scene, not label/step cards.
+    assert 'function cinematicScene(' in source
+    assert "if(model.scene==='pocong_ronda'){\n      cinematicScene(model,t,pal,data);" in source
+    assert "comicText('CERITA HOROR LUCU'" in source
+    assert 'function comicText(' in source
+    assert 'nightBackdrop(t);' in source
 
 
 def test_horror_topic_renders_through_the_character_scene_module(tmp_path):

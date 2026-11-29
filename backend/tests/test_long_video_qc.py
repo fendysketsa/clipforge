@@ -481,7 +481,8 @@ def test_provider_refusal_is_not_resubmitted_after_fingerprint_change(tiktok_lon
         hard_gates={**audit['hard_gates'], 'context_safe':False},
         evidence=['AI provider explicitly declined this source during content safety screening.'])
     api.save_long_qc(api.long_qc_path(job.id, job.clips[0].url), dict(status='reviewed',
-        audit=audit, fingerprint='old-before-provider-or-metadata-change'))
+        audit=audit, fingerprint='old-before-provider-or-metadata-change',
+        qc_policy_version=qc.POLICY_VERSION))
     monkeypatch.setattr(qc, 'audit_long', lambda *a: pytest.fail('A terminal source was sent to the provider again'))
     assert api.queue_review_long_qc_once() == 0
     api.run_long_qc(job.id, job.clips[0].url)
@@ -504,7 +505,8 @@ def test_terminal_long_qc_blocks_youtube_even_when_manual_review_is_checked(tikt
     audit.update(decision='DROP_SOURCE', upload_allowed=False,
         hard_gates={**audit['hard_gates'], 'context_safe': False},
         evidence=['AI provider explicitly declined this source during content safety screening.'])
-    api.save_long_qc(api.long_qc_path(job.id, clip.url), dict(status='reviewed', audit=audit))
+    api.save_long_qc(api.long_qc_path(job.id, clip.url), dict(status='reviewed', audit=audit,
+        qc_policy_version=qc.POLICY_VERSION))
     assert 'DROP_SOURCE' in ORIGINAL_YOUTUBE_PREFLIGHT(job, clip)
     assert api.long_upload_review_hold(job, clip) == api.long_tiktok_review_hold(job, clip)
 
@@ -542,7 +544,54 @@ def test_cached_rejection_releases_daily_success_count_without_reaudit(tiktok_lo
     api.save_long_production_state(state)
     audit.update(decision='DROP_SOURCE', upload_allowed=False)
     api.save_long_qc(api.long_qc_path(job.id, job.clips[0].url), dict(status='reviewed', audit=audit,
-        fingerprint=qc.fingerprint(media, api.long_qc_context(job, job.clips[0]))))
+        fingerprint=qc.fingerprint(media, api.long_qc_context(job, job.clips[0])),
+        qc_policy_version=qc.POLICY_VERSION))
     monkeypatch.setattr(qc, 'audit_long', lambda *a: pytest.fail('Unchanged rejected Long was reaudited'))
     assert api.queue_review_long_qc_once() == 0
     assert api.long_production_state()['attempts'][0]['qc_decision'] == 'DROP_SOURCE'
+
+
+def test_token_budget_is_configurable_and_raised_from_the_old_ceiling(monkeypatch):
+    monkeypatch.setenv('CLIPFORGE_QC_AI_MAX_OUTPUT_TOKENS', '12288')
+    assert qc.provider_config()['max_output_tokens'] == 12288
+    monkeypatch.setenv('CLIPFORGE_QC_AI_MAX_OUTPUT_TOKENS', 'bogus')
+    assert qc.provider_config()['max_output_tokens'] >= 8192
+
+
+def test_vision_request_uses_the_configured_token_budget(monkeypatch):
+    monkeypatch.setenv('CLIPFORGE_QC_AI_BASE_URL', 'http://test.invalid/v1')
+    monkeypatch.setenv('CLIPFORGE_QC_AI_MODEL', 'multimodal-test')
+    monkeypatch.setenv('CLIPFORGE_QC_AI_MAX_OUTPUT_TOKENS', '10000')
+    qc.PROVIDER_CONFIG_PATH.write_text(json.dumps({'media_export_authorized': True}))
+    seen = {}
+    def response(request, **kwargs):
+        seen.update(json.loads(request.data))
+        return io.BytesIO(json.dumps({'choices': [{'message': {
+            'content': json.dumps(model_result())}}]}).encode())
+    monkeypatch.setattr(qc.urllib.request, 'urlopen', response)
+    qc.vision_review({}, [dict(timestamp_seconds=.5, data_url='data:image/jpeg;base64,IMAGE')])
+    assert seen['max_tokens'] == 10000
+    assert 'at most 160 characters' in seen['messages'][0]['content'][0]['text']
+
+
+def test_stale_provider_refusal_without_policy_version_is_reaudited_once(monkeypatch):
+    monkeypatch.setattr(qc, 'audit_long', lambda *a: pytest.fail('A stale cached refusal blocked a fresh review'))
+    stale = {'status': 'reviewed', 'audit': dict(decision='DROP_SOURCE', upload_allowed=False,
+        hard_gates=dict(context_safe=False),
+        evidence=['AI provider explicitly declined this source during content safety screening.']),
+        'provider_http_status': 422}
+    assert not qc.terminal_provider_rejection(stale)
+    assert qc.terminal_provider_rejection({**stale, 'qc_policy_version': qc.POLICY_VERSION})
+
+
+def test_long_score_floor_does_not_inherit_the_short_fyp_target():
+    job = api.ClipJob(id='score-long', status='completed', created_at=api.now_iso(), updated_at=api.now_iso(),
+        request=api.ClipJobRequest(clip_mode='highlight_5m'),
+        clips=[api.ClipFile(name='long.mp4', url='/outputs/score-long/long.mp4', size_bytes=1)])
+    short = api.ClipJob(id='score-short', status='completed', created_at=api.now_iso(), updated_at=api.now_iso(),
+        request=api.ClipJobRequest(clip_mode='short'),
+        clips=[api.ClipFile(name='short.mp4', url='/outputs/score-short/short.mp4', size_bytes=1)])
+    long_clip = job.clips[0].model_copy(update={'fyp_score': 60})
+    short_clip = short.clips[0].model_copy(update={'fyp_score': 60})
+    assert api.long_qc_context(job, long_clip)['score_floor_met'] is True
+    assert api.long_qc_context(short, short_clip)['score_floor_met'] is False

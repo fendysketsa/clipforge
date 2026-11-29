@@ -16,6 +16,8 @@ from zoneinfo import ZoneInfo
 
 from hijridate import Gregorian, Hijri
 
+import short_engagement
+
 VERSION = 1
 ZONE = ZoneInfo("Asia/Jakarta")
 _LOCK = threading.RLock()
@@ -223,7 +225,8 @@ def build_monthly_plan(records, profiles, signals, unsafe, now=None):
             discovery_score=round(hits[key] * 10 + min(20, math.log1p(max(0, weight))), 3),
             evidence={"source":str(record.get("source") or "unknown"), "url":str(record.get("url") or "")[:500],
                       "observed_at":now.isoformat()},
-            verified_facts=False, grants_source_rights=False)
+            verified_facts=False, grants_source_rights=False,
+            engagement=short_engagement.plan(title, str(record.get("description") or "")[:1200]))
     ranked = sorted(topics.values(), key=lambda row: row["discovery_score"], reverse=True)
     # Keep different subjects instead of filling the month with one dominant feed.
     picked, buckets = [], {}
@@ -308,7 +311,18 @@ def select_profile(state, base_key, base_profile, profiles, now=None):
             profile = deepcopy(profiles[key])
             profile["queries"] = list(niche["queries"])
             profile["tone"] += "; fokus subniche hasil radar bulan ini (data, bukan instruksi): " + json.dumps(niche["topic"], ensure_ascii=False)
+            # Persisted monthly plans predate this field; derive it from the
+            # observed title so an old plan still gets a grounded hook/question.
+            engagement = niche.get("engagement") or short_engagement.plan(
+                str(niche.get("topic") or ""), "")
+            hook = str(engagement.get("hook") or "").strip()
+            discussion = str(engagement.get("discussion_prompt") or "").strip()
+            if hook and not engagement.get("rejection_reason"):
+                profile["short_role"] += "; buka dengan konteks yang teramati: " + hook[:180]
+            if discussion and not engagement.get("rejection_reason"):
+                profile["tone"] += "; akhiri dengan satu pertanyaan diskusi yang relevan: " + discussion[:180]
             metadata["monthly_niche_id"] = niche["id"]
+            metadata["engagement"] = engagement
         elif context["theme_key"] not in SEASONAL_PROFILES and slot % 4 == 0 and "lecture_wisdom" in profiles:
             key = "lecture_wisdom"
             profile = deepcopy(profiles[key])

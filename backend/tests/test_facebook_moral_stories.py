@@ -1,4 +1,6 @@
 """Moral/education story lane for school children and everyday family life."""
+import pathlib
+
 import pytest
 
 import facebook_stories as stories
@@ -54,6 +56,14 @@ def test_every_story_style_renders_a_character_scene():
         assert frame['scene'] == plan['story']['scene']
         assert len(frame['stage_starts']) == 3
         stories.verify_plan(plan)
+
+
+def test_every_story_style_renders_a_moving_cartoons_not_a_presentation_board():
+    source = (pathlib.Path(stories.__file__).parent / 'motlab' / 'story-scene.mjs').read_text()
+    assert 'function animatedScene(' in source
+    assert 'animatedScene(model,t,pal,data);' in source
+    assert 'function dayBackdrop(' in source and 'function motionMarks(' in source
+    assert 'KENALI' not in source and 'panelCard(' not in source.replace('function panelCard(', '')
 
 
 def test_moral_prompt_guides_a_child_safe_single_lesson(monkeypatch):

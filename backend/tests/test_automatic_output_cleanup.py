@@ -36,7 +36,8 @@ def output(monkeypatch, tmp_path):
         auto_qc_private_upload=True, attempts=[dict(day="2026-11-13", job_id=job.id,
             short_job_id="short", status="completed")]))
     record = dict(status="reviewed", audit={"decision": "DROP_SOURCE", "upload_allowed": False},
-        fingerprint=long_video_qc.fingerprint(media, api.long_qc_context(job, job.clips[0])))
+        fingerprint=long_video_qc.fingerprint(media, api.long_qc_context(job, job.clips[0])),
+        qc_policy_version=long_video_qc.POLICY_VERSION)
     api.save_long_qc(api.long_qc_path(job.id, job.clips[0].url), record)
     return job, media, record
 
@@ -205,7 +206,20 @@ def test_tiktok_exhausted_pre_post_retry_is_terminal(output):
     assert api.tiktok_uploads[row.id] == row
 
 
-def test_qc_outage_gets_three_attempts_then_cleanup_without_fake_pass(output, monkeypatch):
+def test_qc_outage_honours_declared_backoff_instead_of_a_one_minute_loop(output, monkeypatch):
+    job, _, _ = output
+    api.long_qc_path(job.id, job.clips[0].url).unlink()
+    monkeypatch.setattr(long_video_qc, "audit_long", lambda *a: dict(
+        status="waiting_for_ai_or_evidence", audit=None,
+        reason="finish_reason_length", retry_after_seconds=1800))
+    api.run_long_qc(job.id, job.clips[0].url)
+    record = json.loads(api.long_qc_path(job.id, job.clips[0].url).read_text())
+    from datetime import datetime, timezone
+    wait = (datetime.fromisoformat(record["retry_at"]) - datetime.now(timezone.utc)).total_seconds()
+    assert 1700 <= wait <= 1810
+
+
+def test_qc_outage_gets_three_attempts_then_preserves_render_for_operator(output, monkeypatch):
     job, media, _ = output
     api.long_qc_path(job.id, job.clips[0].url).unlink()
     calls = []
@@ -217,11 +231,16 @@ def test_qc_outage_gets_three_attempts_then_cleanup_without_fake_pass(output, mo
         api.run_long_qc(job.id, job.clips[0].url)
     record = json.loads(api.long_qc_path(job.id, job.clips[0].url).read_text())
     assert record["review_attempts"] == 3 and record["audit"] is None
-    assert record["cleanup_requested_reason"] == "long_qc_unavailable_exhausted"
+    assert record[cleanup.QC_OPERATOR_HOLD] is True
+    assert record["hold_reason"] == "qc_unavailable_after_retries"
+    assert "cleanup_requested_reason" not in record
     api.run_long_qc(job.id, job.clips[0].url)
     assert len(calls) == 3
-    assert api.cleanup_terminal_cron_outputs_once() == 1
-    assert not media.exists()
+    # An unavailable QC provider is not a content verdict: keep the render.
+    assert api.cleanup_terminal_cron_outputs_once() == 0
+    assert media.exists()
+    assert "QC otomatis tidak menjawab" in api.long_upload_review_hold(
+        api.jobs[job.id], job.clips[0])
 
 
 def test_failed_enqueue_is_bounded_and_a_confirmed_tiktok_is_preserved(output, monkeypatch):

@@ -4,6 +4,9 @@ from __future__ import annotations
 import automatic_retry
 
 MAX_RECOVERY_ATTEMPTS = 3
+# A rendered Long whose QC provider never answered is a transport failure,
+# not a content verdict. Keep the media for the operator instead of deleting it.
+QC_OPERATOR_HOLD = "long_qc_needs_operator_review"
 BEFORE_FILE_FAILURE = "UPLOAD_FAILED_BEFORE_FILE_SELECTION:"
 EXHAUSTED_BEFORE_FILE = "AUTOMATIC_UPLOAD_RECOVERY_EXHAUSTED_BEFORE_FILE:"
 
@@ -36,6 +39,8 @@ def terminal_reason(qc: dict, youtube: list, tiktok: list) -> str | None:
             return None
         if automatic_retry.retry_count(row) < automatic_retry.MAX_RETRIES:
             return None
+    if qc.get(QC_OPERATOR_HOLD):
+        return None
     decision = (qc.get("audit") or {}).get("decision")
     if qc.get("status") == "reviewed" and decision == "DROP_SOURCE":
         return "long_qc_drop_source"
@@ -56,5 +61,8 @@ def terminal_reason(qc: dict, youtube: list, tiktok: list) -> str | None:
 def record_review_attempt(result: dict, previous: dict) -> dict:
     record = {**result, "review_attempts": int(previous.get("review_attempts", 0)) + 1}
     if result.get("status") != "reviewed" and record["review_attempts"] >= MAX_RECOVERY_ATTEMPTS:
-        record["cleanup_requested_reason"] = "long_qc_unavailable_exhausted"
+        # The provider never issued a verdict. Keep the rendered Long for the
+        # operator instead of deleting a usable clip over an outage.
+        record[QC_OPERATOR_HOLD] = True
+        record["hold_reason"] = "qc_unavailable_after_retries"
     return record

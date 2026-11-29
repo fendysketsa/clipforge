@@ -27,11 +27,19 @@ import cron_long_strategy
 CHECKS = ("hook", "standalone_clarity", "payoff", "caption", "crop",
           "visual_quality", "audio_quality")
 GATES = ("rights", "media_integrity", "meaning_preserved", "context_safe")
-POLICY_VERSION = 2
+POLICY_VERSION = 3
 
 
 def terminal_provider_rejection(record: dict) -> bool:
-    """A safety refusal stays terminal even if metadata or providers change."""
+    """A safety refusal stays terminal for the policy that actually issued it.
+
+    Older records predate the 12-image review bound and the larger token budget;
+    a misleading provider 422 from those runs is not a durable content verdict.
+    They are re-audited once under the current policy, never routed around a
+    refusal issued by the current policy.
+    """
+    if record.get("qc_policy_version") != POLICY_VERSION:
+        return False
     audit = record.get("audit") or {}
     return bool(audit.get("decision") == "DROP_SOURCE"
                 and (audit.get("hard_gates") or {}).get("context_safe") is False
@@ -68,6 +76,15 @@ def provider_config() -> dict:
         ("api_key", "CLIPFORGE_QC_AI_API_KEY"))}
     config["media_export_authorized"] = saved.get("media_export_authorized") is True
     config["audio_review_mode"] = saved.get("audio_review_mode", "remote")
+    # A five-minute compilation produces a long evidence list. The old hard
+    # 4096-token ceiling truncated the JSON reply (finish_reason=length) and a
+    # rendered clip was discarded for a transport problem, not a content verdict.
+    raw_limit = os.environ.get("CLIPFORGE_QC_AI_MAX_OUTPUT_TOKENS", "").strip() \
+        or saved.get("max_output_tokens", "")
+    try:
+        config["max_output_tokens"] = max(4096, min(32768, int(raw_limit or 8192)))
+    except (TypeError, ValueError):
+        config["max_output_tokens"] = 8192
     return config
 
 
@@ -306,7 +323,9 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
         "hard_gates {rights,media_integrity,meaning_preserved,context_safe}, ai_checks "
         "{hook,standalone_clarity,payoff,caption,crop,visual_quality,audio_quality}, evidence "
         "(nonempty strings with timestamps), repair_instructions (bounded strings). All checks "
-        "are booleans. PASS requires every check true, confidence >=0.8, score floor met.\n"
+        "are booleans. Keep every evidence string to one short sentence of at most 160 characters; "
+        "return compact JSON only, with no commentary or repetition. "
+        "PASS requires every check true, confidence >=0.8, score floor met.\n"
         + json.dumps(prompt_evidence, ensure_ascii=False)
     )
     content = [{"type": "text", "text": prompt}]
@@ -321,7 +340,7 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
             {"type": "input_audio", "input_audio": {"data": sample["data"], "format": "wav"}},
         ])
     payload = {"model": model, "messages": [{"role": "user", "content": content}],
-               "temperature": 0, "max_tokens": max(4096,min(16384,int(config.get('max_output_tokens',4096)))),
+               "temperature": 0, "max_tokens": int(config.get("max_output_tokens") or 8192),
                "response_format": {"type": "json_object"}}
     request = urllib.request.Request(base + "/chat/completions",
         data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
@@ -339,7 +358,7 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
     return extract_json(message['content'])
 
 
-def audit_long(media: Path, context: dict, *, reviewer=None) -> dict:
+def _audit_long(media: Path, context: dict, *, reviewer=None) -> dict:
     """Return {status, audit}; pending evidence is held without deleting media."""
     gates = {key: None for key in GATES}
     findings = []
@@ -519,3 +538,15 @@ def audit_long(media: Path, context: dict, *, reviewer=None) -> dict:
         return {"status": "waiting_for_ai_or_evidence", "audit": None,
                 "reason": type(exc).__name__, "stage": stage,
                 "reason_detail": safe_error_detail(exc), "retry_after_seconds": 600}
+
+
+def audit_long(media: Path, context: dict, *, reviewer=None) -> dict:
+    """Stamp every verdict with the policy that issued it.
+
+    Cached refusals from older policies (before the 12-image bound and the
+    larger token budget) are re-audited once instead of being permanently
+    treated as content verdicts.
+    """
+    result = _audit_long(media, context, reviewer=reviewer)
+    result["qc_policy_version"] = POLICY_VERSION
+    return result

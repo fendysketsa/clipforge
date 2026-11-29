@@ -157,6 +157,18 @@ PROFILES = {
             "tren cerita dan kebiasaan yang sedang dibahas orang indonesia sekarang",
         ],
     },
+    "hype_context": {
+        "label": "Konteks Hype: Kenapa Ini Ramai",
+        "tone": "cepat, hangat, dan berbasis sinyal yang benar-benar teramati; sebutkan dari mana sinyal berasal dan apa yang belum terverifikasi; jangan mengarang angka, nama, atau kejadian, jangan memakai urgensi palsu, dan jangan mengubah opini menjadi fakta atau menyebut sesuatu pasti viral/FYP",
+        "short_role": "jawab satu pertanyaan mengapa topik ini ramai dari bukti yang terlihat, dengan satu konteks dan satu batasan yang tuntas dalam dua detik pertama",
+        "long_role": "rangkai sinyal publik yang teramati, kronologi singkat, penjelasan konteks, apa yang diketahui dan belum diketahui, lalu akhiri dengan satu pertanyaan diskusi yang relevan; bedakan fakta, opini, dan perkiraan",
+        "duration_filter": "any",
+        "queries": [
+            "kenapa topik ini ramai dibicarakan orang indonesia konteks penjelasan",
+            "topik hype hari ini indonesia penjelasan sumber dan batasan",
+            "jadi perbincangan ramai di media sosial indonesia apa penyebabnya",
+        ],
+    },
 }
 
 SIGNALS = {
@@ -172,6 +184,7 @@ SIGNALS = {
     "game_story_competitive": {"mobile legends", "mlbb", "free fire", "game kompetitif", "ranked", "push rank"},
     "podcast_kisah_hidup": {"podcast", "kisah hidup", "pengalaman", "obrolan", "narasumber", "refleksi", "cerita hidup"},
     "podcast_trend_terkini": {"podcast", "tren terkini", "topik hangat", "topik viral", "perbincangan", "ramai dibicarakan", "wawancara"},
+    "hype_context": {"kenapa ramai", "kenapa viral", "jadi perbincangan", "sedang hangat", "hype", "topik ramai", "dibicarakan orang", "pemicu ramai"},
 }
 
 FILM_STORY_EDITOR_BRIEF = (
@@ -198,6 +211,7 @@ HASHTAGS = {
     "game_story_competitive": ["CeritaGame", "MLBB", "FreeFire", "ComebackTim"],
     "podcast_kisah_hidup": ["KisahHidup", "ObrolanJujur", "PilihanHidup"],
     "podcast_trend_terkini": ["PodcastTrenTerkini", "ObrolanHangat", "TopikTerkini"],
+    "hype_context": ["KonteksRamai", "TopikHype", "BukanJaminanViral"],
 }
 
 

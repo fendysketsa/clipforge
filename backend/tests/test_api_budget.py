@@ -80,12 +80,13 @@ def test_generator_story_has_an_independent_worker_lane(monkeypatch):
         ClipJobRequest(clip_mode="long_animate", script_text="Cerita untuk dirender.")
     )
 
-    assert short_lane == (clip_slots, 1, "Short/Long Highlight")
-    assert highlight_lane == short_lane
-    assert story_lane == (story_slots, 1, "Generator Cerita")
+    assert short_lane == (clip_slots, 1, "Short")
+    assert highlight_lane == story_lane == (story_slots, 1, "Long Generator")
 
     assert clip_slots.acquire(blocking=False)
-    assert not highlight_lane[0].acquire(blocking=False)
+    # A busy Short lane no longer blocks a Long render, and vice versa.
+    assert highlight_lane[0].acquire(blocking=False)
+    highlight_lane[0].release()
     assert story_slots.acquire(blocking=False)
     assert not story_lane[0].acquire(blocking=False)
 

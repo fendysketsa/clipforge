@@ -18,10 +18,20 @@ from llm import AIConfig, chat_completion, extract_json
 
 import facebook_motion as motion
 import facebook_strategy as strategy
+import short_engagement
 
 VERSION = 1
 SERIES_KEY = 'topik'
 MAX_TOPIC_CHARS = 140
+# Art direction is data chosen by the authoring model, never executable code.
+VISUAL_TIMES = ('day', 'dusk', 'night', 'dawn')
+VISUAL_SETTINGS = ('forest', 'home', 'school', 'street', 'canteen', 'office', 'neutral')
+VISUAL_MOODS = ('warm', 'calm', 'tense', 'funny')
+VISUAL_HAIR = ('neat', 'messy', 'wild', 'long', 'curly', 'short', 'bald')
+VISUAL_EXPRESSION = ('calm', 'curious', 'worried', 'angry', 'wide', 'silly', 'smug', 'sad')
+VISUAL_ACCESSORY = ('none', 'glasses', 'cap', 'badge', 'apron', 'scarf', 'flashlight',
+                    'cup', 'phone', 'sarong', 'shroud')
+VISUAL_TEXT_LIMIT = 24
 ICONS = ('clock', 'chat', 'spark', 'alert', 'check', 'lightbulb', 'list', 'hand', 'star', 'heart', 'book', 'phone', 'people', 'question')
 
 STYLES = {
@@ -147,6 +157,73 @@ def infer_scene(topic: str, style: str = '') -> str:
         if any(re.search(r'\b' + re.escape(word.casefold()) + r'\b', folded) for word in words):
             return scene
     return STYLE_SCENES.get(style, 'everyday')
+
+
+def infer_visual(topic: str, style: str = '') -> dict:
+    """Deterministic fallback art direction when no authoring model is set.
+
+    The LLM path may replace this. Either way the renderer only receives
+    enumerated data, never text that becomes code.
+    """
+    folded = topic.casefold()
+
+    def has(*words):
+        return any(re.search(r'\b' + re.escape(word) + r'\b', folded) for word in words)
+
+    time_of_day = ('night' if has('malam', 'gelap', 'hantu', 'pocong', 'ronda', 'bulan', 'horor')
+                   else 'dusk' if has('sore', 'senja', 'maghrib', 'petang')
+                   else 'dawn' if has('pagi', 'subuh', 'fajar', 'sarapan')
+                   else 'day')
+    setting = ('forest' if has('hutan', 'pohon', 'kebun', 'taman')
+               else 'school' if has('sekolah', 'kelas', 'guru', 'murid', 'pr')
+               else 'canteen' if has('kantin', 'kasir', 'jualan', 'makan')
+               else 'home' if has('rumah', 'dapur', 'kamar', 'keluarga')
+               else 'office' if has('kantor', 'meja', 'komputer', 'hp', 'notifikasi')
+               else 'street' if has('jalan', 'gang', 'pos', 'ronda')
+               else 'neutral')
+    mood = ('funny' if style == 'horor_lucu' or has('lucu', 'ketawa', 'tawa')
+            else 'tense' if has('horor', 'takut', 'seram', 'gemetar', 'gila')
+            else 'calm')
+    return dict(time_of_day=time_of_day, setting=setting, mood=mood,
+                basis='keyword_fallback')
+
+
+def clean_visual(raw, fallback=None) -> dict:
+    """Keep only enumerated art direction; an unknown value falls back safely."""
+    fallback = fallback or {}
+    value = raw if isinstance(raw, dict) else {}
+
+    def pick(key, allowed, default):
+        chosen = str(value.get(key) or '').strip().casefold()
+        return chosen if chosen in allowed else str(fallback.get(key) or default)
+
+    return dict(
+        time_of_day=pick('time_of_day', VISUAL_TIMES, 'day'),
+        setting=pick('setting', VISUAL_SETTINGS, 'neutral'),
+        mood=pick('mood', VISUAL_MOODS, 'calm'),
+        basis='model' if isinstance(raw, dict) else str(fallback.get('basis') or 'keyword_fallback'),
+    )
+
+
+def clean_characters(raw) -> list[dict]:
+    """At most three enumerated looks; no prose becomes renderer code."""
+    if not isinstance(raw, list):
+        return []
+    rows = []
+    for item in raw[:3]:
+        if not isinstance(item, dict):
+            continue
+        hair = str(item.get('hair') or '').strip().casefold()
+        expression = str(item.get('expression') or '').strip().casefold()
+        accessory = str(item.get('accessory') or 'none').strip().casefold()
+        rows.append(dict(
+            hair=hair if hair in VISUAL_HAIR else 'neat',
+            expression=expression if expression in VISUAL_EXPRESSION else 'calm',
+            accessory=accessory if accessory in VISUAL_ACCESSORY else 'none',
+        ))
+    return rows
+
+
 URL_OR_HANDLE = re.compile(r'(?:https?://|www\.|@\w+|#\w+)', re.I)
 
 # A rotating bank keeps scheduled production varied without an operator edit.
@@ -356,12 +433,15 @@ def plan(seed: str, kind: str = 'reel', topic=None, style=None) -> dict:
     story = dict(version=VERSION, style=style, layout=spec['layout'], topic_text=topic_text,
                  concept=spec['concept'], panels=panels, authored=False,
                  original_storyboard=True, claims='relatable_framing', cast='host',
-                 scene=infer_scene(topic_text, style))
+                 scene=infer_scene(topic_text, style),
+                 visual_scene=infer_visual(topic_text, style), characters=[])
+    stages = [dict(title=name, text=text) for name, text in
+              zip(NARRATION_STAGE_TITLES[spec['layout']], narration)]
+    engagement = short_engagement.plan(title, ' '.join(stage['text'] for stage in stages), duration=30)
     result = dict(version=1, seed=seed, kind=kind, topic='story', series=SERIES_KEY,
-                  custom_topic=topic_text, title=title,
-                  stages=[dict(title=name, text=text) for name, text in
-                          zip(NARRATION_STAGE_TITLES[spec['layout']], narration)],
-                  files=[], caption=_fallback_caption(style, title),
+                  custom_topic=topic_text, title=title, stages=stages, engagement=engagement,
+                  files=[], caption=short_engagement.with_discussion(
+                      _fallback_caption(style, title), engagement['discussion_prompt']),
                   visual_type='authored_topic_motion', third_party_footage=False,
                   third_party_music=False, synthetic_voice=True,
                   narration_provider='edge_neural_id-ID-ArdiNeural', story=story,
@@ -415,7 +495,9 @@ def _validated_ai(raw, style):
         raise ValueError('Judul atau caption AI belum valid.')
     if URL_OR_HANDLE.search(title + ' ' + caption) or CLAIMS.search(title + ' ' + caption):
         raise ValueError('Judul atau caption memuat klaim terlarang.')
-    return dict(title=title, narration=lines, panels=clean, caption=caption)
+    return dict(title=title, narration=lines, panels=clean, caption=caption,
+                visual_scene=clean_visual(raw.get('visual_scene')),
+                characters=clean_characters(raw.get('characters')))
 
 
 def _art_direction_hint(plan):
@@ -455,17 +537,33 @@ def author(source_plan, previous=(), config=None):
                     'Jika audiensnya anak sekolah, pakai kalimat pendek dan satu kebiasaan baik yang jelas, '
                     'beri contoh di sekolah atau di rumah, jangan menakut-nakuti, menghakimi, atau memaksakan '
                     'keyakinan; biarkan anak melihat akibat dari pilihannya. '
+                    'Tentukan visual_scene {time_of_day: day|dusk|night|dawn, '
+                    'setting: forest|home|school|street|canteen|office|neutral, '
+                    'mood: warm|calm|tense|funny} dari naskah, bukan selera. '
+                    'Tentukan characters maksimal tiga: hair: neat|messy|wild|long|curly|short, '
+                    'expression: calm|curious|worried|angry|wide|silly|smug|sad, '
+                    'accessory: none|glasses|cap|badge|apron|scarf|flashlight|cup|phone|sarong|shroud. '
+                    'Turunkan penampilan tokoh dari kata naskah (misal "orang gila": rambut wild, '
+                    'ekspresi wide atau silly); jangan meniru orang nyata, tokoh terkenal, atau karya pihak ketiga. '
                     + tone_hint
                     + _art_direction_hint(plan) +
                     'Balas JSON {"title":"...","narration":["...","...","...","..."],'
-                    '"panels":[{"label":"...","caption":"...","icon":"..."}],"caption":"..."}.'},
+                    '"panels":[{"label":"...","caption":"...","icon":"..."}],"caption":"...",'
+                    '"visual_scene":{"time_of_day":"...","setting":"...","mood":"..."},'
+                    '"characters":[{"hair":"...","expression":"...","accessory":"..."}]}.'},
                 {'role': 'user', 'content': json.dumps(dict(
                     topic=plan['story']['topic_text'], style=plan['story']['style'],
                     style_label=STYLES[plan['story']['style']]['label'],
                     audience=('Anak sekolah dan keluarga' if plan['story']['style'] == 'moral_anak'
                               else 'Keluarga umum'),
                     layout=plan['story']['layout'], allowed_icons=list(ICONS),
-                    panel_count=len(plan['story']['panels'])), ensure_ascii=False)},
+                    panel_count=len(plan['story']['panels']),
+                    allowed_visual=dict(time_of_day=list(VISUAL_TIMES), setting=list(VISUAL_SETTINGS),
+                                        mood=list(VISUAL_MOODS)),
+                    allowed_characters=dict(hair=list(VISUAL_HAIR), expression=list(VISUAL_EXPRESSION),
+                                            accessory=list(VISUAL_ACCESSORY)),
+                    fallback_visual=plan['story'].get('visual_scene') or infer_visual(
+                        plan['story']['topic_text'], plan['story']['style'])), ensure_ascii=False)},
             ], temperature=0.7))
             value = _validated_ai(raw, plan['story']['style'])
             plan['title'] = strategy.public_caption(value['title']) or plan['title']
@@ -473,8 +571,13 @@ def author(source_plan, previous=(), config=None):
                 stage['text'] = text
             plan['story']['panels'] = value['panels']
             plan['story']['layout'] = 'steps' if len(value['panels']) == 3 else 'compare'
+            plan['story']['visual_scene'] = clean_visual(
+                value['visual_scene'], plan['story'].get('visual_scene'))
+            plan['story']['characters'] = value['characters']
             hashtags = STYLES[plan['story']['style']]['hashtags']
             plan['caption'] = strategy.public_caption(value['caption']) + '\n\n' + ' '.join('#' + tag for tag in hashtags)
+            plan['caption'] = short_engagement.with_discussion(
+                plan['caption'], (plan.get('engagement') or {}).get('discussion_prompt', ''))
             plan['story']['authored'] = True
             plan['authoring'] = 'fresh_topic_script_pending_independent_qc'
         except Exception:
@@ -523,6 +626,20 @@ def verify_plan(value):
         raise ValueError('Panjang atau kerangka narasi cerita belum sesuai.')
     if 'http://' in str(value.get('caption')).lower() or 'https://' in str(value.get('caption')).lower():
         raise ValueError('Caption cerita masih memuat tautan.')
+    visual = story.get('visual_scene')
+    if (not isinstance(visual, dict)
+            or visual.get('time_of_day') not in VISUAL_TIMES
+            or visual.get('setting') not in VISUAL_SETTINGS
+            or visual.get('mood') not in VISUAL_MOODS):
+        raise ValueError('Arahan visual cerita tidak dikenal.')
+    looks = story.get('characters')
+    if not isinstance(looks, list) or len(looks) > 3:
+        raise ValueError('Daftar tokoh cerita tidak valid.')
+    for look in looks:
+        if (not isinstance(look, dict) or look.get('hair') not in VISUAL_HAIR
+                or look.get('expression') not in VISUAL_EXPRESSION
+                or look.get('accessory') not in VISUAL_ACCESSORY):
+            raise ValueError('Penampilan tokoh tidak dikenal.')
 
 
 def timeline(plan, segments=()):
@@ -572,6 +689,8 @@ def scene(plan, t):
     phase = 0 if t < stages[1]['start'] else 1 if t < stages[2]['start'] else 2 if t < stages[3]['start'] else 3
     return dict(version=VERSION, style=story['style'], layout=story['layout'], phase=phase,
                 topic_text=story['topic_text'], scene=story.get('scene', 'cards'),
+                visual_scene=story.get('visual_scene') or infer_visual(story.get('topic_text', ''), story['style']),
+                characters=story.get('characters') or [],
                 stage_starts=[stages[1]['start'], stages[2]['start'], stages[3]['start']],
                 panels=panels, complete=t >= clock['complete'],
                 clock=clock)

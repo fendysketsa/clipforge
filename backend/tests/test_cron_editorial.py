@@ -105,6 +105,10 @@ def test_monthly_plan_uses_live_subjects_not_random_static_topic_names():
     assert len(plan["niches"])==2
     assert {r["theme_key"] for r in plan["niches"]}=={"lecture_wisdom","practical_knowledge"}
     assert all(not r["verified_facts"] and not r["grants_source_rights"] for r in plan["niches"])
+    assert all(r["engagement"]["version"] == 1 and r["engagement"]["hook_seconds"] == 2.0
+               and r["engagement"]["limits"]["views_guaranteed"] is False
+               and r["engagement"]["limits"]["fabricated_news"] is False
+               for r in plan["niches"])
     assert all(r["evidence"]["source"] for r in plan["niches"])
     assert not plan["automatic_publication_authorized"]
 
@@ -151,8 +155,19 @@ def test_monthly_selection_and_stale_month_rejection():
     assert meta["monthly_niche_id"].startswith("monthly_202611_")
     assert key in {"lecture_wisdom","practical_knowledge"}
     assert profile["queries"] == plan["niches"][0]["queries"]
+    engagement = plan["niches"][0]["engagement"]
+    assert meta["engagement"] == engagement
+    assert engagement["hook"][:180] in profile["short_role"]
+    assert engagement["discussion_prompt"][:180] in profile["tone"]
     _,_,nextmeta=pick(2,datetime(2026,12,10,tzinfo=policy.ZONE),plan)
     assert nextmeta["monthly_niche_id"]==""
+
+def test_legacy_monthly_plan_without_engagement_still_gets_a_grounded_hook():
+    plan=build_plan()
+    for row in plan["niches"]: row.pop("engagement",None)
+    _,profile,meta=pick(2,plan=plan)
+    assert meta["engagement"]["hook"] in profile["short_role"]
+    assert meta["engagement"]["discussion_prompt"] in profile["tone"]
 
 
 def test_refresh_retries_unavailable_sources_and_rolls_over_month(tmp_path):

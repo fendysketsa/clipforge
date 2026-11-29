@@ -40,6 +40,7 @@ def test_topic_routing(text, expected):
     ("gaming_story", "Gaming"),
     ("podcast_conversation", "Podcast"),
     ("news_hot", "News"),
+    ("hype_context", "Topik Ramai"),
     ("history_geography_nusantara", "Sejarah, Geografi & Budaya Nusantara"),
 ])
 def test_durable_cron_niche_does_not_depend_on_words_in_dialogue(theme, expected):

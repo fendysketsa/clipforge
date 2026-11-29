@@ -26,6 +26,8 @@ def test_long_render_does_not_delay_short_wait(monkeypatch, mode):
     ("long_animate", "short", False),
     ("short", "short", True),
     ("highlight_5m", "highlight_5m", True),
+    ("short", "highlight_5m", False),
+    ("short", "long_animate", False),
 ])
 def test_queue_guard_separates_long_from_short(monkeypatch, active_mode, incoming_mode, blocked):
     monkeypatch.setattr(api, "jobs", {"active": _job(active_mode)})
@@ -37,6 +39,13 @@ def test_queue_guard_separates_long_from_short(monkeypatch, active_mode, incomin
             api.queue_auto_viral_clip_job(request)
     else:
         assert api.queue_auto_viral_clip_job(request).id
+
+
+@pytest.mark.parametrize("mode", ["highlight_5m", "long_animate"])
+def test_long_modes_use_a_separate_worker_lane(mode):
+    lane, limit, label = api.worker_lane_for_request(api.ClipJobRequest(clip_mode=mode))
+    assert lane is api.story_job_slots and limit == api.MAX_CONCURRENT_STORY_JOBS
+    assert label == "Long Generator"
 
 
 def test_active_short_job_still_blocks(monkeypatch):

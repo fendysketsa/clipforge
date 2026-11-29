@@ -16658,9 +16658,9 @@ def worker_lane_for_request(
     request: ClipJobRequest,
 ) -> tuple[threading.BoundedSemaphore, int, str]:
     """Return an independent capacity lane for the requested product."""
-    if request.clip_mode == "long_animate":
-        return story_job_slots, MAX_CONCURRENT_STORY_JOBS, "Generator Cerita"
-    return clip_job_slots, MAX_CONCURRENT_CLIP_JOBS, "Short/Long Highlight"
+    if request.clip_mode in {"long_animate", "highlight_5m"}:
+        return story_job_slots, MAX_CONCURRENT_STORY_JOBS, "Long Generator"
+    return clip_job_slots, MAX_CONCURRENT_CLIP_JOBS, "Short"
 
 
 def clipper_worker_environment(request: ClipJobRequest) -> dict[str, str]:
@@ -21544,11 +21544,12 @@ def queue_auto_viral_clip_job(job_request: ClipJobRequest, *, source_recovery_pa
     long_modes = {"highlight_5m", "long_animate"}
     incoming_long = job_request.clip_mode in long_modes
     with jobs_lock:
-        # A running Long compilation is a separate lane: it must not block a
-        # Short from entering the clipping queue. Incoming Long jobs still wait
-        # for every active job so two renders never compete.
+        # Long and Short are independent lanes in both directions: a Short must
+        # not hold a Long render hostage (and vice versa). Two renders in the
+        # same lane still never compete; each lane has its own worker slot.
         if any(item.status in {"queued", "running"}
-               and (incoming_long or item.request.clip_mode not in long_modes)
+               and ((incoming_long and item.request.clip_mode in long_modes)
+                    or (not incoming_long and item.request.clip_mode not in long_modes))
                for item in jobs.values()):
             job_secrets.pop(job_id, None)
             raise RuntimeError("Proses clipping lain baru saja dimulai")
@@ -21669,7 +21670,13 @@ def long_qc_context(job: ClipJob, clip: ClipFile) -> dict[str, Any]:
             "short_anchor_ranges": job.request.compilation_anchor_ranges} if job.request.cron_long_strategy else {}),
         "repair_attempted": bool(job.repair_source_job_id or job.repair_source_clip_url
             or any(line.startswith(AUTO_REPAIR_ATTEMPT_PREFIX) for line in job.logs)),
-        "score_floor_met": (clip.fyp_score is not None and clip.fyp_score >= SHORT_FYP_TARGET_SCORE
+        # A Short's FYP target is not a Long upload requirement. Long QC already
+        # enforces its own story/compilation evidence, decode, audio and hash
+        # gates; requiring >=80 here made valid 5-minute edits contradictory and
+        # pushed them into retry/cleanup instead of upload.
+        "score_floor_met": (clip.fyp_score is not None
+                            and (job.request.clip_mode in {"highlight_5m", "long_animate"}
+                                 or clip.fyp_score >= SHORT_FYP_TARGET_SCORE)
                             and clip.growth_quality_gate_passed is not False),
     }
 
@@ -21690,6 +21697,9 @@ def long_upload_review_hold(job: ClipJob, clip: ClipFile) -> str | None:
     except (OSError, ValueError):
         return "Long menunggu pemeriksaan QC sebelum upload."
     audit = record.get("audit") or {}
+    if record.get(automatic_output_cleanup.QC_OPERATOR_HOLD):
+        return ("Long disimpan untuk review operator: QC otomatis tidak menjawab setelah beberapa percobaan. "
+                "Media tidak dihapus dan tidak diunggah otomatis.")
     if long_video_qc.terminal_provider_rejection(record):
         return "Long ditahan QC (DROP_SOURCE): sumber ditolak pemeriksaan konten; tidak dikirim ulang otomatis."
     if audit.get("decision") == "DROP_SOURCE":
@@ -21937,16 +21947,27 @@ def run_long_qc(job_id: str, clip_url: str) -> None:
         record = json.loads(path.read_text()) if path.exists() else {}
         if record.get("cleanup_requested_reason") and job.request.scheduled_public_source_credit:
             return
+        if record.get(automatic_output_cleanup.QC_OPERATOR_HOLD):
+            return
         if (not long_video_qc.terminal_provider_rejection(record)
-                and (record.get("fingerprint") != signature or record.get("status") != "reviewed")):
+                and (record.get("fingerprint") != signature or record.get("status") != "reviewed"
+                     or record.get("qc_policy_version") != long_video_qc.POLICY_VERSION)):
             result = long_video_qc.audit_long(media, context)
             if job.request.scheduled_public_source_credit:
                 result = automatic_output_cleanup.record_review_attempt(result, record)
             record = {**result, "fingerprint": signature, "source_job_id": job_id,
-                      "source_clip_url": clip_url, "updated_at": now_iso()}
+                      "source_clip_url": clip_url, "updated_at": now_iso(),
+                      "qc_policy_version": long_video_qc.POLICY_VERSION}
             if result["status"] != "reviewed":
-                record["retry_at"] = (datetime.now(timezone.utc) + timedelta(seconds=60
-                    if job.request.scheduled_public_source_credit else 600)).isoformat()
+                # An unavailable QC provider is not a new source. Respect its
+                # declared backoff and never hammer it every minute; a rendered
+                # Long is expensive and must not be churned through retries.
+                try:
+                    backoff = max(600, int(result.get("retry_after_seconds") or 600))
+                except (TypeError, ValueError):
+                    backoff = 600
+                record["retry_at"] = (datetime.now(timezone.utc)
+                    + timedelta(seconds=backoff)).isoformat()
             save_long_qc(path, record)
         audit = record.get("audit") or {}
         sync_long_qc_decision(job_id, audit)
@@ -22068,6 +22089,8 @@ def queue_review_long_qc_once() -> int:
             record = json.loads(path.read_text()) if path.exists() else {}
             if record.get("cleanup_requested_reason") and job.request.scheduled_public_source_credit:
                 continue
+            if record.get(automatic_output_cleanup.QC_OPERATOR_HOLD):
+                continue
             if record.get("retry_at") and parse_utc_datetime(record["retry_at"]) > datetime.now(timezone.utc):
                 continue
             if long_video_qc.terminal_provider_rejection(record):
@@ -22079,7 +22102,8 @@ def queue_review_long_qc_once() -> int:
             if media is None:
                 continue
             signature = long_video_qc.fingerprint(media, long_qc_context(job, clip))
-            if record.get("status") == "reviewed" and record.get("fingerprint") == signature:
+            if (record.get("status") == "reviewed" and record.get("fingerprint") == signature
+                    and record.get("qc_policy_version") == long_video_qc.POLICY_VERSION):
                 sync_long_qc_decision(job.id, record.get("audit") or {})
                 if (record.get("audit") or {}).get("decision") != "PASS_UPLOAD":
                     continue
@@ -22213,7 +22237,11 @@ def queue_review_long_once() -> dict[str, Any]:
             current_jobs = dict(jobs)
         if reconcile_long_production_attempts(state, current_jobs, confirmed_uploads):
             save_long_production_state(state)
-        if any(job.status in {"queued", "running"} for job in current_jobs.values()):
+        # Only another Long render blocks a new Long. Short work has its own
+        # worker lane and must not leave the Long backlog waiting indefinitely.
+        if any(job.status in {"queued", "running"}
+               and job.request.clip_mode in {"highlight_5m", "long_animate"}
+               for job in current_jobs.values()):
             return {"status": "waiting_for_render"}
         with auto_viral_lock:
             if auto_viral_active_run_id is not None:

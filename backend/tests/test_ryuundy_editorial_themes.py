@@ -6,6 +6,17 @@ import pytest
 import api
 import ryuundy_editorial_themes as themes
 
+def test_hype_niche_is_grounded_and_rejects_manufactured_virality():
+    profile = themes.PROFILES['hype_context']
+    assert profile['duration_filter'] == 'any'
+    assert 'belum terverifikasi' in profile['tone'] and 'pasti viral' in profile['tone']
+    assert 'pertanyaan diskusi' in profile['long_role']
+    assert themes.SIGNALS['hype_context'] & {'kenapa ramai', 'jadi perbincangan', 'hype'}
+    assert 'TopikHype' in themes.HASHTAGS['hype_context']
+    assert api.RYUUNDY_CRON_THEME_PROFILES['hype_context'] is profile
+    assert api.RYUUNDY_CRON_THEME_SIGNALS['hype_context'] is themes.SIGNALS['hype_context']
+
+
 def test_originality_briefs_forbid_reuse_and_virality_claims():
     film = themes.FILM_STORY_EDITOR_BRIEF.casefold()
     trend = themes.MEASURED_TREND_EDITOR_BRIEF.casefold()
@@ -26,6 +37,7 @@ TITLES = {
     "game_story_competitive": "Mobile legends dan free fire cerita mabar comeback tim indonesia",
     "podcast_kisah_hidup": "Podcast kisah hidup indonesia obrolan jujur tentang pilihan dan pengalaman",
     "podcast_trend_terkini": "Podcast tren terkini indonesia obrolan topik hangat dan perbincangan",
+    "hype_context": "Kenapa topik ini jadi perbincangan ramai dibicarakan orang indonesia minggu ini",
 }
 
 
