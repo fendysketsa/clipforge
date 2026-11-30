@@ -12,11 +12,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install media and typography dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fontconfig fonts-dejavu-core fonts-liberation fonts-noto-core espeak-ng
       - name: Install
         run: python -m pip install -r backend/requirements.txt
+      - name: Verify media and artwork dependencies
+        working-directory: backend
+        run: |
+          ffmpeg -version
+          ffprobe -version
+          python -c "from youtube_community_content import verify_artwork; verify_artwork()"
       - name: Tests
         working-directory: backend
-        run: .venv/bin/python -m pytest tests -q || python -m pytest tests -q
+        run: python -m pytest tests -q
 
   frontend:
     runs-on: ubuntu-latest

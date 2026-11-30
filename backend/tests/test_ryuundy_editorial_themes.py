@@ -25,6 +25,7 @@ def test_originality_briefs_forbid_reuse_and_virality_claims():
 
 
 TITLES = {
+    "minecraft_story": "Minecraft survival Indonesia nyaris jatuh ke lava tapi berhasil selamat",
     "practical_knowledge": "Sains teknologi Indonesia eksperimen cara kerja kecerdasan buatan",
     "moral_animation_story": "Animasi cerita moral Indonesia tentang pedagang curang dan kejujuran",
     "nostalgia_indonesia": "Nostalgia kehidupan Indonesia tahun 1980 dan sejarah sekolah tempo dulu",
@@ -45,6 +46,8 @@ TITLES = {
 def test_requested_topic_reaches_search_and_both_formats(key, monkeypatch):
     profile = themes.PROFILES[key]
     monkeypatch.setattr(api, "scheduled_news_hot_due", lambda: False)
+    monkeypatch.setattr(api, "scheduled_cron_life_story_request", lambda: None)
+    monkeypatch.setattr(api, "cron_editorial_enabled", lambda: False)
     monkeypatch.setattr(api, "scheduled_ryuundy_theme_profile", lambda: (key, profile))
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_PAIRED_LONG_ENABLED", "true")
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_PAIRED_LONG_COUNT", "1")
@@ -63,6 +66,11 @@ def test_requested_topic_reaches_search_and_both_formats(key, monkeypatch):
     monkeypatch.setattr(api, "queue_auto_viral_clip_job", lambda request:
         captured.append(request) or SimpleNamespace(id="short", request=request))
     short = api.create_auto_viral_clip_job(source, request, scheduled=True)
+    if profile.get("short_only"):
+        assert not request.create_paired_long_video
+        assert not request.auto_publish_paired_long_video
+        assert [r.clip_mode for r in captured] == ["short"]
+        return
     short.candidates = [SimpleNamespace(start=10, end=45)]
     api.create_auto_viral_paired_long_job(source, request, short, wait_for_slot=False)
     assert [r.clip_mode for r in captured] == ["short", "highlight_5m"]
