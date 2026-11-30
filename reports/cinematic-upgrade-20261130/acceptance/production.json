@@ -1,0 +1,389 @@
+{
+  "mode": "fast",
+  "used_llm": false,
+  "qc": {
+    "score": 100.0,
+    "passed": true,
+    "checks": {
+      "schema": true,
+      "hook": true,
+      "camera_variety": true,
+      "camera_motion": true,
+      "articulated_actions": true,
+      "object_interaction": true,
+      "continuity": true,
+      "character_consistency": true,
+      "subtitle_sync": true,
+      "narration_alignment": true,
+      "ending": true,
+      "factual_basis": true,
+      "platform_safe": true
+    },
+    "critical": [],
+    "notes": []
+  },
+  "voice_durations": [
+    2.98,
+    3.22,
+    2.81,
+    5.23,
+    5.21
+  ],
+  "storyboard": {
+    "version": 1,
+    "topic": "Anak jatuh dari sepeda lalu dibantu orang lain",
+    "title": "Sepeda, Jatuh, dan Tangan yang Menolong",
+    "genre": "drama sehari-hari",
+    "tone": "hangat, menyentuh",
+    "message": "Kebaikan kecil saat seseorang terjatuh bisa berarti besar.",
+    "audience": "keluarga dan penonton media sosial",
+    "hook": "Detik pertama: anak mengayuh sepeda, lalu sepeda mulai oleng.",
+    "ending": "Dua tokoh berdiri bersama dengan senyum; pesan kebaikan muncul.",
+    "factual_basis": "Cerita fiksi orisinal untuk ilustrasi kebaikan; bukan kejadian nyata.",
+    "visual_style": "cinematic_2d_cartoon",
+    "characters": [
+      {
+        "id": "c1",
+        "name": "Anak",
+        "role": "anak yang bersepeda",
+        "appearance": "anak kecil ceria dengan rambut pendek",
+        "clothing": "pakaian sederhana sesuai peran, konsisten di seluruh adegan",
+        "colors": [
+          "#f0b98a",
+          "#3f78b5",
+          "#2d3548"
+        ],
+        "proportions": "proporsi kartun 2,5 kepala, konsisten tiap adegan",
+        "identity_seed": "ba01e8a5a849"
+      },
+      {
+        "id": "c2",
+        "name": "Penolong",
+        "role": "orang dewasa yang menolong",
+        "appearance": "orang dewasa ramah dengan kemeja oranye terang",
+        "clothing": "pakaian sederhana sesuai peran, konsisten di seluruh adegan",
+        "colors": [
+          "#d99a6c",
+          "#4c9a6a",
+          "#2d3548"
+        ],
+        "proportions": "proporsi kartun 2,5 kepala, konsisten tiap adegan",
+        "identity_seed": "db94bde195e3"
+      }
+    ],
+    "scenes": [
+      {
+        "scene_id": 1,
+        "duration": 4.7,
+        "location": "jalan perumahan",
+        "environment": "jalan perumahan; street dengan pencahayaan sinematik",
+        "characters": [
+          "Anak",
+          "Penolong"
+        ],
+        "character_reference": [
+          "c1",
+          "c2"
+        ],
+        "character_emotion": "gembira",
+        "facial_expression": "ekspresi natural sesuai narasi",
+        "body_action": "anak bersepeda dan mengayuh",
+        "object_interaction": "sepeda dengan roda berputar",
+        "camera_angle": "close",
+        "camera_movement": "dolly_in",
+        "lighting": "cahaya siang yang lembut, bayangan kontak",
+        "visual_style": "cinematic_2d_cartoon",
+        "image_prompt": "anak bersepeda dan mengayuh, jalan perumahan, sepeda dengan roda berputar, gembira, karakter konsisten, kartun sinematik 9:16",
+        "negative_prompt": "teks, logo, watermark, distorsi tubuh, jari tambahan, wajah berubah",
+        "motion_prompt": "pedal: gerakan tubuh artikulasi, kontak objek, kamera dolly_in",
+        "narration": "Si Anak mengayuh sepeda dengan gembira.",
+        "dialogue": "",
+        "sound_effects": "ambience lembut",
+        "background_music": "musik latar lembut, tempo sedang, nada hangat",
+        "transition": "cut",
+        "continuity_state": "adegan-1:pedal:f9f14b",
+        "props": [
+          "sepeda dengan roda berputar"
+        ],
+        "action_keyframes": [
+          {
+            "at": 0.0,
+            "action": "pedal",
+            "pose": {},
+            "object_state": {},
+            "camera": {}
+          },
+          {
+            "at": 0.5,
+            "action": "pedal",
+            "pose": {},
+            "object_state": {
+              "accent": 1.0
+            },
+            "camera": {}
+          },
+          {
+            "at": 1.0,
+            "action": "pedal",
+            "pose": {},
+            "object_state": {},
+            "camera": {}
+          }
+        ]
+      },
+      {
+        "scene_id": 2,
+        "duration": 3.8,
+        "location": "jalan perumahan",
+        "environment": "jalan perumahan; street dengan pencahayaan sinematik",
+        "characters": [
+          "Anak",
+          "Penolong"
+        ],
+        "character_reference": [
+          "c1",
+          "c2"
+        ],
+        "character_emotion": "kaget",
+        "facial_expression": "mulut terbuka, mata lebar",
+        "body_action": "sepeda oleng dan anak terkejut",
+        "object_interaction": "setir sepeda yang miring",
+        "camera_angle": "wide",
+        "camera_movement": "tracking",
+        "lighting": "cahaya siang yang lembut, bayangan kontak",
+        "visual_style": "cinematic_2d_cartoon",
+        "image_prompt": "sepeda oleng dan anak terkejut, jalan perumahan, setir sepeda yang miring, kaget, karakter konsisten, kartun sinematik 9:16",
+        "negative_prompt": "teks, logo, watermark, distorsi tubuh, jari tambahan, wajah berubah",
+        "motion_prompt": "lose_balance: gerakan tubuh artikulasi, kontak objek, kamera tracking",
+        "narration": "Tiba-tiba sepeda kehilangan keseimbangan.",
+        "dialogue": "",
+        "sound_effects": "ambience lembut",
+        "background_music": "musik latar lembut, tempo sedang, nada hangat",
+        "transition": "dissolve",
+        "continuity_state": "adegan-2:lose_balance:6606a4",
+        "props": [
+          "setir sepeda yang miring"
+        ],
+        "action_keyframes": [
+          {
+            "at": 0.0,
+            "action": "lose_balance",
+            "pose": {},
+            "object_state": {},
+            "camera": {}
+          },
+          {
+            "at": 0.5,
+            "action": "lose_balance",
+            "pose": {},
+            "object_state": {
+              "accent": 1.0
+            },
+            "camera": {}
+          },
+          {
+            "at": 1.0,
+            "action": "lose_balance",
+            "pose": {},
+            "object_state": {},
+            "camera": {}
+          }
+        ]
+      },
+      {
+        "scene_id": 3,
+        "duration": 4.3,
+        "location": "jalan perumahan",
+        "environment": "jalan perumahan; street dengan pencahayaan sinematik",
+        "characters": [
+          "Anak",
+          "Penolong"
+        ],
+        "character_reference": [
+          "c1",
+          "c2"
+        ],
+        "character_emotion": "sakit",
+        "facial_expression": "mulut terbuka, mata lebar",
+        "body_action": "anak jatuh ke tanah dengan ekspresi sakit",
+        "object_interaction": "tanah dan sepeda yang terjatuh",
+        "camera_angle": "wide",
+        "camera_movement": "tracking",
+        "lighting": "cahaya siang yang lembut, bayangan kontak",
+        "visual_style": "cinematic_2d_cartoon",
+        "image_prompt": "anak jatuh ke tanah dengan ekspresi sakit, jalan perumahan, tanah dan sepeda yang terjatuh, sakit, karakter konsisten, kartun sinematik 9:16",
+        "negative_prompt": "teks, logo, watermark, distorsi tubuh, jari tambahan, wajah berubah",
+        "motion_prompt": "fall: gerakan tubuh artikulasi, kontak objek, kamera tracking",
+        "narration": "Anak jatuh dan merasakan sakit.",
+        "dialogue": "",
+        "sound_effects": "dering sepeda, suara jatuh, langkah kaki, ambience lingkungan",
+        "background_music": "musik latar lembut, tempo sedang, nada hangat",
+        "transition": "dissolve",
+        "continuity_state": "adegan-3:fall:273567",
+        "props": [
+          "tanah dan sepeda yang terjatuh"
+        ],
+        "action_keyframes": [
+          {
+            "at": 0.0,
+            "action": "lose_balance",
+            "pose": {},
+            "object_state": {
+              "tilt": 0.0
+            },
+            "camera": {}
+          },
+          {
+            "at": 0.35,
+            "action": "fall",
+            "pose": {},
+            "object_state": {
+              "tilt": 0.7
+            },
+            "camera": {}
+          },
+          {
+            "at": 0.8,
+            "action": "land",
+            "pose": {},
+            "object_state": {
+              "tilt": 1.0
+            },
+            "camera": {}
+          },
+          {
+            "at": 1.0,
+            "action": "land",
+            "pose": {},
+            "object_state": {
+              "tilt": 1.0
+            },
+            "camera": {}
+          }
+        ]
+      },
+      {
+        "scene_id": 4,
+        "duration": 6.1,
+        "location": "jalan perumahan",
+        "environment": "jalan perumahan; street dengan pencahayaan sinematik",
+        "characters": [
+          "Anak",
+          "Penolong"
+        ],
+        "character_reference": [
+          "c1",
+          "c2"
+        ],
+        "character_emotion": "peduli",
+        "facial_expression": "mata fokus, alis ringan",
+        "body_action": "penolong berlari mendekat, berjongkok, membantu anak berdiri",
+        "object_interaction": "tangan penolong dan tangan anak",
+        "camera_angle": "wide",
+        "camera_movement": "dolly_out",
+        "lighting": "cahaya siang yang lembut, bayangan kontak",
+        "visual_style": "cinematic_2d_cartoon",
+        "image_prompt": "penolong berlari mendekat, berjongkok, membantu anak berdiri, jalan perumahan, tangan penolong dan tangan anak, peduli, karakter konsisten, kartun sinematik 9:16",
+        "negative_prompt": "teks, logo, watermark, distorsi tubuh, jari tambahan, wajah berubah",
+        "motion_prompt": "help_stand: gerakan tubuh artikulasi, kontak objek, kamera dolly_out",
+        "narration": "Seorang penolong berlari mendekat, berjongkok, lalu membantu anak berdiri.",
+        "dialogue": "",
+        "sound_effects": "ambience lembut",
+        "background_music": "musik latar lembut, tempo sedang, nada hangat",
+        "transition": "dissolve",
+        "continuity_state": "adegan-4:help_stand:1ac482",
+        "props": [
+          "tangan penolong dan tangan anak"
+        ],
+        "action_keyframes": [
+          {
+            "at": 0.0,
+            "action": "kneel",
+            "pose": {},
+            "object_state": {},
+            "camera": {}
+          },
+          {
+            "at": 0.45,
+            "action": "kneel",
+            "pose": {},
+            "object_state": {
+              "contact": 1.0
+            },
+            "camera": {}
+          },
+          {
+            "at": 1.0,
+            "action": "stand",
+            "pose": {},
+            "object_state": {
+              "contact": 1.0
+            },
+            "camera": {}
+          }
+        ]
+      },
+      {
+        "scene_id": 5,
+        "duration": 5.71,
+        "location": "jalan perumahan",
+        "environment": "jalan perumahan; street dengan pencahayaan sinematik",
+        "characters": [
+          "Anak",
+          "Penolong"
+        ],
+        "character_reference": [
+          "c1",
+          "c2"
+        ],
+        "character_emotion": "hangat",
+        "facial_expression": "senyum kecil",
+        "body_action": "anak berdiri dan tersenyum bersama penolong",
+        "object_interaction": "senyum dan hati kartun",
+        "camera_angle": "medium",
+        "camera_movement": "dolly_out",
+        "lighting": "cahaya siang yang lembut, bayangan kontak",
+        "visual_style": "cinematic_2d_cartoon",
+        "image_prompt": "anak berdiri dan tersenyum bersama penolong, jalan perumahan, senyum dan hati kartun, hangat, karakter konsisten, kartun sinematik 9:16",
+        "negative_prompt": "teks, logo, watermark, distorsi tubuh, jari tambahan, wajah berubah",
+        "motion_prompt": "emotional: gerakan tubuh artikulasi, kontak objek, kamera dolly_out",
+        "narration": "Anak tersenyum lagi. Kebaikan kecil ternyata berarti besar.",
+        "dialogue": "",
+        "sound_effects": "ambience lembut",
+        "background_music": "musik latar lembut, tempo sedang, nada hangat",
+        "transition": "dissolve",
+        "continuity_state": "adegan-5:emotional:0e5f9b",
+        "props": [
+          "senyum dan hati kartun"
+        ],
+        "action_keyframes": [
+          {
+            "at": 0.0,
+            "action": "emotional",
+            "pose": {},
+            "object_state": {},
+            "camera": {}
+          },
+          {
+            "at": 0.5,
+            "action": "emotional",
+            "pose": {},
+            "object_state": {
+              "accent": 1.0
+            },
+            "camera": {}
+          },
+          {
+            "at": 1.0,
+            "action": "emotional",
+            "pose": {},
+            "object_state": {},
+            "camera": {}
+          }
+        ]
+      }
+    ]
+  },
+  "output": "../reports/cinematic-upgrade-20261130/acceptance/final.mp4",
+  "topic": "Anak jatuh dari sepeda lalu dibantu orang lain"
+}
