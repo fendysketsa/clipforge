@@ -40,7 +40,8 @@ export type FacebookAutoRun = {
 export type FacebookStoryStyle = {key: string; label: string; description: string};
 export type FacebookTopicBankRow = {text: string; style: string};
 export type FacebookAutopilot = {
-  version: number; config: {enabled: boolean; weekly_posts: number; weekly_stories: number; timezone: string; series?:string};
+  version: number; config: {enabled: boolean; weekly_posts: number; weekly_stories: number; timezone: string; series?:string;
+    extra_story_enabled?: boolean; extra_story_time?: string};
   series_catalog?: {key:string; label:string; description:string; audience:string; topics:{key:string;title:string}[]}[];
   topic_bank?: FacebookTopicBankRow[]; story_styles?: FacebookStoryStyle[];
   week_start: string; week_end: string; runtime_state: string; scheduler_running: boolean;

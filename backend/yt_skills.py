@@ -85,7 +85,7 @@ def yt_plan(payload):
     start, end = policy.week()
     slots = policy.slots(None, settings)
     return dict(week_start=start, week_end=end, enabled=settings['enabled'],
-                slots=[dict(key=row['key'], kind=row.get('kind', 'reel'), at=row.get('at')) for row in slots[:20]],
+                slots=[dict(key=row['key'], kind=row.get('kind', 'reel'), at=row.get('due_at')) for row in slots],
                 quota=dict(weekly_posts=settings['weekly_posts'], weekly_stories=settings['weekly_stories']),
                 catch_up=False)
 

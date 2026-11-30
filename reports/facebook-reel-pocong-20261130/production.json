@@ -1,0 +1,31 @@
+{
+  "source": "Facebook Creator Assistant idea, adapted with original cartoon art",
+  "voice": "id-ID-ArdiNeural",
+  "total_seconds": 31.27,
+  "scene_lengths": [
+    4.55,
+    6.45,
+    10.77,
+    9.5
+  ],
+  "starts": [
+    0.0,
+    4.55,
+    11.0,
+    21.77
+  ],
+  "narration": [
+    "Kirain dikejar pocong... eh, bangun malah ketemu Pak RT!",
+    "Waktu itu saya jalan pulang lewat gang becek. Tiba-tiba ada pocong di belakang saya.",
+    "Saya kaget, lari... terus bangun. Yang muncul bukan hantu. Pak RT bawa senter, bilang: ronda, bukan mimpi terus!",
+    "Ternyata saya ketiduran di pos ronda. Suara kentongan, bukan pocong. Hanya rekaan kartun, hiburan ya."
+  ],
+  "captions": [
+    "KIRAIN DIKEJAR POCONG?!",
+    "JALAN PULANG... ADA APA DI BELAKANG?",
+    "BANGUN... YANG MUNCUL PAK RT!",
+    "KETIDURAN DI POS RONDA. REKAAN KARTUN."
+  ],
+  "output": "/www/wwwroot/clipper/clipforge/reports/facebook-reel-pocong-20261130/pocong-pak-rt-reel.mp4",
+  "originality": "No source footage, no copied characters, no watermark; fictional and labelled as cartoon."
+}

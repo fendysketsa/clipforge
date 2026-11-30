@@ -50,6 +50,8 @@ class FacebookUploadInput(BaseModel):
 class FacebookAutopilotInput(BaseModel):
     enabled: bool
     series: str | None = Field(default=None,max_length=32)
+    extra_story_enabled: bool | None = None
+    extra_story_time: str | None = Field(default=None,max_length=5)
 
 
 class FacebookOriginalInput(BaseModel):
@@ -562,6 +564,8 @@ def install(app, api):
         with data.lock:
             settings={**facebook_autopilot.config(data.data.get('autopilot')),'enabled':request.enabled}
             if request.series is not None:settings['series']=request.series
+            if request.extra_story_enabled is not None:settings['extra_story_enabled']=request.extra_story_enabled
+            if request.extra_story_time is not None:settings['extra_story_time']=request.extra_story_time
             try:settings=facebook_autopilot.config(settings)
             except ValueError as exc:raise HTTPException(422,str(exc)) from exc
             data.data['autopilot']=settings

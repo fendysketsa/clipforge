@@ -1,0 +1,4 @@
+file '/www/wwwroot/clipper/clipforge/reports/facebook-reel-pocong-20261130/build/clip-1.mp4'
+file '/www/wwwroot/clipper/clipforge/reports/facebook-reel-pocong-20261130/build/clip-2.mp4'
+file '/www/wwwroot/clipper/clipforge/reports/facebook-reel-pocong-20261130/build/clip-3.mp4'
+file '/www/wwwroot/clipper/clipforge/reports/facebook-reel-pocong-20261130/build/clip-4.mp4'

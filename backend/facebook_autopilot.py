@@ -4,17 +4,32 @@ from zoneinfo import ZoneInfo
 from facebook_education import SERIES
 import facebook_stories as stories
 import hashlib
+import os
 import re
 
 VERSION = 1
 ZONE = ZoneInfo('Asia/Jakarta')
-DEFAULTS = dict(enabled=True, weekly_posts=13, weekly_stories=7,
-                timezone='Asia/Jakarta', reel_times=['11:30', '18:30'], story_time='15:00')
+DEFAULTS = dict(enabled=True, weekly_posts=13, weekly_stories=14,
+                timezone='Asia/Jakarta', reel_times=['11:30', '18:30'],
+                story_time='15:00', extra_story_enabled=True, extra_story_time='21:30')
 ACTIVE = {'reserved', 'rendering', 'qc', 'qc_wait', 'ready', 'queued', 'running', 'needs_review'}
+CLOCK = re.compile(r'^([01]?\d|2[0-3]):[0-5]\d$')
+MIN_STORY_GAP_SECONDS = 3 * 3600
 
 
 def local_now(current=None):
     return (current or datetime.now(timezone.utc)).astimezone(ZONE)
+
+
+def _clock(value, label):
+    if not isinstance(value,str) or not CLOCK.fullmatch(value):
+        raise ValueError(f'Jam {label} Facebook tidak valid; publikasi ditahan.')
+    return value
+
+
+def _minutes(clock):
+    hour,minute = map(int,clock.split(':'))
+    return hour*60+minute
 
 
 def config(saved=None):
@@ -26,7 +41,21 @@ def config(saved=None):
     series=saved.get('series',stories.SERIES_KEY)
     if not isinstance(series,str) or series not in set(SERIES)|{stories.SERIES_KEY}:
         raise ValueError('Seri otomasi Facebook tidak valid; publikasi ditahan.')
-    return {**DEFAULTS, 'enabled':saved.get('enabled',True), 'series':series, 'version':VERSION}
+    story_time=_clock(saved.get('story_time',DEFAULTS['story_time']),'Cerita')
+    default_enabled=os.environ.get('FACEBOOK_EXTRA_DAILY_STORY_ENABLED','true').strip().casefold() in {'1','true','yes','on'}
+    extra_enabled=saved.get('extra_story_enabled',default_enabled)
+    if type(extra_enabled) is not bool:
+        raise ValueError('Pengaturan Cerita harian tambahan tidak valid; publikasi ditahan.')
+    env_clock=os.environ.get('FACEBOOK_EXTRA_DAILY_STORY_TIME','').strip()
+    default_extra_time=env_clock if CLOCK.fullmatch(env_clock) else DEFAULTS['extra_story_time']
+    extra_time=(_clock(saved['extra_story_time'],'Cerita tambahan') if 'extra_story_time' in saved
+                else default_extra_time)
+    if extra_enabled and abs(_minutes(story_time)-_minutes(extra_time))*60 < MIN_STORY_GAP_SECONDS:
+        raise ValueError('Jeda Cerita harian kurang dari tiga jam; publikasi ditahan.')
+    return {**DEFAULTS, 'enabled':saved.get('enabled',True), 'series':series, 'version':VERSION,
+            'story_time':story_time, 'extra_story_enabled':extra_enabled,
+            'extra_story_time':extra_time,
+            'weekly_stories':14 if extra_enabled else 7}
 
 
 def week(current=None):
@@ -87,9 +116,13 @@ def slots(current=None, settings=None, *, bonus_priority=False):
     day = current.date()
     start, end = week(current)
     rows = []
-    # 2 x Monday-Saturday + 1 Sunday = 13. One independent Story daily.
+    # 2 x Monday-Saturday + 1 Sunday = 13. One independent Story daily, plus an
+    # optional second Story at least three hours later. Bonus Reels suppress both.
+    story_times=[] if bonus_priority else [settings['story_time']]
+    if story_times and settings['extra_story_enabled']:
+        story_times.append(settings['extra_story_time'])
     for kind,times in [('reel', settings['reel_times'][:1] if day.weekday()==6 and not bonus_priority else settings['reel_times']),
-                       ('story', [] if bonus_priority else [settings['story_time']])]:
+                       ('story', story_times)]:
         for position,clock in enumerate(times):
             hour,minute = map(int,clock.split(':'))
             due = datetime.combine(day,datetime.min.time(),ZONE).replace(hour=hour,minute=minute)
@@ -140,5 +173,6 @@ def snapshot(settings, runs, uploads, activity=None, current=None, monetization=
                 active=pending[0] if pending else None,
                 runs=sorted(relevant,key=lambda r:r.get('created_at',''),reverse=True)[:30],
                 next_slot=upcoming[0] if upcoming else None, activity=activity,bonus_priority=bonus,
-                plan_note='Rencana Senin–Minggu: 13 Reel dan 7 cerita. Slot terlewat tidak ditumpuk. '
-                          'Hasil terkonfirmasi dihitung terpisah dari kredit tugas Facebook.')
+                plan_note=(f'Rencana Senin–Minggu: {settings["weekly_posts"]} Reel dan '
+                           f'{settings["weekly_stories"]} cerita. Slot terlewat tidak ditumpuk. '
+                           'Hasil terkonfirmasi dihitung terpisah dari kredit tugas Facebook.'))
