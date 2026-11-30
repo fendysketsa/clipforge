@@ -30,6 +30,23 @@ export function cronActivityView(
   };
 }
 
+export function cronLaneView(key: string, lane: {
+  label: string; target: number; uploaded: number; active: number;
+  ready: number; held: number; used: number; remaining: number;
+}) {
+  const disabled = lane.target === 0;
+  return {
+    disabled,
+    count: disabled ? "Nonaktif" : `${lane.uploaded}/${lane.target}`,
+    detail: disabled
+      ? key === "private_short"
+        ? "Jalur Private tidak aktif hari ini; upload Private tetap memakai antrean cadangan."
+        : "Jalur ini tidak aktif hari ini."
+      : `${lane.active} diproses · ${lane.ready} render siap/QC · ${lane.held} perlu verifikasi`,
+    remaining: disabled ? "Tidak ada slot produksi khusus" : `${lane.remaining} slot produksi tersisa`,
+  };
+}
+
 export function cronDate(value?: string | null) {
   if (!value || !Number.isFinite(Date.parse(value))) return "Belum tersedia";
   return new Intl.DateTimeFormat("id-ID", {

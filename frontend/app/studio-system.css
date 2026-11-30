@@ -353,6 +353,9 @@ body.studioApp { margin: 0; min-height: 100vh; background: var(--bg); color: var
 .studioApp .cronDailyLane > div { font-size: 12px; }
 .studioApp .cronDailyLane > span, .studioApp .cronDailyLane > small { font-size: 10px; line-height: 1.9; color: var(--text-secondary); }
 .studioApp .cronDailyLane b { color: var(--primary); font-weight: 550; }
+.studioApp .cronDailyLane[data-disabled="true"] { opacity: .72; }
+.studioApp .cronDailyLane[data-disabled="true"] b { color: var(--text-secondary); font-weight: 400; }
+.studioApp .cronLaneDisabled { margin: 14px 0 6px; color: var(--text-secondary); font-size: 10px; line-height: 1.7; }
 .studioApp .cronDailyLane progress::-webkit-progress-value { background: var(--primary); }
 .studioApp .cronDailyLane progress::-moz-progress-bar { background: var(--primary); }
 .studioApp .cronActivityDetails summary { font-size: 11px; color: var(--text-secondary); }

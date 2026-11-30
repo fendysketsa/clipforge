@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Activity, AlertCircle, ChevronDown, Clock3, Loader2, Power } from "lucide-react";
 import type { AutoViralScheduleStatus } from "../../types/clip.type";
-import { cronActivityView, cronDate, cronLongActivity } from "../../lib/cronActivity";
+import { cronActivityView, cronDate, cronLaneView, cronLongActivity } from "../../lib/cronActivity";
 
 type Props = {
   schedule: AutoViralScheduleStatus | null;
@@ -49,11 +49,13 @@ export function CronActivity({ schedule, receivedAt, refreshFailed }: Props) {
               <div className="cronDailyLanes">
                 {(["scheduled_short", "private_short", "long"] as const).map(key => {
                   const lane = plan.lanes[key];
-                  return <div className="cronDailyLane" key={key}>
-                    <div><strong>{lane.label}</strong><b>{lane.uploaded}/{lane.target}</b></div>
-                    <progress value={lane.uploaded} max={Math.max(1, lane.target)} aria-label={`${lane.label} terunggah terverifikasi`} />
-                    <span>{lane.active} diproses · {lane.ready} render siap/QC · {lane.held} perlu verifikasi</span>
-                    <small>{lane.remaining} slot produksi tersisa{key === "long" && plan.long_production_enabled === false ? " · produksi Long dinonaktifkan" : ""}</small>
+                  const laneView = cronLaneView(key, lane);
+                  return <div className="cronDailyLane" key={key} data-disabled={laneView.disabled ? "true" : undefined}>
+                    <div><strong>{lane.label}{laneView.disabled ? " · nonaktif" : ""}</strong><b>{laneView.count}</b></div>
+                    {laneView.disabled ? <p className="cronLaneDisabled">{laneView.detail}</p>
+                      : <progress value={lane.uploaded} max={Math.max(1, lane.target)} aria-label={`${lane.label} terunggah terverifikasi`} />}
+                    {laneView.disabled ? null : <span>{lane.active} diproses · {lane.ready} render siap/QC · {lane.held} perlu verifikasi</span>}
+                    <small>{laneView.remaining}{key === "long" && plan.long_production_enabled === false ? " · produksi Long dinonaktifkan" : ""}</small>
                     {key === "long" ? <small>{cronLongActivity(health?.long_production_status, plan.long_production_enabled)}{plan.long_rejected_today ? ` ${plan.long_rejected_today} hasil ditolak QC; tidak dihitung berhasil.` : ""}</small> : null}
                   </div>;
                 })}

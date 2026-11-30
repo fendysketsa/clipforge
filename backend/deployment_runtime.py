@@ -188,8 +188,8 @@ def backend_contract(base: str) -> dict:
     if os.environ.get('AUTO_VIRAL_DAILY_PLAN_ENABLED', '').lower() == 'true' and (
             not plan.get('enabled') or plan.get('timezone') != 'Asia/Jakarta'
             or plan.get('total_target') != sum(int(os.environ.get(key, default)) for key, default in (
-                ('AUTO_VIRAL_DAILY_SCHEDULED_SHORT_TARGET', '17'),
-                ('AUTO_VIRAL_DAILY_PRIVATE_SHORT_TARGET', '4'), ('AUTO_VIRAL_DAILY_LONG_UPLOAD_TARGET', '3')))):
+                ('AUTO_VIRAL_DAILY_SCHEDULED_SHORT_TARGET', '24'),
+                ('AUTO_VIRAL_DAILY_PRIVATE_SHORT_TARGET', '0'), ('AUTO_VIRAL_DAILY_LONG_UPLOAD_TARGET', '3')))):
         raise RuntimeError('Daily cron plan differs from Compose settings')
     expected = {'duplicate_guard_version': 2, 'cron_draft_policy': 'discard'}
     if any(config.get(key) != value for key, value in expected.items()):

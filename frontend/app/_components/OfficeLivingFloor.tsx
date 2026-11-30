@@ -30,6 +30,7 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
   const scene = useRef<ReturnType<typeof createOfficeScene> | null>(null);
   const elapsed = useRef(0), signature = useRef("");
   const [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [inView, setInView] = useState(true);
+  const [attempt, setAttempt] = useState(0), [failure, setFailure] = useState(''), [contextLost, setContextLost] = useState(false);
   const saved = () => { try { return JSON.parse(localStorage.getItem('office3d-view') || '{}') as Record<string, unknown>; } catch { return {}; } };
   const initial = saved();
   const [bubbles, setBubbles] = useState(initial.bubbles !== false), [zoom, setZoom] = useState(typeof initial.zoom === 'number' ? initial.zoom : 1),
@@ -101,14 +102,35 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
         setChats(Object.fromEntries(people.map(person => [person.id, person.chatWith || ""])));
       }
     };
+    let timeout = 0;
+    const fail = (error: unknown) => {
+      if (disposed) return;
+      window.clearTimeout(timeout);
+      element.replaceChildren();
+      const text = error instanceof Error ? error.message : String(error || '');
+      setFailure(/webgl/i.test(text)
+        ? 'WebGL2 tidak tersedia pada browser ini. Aktifkan akselerasi perangkat keras atau coba browser lain.'
+        : /fetch|chunk|module|import/i.test(text)
+          ? 'Aset 3D gagal dimuat. Periksa koneksi lalu coba lagi.'
+          : 'Ruang 3D gagal disiapkan pada perangkat ini.');
+      setFailed(true);
+    };
+    timeout = window.setTimeout(() => fail(new Error('3D init timed out')), 10_000);
     void import("../../lib/createOfficeScene").then(({ createOfficeScene }) => {
       if (disposed) return;
-      scene.current = createOfficeScene(element, project, value => setZoom(value)); setReady(true);
-    }).catch(() => { if (!disposed) { element.replaceChildren(); setFailed(true); } });
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "80px" });
-    observer.observe(element);
-    return () => { disposed = true; observer.disconnect(); scene.current?.dispose(); scene.current = null; };
-  }, []);
+      window.clearTimeout(timeout);
+      scene.current = createOfficeScene(element, project, value => setZoom(value),
+        () => setContextLost(true), () => setContextLost(false));
+      setReady(true); setFailed(false); setFailure('');
+    }).catch(fail);
+    const observer = typeof IntersectionObserver === "undefined" ? null
+      : new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "80px" });
+    observer?.observe(element);
+    return () => {
+      disposed = true; window.clearTimeout(timeout); observer?.disconnect();
+      scene.current?.dispose(); scene.current = null;
+    };
+  }, [attempt]);
   useEffect(() => {
     if (!ready || !scene.current) return;
     const render = () => {
@@ -152,7 +174,9 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
         <a className="officeFullPageLink" href="/office" title="Buka halaman penuh Kantor AI"><ExternalLink size={13} />Halaman penuh</a></div></div>
     <div ref={stage} className="office3dFloor officeDioramaStage" data-ready={ready} data-animated={animate && inView} data-fullscreen={fullscreen} aria-label="AI Office 3D: ruangan kantor, karyawan berjalan, dan bubble percakapan">
       <div ref={host} className="officeCanvas" aria-hidden="true" />
-      {!ready ? <div className="officeSceneLoading" role="status"><Users size={28} /><strong>{failed ? "Tampilan 3D tidak tersedia" : "Membuka pintu studio…"}</strong><span>{failed ? "Gunakan daftar tim di bawah untuk melihat aktivitas." : "Menyiapkan ruangan & tim Anda"}</span></div> : null}
+      {!ready ? <div className="officeSceneLoading" role="status"><Users size={28} /><strong>{failed ? "Tampilan 3D tidak tersedia" : "Membuka pintu studio…"}</strong><span>{failed ? `${failure} Gunakan daftar tim di bawah untuk melihat aktivitas.` : "Menyiapkan ruangan & tim Anda"}</span>
+        {failed ? <button type="button" onClick={() => { setReady(false); setFailed(false); setFailure(''); setAttempt(value => value + 1); }}>Coba lagi 3D</button> : null}</div> : null}
+      {ready && contextLost ? <div className="officeSceneLoading" role="status"><Users size={24} /><strong>Grafika 3D sedang dipulihkan</strong><span>Menunggu browser mengembalikan konteks grafika…</span></div> : null}
       {ready ? <>
         <div className="officeSceneHero"><span className="officeSceneEyebrow"><i />LIVE CONTROL FLOOR</span><strong>AI Office <em>3D</em></strong><small>{status.fresh ? `${activeCount} bekerja · ${blockedCount} tertahan` : "Menunggu data worker"}</small></div>
         <div className="officeScenePulse" data-live={status.fresh && activeCount > 0 ? "true" : "false"} aria-hidden="true"><i /><i /><i /><i /></div>

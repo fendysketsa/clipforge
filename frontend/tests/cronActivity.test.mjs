@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cronActivityView, cronDate, cronLongActivity } from '../lib/cronActivity.ts';
+import { cronActivityView, cronDate, cronLaneView, cronLongActivity } from '../lib/cronActivity.ts';
 
 const now = Date.parse('2026-11-14T01:00:00Z');
 const snapshot = () => ({enabled: true, scheduler_running: true, message: 'Antrean penuh',
@@ -44,6 +44,19 @@ test('loading and an older API never claim to be rendering', () => {
 test('timestamps consistently use WIB and tolerate missing values', () => {
   assert.match(cronDate('2026-11-14T01:00:00Z'), /08\.00\.00 WIB/);
   assert.equal(cronDate('invalid'), 'Belum tersedia');
+});
+
+test('a zero-target Private lane is shown as disabled, not as a broken 0/0 quota', () => {
+  const lane = {label:'Short Private',target:0,uploaded:0,active:0,ready:0,held:0,used:0,remaining:0};
+  const view = cronLaneView('private_short', lane);
+  assert.equal(view.disabled, true);
+  assert.equal(view.count, 'Nonaktif');
+  assert.match(view.detail, /antrean cadangan/);
+  assert.match(view.remaining, /Tidak ada slot produksi khusus/);
+  const active = cronLaneView('scheduled_short', {...lane, label:'Short terjadwal', target:24, uploaded:8, remaining:16});
+  assert.equal(active.disabled, false);
+  assert.equal(active.count, '8/24');
+  assert.match(active.remaining, /16 slot produksi tersisa/);
 });
 
 test('an empty Long lane explains its actual wait instead of claiming a render is active', () => {

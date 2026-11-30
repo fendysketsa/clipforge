@@ -12,17 +12,45 @@ export const OFFICE_AREAS = [
   { id: "pantry", label: "Coffee bar", x: 7.5, z: 5.8, y: 0 },
 ];
 
+function buildRenderer() {
+  // Some integrated/remote browsers cannot create a full-quality WebGL2
+  // context. Retry with cheaper settings before declaring the floor
+  // unavailable; the procedural scene itself is unchanged.
+  const attempts = [
+    { antialias: true, powerPreference: "low-power" as const, pixelRatio: Math.min(window.devicePixelRatio, 1.6), shadows: true, shadowSize: 2048 },
+    { antialias: false, powerPreference: "default" as const, pixelRatio: 1, shadows: false, shadowSize: 512 },
+  ];
+  let lastError: unknown;
+  for (const attempt of attempts) {
+    let renderer: THREE.WebGLRenderer | null = null;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: attempt.antialias, alpha: true, powerPreference: attempt.powerPreference });
+      renderer.setPixelRatio(attempt.pixelRatio);
+      renderer.shadowMap.enabled = attempt.shadows;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setClearColor(0x000000, 0);
+      return { renderer, shadows: attempt.shadows, shadowSize: attempt.shadowSize };
+    } catch (error) {
+      lastError = error;
+      try { renderer?.dispose(); } catch { /* a failed context may not be disposable */ }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("WebGL context unavailable");
+}
+
 /** Procedural models are bundled with the app: no external models, textures or CDN. */
 export function createOfficeScene(host: HTMLElement,
   project: (people: OfficeProjection[], areas: OfficeProjection[]) => void,
-  onZoomChange?: (value: number) => void) {
+  onZoomChange?: (value: number) => void,
+  onContextLost?: () => void,
+  onContextRestored?: () => void) {
   const scene = new THREE.Scene();
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setClearColor(0x000000, 0);
+  const { renderer, shadows, shadowSize } = buildRenderer();
+  const handleContextLost = (event: Event) => { event.preventDefault(); onContextLost?.(); };
+  const handleContextRestored = () => onContextRestored?.();
+  renderer.domElement.addEventListener("webglcontextlost", handleContextLost);
+  renderer.domElement.addEventListener("webglcontextrestored", handleContextRestored);
   host.appendChild(renderer.domElement);
   const camera = new THREE.OrthographicCamera(-18, 18, 12, -12, .1, 150);
   const BASE_AZIMUTH = Math.atan2(18, 30);
@@ -47,8 +75,8 @@ export function createOfficeScene(host: HTMLElement,
   const ambient = new THREE.HemisphereLight(0xf8fbff, 0xb2a38e, 2.5);
   scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xfff3d9, 3.2);
-  sun.position.set(-6, 19, 8); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.position.set(-6, 19, 8); sun.castShadow = shadows;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 17, bottom: -17, far: 70 });
   sun.shadow.normalBias = .035; sun.shadow.bias = -.00015;
   scene.add(sun);
@@ -105,7 +133,14 @@ export function createOfficeScene(host: HTMLElement,
   function board(text: string, x: number, y: number, z: number, width: number,
                  background = "#25443d", ink = "#faf4e6", rotationY = 0) {
     const canvas = document.createElement("canvas"); canvas.width = 768; canvas.height = 192;
-    const ctx = canvas.getContext("2d")!;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      // Text-less sign is better than a crash on browsers without 2D canvas.
+      const geometry = new THREE.PlaneGeometry(width, width / 4); geometries.add(geometry);
+      const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(background) });
+      const sign = new THREE.Mesh(geometry, mat); sign.position.set(x, y, z); sign.rotation.y = rotationY; scene.add(sign);
+      return mat;
+    }
     ctx.fillStyle = background; ctx.fillRect(0, 0, 768, 192);
     ctx.fillStyle = ink; ctx.font = "600 54px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(text, 384, 96, 710);
@@ -653,7 +688,10 @@ export function createOfficeScene(host: HTMLElement,
     zoom = Math.min(2.6, Math.max(.6, zoom * (event.deltaY > 0 ? .9 : 1.1)));
     onZoomChange?.(zoom); refreshFocus(); resize();
   }, { passive: false });
-  const observer = new ResizeObserver(resize); observer.observe(host); resize();
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+  if (observer) observer.observe(host);
+  else window.addEventListener("resize", resize);
+  resize();
   return {
     render,
     zoom(value: number) { zoom = value; onZoomChange?.(zoom); refreshFocus(); resize(); },
@@ -680,7 +718,10 @@ export function createOfficeScene(host: HTMLElement,
     resetView() { azimuth = BASE_AZIMUTH; elevation = BASE_ELEVATION; zoom = 1; pan.set(0, 0, 0); autoTarget = null;
       onZoomChange?.(zoom); refreshFocus(); resize(); },
     dispose() {
-      observer.disconnect(); geometries.forEach(geometry => geometry.dispose());
+      renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", handleContextRestored);
+      if (observer) observer.disconnect(); else window.removeEventListener("resize", resize);
+      geometries.forEach(geometry => geometry.dispose());
       materials.forEach(mat => mat.dispose()); signMaterials.forEach(mat => mat.dispose());
       lampMaterials.forEach(mat => mat.dispose()); poolMaterials.forEach(mat => mat.dispose());
       glowMaterials.forEach(mat => mat.dispose());
