@@ -84,6 +84,11 @@ export function YouTubeCommunityPanel() {
     </ul></details> : null}
     {error ? <p className="communityError" role="alert">{error}</p> : null}
     {notice ? <p role="status" className="communityNotice">{notice}</p> : null}
-    {state?.message && !error ? <p className="communityMessage">{state.message}</p> : null}
+    {state?.message && !error ? <details className="communityMessage">
+      <summary>{/ECONNREFUSED|connect_over_cdp|websocket|timed?\s*out/i.test(state.message)
+        ? 'Koneksi browser Community belum tersedia — lihat detail teknis'
+        : state.message.split('\n')[0]}</summary>
+      <p>{state.message}</p>
+    </details> : null}
   </section>;
 }

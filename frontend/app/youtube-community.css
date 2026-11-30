@@ -23,6 +23,8 @@
 .communityPanel summary { cursor: pointer; padding: 8px 0; }
 .communityPreview details p { max-height: 300px; overflow: auto; white-space: pre-wrap; line-height: 1.8; color: var(--text-secondary); }
 .communityEmpty, .communityMessage { color: var(--text-secondary); font-size: 11px; line-height: 1.8; }
+.communityMessage > summary { width: fit-content; color: var(--text-secondary); }
+.communityMessage > p { max-height: 120px; margin: 8px 0 0; padding: 10px 12px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-soft); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .communityActions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 15px; }
 .communityReconcile { display: grid; gap: 10px; padding-top: 16px; }
 .communityReconcile .uiButton { justify-self: start; }

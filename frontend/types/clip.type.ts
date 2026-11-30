@@ -582,6 +582,8 @@ export type YouTubeUploadJob = {
     shares?: number | null;
     subscribers_gained?: number | null;
     subscribers_lost?: number | null;
+    retention_first_30_seconds?: number | null;
+    retention_curve?: Array<{ ratio: number; retention: number }> | null;
   }>;
   backend_now?: string | null;
   clip_delete_remaining_seconds?: number | null;

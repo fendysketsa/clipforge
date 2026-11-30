@@ -7,6 +7,7 @@ const ConnectionsPanel = dynamic(() => import("./_components/ConnectionsPanel").
 const AIOfficePanel = dynamic(() => import("./_components/AIOfficePanel").then(module => module.AIOfficePanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat Kantor AI…</div> });
 const FacebookWorkspace = dynamic(() => import("./_components/FacebookWorkspace").then(module => module.FacebookWorkspace), { loading: () => <div className="studioPanelLoading" role="status">Memuat Facebook Studio…</div> });
 import { UploadQueuePanel } from "./_components/UploadQueuePanel";
+import { YouTubePerformancePanel } from "./_components/YouTubePerformancePanel";
 import { STUDIO_VIEWS, studioViewFromHash, type StudioView } from "../lib/workspaceNavigation";
 import { ArrowRight, Clapperboard } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1658,6 +1659,7 @@ export default function HomePage() {
         <CronActivity schedule={cronSchedule} receivedAt={cronReceivedAt} refreshFailed={cronRefreshFailed} />
         <UploadQueuePanel youtube={youtubeUploads} tiktok={tiktokUploads} />
         </details>
+        <YouTubePerformancePanel uploads={youtubeUploads} onUpdated={updated => setYoutubeUploads(current => current.map(item => item.id === updated.id ? updated : item))} />
       </div> : null}
 
       {studioView === "facebook" ? <FacebookWorkspace /> : null}

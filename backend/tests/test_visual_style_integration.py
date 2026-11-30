@@ -10,7 +10,8 @@ import visual_style_hints
 
 def test_editorial_brief_carries_a_compact_prompt_hint():
     brief = ryuundy_reference_catalog.editorial_brief('moral_animation_story')
-    assert brief.startswith('Referensi pemilik channel')
+    assert brief.startswith('Referensi editorial channel, hanya struktur cerita:')
+    assert 'labeli fiksi' in brief
     assert 'Art direction:' in brief
     assert '\n' not in brief
     assert len(brief) < 1600
