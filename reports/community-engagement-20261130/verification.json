@@ -1,0 +1,70 @@
+{
+  "checked_at": "2026-11-30T06:02:25.868010+00:00",
+  "scope": "YouTube Community cron posts only",
+  "behavior": {
+    "confirmed_publication_required": true,
+    "one_owner_like": true,
+    "one_contextual_owner_comment": true,
+    "pin_own_comment": true,
+    "persist_before_comment_submit": true,
+    "preserve_other_pinned_comment": true,
+    "never_repost_unknown_comment": true,
+    "reconcile_existing_comment_id": true,
+    "verify_persistence_after_reload": true,
+    "new_cron_posts_only": true,
+    "operator_opt_out_preserved": true,
+    "publication_and_calendar_independent_of_action_failure": true
+  },
+  "validation": {
+    "scheduler_ledger_deployment_tests_passed": 81,
+    "chromium_tests_passed": 18,
+    "frontend_test_files_passed": 17,
+    "typescript": "passed",
+    "production_frontend_build": "passed",
+    "ui": {
+      "mocked_api": true,
+      "desktop": 1280,
+      "mobile": 390,
+      "preview_comment": "Belajar dari Umar bin Khattab tentang berbagi manfaat.\n\nManfaat apa yang ingin kita bagikan agar terus berguna bagi orang lain?",
+      "setting_opt_out_preserved": true,
+      "schedule_preserved": true,
+      "verified_status_visible": true,
+      "writes": [
+        {
+          "path": "/api/youtube/community/settings",
+          "body": {
+            "enabled": true,
+            "interval_days": 1,
+            "post_time": "11:30",
+            "auto_engagement": false
+          }
+        }
+      ],
+      "page_errors": []
+    }
+  },
+  "live_actions_executed": false,
+  "activation": {
+    "activated": false,
+    "standard_command": "sudo docker-compose --env-file .env up -d --build --force-recreate backend frontend telegram-bot",
+    "error": "sudo requires a password; no production service recreated",
+    "live_engagement_version": null,
+    "preserved_config": {
+      "enabled": true,
+      "interval_days": 1,
+      "post_time": "11:30",
+      "timezone": "Asia/Jakarta"
+    },
+    "next_due_at": "2026-12-01T11:30:00+07:00"
+  },
+  "official_reference": "https://support.google.com/youtube/answer/9409432",
+  "sha256": {
+    "backend/youtube_community.py": "d23f38799a56d3af5de8591ee0fcd86fedc16095e16ca63a6aacae7775075ccc",
+    "backend/youtube_community_engagement.py": "e53a2533aa1d7aaf248a85d124d02c1ceeaa921af9178377cb61e0678a419649",
+    "backend/youtube_community_engagement_browser.py": "7af25500f47dea4171cef7b37fe747aeffc6fc760c60925ea0503c84dcf2b7fa",
+    "backend/deployment_runtime.py": "23713b6d9d7f3c12a762f47ba79864b4bcb48b87d3de5b2299e98b381eb952f4",
+    "frontend/app/_components/YouTubeCommunityPanel.tsx": "ec2484634fe9c48fc1fe833b967a2faee54afeed09ce03b4f2148705d7a038df",
+    "frontend/lib/youtubeCommunity.ts": "53f4b84b4f636df83b0a7a5b26ab99b7c3b925be4d0a688ba2d18fd404bd6248",
+    "frontend/app/youtube-community.css": "bd8507ab71e0450a686c8c76b8d7c7a3c852a6dd4b478567ec32162d3c6a3958"
+  }
+}

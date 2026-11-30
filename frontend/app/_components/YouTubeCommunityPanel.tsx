@@ -12,6 +12,7 @@ const labels: Record<string, string> = {ready:'Siap sesuai jadwal', rendering:'M
 
 export function YouTubeCommunityPanel() {
   const [state, setState] = useState<CommunityState | null>(null);
+  const [autoEngagement, setAutoEngagement] = useState(true);
   const [interval, setIntervalDays] = useState<1 | 3>(3);
   const [time, setTime] = useState('07:00');
   const [busy, setBusy] = useState(false);
@@ -21,12 +22,12 @@ export function YouTubeCommunityPanel() {
   const load = useCallback(async (initialize = false) => {
     const value = await communityRequest<CommunityState>();
     setState(value);
-    if (initialize) {setIntervalDays(value.config.interval_days); setTime(value.config.post_time);}
+    if (initialize) {setIntervalDays(value.config.interval_days); setTime(value.config.post_time); setAutoEngagement(value.config.auto_engagement !== false);}
   }, []);
   useEffect(() => {
     let alive = true;
     communityRequest<CommunityState>().then(value => {
-      if (alive) {setState(value); setIntervalDays(value.config.interval_days); setTime(value.config.post_time);}
+      if (alive) {setState(value); setIntervalDays(value.config.interval_days); setTime(value.config.post_time); setAutoEngagement(value.config.auto_engagement !== false);}
     }).catch(reason => {if (alive) setError(reason.message);});
     const timer = setInterval(() => {void load().catch(() => {});}, 30_000);
     return () => {alive = false; clearInterval(timer);};
@@ -54,11 +55,15 @@ export function YouTubeCommunityPanel() {
     </div>
     <form className="communitySettings" onSubmit={event => {event.preventDefault(); void action('/settings', {
       enabled: state?.config.enabled ?? true, interval_days: interval, post_time: time,
+      ...(state?.engagement_version === 1 ? {auto_engagement: autoEngagement} : {}),
     });}}>
       <label>Frekuensi<select value={interval} onChange={event => setIntervalDays(Number(event.target.value) as 1 | 3)} disabled={busy || !state}>
         <option value={3}>Setiap 3 hari</option><option value={1}>Setiap hari</option></select></label>
       <label>Waktu WIB<input type="time" value={time} required disabled={busy || !state} onChange={event => setTime(event.target.value)}/></label>
       <button className="uiButton" type="submit" disabled={busy || !state}>{busy ? <Loader2 size={14} className="spin"/> : null}Simpan</button>
+      <label className="communityEngagementToggle"><input type="checkbox" checked={autoEngagement}
+        disabled={busy || state?.engagement_version !== 1} onChange={event => setAutoEngagement(event.target.checked)}/>
+        <span>Setelah terbit: like, komentar, dan sematkan otomatis{state && state.engagement_version !== 1 ? ' · menunggu pembaruan backend' : ''}</span></label>
     </form>
     {state ? <p className="communityNext">Posting berikutnya <strong>{dateLabel(state.next_due_at)} WIB</strong></p> : null}
     {post?.image_url ? <div className="communityPreview">
@@ -69,6 +74,7 @@ export function YouTubeCommunityPanel() {
       <div><small>{post.content.label} · {labels[post.status] || post.status}</small><h4>{post.title}</h4>
         <a href={post.content.source_url} target="_blank" rel="noreferrer">{post.content.reference} <ArrowUpRight size={12}/></a></div>
       <details><summary>Baca caption posting</summary><p>{post.caption}</p></details>
+      {post.engagement?.comment_text ? <details><summary>Komentar otomatis</summary><p>{post.engagement.comment_text}</p><small>Dikirim dari akun channel setelah publikasi terkonfirmasi.</small></details> : null}
     </div> : <p className="communityEmpty">Gambar persegi dan caption dengan rujukan akan disiapkan untuk jadwal berikutnya.</p>}
     <div className="communityActions"><button className="uiButton" type="button" disabled={busy || !state}
       onClick={() => action('/preview', {})}><ImageIcon size={14}/>Siapkan pratinjau</button>
@@ -80,7 +86,10 @@ export function YouTubeCommunityPanel() {
       <button className="uiButton" disabled={busy} type="submit">Cocokkan posting</button>
     </form> : null}
     {state?.posts.some(row => row.upload_confirmed) ? <details className="communityHistory"><summary>Riwayat posting</summary><ul>
-      {state.posts.filter(row => row.upload_confirmed).slice(0, 5).map(row => <li key={row.id}><a href={row.post_url} target="_blank" rel="noreferrer">{row.title}</a><span>Terpublikasi</span></li>)}
+      {state.posts.filter(row => row.upload_confirmed).slice(0, 5).map(row => <li key={row.id}><a href={row.post_url} target="_blank" rel="noreferrer">{row.title}</a><span title={row.engagement?.last_error}>
+        {row.engagement?.status === 'completed' ? 'Terpublikasi · like, komentar & sematan terverifikasi'
+          : row.engagement?.last_error ? `Terpublikasi · ${row.engagement.attempts >= 3 || ['needs_review', 'held'].includes(row.engagement.status) ? 'komentar perlu diperiksa' : 'aksi berikutnya tertunda'}`
+          : row.engagement ? 'Terpublikasi · menyiapkan like, komentar & sematan' : 'Terpublikasi'}</span></li>)}
     </ul></details> : null}
     {error ? <p className="communityError" role="alert">{error}</p> : null}
     {notice ? <p role="status" className="communityNotice">{notice}</p> : null}

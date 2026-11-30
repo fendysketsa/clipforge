@@ -20,13 +20,14 @@ from pydantic import BaseModel, Field, StrictBool
 from typing import Literal
 
 import youtube_community_content as content
+import youtube_community_engagement as engagement
 
 VERSION = 1
 TARGET_ID = 'UCAOZF9Qzj6DYoXKtLnP4UUQ'
 TARGET_HANDLE = 'ryuundy88'
 TARGET_URL = f'https://www.youtube.com/@{TARGET_HANDLE}/community'
 ZONE = ZoneInfo('Asia/Jakarta')
-DEFAULTS = dict(enabled=True, interval_days=3, post_time='07:00', timezone='Asia/Jakarta')
+DEFAULTS = dict(enabled=True, interval_days=3, post_time='07:00', timezone='Asia/Jakarta', auto_engagement=True)
 log = logging.getLogger(__name__)
 
 
@@ -43,7 +44,7 @@ def parse(value):
 
 def settings(saved=None):
     result = {**DEFAULTS, **(saved or {})}
-    if (type(result['enabled']) is not bool or type(result['interval_days']) is not int
+    if (type(result['enabled']) is not bool or type(result['auto_engagement']) is not bool or type(result['interval_days']) is not int
             or result['interval_days'] not in (1, 3)
             or not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', str(result['post_time']))
             or result['timezone'] != 'Asia/Jakarta'):
@@ -106,13 +107,14 @@ class Store:
 
 
 class Runner:
-    def __init__(self, api, store, *, publisher=None, verifier=None):
+    def __init__(self, api, store, *, publisher=None, verifier=None, engager=None):
         self.api, self.store = api, store
         if publisher is None or verifier is None:
             import youtube_community_browser as browser
             publisher = publisher or browser.publish
             verifier = verifier or browser.verify
         self.publisher, self.verifier = publisher, verifier
+        self.engager = engager
         self.stop = threading.Event()
         self.thread = None
         self.start_lock = threading.Lock()
@@ -146,12 +148,17 @@ class Runner:
                     message=self.message, reference_count=len(content.TOPICS),
                     duplicate_guard=True, original_images=True,
                     image_style_version=content.RENDER_POLICY_VERSION,
+                    engagement_version=engagement.VERSION,
+                    engagement_duplicate_guard=True,
                     next_post=self.public_row(next_post) if next_post else None,
                     posts=[self.public_row(row) for row in posts[:50]])
 
     def prepare_locked(self, data):
         key = hashlib.sha256((TARGET_ID + '|' + data['next_due_at']).encode()).hexdigest()[:24]
         row = data['posts'].get(key)
+        if row and not row.get('submission_started') and 'engagement' not in row:
+            row['engagement'] = engagement.plan(row['content'])
+            self.store.save(data)
         if row and row.get('image_sha256'):
             upgrade = row.get('render_policy_version', 1) < content.RENDER_POLICY_VERSION
             if upgrade and not row.get('submission_started'):
@@ -175,6 +182,7 @@ class Runner:
                        caption=planned['caption'], content=planned, status='rendering',
                        attempts=0, submission_started=False, upload_confirmed=False,
                        post_url='', target_channel_id=TARGET_ID)
+            row['engagement'] = engagement.plan(planned)
             data['posts'][key] = row
             self.store.save(data)
         row.update(content.render(row['content'], self.image_path(key)), status='ready')
@@ -207,6 +215,8 @@ class Runner:
             raise ValueError('Bukti posting Community belum lengkap; jangan kirim ulang.')
         row.update(status='published', upload_confirmed=True, post_url=result['post_url'],
                    published_at=current.isoformat(), message='Posting terkonfirmasi di channel target.')
+        if row.get('engagement', {}).get('version') == engagement.VERSION:
+            row['engagement']['post_url'] = result['post_url']
         data['next_due_at'] = following_slot(settings(data['config']), current)
         self.store.save(data)
 
@@ -282,6 +292,65 @@ class Runner:
                 self.store.save(data)
                 self.message = row['message']
 
+    def process_engagement_once(self, current=None):
+        """Publication and its calendar are never retried by a comment failure."""
+        current = current or now()
+        with self.store.exclusive():
+            data = self.store.read()
+            config = settings(data['config'])
+            if not config['enabled'] or not config['auto_engagement']:
+                return 0
+            candidates = sorted(data['posts'].values(), key=lambda row: row.get('published_at', ''))
+            for row in candidates:
+                state = row.get('engagement') or {}
+                if (row.get('status') != 'published' or not row.get('upload_confirmed')
+                        or state.get('version') != engagement.VERSION
+                        or state.get('status') not in {'pending', 'running', 'retry', 'needs_review'}
+                        or state.get('attempts', 0) >= engagement.MAX_ATTEMPTS and state.get('status') != 'running'
+                        or state.get('next_retry_at') and current < parse(state['next_retry_at'])):
+                    continue
+                try:
+                    engagement.validate(row)
+                except ValueError as exc:
+                    state.update(status='held', last_error=str(exc))
+                    self.store.save(data)
+                    continue
+                verify_only = state.get('attempts', 0) >= engagement.MAX_ATTEMPTS
+                state.update(attempts=min(state.get('attempts', 0) + 1, engagement.MAX_ATTEMPTS), status='running')
+                self.store.save(data)
+
+                def checkpoint(**updates):
+                    state.update(updates)
+                    self.store.save(data)  # Must persist before any external write.
+
+                try:
+                    action = self.engager
+                    if action is None:
+                        from youtube_community_engagement_browser import engage
+                        action = engage
+                    with self.api.social_upload_turn():
+                        payload = deepcopy(row)
+                        payload['engagement']['verify_only'] = verify_only
+                        proof = action(payload, checkpoint=checkpoint)
+                    if (proof.get('post_url') != row['post_url']
+                            or proof.get('target_channel_id') != TARGET_ID
+                            or proof.get('comment_text') != state['comment_text']
+                            or state.get('comment_id') and proof.get('comment_id') != state['comment_id']
+                            or not re.fullmatch(r'Ug[A-Za-z0-9_-]{10,200}', proof.get('comment_id', ''))
+                            or not all(proof.get(key) is True for key in ('liked', 'comment_confirmed', 'pinned'))):
+                        raise ValueError('Like, identitas komentar, dan sematan belum terverifikasi lengkap.')
+                    checkpoint(status='completed', liked=True, comment_confirmed=True, pinned=True,
+                        comment_id=proof['comment_id'], completed_at=now().isoformat(),
+                        next_retry_at=None, last_error='')
+                    return 1
+                except Exception as exc:
+                    uncertain = state.get('comment_submission_started') and not state.get('comment_confirmed')
+                    checkpoint(status='needs_review' if uncertain else 'retry', last_error=str(exc)[:500],
+                        next_retry_at=(current + timedelta(seconds=engagement.BACKOFF_SECONDS[
+                            min(state['attempts'] - 1, len(engagement.BACKOFF_SECONDS) - 1)])).isoformat())
+                    return 0
+        return 0
+
     def loop(self):
         while not self.stop.is_set():
             try:
@@ -289,6 +358,10 @@ class Runner:
             except Exception as exc:
                 self.message = str(exc)[:500]
                 log.warning('YouTube Community ditahan: %s', type(exc).__name__)
+            try:
+                self.process_engagement_once()
+            except Exception as exc:
+                log.warning('Aksi setelah publikasi Community ditunda: %s', type(exc).__name__)
             self.stop.wait(60)
 
     def start(self):
@@ -304,6 +377,7 @@ class CommunitySettings(BaseModel):
     enabled: StrictBool
     interval_days: Literal[1, 3] = 3
     post_time: str = Field(default='07:00', pattern=r'^(?:[01]\d|2[0-3]):[0-5]\d$')
+    auto_engagement: StrictBool = True
 
 
 class CommunityVerify(BaseModel):
@@ -331,7 +405,7 @@ def install(app, api):
     @app.post('/api/youtube/community/settings')
     def configure(request: CommunitySettings):
         try:
-            return runner().configure(request.model_dump())
+            return runner().configure(request.model_dump(exclude_unset=True))
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
 

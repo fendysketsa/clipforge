@@ -596,6 +596,19 @@ def test_dynamic_ass_highlights_truthful_keyword_and_uses_safe_margins(tmp_path)
     assert "Ternyata" in value
 
 
+def test_dynamic_ass_keeps_outline_readable_when_operator_lowers_it(tmp_path):
+    path = tmp_path / "thin-outline.dynamic.ass"
+    write_dynamic_ass(
+        path,
+        [TranscriptSegment(0, 3, "Ternyata jawaban ini sangat penting.")],
+        0,
+        3,
+        CaptionStyle(position="bottom", outline_width=0.1),
+    )
+    value = path.read_text(encoding="utf-8")
+    assert "1,3.0,1.2,2,110,230,365,1" in value
+
+
 def test_dynamic_ass_caps_large_user_font_at_proportional_size(tmp_path):
     path = tmp_path / "large.dynamic.ass"
 

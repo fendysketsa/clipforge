@@ -1,0 +1,21 @@
+{
+  "mocked_api": true,
+  "desktop": 1280,
+  "mobile": 390,
+  "preview_comment": "Belajar dari Umar bin Khattab tentang berbagi manfaat.\n\nManfaat apa yang ingin kita bagikan agar terus berguna bagi orang lain?",
+  "setting_opt_out_preserved": true,
+  "schedule_preserved": true,
+  "verified_status_visible": true,
+  "writes": [
+    {
+      "path": "/api/youtube/community/settings",
+      "body": {
+        "enabled": true,
+        "interval_days": 1,
+        "post_time": "11:30",
+        "auto_engagement": false
+      }
+    }
+  ],
+  "page_errors": []
+}

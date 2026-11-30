@@ -674,9 +674,22 @@ def statement_frame(text, width, height, progress, color, *, style='clean'):
     return result.resize((width,height),Image.Resampling.LANCZOS)
 
 
+# Accent passes are a second encode of an already-finished clip. Keeping them
+# visibly sharper than the main delivery encode avoids stacking CRF loss on the
+# overlay while leaving the verified main export untouched.
+ACCENT_MAX_CRF = 14
+
+
+def accent_crf(value):
+    try:
+        return str(max(0, min(int(value), ACCENT_MAX_CRF)))
+    except (TypeError, ValueError):
+        return str(ACCENT_MAX_CRF)
+
+
 def _encode(video, target, graph, *, ffmpeg, crf, preset, threads):
     subprocess.run([ffmpeg,'-v','error','-y','-filter_complex_threads','1','-i',str(video),'-filter_complex',graph,
-        '-map','[accent_out]','-map','0:a?','-c:v','libx264','-preset',preset,'-crf',str(crf),'-threads',str(threads),
+        '-map','[accent_out]','-map','0:a?','-c:v','libx264','-preset',preset,'-crf',accent_crf(crf),'-threads',str(threads),
         '-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',str(target)],check=True,capture_output=True,timeout=1800)
 
 

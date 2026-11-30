@@ -374,10 +374,6 @@ export const getYouTubeUploads = async () => {
   return readRequest<YouTubeUploadJob[]>(`${CLIENT_API_BASE}/api/youtube/uploads?dashboard=true`, "Failed to load YouTube uploads");
 };
 
-export const getYouTubeUpload = async (uploadId: string) => {
-  return readRequest<YouTubeUploadJob>(`${CLIENT_API_BASE}/api/youtube/uploads/${encodeURIComponent(uploadId)}`, "Failed to load YouTube upload detail");
-};
-
 export const deleteYouTubeUpload = async (uploadId: string) => {
   const response = await fetch(
     `${CLIENT_API_BASE}/api/youtube/uploads/${encodeURIComponent(uploadId)}`,

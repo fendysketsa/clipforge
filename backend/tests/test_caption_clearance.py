@@ -64,6 +64,33 @@ def test_source_caption_clearance_keeps_two_editorial_windows_visible():
     assert "not source_caption_clearance.get('enabled')" not in overlay_block
 
 
+def test_static_frame_warning_never_changes_the_render_gate(monkeypatch):
+    frame = np.zeros((1920, 1080, 3), np.uint8)
+    common = dict(output_format='vertical_short', subtitles_rendered=True, caption_position='bottom')
+    monkeypatch.setattr(clipper, 'probe_media_duration_seconds', lambda _: 3.)
+    monkeypatch.setattr(clipper, 'make_cv2_cascade', lambda *args: None)
+
+    def analyze(moving):
+        state = {'index': 0}
+        class Capture:
+            def isOpened(self): return True
+            def set(self, *args): pass
+            def read(self):
+                state['index'] += 1
+                frame[40:1320, 180:900] = 150 + (12 if moving and state['index'] % 2 else 0)
+                return True, frame.copy()
+            def release(self): pass
+        monkeypatch.setattr(cv2, 'VideoCapture', lambda *args: Capture())
+        return clipper.analyze_render_quality(Path('fixture.mp4'), **common)
+
+    static = analyze(False)
+    moving = analyze(True)
+    assert any('statis' in warning for warning in static['warnings'])
+    assert not any('statis' in warning for warning in moving['warnings'])
+    for key in ('status', 'quality_gate_passed', 'requires_manual_review', 'blocking', 'sample_count'):
+        assert static[key] == moving[key]
+
+
 def test_qc_exposure_measures_picture_instead_of_intentional_caption_padding(monkeypatch):
     frame=np.zeros((1920,1080,3),np.uint8)
     frame[40:1320,180:900]=150

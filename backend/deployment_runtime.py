@@ -237,7 +237,9 @@ def backend_contract(base: str) -> dict:
             or community.get('scheduler_running') is not True
             or community.get('duplicate_guard') is not True
             or community.get('original_images') is not True
-            or community.get('image_style_version') != 2):
+            or community.get('image_style_version') != 2
+            or community.get('engagement_version') != 1
+            or community.get('engagement_duplicate_guard') is not True):
         raise RuntimeError('YouTube Community scheduler or publication guard is not ready')
     rendering = get_json(base + '/api/generation/rendering')
     if (rendering.get('version') != 1 or rendering.get('motlab_version') != '0.3.0'

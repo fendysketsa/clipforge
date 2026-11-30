@@ -14308,6 +14308,7 @@ def analyze_render_quality(
     shadow_ratios: list[float] = []
     highlight_ratios: list[float] = []
     sharpness_values: list[float] = []
+    motion_deltas: list[float] = []
     detected_faces = 0
     safe_faces = 0
     valid_frames = 0
@@ -14337,6 +14338,26 @@ def analyze_render_quality(
                     raise ValueError('Content QC rectangle is outside the encoded frame')
                 roi=small[round(y*scale):round((y+rh)*scale),round(x*scale):round((x+rw)*scale)]
             gray_roi = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+            # A small forward sample distinguishes a genuinely moving clip from
+            # a still frame. Only feeds a warning; it never changes the gate.
+            next_timestamp = min(duration - 0.01, timestamp + 0.2)
+            if next_timestamp > timestamp:
+                capture.set(cv2.CAP_PROP_POS_MSEC, next_timestamp * 1000)
+                ok_next, next_frame = capture.read()
+                if ok_next and next_frame is not None:
+                    next_small = (
+                        cv2.resize(next_frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+                        if scale < 1
+                        else next_frame
+                    )
+                    next_roi = next_small[
+                        int(height * 0.04) : max(1, int(height * 0.88)),
+                        int(width * 0.06) : max(1, int(width * 0.94)),
+                    ]
+                    if content_region and next_roi.size:
+                        next_roi = next_small[round(y * scale):round((y + rh) * scale), round(x * scale):round((x + rw) * scale)]
+                    if next_roi.size and next_roi.shape[:2] == gray_roi.shape:
+                        motion_deltas.append(float(np.mean(cv2.absdiff(gray_roi, cv2.cvtColor(next_roi, cv2.COLOR_BGR2GRAY)))))
             medians.append(float(np.median(gray_roi)))
             shadow_ratios.append(float(np.mean(gray_roi <= 16) * 100))
             highlight_ratios.append(float(np.mean(gray_roi >= 245) * 100))
@@ -14399,6 +14420,9 @@ def analyze_render_quality(
         warnings.append("Sebagian wajah terlalu dekat tepi frame; periksa crop kepala secara manual.")
     if not subtitle_passed:
         warnings.append("Posisi subtitle berada di luar preset safe-area yang dikenali.")
+    if (len(motion_deltas) >= max(3, round(valid_frames * 0.7))
+            and float(np.mean(np.asarray(motion_deltas) < 1.5)) >= 0.7):
+        warnings.append("Hampir tidak ada pergerakan antar frame; periksa apakah sumber terlalu statis.")
     quality_gate_passed = bool(
         exposure_passed and sharpness_passed and face_passed and subtitle_passed
     )
@@ -15913,7 +15937,7 @@ def write_dynamic_ass(
     font_size = max(42, min(72, round(40 + requested_size * 1.6)))
     primary = _hex_to_ass_color(caption.color)
     outline_color = _hex_to_ass_color(caption.outline_color)
-    outline = max(2.0, min(12.0, caption.outline_width * 6.0))
+    outline = max(3.0, min(12.0, caption.outline_width * 6.0))
     if caption.position == "upper":
         alignment, margin_v = 8, SHORTS_SAFE_TOP + 130
     elif caption.position == "center":
@@ -19265,13 +19289,17 @@ def export_clip(
         # Keep the last spoken beat alive; the loop cue hands it back to the
         # opening hook without fading to silence.
         audio_filter += ",afade=t=in:st=0:d=0.10"
+    # Dialog-only clips skip the contextual mix, which already has an
+    # alimiter. Add the same peak protection here so loud source peaks cannot
+    # clip after loudnorm makeup gain.
+    plain_audio_filter = audio_filter + ",alimiter=limit=0.95:attack=5:release=50"
     plain_audio_command = [
         *audio_input,
         "-map",
         "0:a:0?",
         "-vn",
         "-af",
-        audio_filter,
+        plain_audio_filter,
         "-ac",
         "2",
         "-ar",

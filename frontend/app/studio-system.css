@@ -223,31 +223,6 @@ body.studioApp { margin: 0; min-height: 100vh; background: var(--bg); color: var
 .studioApp .jobDirectorRecovery { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
 
 .studioAutomation { display: grid; gap: 18px; }
-.performancePanel { min-width: 0; padding: 22px; border: 1px solid var(--border); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow-sm); }
-.performancePanelHeader { display: flex; align-items: flex-start; gap: 13px; }
-.performancePanelIcon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 10px; color: var(--primary); background: var(--primary-soft); }
-.performancePanelHeader h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.4px; }
-.performancePanelHeader p { max-width: 760px; margin: 5px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.7; }
-.performanceList { display: grid; gap: 12px; margin-top: 20px; }
-.performanceRow { min-width: 0; padding: 17px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); }
-.performanceRowHead { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
-.performanceRowHead > strong { min-width: 0; flex: 1 1 240px; font-size: 13px; font-weight: 550; line-height: 1.6; overflow-wrap: anywhere; }
-.performanceRowHead > a { color: var(--text-secondary); }
-.performanceBadge { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); background: var(--panel); font-size: 10px; white-space: nowrap; }
-.performanceBadge.is-learning { color: var(--warning); border-color: var(--warning-border); background: var(--warning-soft); }
-.performanceBadge.is-views_target_met, .performanceBadge.is-target_met { color: var(--success); border-color: var(--success-border); background: var(--success-soft); }
-.performanceRowMeta { margin: 7px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.6; }
-.performanceMetrics { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 13px; }
-.performanceMetrics > span { color: var(--text-secondary); font-size: 11px; }
-.performanceMetrics > span strong { color: var(--text-primary); font-size: 13px; font-weight: 600; }
-.performanceMetrics > small { width: 100%; color: var(--text-muted); font-size: 10px; }
-.performanceLoading, .performanceNoMetrics { display: flex; align-items: center; gap: 7px; margin: 12px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.6; }
-.performanceDiagnosis { display: grid; gap: 6px; margin: 13px 0; padding-left: 17px; color: var(--text-secondary); font-size: 11px; line-height: 1.65; }
-.performanceEmpty { margin: 20px 0 0; color: var(--text-secondary); font-size: 12px; }
-.performanceMore { margin-top: 14px; }
-.performanceGuide { display: flex; align-items: flex-start; gap: 11px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--success); }
-.performanceGuide strong { display: block; margin-bottom: 6px; font-size: 12px; }
-.performanceGuide ul { margin: 0; padding-left: 17px; color: var(--text-secondary); font-size: 11px; line-height: 1.75; }
 .aiOffice { min-width: 0; padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); }
 .aiOfficeHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
 .aiOfficeHeading > div { min-width: 0; flex: 1 1 320px; }

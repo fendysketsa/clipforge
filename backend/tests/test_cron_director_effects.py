@@ -9,6 +9,13 @@ import pytest
 import cron_director_effects as fx
 
 
+def test_accent_encode_caps_second_generation_crf_without_touching_main_quality():
+    assert fx.accent_crf(18) == '14'
+    assert fx.accent_crf(20) == '14'
+    assert fx.accent_crf(10) == '10'
+    assert fx.accent_crf('invalid') == '14'
+
+
 def clip(text='Wah ternyata hasilnya sangat bagus. Perhatikan bagian ini lalu kita selesai.', duration=36, start=100):
     return NS(start=start,end=start+duration,text=text,score=90)
 
