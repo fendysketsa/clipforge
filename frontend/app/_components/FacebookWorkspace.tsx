@@ -59,7 +59,10 @@ export function FacebookWorkspace() {
     });
   };
   const selected = config?.niches.find(item => item.key === niche);
-  const published = uploads.filter(item => item.status === 'completed' && item.upload_confirmed && item.video_url);
+  const published = uploads.filter(item => (item.status === 'completed' && item.upload_confirmed && item.video_url)
+    // A submitted Story whose remote identity can no longer be proven was
+    // closed locally without replaying it. Keep it out of the pending queue.
+    || (item.kind === 'story' && item.recovery_status === 'skipped' && item.status === 'needs_review' && item.submission_started));
   const pendingProductions = productions.map(production => ({...production, job: {...production.job,
     clips: production.job.clips.filter(clip => !published.some(post => post.job_id === production.job.id && post.clip_url === clip.url))}}))
     .filter(({job}) => job.clips.length || ['queued','running'].includes(job.status));
@@ -120,7 +123,7 @@ export function FacebookWorkspace() {
                 {audit?.monetization ? <p className="fbHint"><strong>{audit.monetization.label}.</strong> {audit.monetization.message}</p> : null}
                 {post ? <div className="fbPost" role="status"><strong>{post.upload_confirmed ? `${post.kind==='story'?'Cerita':'Reel'} terkonfirmasi` : post.recovery_status==='skipped' ? 'Dilewati otomatis · belum dikirim' : statusLabel[post.status]}</strong><p>{post.message}</p>{post.video_url && post.upload_confirmed ? <a href={post.video_url} target="_blank" rel="noreferrer">Lihat {post.kind==='story'?'Cerita':'Reel'} ↗</a> : null}
                   {post.can_retry === true ? <button type="button" className="uiButton" disabled={!!busy} onClick={() => void perform(`retry:${post.id}`, () => facebookRequest(`facebook/uploads/${post.id}/retry`,{}))}>Ulangi proses sebelum Post</button> : post.status === 'failed' ? <p className="fbHint">{post.retry_block_reason || 'Retry belum tersedia. Perbarui status upload.'}</p> : null}
-                  {post.status === 'needs_review' ? <div className="fbReconcile"><label>Permalink Reel yang sudah diposting<input type="url" value={remoteUrls[post.id] || ''} placeholder="https://www.facebook.com/reel/…/" onChange={event => setRemoteUrls(previous => ({...previous,[post.id]:event.target.value}))}/></label><button type="button" className="uiButton" disabled={!!busy || !remoteUrls[post.id]} onClick={() => void perform(`verify:${post.id}`, () => facebookRequest(`facebook/uploads/${post.id}/verify-remote`, {video_url:remoteUrls[post.id]}))}>Cocokkan hasil remote</button></div> : null}</div> : null}
+                  {post.status === 'needs_review' ? <div className="fbReconcile"><label>{post.kind === 'story' ? 'Permalink Cerita yang sudah diposting' : 'Permalink Reel yang sudah diposting'}<input type="url" value={remoteUrls[post.id] || ''} placeholder={post.kind === 'story' ? 'https://www.facebook.com/stories/…/' : 'https://www.facebook.com/reel/…/'} onChange={event => setRemoteUrls(previous => ({...previous,[post.id]:event.target.value}))}/></label><button type="button" className="uiButton" disabled={!!busy || !remoteUrls[post.id]} onClick={() => void perform(`verify:${post.id}`, () => facebookRequest(`facebook/uploads/${post.id}/verify-remote`, {video_url:remoteUrls[post.id]}))}>Cocokkan hasil remote</button></div> : null}</div> : null}
               </div></div>;
           })}
         </article>)}

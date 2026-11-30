@@ -249,6 +249,23 @@ def test_read_only_reconcile_rejects_another_domain(client,tmp_path):
     assert result.status_code==400
 
 
+def test_story_without_captured_id_can_be_reconciled_by_profile_permalink(client, monkeypatch):
+    ledger=api.JOBS_PATH.parent/'facebook_workspace.json'
+    ledger.write_text(json.dumps({'schema':1,'uploads':{'u':{'id':'u','kind':'story','status':'needs_review',
+        'profile_id':'1234','caption':'Test','submission_started':True}},'session':{}}))
+    class Context:
+        def __enter__(self):return object()
+        def __exit__(self,*_args):return False
+    monkeypatch.setattr(facebook_browser,'connection',lambda:Context())
+    monkeypatch.setattr(facebook_browser,'session',lambda context,expected_profile:{'account_verified':True})
+    monkeypatch.setattr(facebook_browser,'verify_story',lambda context,url,caption,profile:True)
+    monkeypatch.setattr(api,'social_upload_turn',lambda:nullcontext())
+    result=client.post('/api/facebook/uploads/u/verify-remote',
+                       json={'video_url':'https://www.facebook.com/stories/1234/999/'})
+    assert result.status_code==200
+    assert result.json()['upload_confirmed'] is True
+
+
 def test_retry_never_reposts_an_ambiguous_submission(client):
     ledger=api.JOBS_PATH.parent/'facebook_workspace.json'
     ledger.write_text(json.dumps({'schema':1,'uploads':{'u':{'id':'u','status':'failed',

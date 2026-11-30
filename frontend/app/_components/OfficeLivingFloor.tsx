@@ -7,6 +7,14 @@ import type { createOfficeScene, OfficeProjection } from "../../lib/createOffice
 
 const areaLabels = ["Ruang rapat", "Produksi & QC", "Distribusi & pemulihan", "Studio sosial & aset", "Lounge", "Coffee bar"];
 const areaIds = ["meeting", "creative", "media", "assets", "lounge", "pantry"];
+const officeFloorAreas = [
+  { id: "meeting", label: "Ruang rapat", x: -8, z: 1.7 },
+  { id: "creative", label: "Produksi & QC", x: 0, z: -5.9 },
+  { id: "media", label: "Distribusi & pemulihan", x: 8, z: -5.9 },
+  { id: "assets", label: "Studio sosial & aset", x: -7.5, z: 5.8 },
+  { id: "lounge", label: "Lounge", x: 0, z: 5.8 },
+  { id: "pantry", label: "Coffee bar", x: 7.5, z: 5.8 },
+];
 const repairSeat: Record<string, number> = { production: 0, quality: 1, distribution: 2, recovery: 3, cleanup: 4, facebook: 5 };
 const dockNames: Record<string, string> = { production: "Produksi", quality: "QC", distribution: "Distribusi", recovery: "Pemulihan", cleanup: "Aset", facebook: "Facebook" };
 const activityLabel: Record<OfficeActivity, string> = { desk: "Di meja kerja", walk: "Berjalan", greet: "Salaman saat papasan", patrol: "Keliling mengecek tim", meeting: "Diskusi tim", briefing: "Menerima arahan pimpinan", observing: "Memantau tim", notice: "Mengecek papan tugas", chat: "Berbincang dengan tim", coffee: "Di coffee bar", lounge: "Di lounge", reading: "Membaca", sofa: "Beristirahat sebentar", cards: "Menyusun ide", copy: "Menyiapkan bahan", write: "Menyiapkan langkah", call: "Menghubungi tim", snack: "Ngopi sebentar" };
@@ -174,8 +182,25 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
         <a className="officeFullPageLink" href="/office" title="Buka halaman penuh Kantor AI"><ExternalLink size={13} />Halaman penuh</a></div></div>
     <div ref={stage} className="office3dFloor officeDioramaStage" data-ready={ready} data-animated={animate && inView} data-fullscreen={fullscreen} aria-label="AI Office 3D: ruangan kantor, karyawan berjalan, dan bubble percakapan">
       <div ref={host} className="officeCanvas" aria-hidden="true" />
-      {!ready ? <div className="officeSceneLoading" role="status"><Users size={28} /><strong>{failed ? "Tampilan 3D tidak tersedia" : "Membuka pintu studio…"}</strong><span>{failed ? `${failure} Gunakan daftar tim di bawah untuk melihat aktivitas.` : "Menyiapkan ruangan & tim Anda"}</span>
-        {failed ? <button type="button" onClick={() => { setReady(false); setFailed(false); setFailure(''); setAttempt(value => value + 1); }}>Coba lagi 3D</button> : null}</div> : null}
+      {!ready && !failed ? <div className="officeSceneLoading" role="status"><Users size={28} /><strong>Membuka pintu studio…</strong><span>Menyiapkan ruangan & tim Anda</span></div> : null}
+      {!ready && failed ? <div className="officeSceneFallback">
+        <svg viewBox="0 0 900 420" role="img" aria-label="Denah kantor studio">
+          <polygon points="360,70 840,190 540,370 60,250" className="floorShape" />
+          {officeFloorAreas.map(area => {
+            const x = 450 + (area.x + area.z) * 24, y = 210 + (area.z - area.x) * 10;
+            return <g key={area.id}><rect x={x - 52} y={y - 18} width="104" height="36" rx="7" className="roomShape" />
+              <text x={x} y={y + 4} textAnchor="middle" className="roomLabel">{area.label}</text></g>;
+          })}
+          {OFFICE_PEOPLE.map(person => {
+            const x = 450 + (person.desk.x + person.desk.z) * 24, y = 210 + (person.desk.z - person.desk.x) * 10;
+            return <g key={person.id}><circle cx={x} cy={y - 12} r="13" fill={person.color} className={`personShape is-${states[person.id] || 'unavailable'}`} />
+              <text x={x} y={y + 14} textAnchor="middle" className="personLabel">{person.name}</text></g>;
+          })}
+        </svg>
+        <div className="officeFallbackNote" role="status"><strong>Tampilan 3D tidak tersedia</strong>
+          <span>{failure} Aktifkan akselerasi perangkat keras di chrome://settings/system dan izinkan WebGL, lalu coba lagi.</span>
+          <button type="button" onClick={() => { setReady(false); setFailed(false); setFailure(''); setAttempt(value => value + 1); }}>Coba lagi 3D</button></div>
+      </div> : null}
       {ready && contextLost ? <div className="officeSceneLoading" role="status"><Users size={24} /><strong>Grafika 3D sedang dipulihkan</strong><span>Menunggu browser mengembalikan konteks grafika…</span></div> : null}
       {ready ? <>
         <div className="officeSceneHero"><span className="officeSceneEyebrow"><i />LIVE CONTROL FLOOR</span><strong>AI Office <em>3D</em></strong><small>{status.fresh ? `${activeCount} bekerja · ${blockedCount} tertahan` : "Menunggu data worker"}</small></div>

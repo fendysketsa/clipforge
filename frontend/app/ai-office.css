@@ -36,6 +36,18 @@
 .officeSceneLabels[data-bubbles="false"] .officeSpeech { display:none; }
 .officeSceneLabels[data-bubbles="false"] .officePersonLabel.is-selected .officeSpeech,.officeSceneLabels[data-bubbles="false"] .officePersonLabel:hover .officeSpeech { display:block; }
 .officePersonLabel.is-selected { z-index:9!important; }.officePersonLabel.is-selected .officeSpeech,.officePersonLabel:hover .officeSpeech { z-index:20; }
+.officeSceneFallback { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; background:#eeeade; color:#4f6350; }
+.officeSceneFallback svg { width:100%; height:100%; flex:1 1 auto; min-height:0; }
+.officeSceneFallback .floorShape { fill:#dad2bd; stroke:#b8ae94; stroke-width:2; }
+.officeSceneFallback .roomShape { fill:#f7f4e9; stroke:#8fa38b; stroke-width:2; }
+.officeSceneFallback .roomLabel { font-size:11px; fill:#5b6f59; }
+.officeSceneFallback .personShape { stroke:#fff; stroke-width:2; }
+.officeSceneFallback .personShape.is-running { filter:drop-shadow(0 0 5px #4f9383); }
+.officeSceneFallback .personLabel { font-size:10px; fill:#3f5141; }
+.officeFallbackNote { position:absolute; inset:auto 16px 14px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:12px 16px; border:1px solid #c9c2ad; border-radius:10px; background:rgba(247,244,233,.96); text-align:center; }
+.officeFallbackNote strong { font-size:13px; font-weight:600; }
+.officeFallbackNote span { font-size:10px; line-height:1.65; max-width:540px; }
+.officeFallbackNote button { min-height:32px; padding:6px 12px; border:1px solid currentColor; border-radius:7px; background:transparent; color:inherit; font-size:11px; cursor:pointer; }
 .officeSceneLoading { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:#eeeade; color:#6e8265; text-align:center; padding:20px; }.officeSceneLoading strong { font-size:14px; font-weight:500; }.officeSceneLoading span { font-size:10px; max-width:420px; line-height:1.7; }.officeSceneLoading button { min-height:32px; padding:6px 12px; border:1px solid currentColor; border-radius:7px; background:transparent; color:inherit; font-size:11px; cursor:pointer; }
 .officeDioramaFooter { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; padding:13px 18px; border-top:1px solid #d9dbcd; background:#f8f6ef; color:#818974; font-size:9px; line-height:1.6; }.officeDioramaFooter>span:first-child { display:flex; align-items:center; gap:7px; color:#586e51; }
 .officePersonDetail { display:flex; align-items:center; gap:12px; padding:15px 18px; border-top:1px solid #d9dbcd; background:#fffdf6; }.officePersonDetail>span:first-child { display:grid; place-items:center; flex:0 0 32px; height:32px; border-radius:9px; color:#fff; font-size:12px; }.officePersonDetail>div { min-width:0; flex:1; }.officePersonDetail strong { font-size:11px; font-weight:600; }.officePersonDetail small { font-size:9px; font-weight:400; margin-left:6px; color:#849079; }.officePersonDetail p { margin:5px 0 0; font-size:10px; line-height:1.7; overflow-wrap:anywhere; color:#6d7b63; }.officePersonDetail>span:last-child { font-size:9px; color:#728365; }

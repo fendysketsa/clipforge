@@ -458,15 +458,18 @@ def install(app, api):
         if not url:
             raise HTTPException(400, 'Gunakan permalink https://www.facebook.com/reel/ID/.')
         if row.get('kind')=='story':
-            allowed={row.get('remote_story_url')}|set(row.get('candidate_video_urls') or [])
-            if url not in allowed:
+            allowed={value for value in [row.get('remote_story_url'), *(row.get('candidate_video_urls') or [])] if value}
+            # A submitted Story without a captured remote ID can still be
+            # reconciled from a permalink under the same profile. The live
+            # identity check below remains mandatory; no ID is invented.
+            if allowed and url not in allowed:
                 raise HTTPException(409, 'Story harus cocok dengan ID respons publikasi yang tersimpan.')
         with api.social_upload_turn(), browser.connection() as context:
             status = browser.session(context, expected_profile=row['profile_id'])
             verify = browser.verify_story if row.get('kind')=='story' else browser.verify_remote
             verified = status.get('account_verified') and verify(context, url, row['caption'], row['profile_id'])
         if not verified:
-            raise HTTPException(409, 'Akun, caption lengkap, dan identitas Reel belum cocok.')
+            raise HTTPException(409, 'Akun dan identitas posting remote belum cocok.')
         data.update(identifier, status='completed', upload_confirmed=True, video_url=url,
                     message='Identitas Reel berhasil direkonsiliasi.', finished_at=now())
         cleanup_local()

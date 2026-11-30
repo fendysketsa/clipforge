@@ -1,3 +1,7 @@
+# Set COMPOSE_PARALLEL_LIMIT=1 in .env (see examples). Backend and frontend
+# build together here; on this host parallel BuildKit exports have locked the
+# same containerd layer ref during "exporting to image". Sequential builds
+# keep the standard `up -d --build --force-recreate` command reliable.
 services:
   backend:
     image: clipforge-backend:latest
