@@ -43,7 +43,7 @@ TITLES = {
 
 
 @pytest.mark.parametrize("key", themes.PROFILES)
-def test_requested_topic_reaches_search_and_both_formats(key, monkeypatch):
+def test_requested_topic_reaches_search_and_configured_formats(key, monkeypatch):
     profile = themes.PROFILES[key]
     monkeypatch.setattr(api, "scheduled_news_hot_due", lambda: False)
     monkeypatch.setattr(api, "scheduled_cron_life_story_request", lambda: None)
