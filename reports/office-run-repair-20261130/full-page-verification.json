@@ -1,0 +1,15 @@
+{
+  "polls": 12,
+  "before": {
+    "x": -9,
+    "z": -4
+  },
+  "after": {
+    "x": -9,
+    "z": -3.0087109375000014,
+    "activity": "walk"
+  },
+  "selection": true,
+  "reduced_motion_override": false,
+  "pause_resume": false
+}

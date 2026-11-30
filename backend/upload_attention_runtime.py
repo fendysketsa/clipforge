@@ -226,6 +226,14 @@ class AttentionService:
             return 0
         changed = 0
         try:
+            # Reconciliation can confirm a platform without visiting its upload
+            # worker. Resume parked cleanup through the same two-platform gate.
+            cleanup = getattr(self.api, 'schedule_confirmed_upload_cleanup_backfill', None)
+            if callable(cleanup):
+                try:
+                    cleanup()
+                except (OSError, RuntimeError) as error:
+                    print('Cleanup menunggu pemeriksaan berikutnya: '+type(error).__name__, flush=True)
             history = getattr(self.api, 'process_autonomous_history_once', None)
             if callable(history):
                 try:

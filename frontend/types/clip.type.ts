@@ -548,6 +548,8 @@ export type YouTubeUploadJob = {
   clip_delete_after?: string | null;
   clip_deleted_at?: string | null;
   clip_delete_error?: string | null;
+  clip_cleanup_hold_reason?: string | null;
+  clip_cleanup_retry_at?: string | null;
   clip_cleanup_started_at?: string | null;
   clip_cleanup_current_step?: string | null;
   clip_cleanup_completed_steps?: string[];

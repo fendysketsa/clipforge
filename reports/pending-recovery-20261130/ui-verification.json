@@ -1,0 +1,13 @@
+{
+  "mocked_platforms": true,
+  "desktop_width": 1440,
+  "mobile_width": 390,
+  "cleanup_hold_explained": true,
+  "tooltip_opens_on_focus": true,
+  "tooltip_does_not_auto_open": true,
+  "retry_keeps_existing_id": true,
+  "posts": [
+    "/api/tiktok/uploads/23f5be97636c440599b3e3c06e4ac945/retry"
+  ],
+  "page_errors": []
+}

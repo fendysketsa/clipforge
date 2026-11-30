@@ -1328,6 +1328,8 @@ class YouTubeUploadJob(BaseModel):
     clip_delete_after: str | None = None
     clip_deleted_at: str | None = None
     clip_delete_error: str | None = None
+    clip_cleanup_hold_reason: str | None = None
+    clip_cleanup_retry_at: str | None = None
     clip_cleanup_started_at: str | None = None
     clip_cleanup_current_step: str | None = None
     clip_cleanup_completed_steps: list[str] = Field(default_factory=list)
@@ -11881,6 +11883,22 @@ def delete_completed_youtube_upload_clip(
 
 
 def schedule_completed_upload_cleanup(upload_id: str) -> None:
+    with youtube_uploads_lock:
+        upload = youtube_uploads.get(upload_id)
+    if (upload is None or upload.status != "completed" or not upload.video_url
+            or not upload.upload_confirmed or upload.dry_run or upload.clip_deleted_at):
+        return
+    if not tiktok_upload_is_confirmed(upload.source_job_id, upload.clip_url):
+        # A missing platform confirmation is a prerequisite, not a failed
+        # filesystem operation. Park it without a sleeping thread or log spam.
+        if (upload.clip_cleanup_hold_reason != "tiktok_confirmation"
+                or upload.clip_delete_after or upload.clip_delete_error):
+            set_youtube_upload(upload_id, clip_delete_after=None, clip_delete_error=None,
+                clip_cleanup_hold_reason="tiktok_confirmation", clip_cleanup_retry_at=None,
+                clip_cleanup_current_step=None)
+        return
+    if upload.clip_cleanup_hold_reason:
+        set_youtube_upload(upload_id, clip_cleanup_hold_reason=None)
     with youtube_cleanup_lock:
         if upload_id in youtube_cleanup_scheduled:
             return
@@ -11903,6 +11921,19 @@ def schedule_completed_upload_cleanup(upload_id: str) -> None:
                     or not upload.clip_delete_after
                 ):
                     return
+
+                if not tiktok_upload_is_confirmed(upload.source_job_id, upload.clip_url):
+                    set_youtube_upload(upload_id, clip_delete_after=None, clip_delete_error=None,
+                        clip_cleanup_hold_reason="tiktok_confirmation", clip_cleanup_retry_at=None,
+                        clip_cleanup_current_step=None)
+                    return
+
+                retry_at = parsed_datetime(upload.clip_cleanup_retry_at)
+                if retry_at is not None:
+                    retry_remaining = (retry_at - datetime.now(timezone.utc)).total_seconds()
+                    if retry_remaining > 0:
+                        time.sleep(min(retry_remaining, 60))
+                        continue
 
                 try:
                     delete_at = datetime.fromisoformat(upload.clip_delete_after)
@@ -11944,6 +11975,8 @@ def schedule_completed_upload_cleanup(upload_id: str) -> None:
                         clip_delete_after=None,
                         clip_deleted_at=deleted_at,
                         clip_delete_error=None,
+                        clip_cleanup_hold_reason=None,
+                        clip_cleanup_retry_at=None,
                         clip_cleanup_current_step=None,
                         clip_cleanup_completed_steps=list(YOUTUBE_CLEANUP_STEPS),
                         logs=[*upload.logs, message][-160:],
@@ -11975,13 +12008,15 @@ def schedule_completed_upload_cleanup(upload_id: str) -> None:
                     set_youtube_upload(
                         upload_id,
                         clip_delete_error=str(exc),
+                        clip_cleanup_retry_at=(datetime.now(timezone.utc)
+                            + timedelta(seconds=retry_delay)).isoformat(),
                         clip_cleanup_current_step=None,
                         logs=[*upload.logs, message][-160:],
                     )
                     time.sleep(retry_delay)
                     continue
                 retry_count = 0
-                set_youtube_upload(upload_id, clip_delete_error=None)
+                set_youtube_upload(upload_id, clip_delete_error=None, clip_cleanup_retry_at=None)
         finally:
             with youtube_cleanup_lock:
                 youtube_cleanup_scheduled.discard(upload_id)
@@ -11992,21 +12027,27 @@ def schedule_completed_upload_cleanup(upload_id: str) -> None:
 def schedule_confirmed_upload_cleanup_backfill() -> int:
     """Clean local clips of already-confirmed uploads, manual or cron, scheduled or not.
 
-    Older records can be confirmed remotely without a ``clip_delete_after``
-    marker, which makes their cleanup worker exit immediately. Re-arming those
-    records keeps the policy: once the platform owns the video, local media is
-    disposable. Receipts, upload history and remote posts are untouched.
+    Both platform confirmations are required. Pending TikTok confirmations
+    retain media without a deletion countdown or a retrying cleanup worker.
+    Receipts, upload history and remote posts are untouched.
     """
     with youtube_uploads_lock:
         pending = [upload for upload in youtube_uploads.values()
                    if upload.status == "completed" and upload.upload_confirmed
                    and upload.video_url and not upload.dry_run
                    and not upload.clip_deleted_at and not upload.clip_delete_after]
+    scheduled = 0
     for upload in pending:
+        if not tiktok_upload_is_confirmed(upload.source_job_id, upload.clip_url):
+            if upload.clip_cleanup_hold_reason != "tiktok_confirmation":
+                schedule_completed_upload_cleanup(upload.id)
+            continue
         set_youtube_upload(upload.id, clip_delete_after=completed_upload_cleanup_after(
-            upload.finished_at or upload.updated_at or now_iso()))
+            now_iso()), clip_cleanup_hold_reason=None, clip_delete_error=None,
+            clip_cleanup_retry_at=None)
         schedule_completed_upload_cleanup(upload.id)
-    return len(pending)
+        scheduled += 1
+    return scheduled
 
 
 @app.on_event("startup")
@@ -13361,6 +13402,8 @@ def schedule_cross_platform_cleanup_after_tiktok(upload: TikTokUploadJob) -> Non
             youtube_upload.id,
             clip_delete_after=delete_after,
             clip_delete_error=None,
+            clip_cleanup_hold_reason=None,
+            clip_cleanup_retry_at=None,
             logs=[
                 *youtube_upload.logs,
                 "Upload TikTok untuk clip yang sama sudah terverifikasi; syarat dua platform lengkap dan auto-cleanup dijadwalkan.",
@@ -27658,7 +27701,9 @@ def health() -> dict[str, str]:
 def runtime_optimization() -> dict[str, Any]:
     return {"version": 1, "dashboard_upload_view": True,
             "full_upload_evidence_preserved": True, "owned_render_sessions": True,
-            "native_checkpoint_json": True, "daily_plan_projection": True}
+            "native_checkpoint_json": True, "daily_plan_projection": True,
+            "cleanup_prerequisite_hold": True, "cleanup_retry_deadline": True,
+            "youtube_thumbnail_selected_class": True, "youtube_navigation_dialog_guard": True}
 
 
 @app.post("/api/ai-office/review/{job_id}/retry")

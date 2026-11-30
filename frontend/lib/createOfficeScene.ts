@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { OFFICE_PEOPLE, directorState, officeAvoidStep, officeDestination, officeMotionFromWork, officePath, officeStep, patrolIndex, type OfficePoint, type OfficeActivity, type OfficeWorkCue } from "./officeChoreography";
 
-export type OfficeProjection = { id: string; x: number; y: number; activity: OfficeActivity; chatWith?: string };
+export type OfficeProjection = { id: string; x: number; y: number; worldX?: number; worldZ?: number; activity: OfficeActivity; chatWith?: string };
 export const OFFICE_AREAS = [
   { id: "meeting", label: "Ruang rapat", x: -8, z: 1.7, y: 0 },
   { id: "creative", label: "Produksi & QC", x: 0, z: -5.9, y: 0 },
@@ -599,7 +599,8 @@ export function createOfficeScene(host: HTMLElement,
       });
       person.mug.visible = pose.activity === "coffee";
       person.book.visible = pose.activity === "reading";
-      return { id: OFFICE_PEOPLE[index].id, ...point(pose.x, 2.15 + (pose.y ?? 0), pose.z), activity: pose.activity, chatWith: undefined as string | undefined };
+      return { id: OFFICE_PEOPLE[index].id, ...point(pose.x, 2.15 + (pose.y ?? 0), pose.z),
+        worldX: pose.x, worldZ: pose.z, activity: pose.activity, chatWith: undefined as string | undefined };
     });
     // Only surface the chat bubble once the director actually reaches the
     // colleague, never while he is still crossing the floor.

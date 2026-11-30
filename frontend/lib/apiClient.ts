@@ -18,6 +18,7 @@ import type {
   YouTubeUploadJob,
 } from "../types/clip.type";
 import { createQueueSubmitter, uploadApiBases } from "./queueSubmission";
+import { createTikTokRetrier } from "./tiktokRetry";
 import type { LongProductionSnapshot } from "./longAutomation";
 import { createReadRequest } from "./readRequest";
 import type { AIOfficeSnapshot } from "./aiOffice";
@@ -547,6 +548,8 @@ export const createTikTokUpload = async (jobId: string, clipUrl: string) => {
   const [baseUrl, ...fallbackBaseUrls] = uploadApiBases(CLIENT_API_BASE);
   return submitQueuedUpload<TikTokUploadJob>({ platform: "tiktok", jobId, clipUrl, baseUrl, fallbackBaseUrls });
 };
+
+export const retryTikTokUpload = createTikTokRetrier((...args) => fetch(...args), CLIENT_API_BASE, responseErrorMessage);
 
 export const createTikTokUploadBatch = async (jobId: string, clipUrls: string[] = [], bestCount = 2) => {
   const response = await fetch(`${CLIENT_API_BASE}/api/jobs/${jobId}/tiktok-uploads/batch`, {

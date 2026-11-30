@@ -1,0 +1,102 @@
+{
+  "checked_at": "2026-11-30T05:14:25.581523+00:00",
+  "scope": "Pending upload recovery, cleanup, YouTube thumbnail/navigation defects and results rendering efficiency",
+  "source_changes": {
+    "cleanup_prerequisite_hold": true,
+    "persisted_cleanup_retry_deadline": true,
+    "cleanup_resumes_after_reconciliation": true,
+    "thumbnail_observed_selected_class": true,
+    "idempotent_dialog_guards": true,
+    "explicit_navigation_beforeunload_guard": true,
+    "manual_tiktok_retry_reuses_persisted_id": true,
+    "results_upload_index_memoized": true
+  },
+  "validation": {
+    "backend_regressions": {
+      "passed": 721
+    },
+    "chromium_regressions": {
+      "passed": 55,
+      "new_beforeunload_browser_regression": "passed; final thumbnail/dialog suite: 12 passed in 8.39s",
+      "unique_tests_passed": 56
+    },
+    "frontend_test_files": {
+      "passed": 17
+    },
+    "typescript": "passed",
+    "production_frontend_build": "passed",
+    "ui": {
+      "mocked_platforms": true,
+      "desktop_width": 1440,
+      "mobile_width": 390,
+      "cleanup_hold_explained": true,
+      "tooltip_opens_on_focus": true,
+      "tooltip_does_not_auto_open": true,
+      "retry_keeps_existing_id": true,
+      "posts": [
+        "/api/tiktok/uploads/23f5be97636c440599b3e3c06e4ac945/retry"
+      ],
+      "page_errors": []
+    }
+  },
+  "live_recovery": {
+    "tiktok": {
+      "id": "23f5be97636c440599b3e3c06e4ac945",
+      "source_job_id": "ff08723927cc4aa6be6df730d1b9244c",
+      "status": "completed",
+      "visibility": "public",
+      "profile_url": "https://www.tiktok.com/@titikbalikislami/video/7713826577896836373",
+      "upload_confirmed": true,
+      "auto_retry_count": 1,
+      "auto_retry_reason": ""
+    },
+    "youtube": {
+      "id": "ce4ea6a5aeb14cdaa8bf8ade468f04d6",
+      "status": "completed",
+      "video_url": "https://www.youtube.com/watch?v=wzQj8hWRHdg",
+      "upload_confirmed": true,
+      "clip_deleted_at": "2026-11-30T05:10:06.843316+00:00",
+      "clip_delete_error": null,
+      "clip_cleanup_completed_steps": [
+        "thumbnail",
+        "metadata",
+        "video",
+        "workspace",
+        "job_sync"
+      ]
+    },
+    "local_media_exists": false,
+    "source_job_exists": false,
+    "scheduler_enabled": true,
+    "scheduler_running": true,
+    "scheduler_health": {
+      "last_tick_at": "2026-11-30T05:12:59.395345+00:00",
+      "last_checked_at": "2026-11-30T05:13:00.260544+00:00",
+      "phase": "waiting",
+      "last_error": null,
+      "long_production_status": "waiting_for_campaign"
+    },
+    "same_media_account_attempts": 1
+  },
+  "activation": {
+    "deployed": false,
+    "reason": "Docker socket access denied; sudo -n docker-compose ps requires a password. Live optimization endpoint lacks new capabilities.",
+    "standard_command": "sudo docker-compose --env-file .env up -d --build --force-recreate backend frontend telegram-bot"
+  },
+  "remaining": [
+    {
+      "platform": "youtube",
+      "upload_id": "6994bc1fd2644c529378767ddc77c46a",
+      "remote_url": "https://www.youtube.com/watch?v=fI3Msks3kU4",
+      "status": "failed",
+      "error": "Draft YouTube sudah memiliki video-id dan tidak akan diupload ulang. Verifikasi aman akan memakai ID fI3Msks3kU4. Error terakhir: Transfer thumbnail sudah dimulai, tetapi YouTube Studio belum mengonfirmasi selesai; file tidak dikirim ulang agar proses tidak berkedip atau terus mengulang."
+    },
+    {
+      "platform": "youtube",
+      "upload_id": "29cc5d401ac8438e95b07ce5236ac97e",
+      "remote_url": "https://www.youtube.com/watch?v=QP70i24RPgg",
+      "status": "failed",
+      "error": "Video pasca-restart belum terverifikasi; file lokal tetap aman dan tidak diupload ulang. Navigasi YouTube gagal setelah tiga percobaan: Page.goto: net::ERR_ABORTED at https://studio.youtube.com/video/QP70i24RPgg/edit"
+    }
+  ]
+}

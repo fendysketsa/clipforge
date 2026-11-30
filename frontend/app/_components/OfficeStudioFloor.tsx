@@ -8,15 +8,20 @@ export function OfficeStudioFloor({ snapshot, now, refreshFailed, selected, onSe
   snapshot: AIOfficeSnapshot; now: number; refreshFailed: boolean; selected: string; onSelect: (value: string) => void;
 }) {
   const [paused, setPaused] = useState(false), [visible, setVisible] = useState(true), [reduced, setReduced] = useState(false);
+  const [motionRequested, setMotionRequested] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => { setVisible(!document.hidden); setReduced(media.matches); };
     update(); document.addEventListener("visibilitychange", update); media.addEventListener("change", update);
     return () => { document.removeEventListener("visibilitychange", update); media.removeEventListener("change", update); };
   }, []);
-  const animate = officeActivityStatus(snapshot,now,refreshFailed).fresh && visible && !paused && !reduced;
+  const motionPaused = paused || reduced && !motionRequested;
+  const animate = officeActivityStatus(snapshot,now,refreshFailed).fresh && visible && !motionPaused;
   return <section className="officeFloor" aria-label="Kantor AI 3D" data-motion={animate ? "live" : "paused"}>
-    <header className="officeSectionHead"><h3>Aktivitas studio</h3><button type="button" className="officeQuietButton" aria-pressed={paused} disabled={reduced} title="Jeda tampilan; pekerjaan server tetap berjalan." onClick={() => setPaused(value => !value)}>{paused || reduced ? <Play size={13} /> : <Pause size={13} />}{reduced ? "Gerak minimal" : paused ? "Aktifkan gerak" : "Jeda gerak"}</button></header>
+    <header className="officeSectionHead"><h3>Aktivitas studio</h3><button type="button" className="officeQuietButton" aria-pressed={motionPaused} title="Jeda tampilan; pekerjaan server tetap berjalan." onClick={() => {
+      if (motionPaused) { setMotionRequested(true); setPaused(false); }
+      else setPaused(true);
+    }}>{motionPaused ? <Play size={13} /> : <Pause size={13} />}{motionPaused ? "Aktifkan gerak" : "Jeda gerak"}</button></header>
     <Office3DFloor snapshot={snapshot} now={now} refreshFailed={refreshFailed} selected={selected} onSelect={onSelect} animate={animate} />
     <div className="officeFloorRooms" role="group" aria-label="Pilih bagian">{snapshot.departments.map(department => {
       const row=officeAgentWork(snapshot,department.id,now,refreshFailed);

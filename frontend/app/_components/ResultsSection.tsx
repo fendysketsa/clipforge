@@ -18,7 +18,7 @@ import {
   UploadCloud,
   Video,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getOutputUrl, getLongProductionStatus } from "../../lib/apiClient";
 import { longAutomationForClip, type LongProductionSnapshot } from "../../lib/longAutomation";
 import { VIRAL_QUALITY_FLOOR } from "../../lib/constants";
@@ -26,6 +26,7 @@ import { clipDisplayTitle, handleCopyTitle, handleDownload } from "../../lib/uti
 import type { ClipFile, ClipJob, TikTokUploadJob, YouTubeUploadJob } from "../../types/clip.type";
 import { uploadQueuePosition } from "../../lib/uploadQueue";
 import { tiktokAutomaticRetryLabel, tiktokUploadForClip } from "../../lib/tiktokRetry";
+import { uploadCleanupHold, uploadCleanupCountdown } from "../../lib/uploadCleanup";
 
 const COMPLETED_UPLOAD_STATUS_TTL_MS = 30_000;
 const CLEANUP_SUCCESS_DISPLAY_MS = 6_000;
@@ -282,6 +283,7 @@ function growthTargetReadiness(
 
 function completedUploadStatusIsVisible(upload: YouTubeUploadJob, now: number) {
   if (upload.status !== "completed") return true;
+  if (uploadCleanupHold(upload)) return true;
   if (!upload.video_url || upload.clip_delete_error) return true;
   if (upload.clip_delete_after && !upload.clip_deleted_at) return true;
   if (upload.clip_deleted_at) {
@@ -290,16 +292,6 @@ function completedUploadStatusIsVisible(upload: YouTubeUploadJob, now: number) {
   }
   const completedAt = Date.parse(upload.finished_at || upload.updated_at);
   return Number.isNaN(completedAt) || now - completedAt < COMPLETED_UPLOAD_STATUS_TTL_MS;
-}
-
-function uploadCleanupCountdown(upload: YouTubeUploadJob, now: number) {
-  if (!upload.clip_delete_after || upload.clip_deleted_at) return null;
-  if (typeof upload.clip_delete_remaining_seconds === "number") {
-    return Math.max(0, Math.ceil(upload.clip_delete_remaining_seconds));
-  }
-  const deleteAt = Date.parse(upload.clip_delete_after);
-  if (Number.isNaN(deleteAt)) return null;
-  return Math.max(0, Math.ceil((deleteAt - now) / 1000));
 }
 
 function uploadCleanupProgress(upload: YouTubeUploadJob, now: number) {
@@ -350,6 +342,20 @@ export function ResultsSection({
 }: ResultsSectionProps) {
   const [uploadStatusNow, setUploadStatusNow] = useState(() => Date.now());
   const [longProduction, setLongProduction] = useState<LongProductionSnapshot | null>(null);
+  const uploadsReceivedAt = useMemo(() => Date.now(), [youtubeUploads]);
+  const uploadsByClip = useMemo(() => {
+    const youtube = new Map<string, YouTubeUploadJob>();
+    const tiktok = new Map<string, TikTokUploadJob[]>();
+    for (const row of youtubeUploads) {
+      if (!row.dry_run && !youtube.has(row.clip_url)) youtube.set(row.clip_url, row);
+    }
+    for (const row of tiktokUploads) {
+      const rows = tiktok.get(row.clip_url) ?? [];
+      rows.push(row);
+      tiktok.set(row.clip_url, rows);
+    }
+    return { youtube, tiktok };
+  }, [youtubeUploads, tiktokUploads]);
   const hasLongOutput = clips.some(clip => /^(resume_cerita_|highlight_5menit_|long_animate_)/i.test(clip.name));
   const jakartaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const allClipsHeldByLongQc = clips.length > 0 && clips.every(clip => longAutomationForClip(clip.url, longProduction, jobs, jakartaDay)?.hold);
@@ -368,7 +374,7 @@ export function ResultsSection({
   const usesChromeDebugging = /remote debugging|cdp/i.test(youtubeStatusMessage);
   const openStudioWaitingLabel = usesChromeDebugging ? "Menyiapkan..." : "Menunggu login...";
   const hasCleanupCountdown = youtubeUploads.some(
-    (upload) => Boolean(upload.clip_delete_after && !upload.clip_deleted_at),
+    (upload) => Boolean(upload.clip_delete_after && !upload.clip_deleted_at && !uploadCleanupHold(upload)),
   );
   useEffect(() => {
     if (!hasCleanupCountdown) return;
@@ -479,8 +485,8 @@ export function ResultsSection({
             const title = clipDisplayTitle(clip);
             const url = getOutputUrl(clip.url);
             const isSelected = selectedClipUrls.includes(clip.url);
-            const latestUpload = youtubeUploads.find((upload) => upload.clip_url === clip.url);
-            const tiktokState = tiktokUploadForClip(tiktokUploads, clip.url);
+            const latestUpload = uploadsByClip.youtube.get(clip.url);
+            const tiktokState = tiktokUploadForClip(uploadsByClip.tiktok.get(clip.url) ?? [], clip.url);
             const latestTikTokUpload = tiktokState.latest;
             const tiktokSeriesLabel = displayTikTokSeriesLabel(
               clip.tiktok_series_label,
@@ -605,8 +611,10 @@ export function ResultsSection({
             const showLatestUploadStatus = Boolean(
               latestUpload && completedUploadStatusIsVisible(latestUpload, uploadStatusNow),
             );
+            const cleanupHold = uploadCleanupHold(latestUpload);
+            const cleanupRetry = Boolean(latestUpload?.clip_delete_error && !cleanupHold);
             const cleanupCountdown = latestUpload
-              ? uploadCleanupCountdown(latestUpload, uploadStatusNow)
+              ? uploadCleanupCountdown(latestUpload, uploadStatusNow, uploadsReceivedAt)
               : null;
             const cleanupCountdownProgress = latestUpload
               ? uploadCleanupProgress(latestUpload, uploadStatusNow)
@@ -627,7 +635,7 @@ export function ResultsSection({
             const currentCleanupLabel = CLEANUP_ITEMS.find(
               (item) => item.id === cleanupCurrentStep,
             )?.label;
-            const cleanupPanelVisible = cleanupPending || cleanupComplete;
+            const cleanupPanelVisible = cleanupPending || cleanupComplete || Boolean(cleanupHold);
             const cleanupTooltipId = latestUpload ? `cleanup-tooltip-${latestUpload.id}` : undefined;
             const rawUploadError = latestUpload?.error || latestUpload?.logs?.at(-1) || "";
             const thumbnailWasSkipped = Boolean(
@@ -958,11 +966,13 @@ export function ResultsSection({
                       aria-label={
                         cleanupComplete
                           ? "Upload YouTube selesai dan seluruh file lokal sudah terhapus."
+                          : cleanupHold
+                          ? cleanupHold
                           : cleanupPending
                           ? `Upload YouTube selesai. File lokal akan dihapus otomatis dalam ${cleanupCountdown} detik.`
                           : undefined
                       }
-                      className={`youtubeUploadStatus status-${latestUpload.status} ${youtubeClaimWasDetected ? "youtubeUploadStatus--claim" : ""} ${cleanupPanelVisible ? "youtubeUploadStatus--cleanup isAutoOpen" : ""} ${cleanupComplete ? "isCleanupComplete" : ""}`}
+                      className={`youtubeUploadStatus status-${latestUpload.status} ${youtubeClaimWasDetected ? "youtubeUploadStatus--claim" : ""} ${cleanupPanelVisible ? "youtubeUploadStatus--cleanup" : ""} ${cleanupComplete ? "isCleanupComplete" : ""}`}
                       tabIndex={cleanupPanelVisible ? 0 : undefined}
                     >
                       <UploadCloud size={14} />
@@ -1001,10 +1011,12 @@ export function ResultsSection({
                           ? ` · ${youtubeQueue.hint}`
                           : null}
                         {latestUpload.status === "completed"
-                          ? latestUpload.clip_delete_error
+                          ? cleanupHold
+                            ? " · file menunggu konfirmasi TikTok"
+                            : latestUpload.clip_delete_error
                             ? cleanupCountdown && cleanupCountdown > 0
                               ? ` · retry hapus dalam ${cleanupCountdown} detik`
-                              : " · mencoba ulang penghapusan file"
+                              : " · cleanup tertunda, akan dicoba ulang"
                             : cleanupPending
                               ? cleanupCountdown > 0
                                 ? ` · cleanup bertahap selesai dalam ${cleanupCountdown} detik`
@@ -1032,18 +1044,22 @@ export function ResultsSection({
                       ) : null}
                       {cleanupPanelVisible ? (
                         <>
-                          <span className={`cleanupCountdownBadge ${cleanupCountdown === 0 ? "isDeleting" : ""} ${cleanupComplete ? "isComplete" : ""}`}>
+                          <span className={`cleanupCountdownBadge ${cleanupCurrentStep ? "isDeleting" : ""} ${cleanupComplete ? "isComplete" : ""}`}>
                             {cleanupComplete ? (
                               <CheckCircle2 size={13} />
-                            ) : cleanupCountdown === 0 ? (
+                            ) : cleanupCurrentStep ? (
                               <LoaderCircle className="spin" size={13} />
                             ) : (
                               <Clock3 size={13} />
                             )}
                             {cleanupComplete
                               ? "Terhapus"
+                              : cleanupHold
+                                ? "Menunggu TikTok"
+                              : cleanupRetry
+                                ? "Cleanup tertunda"
                               : cleanupCountdown === 0
-                                ? "Cleanup"
+                                ? "Menunggu cleanup"
                                 : `${cleanupCountdown}s`}
                           </span>
                           <Info className="cleanupInfoIcon" size={14} aria-hidden="true" />
@@ -1057,7 +1073,7 @@ export function ResultsSection({
                               <span className="uploadCleanupTooltipIcon">
                                 {cleanupComplete ? (
                                   <CheckCircle2 size={17} />
-                                ) : cleanupCountdown === 0 ? (
+                                ) : cleanupCurrentStep ? (
                                   <LoaderCircle className="spin" size={17} />
                                 ) : (
                                   <Trash2 size={17} />
@@ -1067,16 +1083,20 @@ export function ResultsSection({
                                 <strong>
                                   {cleanupComplete
                                     ? "Cleanup file lokal selesai"
+                                    : cleanupHold
+                                      ? "Cleanup menunggu TikTok"
+                                    : cleanupRetry
+                                      ? "Cleanup dijadwalkan ulang"
                                     : currentCleanupLabel
                                       ? `Menghapus: ${currentCleanupLabel}`
                                     : cleanupCountdown === 0
-                                    ? "Sedang membersihkan file lokal"
+                                    ? "Menunggu worker cleanup"
                                     : `Auto-cleanup bertahap · ${cleanupCountdown} detik`}
                                 </strong>
                                 <small>
                                   {cleanupComplete
                                     ? "Backend sudah mengonfirmasi seluruh file benar-benar terhapus."
-                                    : "Upload dan URL YouTube sudah terverifikasi aman."}
+                                    : cleanupHold || latestUpload.clip_delete_error || "Upload dan URL YouTube sudah terverifikasi aman."}
                                 </small>
                               </span>
                             </div>
@@ -1112,7 +1132,7 @@ export function ResultsSection({
                                             ? `Selesai nyata · ${stepDetail.duration_ms} ms · ${stepDetail.removed_items} item`
                                             : stepComplete
                                               ? "Selesai dan terverifikasi backend"
-                                              : "Menunggu giliran backend"}
+                                              : cleanupHold ? "Menunggu konfirmasi TikTok" : "Menunggu giliran backend"}
                                       </small>
                                     </span>
                                   </li>
@@ -1122,7 +1142,7 @@ export function ResultsSection({
                             <p>
                               {cleanupComplete
                                 ? "Semua checklist terkonfirmasi. Card akan ditutup otomatis."
-                                : "Jika penghapusan gagal, backend akan retry otomatis tanpa menghapus video YouTube."}
+                                : cleanupHold || "Jika penghapusan gagal, backend akan retry otomatis tanpa menghapus video YouTube."}
                             </p>
                           </div>
                         </>
@@ -1191,7 +1211,7 @@ export function ResultsSection({
                     <div className="youtubeUploadError tiktokUploadError" title={latestTikTokUpload.error}>
                       <strong>{hasPendingTikTokPost ? "Hasil posting perlu diperiksa" : tiktokAutomaticRetryLabel(latestTikTokUpload) ? "TikTok dijadwalkan ulang otomatis" : tiktokPrivacyPending ? "Pengaturan privasi belum selesai" : "Upload TikTok gagal"}</strong>
                       <span>{hasPendingTikTokPost ? "Post pernah dicoba, tetapi hasil akhirnya belum terkonfirmasi. Periksa daftar posting sebelum mengirim video yang sama lagi." : tiktokAutomaticRetryLabel(latestTikTokUpload) || friendlyTikTokUploadError(latestTikTokUpload.error, latestTikTokUpload.visibility)}</span>
-                      {hasPendingTikTokPost ? (
+                      {hasPendingTikTokPost || isLongForm ? (
                         <a href="https://www.tiktok.com/tiktokstudio/content" target="_blank" rel="noreferrer">Buka daftar posting TikTok</a>
                       ) : tiktokAutomaticRetryLabel(latestTikTokUpload) ? (
                         <span>Backend akan memasukkan percobaan baru ke antrean. Anda tidak perlu menekan Ulangi.</span>
@@ -1200,7 +1220,7 @@ export function ResultsSection({
                         onClick={shouldRetryTikTokUpload
                           ? () => onUploadClipToTikTok(clip)
                           : onCheckTikTokSession}
-                        disabled={isTikTokLoginActive}
+                        disabled={isTikTokLoginActive || (shouldRetryTikTokUpload && !isUploadReady)}
                       >
                         <RefreshCw size={14} />
                         <span>{isTikTokLoginActive

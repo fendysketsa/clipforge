@@ -1,5 +1,25 @@
 import type { TikTokUploadJob } from "../types/clip.type";
 
+/** Retry only the persisted attempt; never recreate its caption or privacy. */
+export function createTikTokRetrier(fetcher: typeof fetch, baseUrl: string,
+  errorMessage: (response: Response, fallback: string) => Promise<string>) {
+  const active = new Map<string, Promise<TikTokUploadJob>>();
+  return (uploadId: string): Promise<TikTokUploadJob> => {
+    const pending = active.get(uploadId);
+    if (pending) return pending;
+    const request = (async () => {
+      const response = await fetcher(`${baseUrl}/api/tiktok/uploads/${encodeURIComponent(uploadId)}/retry`, {
+        method: "POST", signal: AbortSignal.timeout(120_000),
+      });
+      if (!response.ok) throw new Error(await errorMessage(response, "Pemulihan TikTok masih ditahan"));
+      return response.json() as Promise<TikTokUploadJob>;
+    })();
+    active.set(uploadId, request);
+    void request.finally(() => active.delete(uploadId)).catch(() => undefined);
+    return request;
+  };
+}
+
 export function tiktokUploadForClip(uploads: TikTokUploadJob[], clipUrl: string) {
   const rows = uploads.filter((row) => row.clip_url === clipUrl && !row.dry_run)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));

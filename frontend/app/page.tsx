@@ -43,6 +43,7 @@ import {
   getYouTubeUploads,
   importYouTubeCdpCookies,
   probeUrlSource,
+  retryTikTokUpload,
   setupYouTubeOneTimeLogin,
   setAutoViralScheduleEnabled,
   startTikTokLogin,
@@ -80,6 +81,7 @@ import {
 } from "../lib/constants";
 import { isActiveJob } from "../lib/utils";
 import { createPollingTask } from "../lib/pollTask";
+import { tiktokUploadForClip } from "../lib/tiktokRetry";
 import type {
   BackgroundMode,
   AutoViralScheduleStatus,
@@ -1395,20 +1397,23 @@ export default function HomePage() {
 
   const handleUploadClipToTikTok = useCallback(async (clip: ClipFile) => {
     if (!job) return;
+    const previous = tiktokUploadForClip(tiktokUploads, clip.url).latest;
+    const retry = previous?.status === "failed";
     try {
-      const upload = await toast.promise(createTikTokUpload(job.id, clip.url), {
-        loading: "Memasukkan clip ke antrean TikTok Only you...",
+      const upload = await toast.promise(retry ? retryTikTokUpload(previous.id) : createTikTokUpload(job.id, clip.url), {
+        loading: retry ? "Memeriksa sesi, QC, dan percobaan TikTok sebelumnya..." : "Memasukkan clip ke antrean TikTok Only you...",
         success: (item) => item.status === "completed"
           ? "Clip identik sudah ada di TikTok; duplikat dilewati."
-          : `Upload TikTok @${item.target_handle} masuk antrean sebagai Only you.`,
+          : `Upload TikTok @${item.target_handle} masuk antrean sebagai ${item.visibility === "public" ? "Everyone" : "Only you"}.`,
         error: (uploadError) => uploadError instanceof Error ? uploadError.message : "Gagal upload TikTok",
       });
       setTiktokUploads((current) => [upload, ...current.filter((item) => item.id !== upload.id)]);
       loadTikTokUploads().catch(() => undefined);
     } catch {
       // Status sudah ditampilkan oleh toast.
+      await loadTikTokUploads().catch(() => undefined);
     }
-  }, [job, loadTikTokUploads]);
+  }, [job, loadTikTokUploads, tiktokUploads]);
 
   const handleUploadAllToTikTok = useCallback(async () => {
     if (!job?.clips.length) return;

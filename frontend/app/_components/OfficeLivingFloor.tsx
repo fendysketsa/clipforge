@@ -61,8 +61,8 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
   })();
   const spotlight = prominentSeat === null ? null : OFFICE_PEOPLE[prominentSeat];
   const spotlightWork = spotlight ? workRows.find(row => row.id === spotlight.id)?.work[0] : null;
-  const latest = useRef({ selected, bubbles, states, repairing: Boolean(repairBrief) });
-  latest.current = { selected, bubbles, states, repairing: Boolean(repairBrief) };
+  const latest = useRef({ selected, bubbles, states, workCues, night, repairing: Boolean(repairBrief) });
+  latest.current = { selected, bubbles, states, workCues, night, repairing: Boolean(repairBrief) };
   useEffect(() => {
     if (!host.current) return;
     const element = host.current;
@@ -87,6 +87,8 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
         const shift = Math.max(half + 10 - person.x, Math.min(0, element.clientWidth - half - 10 - person.x));
         label.style.setProperty("--speech-shift", `${shift}px`);
         label.dataset.activity = person.activity;
+        label.dataset.worldX = String(person.worldX);
+        label.dataset.worldZ = String(person.worldZ);
       }
       for (const room of rooms) {
         const label = areas.current.get(room.id);
@@ -109,20 +111,28 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
   }, []);
   useEffect(() => {
     if (!ready || !scene.current) return;
-    scene.current.zoom(zoom); scene.current.render(elapsed.current, night, latest.current.states);
+    const render = () => {
+      const current = latest.current;
+      scene.current?.render(elapsed.current, current.night, current.states, current.workCues);
+    };
+    render();
     if (!animate || !inView) return;
     let frame = 0, previous = performance.now();
     const tick = (time: number) => {
       if (time - previous >= 32) {
         elapsed.current += Math.min((time - previous) / 1000, .1); previous = time;
-        scene.current?.render(elapsed.current, night, latest.current.states, workCues);
+        render();
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [ready, animate, inView, night, zoom]);
-  useEffect(() => { scene.current?.render(elapsed.current, night, latest.current.states, workCues); }, [selected, bubbles, night, snapshot]);
+  }, [ready, animate, inView]);
+  useEffect(() => { if (ready) scene.current?.zoom(zoom); }, [ready, zoom]);
+  useEffect(() => {
+    const current = latest.current;
+    scene.current?.render(elapsed.current, current.night, current.states, current.workCues);
+  }, [selected, bubbles, night, snapshot]);
   useEffect(() => { if (follow && selected !== 'all') scene.current?.focusOn(selected); }, [follow, selected]);
   useEffect(() => { scene.current?.setAttention(attentionSeat); }, [ready, attentionSeat]);
   useEffect(() => {

@@ -7,6 +7,7 @@ const digest = data => crypto.createHash('sha256').update(data).digest('hex');
 const requiredJS = ['jobDirectorRecovery', 'history-four-columns', 'jobPlatformQueue', '/reconcile',
   'officeHQ', '/api/ai-office', 'officeFloorRooms', 'officeIncidentBoard', 'officeWorkBoard', 'officeWorkTools',
   'AI Office 3D', 'office3dFloor', 'officeWalker',
+  'worldX', 'worldZ', 'Aktifkan gerak',
   'officeDioramaStage', 'officePersonLabel', 'officeSpeech', 'Antrean langsung', 'RYUUNDY / CREATIVE STUDIO',
   'dijadwalkan ulang otomatis', 'pengaturan privasi tertunda', 'jobAutomaticHandling', 'Percepat pemeriksaan', 'Terjadwal otomatis',
   'cronActivityHeading', 'Detail pemeriksaan', 'cronDailyLanes',

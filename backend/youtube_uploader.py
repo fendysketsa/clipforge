@@ -135,9 +135,16 @@ def log(message: str) -> None:
 
 
 def install_browser_dialog_guard(page) -> None:
+    if getattr(page, "_clipforge_dialog_guard_installed", False) is True:
+        return
     def dismiss_dialog(dialog) -> None:
         try:
             message = getattr(dialog, "message", "")
+            if (getattr(dialog, "type", "") == "beforeunload"
+                    and getattr(page, "_clipforge_allow_beforeunload", False) is True):
+                dialog.accept()
+                log("Navigasi uploader dilanjutkan setelah dialog beforeunload.")
+                return
             log(f"Dialog browser ditutup: {message or 'tanpa pesan'}")
             dialog.dismiss()
         except Exception as exc:
@@ -145,15 +152,19 @@ def install_browser_dialog_guard(page) -> None:
 
     try:
         page.on("dialog", dismiss_dialog)
+        page._clipforge_dialog_guard_installed = True
     except Exception:
         pass
 
 
 def install_context_dialog_guard(context) -> None:
+    if getattr(context, "_clipforge_dialog_guard_installed", False) is True:
+        return
     try:
         for page in context.pages:
             install_browser_dialog_guard(page)
         context.on("page", install_browser_dialog_guard)
+        context._clipforge_dialog_guard_installed = True
     except Exception:
         pass
 
@@ -1499,7 +1510,14 @@ def safe_goto(page, url: str, *, wait_until: str = "domcontentloaded", timeout: 
     last_error = None
     for attempt in range(3):
         try:
-            page.goto(url, wait_until=wait_until, timeout=timeout)
+            allow_beforeunload = getattr(page, "_clipforge_allow_beforeunload", False)
+            try:
+                # Dismissing beforeunload cancels this navigation and produces
+                # ERR_ABORTED. Permit only this explicit uploader navigation.
+                page._clipforge_allow_beforeunload = True
+                page.goto(url, wait_until=wait_until, timeout=timeout)
+            finally:
+                page._clipforge_allow_beforeunload = allow_beforeunload
             try:
                 page.wait_for_load_state("domcontentloaded", timeout=min(5000, timeout))
             except Exception:
@@ -3646,8 +3664,9 @@ def thumbnail_upload_state(page) -> dict[str, object]:
       const preview = uploader.querySelector('.preview, #preview-button');
       return {
         found: true,
-        selected: uploader.hasAttribute('selected') && isVisible(preview),
-        uploading: uploader.hasAttribute('is-ongoing-transfer'),
+        selected: (uploader.hasAttribute('selected')
+          || uploader.classList.contains('ytcpThumbnailUploaderHostSelected')) && isVisible(preview),
+        uploading: uploader.hasAttribute('is-ongoing-transfer') || uploader.isOngoingTransfer === true,
         error,
       };
     }

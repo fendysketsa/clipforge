@@ -148,7 +148,8 @@ def backend_contract(base: str) -> dict:
     optimization = get_json(base + '/api/runtime/optimization')
     if (optimization.get('version') != 1 or any(optimization.get(key) is not True for key in (
             'dashboard_upload_view', 'full_upload_evidence_preserved', 'owned_render_sessions',
-            'native_checkpoint_json', 'daily_plan_projection'))):
+            'native_checkpoint_json', 'daily_plan_projection', 'cleanup_prerequisite_hold',
+            'cleanup_retry_deadline', 'youtube_thumbnail_selected_class', 'youtube_navigation_dialog_guard'))):
         raise RuntimeError('Runtime optimization policy is stale')
     source_download = get_json(base + '/api/runtime/source-download')
     if (source_download.get('version') != 1 or source_download.get('transport_retry_delays') != [2,5]

@@ -1,0 +1,127 @@
+{
+  "first": {
+    "ready": "true",
+    "animated": "true",
+    "live": "true",
+    "canvas": true,
+    "size": [
+      1440,
+      1000
+    ],
+    "people": [
+      {
+        "id": "production",
+        "left": "559.934px",
+        "top": "379.958px",
+        "activity": "desk",
+        "stage": "source"
+      },
+      {
+        "id": "quality",
+        "left": "672.382px",
+        "top": "418.124px",
+        "activity": "desk",
+        "stage": null
+      },
+      {
+        "id": "distribution",
+        "left": "1257.11px",
+        "top": "616.589px",
+        "activity": "chat",
+        "stage": "upload"
+      },
+      {
+        "id": "recovery",
+        "left": "1369.56px",
+        "top": "654.755px",
+        "activity": "coffee",
+        "stage": null
+      },
+      {
+        "id": "cleanup",
+        "left": "500.561px",
+        "top": "435.935px",
+        "activity": "snack",
+        "stage": null
+      },
+      {
+        "id": "facebook",
+        "left": "613.009px",
+        "top": "474.101px",
+        "activity": "cards",
+        "stage": null
+      },
+      {
+        "id": "director",
+        "left": "987.237px",
+        "top": "524.99px",
+        "activity": "patrol",
+        "stage": null
+      }
+    ]
+  },
+  "second": {
+    "ready": "true",
+    "animated": "true",
+    "live": "true",
+    "canvas": true,
+    "size": [
+      1440,
+      1000
+    ],
+    "people": [
+      {
+        "id": "production",
+        "left": "564.191px",
+        "top": "416.98px",
+        "activity": "desk",
+        "stage": "transcript"
+      },
+      {
+        "id": "quality",
+        "left": "686.261px",
+        "top": "458.411px",
+        "activity": "desk",
+        "stage": null
+      },
+      {
+        "id": "distribution",
+        "left": "1321.02px",
+        "top": "673.856px",
+        "activity": "chat",
+        "stage": "upload"
+      },
+      {
+        "id": "recovery",
+        "left": "1443.09px",
+        "top": "715.288px",
+        "activity": "coffee",
+        "stage": null
+      },
+      {
+        "id": "cleanup",
+        "left": "499.739px",
+        "top": "477.746px",
+        "activity": "snack",
+        "stage": null
+      },
+      {
+        "id": "facebook",
+        "left": "621.808px",
+        "top": "519.178px",
+        "activity": "cards",
+        "stage": null
+      },
+      {
+        "id": "director",
+        "left": "1028.05px",
+        "top": "574.42px",
+        "activity": "patrol",
+        "stage": null
+      }
+    ]
+  },
+  "errors": [],
+  "console": [],
+  "responses": []
+}
