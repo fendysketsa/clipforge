@@ -51,6 +51,14 @@ RUN apt-get update \
       espeak-ng \
       procps \
       unzip \
+      xz-utils \
+      libx11-6 \
+      libxrender1 \
+      libxi6 \
+      libxxf86vm1 \
+      libxfixes3 \
+      libxkbcommon0 \
+      libsm6 \
     && curl -fsSLo /tmp/deno.zip \
       "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-x86_64-unknown-linux-gnu.zip" \
     && unzip -q /tmp/deno.zip -d /usr/local/bin \
@@ -59,9 +67,28 @@ RUN apt-get update \
     && rm -f /tmp/deno.zip \
     && rm -rf /var/lib/apt/lists/*
 
+# One production animation backend, pinned to an audited official archive.
+# Installation is part of the standard image build, never a host activation step.
+ARG BLENDER_VERSION=4.2.3
+RUN curl -fsSLo /tmp/blender.tar.xz \
+      "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
+    && echo "3a64efd1982465395abab4259b4091d5c8c56054c7267e9633e4f702a71ea3f4  /tmp/blender.tar.xz" | sha256sum -c - \
+    && mkdir -p /opt/blender \
+    && tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /opt/blender \
+    && ln -s /opt/blender/blender /usr/local/bin/blender \
+    && rm /tmp/blender.tar.xz \
+    && blender --version
+
 COPY requirements.txt .
 RUN python -m pip install --upgrade pip \
     && python -m pip install -r requirements.txt
+
+# Free local neural tools are isolated from CTranslate2 and backend dependencies.
+# Public checkpoints are cached on /app/data by normal first use, with no paid API.
+COPY requirements-free-animation.txt /tmp/requirements-free-animation.txt
+RUN python -m venv /opt/free-animation \
+    && /opt/free-animation/bin/pip install -r /tmp/requirements-free-animation.txt
+ENV FREE_ANIMATION_PYTHON=/opt/free-animation/bin/python
 
 RUN python -m playwright install --with-deps chromium
 
@@ -89,6 +116,9 @@ RUN cd /app/motlab \
 RUN chmod 0755 /app/docker-entrypoint.sh \
     && mkdir -p outputs uploads data \
     && python /app/deployment_runtime.py build \
+    && python -c "from free_animation import verify_installation; print(verify_installation())" \
+    && python -c "from cinematic.audio import verify_local_voice; print(verify_local_voice())" \
+    && python -c "from cinematic.production import verify_backend, verify_packaged_evidence; print(verify_backend()); evidence = verify_packaged_evidence(); print({'cinematic_mechanical_ready': evidence['passed'], 'cinematic_visual_accepted': evidence.get('visual_passed', False)})" \
     && python -c "from youtube_community_content import verify_artwork; verify_artwork(); print('Community illustrated artwork and typography verified')" \
     && python -c "import api; print('Backend import verified before container recreation')"
 

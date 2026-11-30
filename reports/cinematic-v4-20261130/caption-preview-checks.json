@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "failures": [],
+  "decoded_frames": 60,
+  "black_frames": [],
+  "size": [
+    540,
+    960
+  ],
+  "fps": 12.0,
+  "mean_frame_change": 4.067264987445071
+}

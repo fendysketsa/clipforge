@@ -15,7 +15,7 @@ from typing import Any
 
 import requests
 
-from .schema import ActionKeyframe, CharacterSpec, Scene, Storyboard
+from .schema import ActionKeyframe, CharacterSpec, Scene, Storyboard, SemanticAction
 
 OLLAMA_URL = os.environ.get('OLLAMA_URL', 'http://127.0.0.1:11434').rstrip('/')
 MODEL = os.environ.get('CINEMATIC_LLM_MODEL', 'qwen2.5-coder:3b')
@@ -36,8 +36,10 @@ _LLM_SCHEMA = {
             'type': 'object', 'properties': {
                 'location': {'type': 'string'}, 'narration': {'type': 'string'},
                 'body_action': {'type': 'string'}, 'emotion': {'type': 'string'},
-                'object': {'type': 'string'}, 'dialogue': {'type': 'string'}},
-            'required': ['location', 'narration', 'body_action', 'emotion', 'object']}},
+                'object': {'type': 'string'}, 'dialogue': {'type': 'string'},
+                'action': {'type':'string'}, 'actor_index': {'type':'integer'},
+                'partner_index': {'type':'integer'}},
+            'required': ['location', 'narration', 'body_action', 'emotion', 'object', 'action']}},
     },
     'required': ['title', 'genre', 'tone', 'message', 'audience', 'hook', 'ending', 'characters', 'scenes'],
 }
@@ -167,17 +169,18 @@ def _keyframes(action: str, duration: float) -> list[ActionKeyframe]:
 
 
 def _scene(raw: dict[str, Any], index: int, topic: str, characters: list[CharacterSpec]) -> Scene:
+    if raw.get('actor_index',0) != 0 or raw.get('partner_index',1) != 1:
+        raise ValueError('Unsupported actor selection: this director uses the lead and first partner')
     body = str(raw.get('body_action') or '').strip() or 'tokoh berekspresi'
     narration = str(raw.get('narration') or '').strip() or f'Dalam adegan ini, {body}.'
     narration = narration if len(narration) >= 8 else f'{narration} {topic}'
     location = str(raw.get('location') or 'lingkungan sekitar').strip()
     emotion = str(raw.get('emotion') or 'tenang').strip()
     obj = str(raw.get('object') or 'lingkungan adegan').strip()
-    action = detect_action(f'{body} {narration}')
-    if action == 'idle':
-        action = 'gesture'
-    if index == 0 and action == 'gesture':
-        action = 'ride'
+    action = str(raw.get('action') or detect_action(body))
+    from .motion3d import SUPPORTED
+    if action not in SUPPORTED or (action=='idle' and not raw.get('action')):
+        raise ValueError(f'Unsupported semantic action in scene {index+1}: {body}. Supply an authored supported action.')
     angle, movement = _camera(action, index)
     kind = _scene_kind(location)
     sky, ground, foliage = _PALETTES[kind]
@@ -196,7 +199,7 @@ def _scene(raw: dict[str, Any], index: int, topic: str, characters: list[Charact
         camera_angle=angle, camera_movement=movement,
         lighting=('cahaya hangat dari samping, bayangan lembut' if kind == 'home'
                   else 'cahaya siang yang lembut, bayangan kontak'),
-        visual_style='cinematic_2d_cartoon',
+        visual_style='cinematic_3d_cartoon',
         image_prompt=f'{body}, {location}, {obj}, {emotion}, karakter konsisten, kartun sinematik 9:16',
         negative_prompt='teks, logo, watermark, distorsi tubuh, jari tambahan, wajah berubah',
         motion_prompt=f'{action}: gerakan tubuh artikulasi, kontak objek, kamera {movement}',
@@ -207,20 +210,26 @@ def _scene(raw: dict[str, Any], index: int, topic: str, characters: list[Charact
         transition='cut' if index == 0 else 'dissolve',
         continuity_state=f'adegan-{index+1}:{action}:{_hash_seed(body)[:6]}',
         props=[obj], action_keyframes=_keyframes(action, duration),
+        semantic_actions=[SemanticAction(actor=characters[0].id,action=action,
+                           partner=characters[1].id if len(characters)>1 else None,
+                           emotion=emotion,target='bicycle_01' if action in {'ride','pedal','lose_balance'} else None,
+                           constraints=['hands_on_handlebars','feet_on_pedals','pelvis_on_seat',
+                                        'wheel_speed_synchronized'] if action in {'ride','pedal','lose_balance'} else [])],
     )
 
 
-def _llm_story(topic: str) -> dict[str, Any]:
+def _llm_story(topic: str, model: str | None = None) -> dict[str, Any]:
     prompt = (
         'Kamu adalah sutradara film animasi pendek Indonesia. Pahami topik berikut dan buat cerita '
         'yang relevan, natural, sinematik, menghibur, serta memiliki hook kuat dan akhir yang bermakna. '
         'Setiap adegan harus menggambarkan aksi secara visual, bukan hanya menceritakannya.\n\n'
         f'TOPIK: {topic}\n\n'
+        'Isi action dengan aksi semantik, bukan koordinat. Aksi yang terpasang: idle, walk, run, approach, ride, pedal, lose_balance, fall, land, sit, kneel, stand, help_stand, emotional, gesture, talk, reach. Jika tidak sesuai, gunakan nama aksi sebenarnya agar compiler menolak, jangan menggantinya dengan aksi lain. '
         'Kembalikan HANYA JSON sesuai skema. Gunakan Bahasa Indonesia. Jangan menambahkan penjelasan.'
     )
     response = requests.post(
         f'{OLLAMA_URL}/api/generate',
-        json={'model': MODEL, 'prompt': prompt, 'format': _LLM_SCHEMA,
+        json={'model': model or MODEL, 'prompt': prompt, 'format': _LLM_SCHEMA,
               'stream': False, 'options': {'temperature': 0.25, 'num_predict': 1400}},
         timeout=TIMEOUT,
     )
@@ -269,7 +278,7 @@ def _canonical_bicycle(topic: str) -> dict[str, Any] | None:
              'emotion': 'peduli', 'object': 'tangan penolong dan tangan anak'},
             {'location': 'jalan perumahan',
              'narration': 'Anak tersenyum lagi. Kebaikan kecil ternyata berarti besar.',
-             'body_action': 'anak berdiri dan tersenyum bersama penolong',
+             'body_action': 'anak tersenyum dan berterima kasih kepada penolong', 'action':'emotional',
              'emotion': 'hangat', 'object': 'senyum dan hati kartun'},
         ],
     }
@@ -309,23 +318,20 @@ def _fallback_story(topic: str) -> dict[str, Any]:
 
 def author_storyboard(topic: str, *, use_llm: bool = True, model: str | None = None) -> tuple[Storyboard, bool]:
     """Return (validated storyboard, used_llm). Falls back without lying."""
-    raw: dict[str, Any] | None = None
-    if use_llm:
+    raw = _canonical_bicycle(topic)
+    used_llm = False
+    if raw is None:
+        if not use_llm:
+            raise ValueError('This topic requires an authored storyboard or Ollama; no unrelated fallback story is allowed')
         try:
-            raw = _llm_story(topic)
-        except Exception:
-            raw = None
-    canonical = _canonical_bicycle(topic)
-    if canonical is not None:
-        raw = canonical
-        used_llm = False
-    else:
-        used_llm = raw is not None
-    raw = raw or _fallback_story(topic)
+            raw = _llm_story(topic, model=model)
+            used_llm = True
+        except Exception as exc:
+            raise RuntimeError('Story planning unavailable; no unrelated story was substituted') from exc
     characters = _characters(raw.get('characters') or [], topic)
     scenes = raw.get('scenes') or []
     if len(scenes) < 2:
-        scenes = _fallback_story(topic)['scenes']
+        raise ValueError('Director must provide at least two authored scenes')
     built = [_scene(item, index, topic, characters) for index, item in enumerate(scenes[:8])]
     storyboard = Storyboard(
         topic=topic, title=str(raw.get('title') or topic)[:160],
@@ -336,6 +342,6 @@ def author_storyboard(topic: str, *, use_llm: bool = True, model: str | None = N
         hook=str(raw.get('hook') or built[0].body_action)[:240],
         ending=str(raw.get('ending') or built[-1].narration)[:240],
         factual_basis=str(raw.get('factual_basis') or 'Cerita fiksi orisinal.')[:400],
-        characters=characters, scenes=built,
+        characters=characters, scenes=built, visual_style='cinematic_3d_cartoon',
     )
     return storyboard, used_llm

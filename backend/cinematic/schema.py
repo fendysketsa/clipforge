@@ -9,7 +9,8 @@ CAMERA_ANGLES = ('wide', 'medium', 'close', 'extreme_close', 'over_shoulder')
 CAMERA_MOVES = ('static', 'pan', 'dolly_in', 'dolly_out', 'tracking', 'tilt')
 TRANSITIONS = ('cut', 'fade', 'dissolve', 'whip')
 ACTIONS = ('idle', 'ride', 'pedal', 'lose_balance', 'fall', 'land', 'approach',
-           'kneel', 'help_stand', 'stand', 'emotional', 'gesture', 'walk', 'run')
+           'kneel', 'help_stand', 'stand', 'emotional', 'gesture', 'walk', 'run',
+           'sit', 'talk', 'reach')
 
 
 class CharacterSpec(BaseModel):
@@ -18,7 +19,7 @@ class CharacterSpec(BaseModel):
     role: str = Field(min_length=1, max_length=80)
     appearance: str = Field(min_length=2, max_length=240)
     clothing: str = Field(min_length=2, max_length=160)
-    colors: list[str] = Field(min_length=2, max_length=5)
+    colors: list[str] = Field(min_length=3, max_length=5)
     proportions: str = Field(min_length=2, max_length=120)
     identity_seed: str = Field(min_length=4, max_length=64)
 
@@ -38,6 +39,17 @@ class ActionKeyframe(BaseModel):
     pose: dict[str, float] = Field(default_factory=dict)
     object_state: dict[str, float] = Field(default_factory=dict)
     camera: dict[str, float] = Field(default_factory=dict)
+
+
+class SemanticAction(BaseModel):
+    model_config = {'extra': 'forbid'}
+    actor: str = Field(min_length=1)
+    action: str = Field(min_length=1)
+    target: str | None = None
+    partner: str | None = None
+    emotion: str = 'neutral'
+    speed: str = 'moderate'
+    constraints: list[str] = Field(default_factory=list)
 
 
 class Scene(BaseModel):
@@ -66,6 +78,7 @@ class Scene(BaseModel):
     continuity_state: str = Field(min_length=2, max_length=200)
     props: list[str] = Field(default_factory=list)
     action_keyframes: list[ActionKeyframe] = Field(min_length=1)
+    semantic_actions: list[SemanticAction] = Field(default_factory=list)
 
     @model_validator(mode='after')
     def keyframes_must_span_scene(self):

@@ -1,0 +1,52 @@
+{
+  "characters": [
+    {
+      "id": "c1",
+      "name": "Anak",
+      "role": "anak",
+      "appearance": "rambut pendek, kaos biru",
+      "clothing": "pakaian sederhana sesuai peran, konsisten di seluruh adegan",
+      "colors": [
+        "#f0b98a",
+        "#3f78b5",
+        "#2d3548"
+      ],
+      "proportions": "proporsi kartun 2,5 kepala, konsisten tiap adegan",
+      "identity_seed": "97270ab2b95e"
+    },
+    {
+      "id": "c2",
+      "name": "Penolong",
+      "role": "dewasa",
+      "appearance": "rambut gelap, kemeja hijau",
+      "clothing": "pakaian sederhana sesuai peran, konsisten di seluruh adegan",
+      "colors": [
+        "#d99a6c",
+        "#4c9a6a",
+        "#2d3548"
+      ],
+      "proportions": "proporsi kartun 2,5 kepala, konsisten tiap adegan",
+      "identity_seed": "29ec48571286"
+    }
+  ],
+  "fps": 12,
+  "width": 540,
+  "height": 960,
+  "engine": "CYCLES",
+  "samples": 12,
+  "shots": [
+    {
+      "scene_id": 1,
+      "action": "walk",
+      "actor": "c1",
+      "partner": "c2",
+      "duration": 5.0,
+      "camera": "wide",
+      "movement": "tracking",
+      "azimuth": 0.65
+    }
+  ],
+  "source_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5",
+  "frames": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/F/frames",
+  "telemetry": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/F/telemetry.json"
+}

@@ -47,3 +47,12 @@ reports/cron-rhythm-inserts-*/**/*.wav
 /backend/deployment-manifest.json
 /frontend/deployment-manifest.json
 /frontend/public/deployment.json
+
+# Local animation evidence keeps compact clips/reports, not per-frame render caches.
+reports/cinematic-v4-*/**/frames/
+reports/cinematic-v4-*/**/*.blend
+reports/cinematic-v4-*/**/*.blend1
+reports/cinematic-v4-*/**/*.log
+reports/cinematic-v4-*/probe/
+reports/cinematic-v4-*/acceptance/
+reports/cinematic-v4-*/acceptance-final/

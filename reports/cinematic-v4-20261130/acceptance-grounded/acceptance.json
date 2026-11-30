@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "tests": {
+    "A": {
+      "passed": true,
+      "motion": {
+        "passed": true,
+        "failures": [],
+        "max_blender_rig_error_m": 7.633118912497578e-07,
+        "max_foot_tilt_m": 0.0,
+        "max_ik_error_m": 1.6653345369377348e-16,
+        "max_contact_error_m": 0.0,
+        "max_stance_slide_m": 2.220446049250313e-16,
+        "min_ground_clearance_m": -1.5265566588595902e-16,
+        "wheel_travel_error_m": 0.0,
+        "frames": 60
+      },
+      "video": {
+        "passed": true,
+        "failures": [],
+        "decoded_frames": 60,
+        "black_frames": [],
+        "size": [
+          540,
+          960
+        ],
+        "fps": 12.0,
+        "mean_frame_change": 4.158051632140614
+      },
+      "visual_quality": "requires_frame_and_playback_review",
+      "publication_allowed": false,
+      "output": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/A/silent.mp4",
+      "sha256": "cebd271ab81f6538ca32ad7e122551f58d485c6a4d959bf4a6a5ed78eec84290",
+      "description": "Natural walking: world-space stance foot locks",
+      "render_application_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5",
+      "source_identity": "f569a1f6bf33ca85e0972ba2e5722dabb5ff5005e63145e1df92ab4fef81af8d"
+    },
+    "B": {
+      "passed": true,
+      "motion": {
+        "passed": true,
+        "failures": [],
+        "max_blender_rig_error_m": 9.684608464999152e-07,
+        "max_foot_tilt_m": 0.0,
+        "max_ik_error_m": 1.1102230246251565e-16,
+        "max_contact_error_m": 1.6653345369377348e-16,
+        "max_stance_slide_m": 0.0,
+        "min_ground_clearance_m": 0.4700078509572027,
+        "wheel_travel_error_m": 4.440892098500626e-16,
+        "frames": 60
+      },
+      "video": {
+        "passed": true,
+        "failures": [],
+        "decoded_frames": 60,
+        "black_frames": [],
+        "size": [
+          540,
+          960
+        ],
+        "fps": 12.0,
+        "mean_frame_change": 3.6600870998116766
+      },
+      "visual_quality": "requires_frame_and_playback_review",
+      "publication_allowed": false,
+      "output": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/B/silent.mp4",
+      "sha256": "6e6f821b18df8da0095816b9f717adf207c329085d4877b0bef442020ccdb85c",
+      "description": "Bicycle: hands, seat, pedals and rolling wheels",
+      "render_application_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5",
+      "source_identity": "f569a1f6bf33ca85e0972ba2e5722dabb5ff5005e63145e1df92ab4fef81af8d"
+    },
+    "C": {
+      "passed": true,
+      "motion": {
+        "passed": true,
+        "failures": [],
+        "max_blender_rig_error_m": 3.3085947202406106e-07,
+        "max_foot_tilt_m": 1.4901161193847656e-08,
+        "max_ik_error_m": 1.5577778178957092e-16,
+        "max_contact_error_m": 0.0,
+        "max_stance_slide_m": 0.0,
+        "min_ground_clearance_m": -1.5265566588595902e-16,
+        "wheel_travel_error_m": 0.0,
+        "frames": 60
+      },
+      "video": {
+        "passed": true,
+        "failures": [],
+        "decoded_frames": 60,
+        "black_frames": [],
+        "size": [
+          540,
+          960
+        ],
+        "fps": 12.0,
+        "mean_frame_change": 1.1149658662900181
+      },
+      "visual_quality": "requires_frame_and_playback_review",
+      "publication_allowed": false,
+      "output": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/C/silent.mp4",
+      "sha256": "4eed540cc4b40d4d63c3ce9fd1345876f8089dd3c16dfb533ba99712b91aa60f",
+      "description": "Ballistic fall, ground contact and impact settling",
+      "render_application_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5",
+      "source_identity": "f569a1f6bf33ca85e0972ba2e5722dabb5ff5005e63145e1df92ab4fef81af8d"
+    },
+    "D": {
+      "passed": true,
+      "motion": {
+        "passed": true,
+        "failures": [],
+        "max_blender_rig_error_m": 4.77825663829564e-07,
+        "max_foot_tilt_m": 1.4901161193847656e-08,
+        "max_ik_error_m": 2.320383136634458e-16,
+        "max_contact_error_m": 2.5438405243138006e-16,
+        "max_stance_slide_m": 0.0,
+        "min_ground_clearance_m": -1.5265566588595902e-16,
+        "wheel_travel_error_m": 0.0,
+        "frames": 60
+      },
+      "video": {
+        "passed": true,
+        "failures": [],
+        "decoded_frames": 60,
+        "black_frames": [],
+        "size": [
+          540,
+          960
+        ],
+        "fps": 12.0,
+        "mean_frame_change": 0.6158164626490898
+      },
+      "visual_quality": "requires_frame_and_playback_review",
+      "publication_allowed": false,
+      "output": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/D/silent.mp4",
+      "sha256": "473bbcf868fff4fecf419c0c1b4a30765f6e6ec839412059a31585585ba410c1",
+      "description": "Paired assisted rise with one shared hand target",
+      "render_application_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5",
+      "source_identity": "f569a1f6bf33ca85e0972ba2e5722dabb5ff5005e63145e1df92ab4fef81af8d"
+    },
+    "E": {
+      "passed": true,
+      "motion": {
+        "passed": true,
+        "failures": [],
+        "max_blender_rig_error_m": 2.9950963321688443e-07,
+        "max_foot_tilt_m": 1.4901161193847656e-08,
+        "max_ik_error_m": 1.1102230246251565e-16,
+        "max_contact_error_m": 0.0,
+        "max_stance_slide_m": 0.0,
+        "min_ground_clearance_m": -4.163336342344337e-17,
+        "wheel_travel_error_m": 0.0,
+        "frames": 60
+      },
+      "video": {
+        "passed": true,
+        "failures": [],
+        "decoded_frames": 60,
+        "black_frames": [],
+        "size": [
+          540,
+          960
+        ],
+        "fps": 12.0,
+        "mean_frame_change": 0.7178899874450722
+      },
+      "visual_quality": "requires_frame_and_playback_review",
+      "publication_allowed": false,
+      "output": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/E/silent.mp4",
+      "sha256": "0289740cf1cb2668ed4e3ccfeb6b79d1aeb612b28ae3f9f19f04e10513ebb1ec",
+      "description": "Continuous facial emotion and camera focus",
+      "render_application_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5",
+      "source_identity": "f569a1f6bf33ca85e0972ba2e5722dabb5ff5005e63145e1df92ab4fef81af8d"
+    },
+    "F": {
+      "passed": true,
+      "motion": {
+        "passed": true,
+        "failures": [],
+        "max_blender_rig_error_m": 7.633118912497578e-07,
+        "max_foot_tilt_m": 0.0,
+        "max_ik_error_m": 1.6653345369377348e-16,
+        "max_contact_error_m": 0.0,
+        "max_stance_slide_m": 2.220446049250313e-16,
+        "min_ground_clearance_m": -1.5265566588595902e-16,
+        "wheel_travel_error_m": 0.0,
+        "frames": 60
+      },
+      "video": {
+        "passed": true,
+        "failures": [],
+        "decoded_frames": 60,
+        "black_frames": [],
+        "size": [
+          540,
+          960
+        ],
+        "fps": 12.0,
+        "mean_frame_change": 4.158950878844947
+      },
+      "visual_quality": "requires_frame_and_playback_review",
+      "publication_allowed": false,
+      "output": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/F/silent.mp4",
+      "sha256": "3b2ed12c349e5e0aa132ddef33f76200c48140ec879d18a6b3605f8cfef47b1f",
+      "description": "Layered village environment, lighting and tracking parallax",
+      "render_application_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5",
+      "source_identity": "f569a1f6bf33ca85e0972ba2e5722dabb5ff5005e63145e1df92ab4fef81af8d"
+    }
+  },
+  "passed": true,
+  "scope": "mechanical_and_encoded_video_checks",
+  "visual_review": "reviewed",
+  "production_quality_claim": false,
+  "recovery": "E: one missing frame; F: two missing frames. Existing frame hashes unchanged. Rig telemetry reconstructed by the same frozen controller and Blender rig; only missing PNGs rendered.",
+  "render_application_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5",
+  "source_identity": "f569a1f6bf33ca85e0972ba2e5722dabb5ff5005e63145e1df92ab4fef81af8d",
+  "identity_scope": "Blender 4.2.3, blender_worker.py, motion3d.py, assets/studio.json; exact render dependencies unchanged, verified against render-source-manifest.json. Full application sources are independently fingerprinted by deployment_runtime.",
+  "visual_passed": false,
+  "visual_notes": [
+    "Reviewed decoded MP4 frame sequences A\u2013F and actual Blender rig/contact telemetry. These are silent isolated tests, not a finished narrated film.",
+    "Original stylized 3D assets improve shape, lighting, continuity and contact over the vector preview. Hands remain rounded mitts; finer anatomy, eyes and expressions need artistic polish.",
+    "Fall remains a controlled ballistic descent into seated support, with limited tumble and impact performance. It does not establish a natural ragdoll fall.",
+    "Environment has real depth, lighting and measured parallax, but architecture/canopy detail and shot composition still need work for the supplied cinematic target.",
+    "Technical acceptance is not film-quality acceptance. Full production remains held; no full-length story was generated or published."
+  ]
+}

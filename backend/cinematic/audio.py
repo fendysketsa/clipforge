@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import math
+import os
+import shutil
 import subprocess
+import tempfile
 import wave
 from pathlib import Path
 
@@ -13,6 +17,34 @@ from .schema import Storyboard
 
 RATE = 44100
 VOICE = 'id-ID-ArdiNeural'
+
+
+def tts_provider(value: str | None = None) -> str:
+    provider = (value or os.environ.get('CINEMATIC_TTS_PROVIDER', 'edge')).strip().lower()
+    if provider not in {'edge', 'espeak'}:
+        raise ValueError('CINEMATIC_TTS_PROVIDER must be edge or espeak')
+    return provider
+
+
+def _local_speech(text: str, path: Path) -> None:
+    binary = shutil.which('espeak-ng')
+    if not binary:
+        raise RuntimeError('Offline narration requires espeak-ng from the standard Docker image')
+    # Prose goes over stdin, never through a shell or command-line switches.
+    subprocess.run([binary, '-v', 'id', '-s', '155', '-w', str(path), '--stdin'],
+                   input=text, text=True, capture_output=True, check=True, timeout=60)
+
+
+def verify_local_voice() -> dict:
+    """Exercise Indonesian synthesis and decoding during normal build/startup."""
+    tts_provider()
+    with tempfile.TemporaryDirectory(prefix='cinematic-voice-') as directory:
+        path = Path(directory) / 'check.wav'
+        _local_speech('Animasi lokal siap digunakan.', path)
+        voice = _decode(path)
+        if len(voice) < RATE // 4 or float(np.max(np.abs(voice))) < 0.001:
+            raise RuntimeError('Offline Indonesian narration is empty or silent')
+    return {'provider': 'espeak', 'voice': 'id', 'network_required': False}
 
 
 def _decode(path: Path) -> np.ndarray:
@@ -78,23 +110,39 @@ def _write_wav(path: Path, signal: np.ndarray) -> None:
         stream.writeframes(pcm.tobytes())
 
 
-def build_audio(storyboard: Storyboard, work_dir: Path) -> tuple[Path, list[float]]:
+def build_audio(storyboard: Storyboard, work_dir: Path, *,
+                provider: str | None = None) -> tuple[Path, list[float]]:
     """Return (mixed wav, actual voice durations). Scene durations are updated first."""
     work_dir.mkdir(parents=True, exist_ok=True)
+    selected = tts_provider(provider)
+    extension = 'wav' if selected == 'espeak' else 'mp3'
+    paths = [work_dir / f'voice-{index}.{extension}' for index in range(len(storyboard.scenes))]
 
     async def speak(index: int, text: str):
-        await __import__('edge_tts').Communicate(text, VOICE).save(str(work_dir / f'voice-{index}.mp3'))
+        await asyncio.wait_for(
+            __import__('edge_tts').Communicate(text, VOICE).save(str(paths[index])), timeout=60)
 
     async def all_speak():
         await asyncio.gather(*(speak(i, scene.narration) for i, scene in enumerate(storyboard.scenes)))
 
-    asyncio.run(all_speak())
+    if selected == 'espeak':
+        for scene, path in zip(storyboard.scenes, paths):
+            _local_speech(scene.narration, path)
+    else:
+        # Keep the selected voice explicit; do not silently substitute robotic speech.
+        asyncio.run(all_speak())
 
-    voices = [_decode(work_dir / f'voice-{index}.mp3') for index in range(len(storyboard.scenes))]
+    voices = [_decode(path) for path in paths]
+    if any(not len(voice) or float(np.max(np.abs(voice))) < 0.001 for voice in voices):
+        raise RuntimeError('Narration is empty or silent; video production held')
     actual = [round(len(voice) / RATE, 2) for voice in voices]
+    durations = [max(scene.duration, math.ceil((len(voice) / RATE + 0.5) * 100) / 100)
+                 for scene, voice in zip(storyboard.scenes, voices)]
+    if any(duration > 30 for duration in durations):
+        raise RuntimeError('Narration exceeds the 30-second scene limit; shorten or split the script. Speech was not truncated.')
     # Tell the renderer to hold each scene long enough for its narration.
-    for scene, duration in zip(storyboard.scenes, actual):
-        scene.duration = min(30.0, max(scene.duration, round(duration + 0.5, 2)))
+    for scene, duration in zip(storyboard.scenes, durations):
+        scene.duration = duration
     scene_durations = [scene.duration for scene in storyboard.scenes]
 
     track = np.zeros(int(sum(scene_durations) * RATE) + RATE, dtype=np.float32)
@@ -118,4 +166,11 @@ def build_audio(storyboard: Storyboard, work_dir: Path) -> tuple[Path, list[floa
     track = track[:cursor] / 1.35
     output = work_dir / 'mixed.wav'
     _write_wav(output, track)
+    (work_dir / 'audio-production.json').write_text(json.dumps({
+        'provider': selected, 'voice': 'id' if selected == 'espeak' else VOICE,
+        'network_required': selected == 'edge', 'voice_durations': actual,
+        'scene_durations': scene_durations,
+        'quality': 'synthetic_offline' if selected == 'espeak' else 'neural_online',
+        'sound_effects': 'local_synthesis', 'music': 'local_synthesis',
+    }, indent=2) + '\n')
     return output, actual

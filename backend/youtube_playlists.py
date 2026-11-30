@@ -36,6 +36,7 @@ CRON_THEME_PLAYLISTS = {
     "hype_context": "Topik Ramai",
     "game_story_competitive": "Gaming",
     "podcast_kisah_hidup": "Kisah & Refleksi",
+    "self_growth_reflection": "Pengembangan Diri & Refleksi",
 }
 
 

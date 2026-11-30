@@ -72,8 +72,8 @@ def _verify_output(path: Path) -> None:
         raise RuntimeError('Durasi video terlalu pendek')
 
 
-def generate_from_storyboard(storyboard: Storyboard, out_dir: Path, *, mode: str = 'fast',
-                             progress=None) -> dict:
+def generate_from_storyboard(storyboard: Storyboard, out_dir: Path, *, mode: str = 'cinematic',
+                             progress=None, tts: str | None = None) -> dict:
     if mode not in {'fast', 'balanced', 'cinematic'}:
         raise ValueError('Mode harus fast, balanced, atau cinematic')
     out_dir = Path(out_dir)
@@ -85,25 +85,54 @@ def generate_from_storyboard(storyboard: Storyboard, out_dir: Path, *, mode: str
     if not qc.passed:
         raise RuntimeError('QC storyboard gagal: ' + '; '.join(qc.critical or ['skor di bawah target']))
 
-    audio_path, voice_durations = build_audio(storyboard, work)
-    backgrounds = _maybe_backgrounds(storyboard, work) if mode in {'balanced', 'cinematic'} else None
-    silent = work / 'silent.mp4'
-    render_scenes(storyboard, silent, backgrounds=backgrounds, progress=progress)
-    final = out_dir / 'final.mp4'
+    render_evidence = None
+    if mode == 'fast':
+        # Explicit legacy preview. No claim of production/art acceptance.
+        audio_path, voice_durations = build_audio(storyboard, work, provider=tts)
+        silent = work / 'silent.mp4'
+        render_scenes(storyboard, silent, progress=progress)
+    else:
+        from .compiler import compile_storyboard
+        from .production import acceptance_gate, render_job, verify_backend, default_acceptance_report
+        from .evidence import inspect_render
+        compile_storyboard(storyboard)  # Reject unsupported semantics before synthesis.
+        verify_backend()
+        acceptance_gate(default_acceptance_report())
+        audio_path, voice_durations = build_audio(storyboard, work, provider=tts)
+        # Synthesis sets measured scene lengths before the visual timeline is compiled.
+        shots = compile_storyboard(storyboard)
+        render_work = work / 'blender'
+        job = dict(characters=[item.model_dump() for item in storyboard.characters],
+                   shots=shots, fps=30, width=1080, height=1920, engine='CYCLES', samples=24)
+        silent = render_job(job, render_work, progress=progress)
+        render_evidence = inspect_render(silent, render_work/'telemetry.json',
+                                        expected_frames=sum(round(shot['duration']*30) for shot in shots),
+                                        fps=30, size=(1080,1920))
+        (out_dir/'render-qc.json').write_text(json.dumps(render_evidence,indent=2))
+        if not render_evidence['passed']:
+            raise RuntimeError('Production render failed decoded video/contact QC; output held in work directory')
+        # Captions are composed in screen space after the 3D camera.
+        from .subtitles import compose_captions
+        silent = compose_captions(silent, storyboard, work/'captioned.mp4')
+    final = out_dir / ('preview.mp4' if mode == 'fast' else 'final.mp4')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(silent), '-i', str(audio_path),
                     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest',
                     '-movflags', '+faststart', str(final)], check=True)
     _verify_output(final)
 
-    receipt = dict(mode=mode, used_llm=False, qc=qc.json(), voice_durations=voice_durations,
+    receipt = dict(mode=mode, backend='legacy_preview' if mode=='fast' else 'blender',
+                   production_accepted=False, publication_allowed=False,
+                   storyboard_qc=qc.json(), render_qc=render_evidence,
+                   used_llm=False, qc=qc.json(), voice_durations=voice_durations,
+                   audio_production=json.loads((work / 'audio-production.json').read_text()),
                    storyboard=storyboard.model_dump(), output=str(final))
     (out_dir / 'production.json').write_text(json.dumps(receipt, ensure_ascii=False, indent=2))
     return dict(output=str(final), qc=qc.json(), storyboard=storyboard, mode=mode,
                 audio=str(audio_path), voice_durations=voice_durations)
 
 
-def generate(topic: str, out_dir: Path, *, mode: str = 'fast', use_llm: bool = True,
-             model: str | None = None, progress=None) -> dict:
+def generate(topic: str, out_dir: Path, *, mode: str = 'cinematic', use_llm: bool = True,
+             model: str | None = None, progress=None, tts: str | None = None) -> dict:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     cached = out_dir / 'storyboard.json'
@@ -112,12 +141,14 @@ def generate(topic: str, out_dir: Path, *, mode: str = 'fast', use_llm: bool = T
     if cached.exists():
         try:
             storyboard = Storyboard.model_validate_json(cached.read_text())
-        except Exception:
-            storyboard = None
+            if storyboard.topic.strip() != topic.strip():
+                raise ValueError('Cached storyboard belongs to another topic; choose a new output directory')
+        except ValueError as exc:
+            raise ValueError('Cannot reuse storyboard cache: ' + str(exc)) from exc
     if storyboard is None:
         storyboard, used_llm = author_storyboard(topic, use_llm=use_llm, model=model or MODEL)
         cached.write_text(storyboard.model_dump_json(indent=2))
-    result = generate_from_storyboard(storyboard, out_dir, mode=mode, progress=progress)
+    result = generate_from_storyboard(storyboard, out_dir, mode=mode, progress=progress, tts=tts)
     result['used_llm'] = used_llm
     receipt = json.loads((out_dir / 'production.json').read_text())
     receipt['used_llm'] = used_llm

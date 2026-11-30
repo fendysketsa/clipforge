@@ -1,0 +1,13 @@
+# Isolated worker environment; never downgrade the backend/GPU transcription stack.
+torch==2.8.0
+torchvision==0.23.0
+diffusers==0.35.2
+transformers==4.56.2
+accelerate==1.10.1
+safetensors==0.6.2
+sentencepiece==0.2.1
+ftfy==6.3.1
+Pillow>=10.2,<13
+numpy>=1.26,<3
+opencv-python-headless==4.10.0.84
+imageio-ffmpeg==0.6.0

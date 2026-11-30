@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "motion": {
+    "passed": true,
+    "failures": [],
+    "max_blender_rig_error_m": 9.684608464999152e-07,
+    "max_foot_tilt_m": 0.0,
+    "max_ik_error_m": 1.1102230246251565e-16,
+    "max_contact_error_m": 1.6653345369377348e-16,
+    "max_stance_slide_m": 0.0,
+    "min_ground_clearance_m": 0.4700078509572027,
+    "wheel_travel_error_m": 4.440892098500626e-16,
+    "frames": 60
+  },
+  "video": {
+    "passed": true,
+    "failures": [],
+    "decoded_frames": 60,
+    "black_frames": [],
+    "size": [
+      540,
+      960
+    ],
+    "fps": 12.0,
+    "mean_frame_change": 3.6600870998116766
+  },
+  "visual_quality": "requires_frame_and_playback_review",
+  "publication_allowed": false,
+  "output": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/B/silent.mp4",
+  "sha256": "6e6f821b18df8da0095816b9f717adf207c329085d4877b0bef442020ccdb85c",
+  "description": "Bicycle: hands, seat, pedals and rolling wheels",
+  "source_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5"
+}

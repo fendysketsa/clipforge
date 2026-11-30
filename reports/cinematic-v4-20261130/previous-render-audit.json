@@ -1,0 +1,19 @@
+{
+  "passed": false,
+  "failures": [
+    "unnecessary_black_frames"
+  ],
+  "decoded_frames": 738,
+  "black_frames": [
+    141,
+    255,
+    384,
+    567
+  ],
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 30.0,
+  "mean_frame_change": 2.406068144127844
+}

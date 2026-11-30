@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "completed",
+  "mode": "opencv",
+  "billing": "local_only_no_paid_api",
+  "source": "/www/wwwroot/clipper/clipforge/reports/free-animation-collaboration-20261130/source.mp4",
+  "source_sha256": "1ce9c5b14b2315e6c3d6c64fbaf6a221e880a7b2c89404389e4e3d8a5cf5e300",
+  "prompt": "",
+  "seed": 42,
+  "seconds_requested": 3.0,
+  "stages": [
+    {
+      "engine": "opencv",
+      "evidence": {
+        "frames": 90,
+        "decoded_frames": 90,
+        "fps": 30.0,
+        "width": 360,
+        "height": 640,
+        "duration": 3.0,
+        "minimum_input_frame_mean": 59.44724681712963,
+        "source_audio_present": true,
+        "sha256": "401e6de642d2fe2dd1b3d0df0c88ad39e7e02f69763e64df4d8c592c686f99f4"
+      }
+    }
+  ],
+  "publication_allowed": false,
+  "review_required": true,
+  "output": "/www/wwwroot/clipper/clipforge/reports/free-animation-collaboration-20261130/opencv-preview/final.mp4"
+}

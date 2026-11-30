@@ -1,0 +1,10 @@
+{
+  "application_source_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5",
+  "visual_files": {
+    "blender_worker.py": "2549d82f531442e8227f4ce235696237e0ecbc66e6b266a5e24be24461f2ecc8",
+    "motion3d.py": "13a3419cc6b9d39d13dfe5ed481157a3ade1a305e945d1742e44bb74548d9fe8",
+    "assets/studio.json": "00d0300f74bb05d7acb0e368900182ae2a1f8c593bb2b92a555396b4c1663d3b"
+  },
+  "blender_version": "4.2.3",
+  "engine": "CYCLES"
+}

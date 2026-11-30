@@ -1,0 +1,16 @@
+{
+  "provider": "espeak",
+  "voice": "id",
+  "network_required": false,
+  "voice_durations": [
+    2.97,
+    3.26
+  ],
+  "scene_durations": [
+    3.48,
+    3.76
+  ],
+  "quality": "synthetic_offline",
+  "sound_effects": "local_synthesis",
+  "music": "local_synthesis"
+}

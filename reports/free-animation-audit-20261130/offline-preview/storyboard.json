@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "topic": "Anak jatuh dari sepeda lalu dibantu orang lain",
+  "title": "Uji narasi offline: dua adegan awal",
+  "genre": "drama sehari-hari",
+  "tone": "hangat, menyentuh",
+  "message": "Kebaikan kecil saat seseorang terjatuh bisa berarti besar.",
+  "audience": "keluarga dan penonton media sosial",
+  "hook": "Detik pertama: anak mengayuh sepeda, lalu sepeda mulai oleng.",
+  "ending": "Dua tokoh berdiri bersama dengan senyum; pesan kebaikan muncul.",
+  "factual_basis": "Cerita fiksi orisinal untuk ilustrasi kebaikan; bukan kejadian nyata.",
+  "visual_style": "cinematic_3d_cartoon",
+  "characters": [
+    {
+      "id": "c1",
+      "name": "Anak",
+      "role": "anak yang bersepeda",
+      "appearance": "anak kecil ceria dengan rambut pendek",
+      "clothing": "pakaian sederhana sesuai peran, konsisten di seluruh adegan",
+      "colors": [
+        "#f0b98a",
+        "#3f78b5",
+        "#2d3548"
+      ],
+      "proportions": "proporsi kartun 2,5 kepala, konsisten tiap adegan",
+      "identity_seed": "ba01e8a5a849"
+    },
+    {
+      "id": "c2",
+      "name": "Penolong",
+      "role": "orang dewasa yang menolong",
+      "appearance": "orang dewasa ramah dengan kemeja oranye terang",
+      "clothing": "pakaian sederhana sesuai peran, konsisten di seluruh adegan",
+      "colors": [
+        "#d99a6c",
+        "#4c9a6a",
+        "#2d3548"
+      ],
+      "proportions": "proporsi kartun 2,5 kepala, konsisten tiap adegan",
+      "identity_seed": "db94bde195e3"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_id": 1,
+      "duration": 2.0,
+      "location": "jalan perumahan",
+      "environment": "jalan perumahan; street dengan pencahayaan sinematik",
+      "characters": [
+        "Anak",
+        "Penolong"
+      ],
+      "character_reference": [
+        "c1",
+        "c2"
+      ],
+      "character_emotion": "gembira",
+      "facial_expression": "ekspresi natural sesuai narasi",
+      "body_action": "anak bersepeda dan mengayuh",
+      "object_interaction": "sepeda dengan roda berputar",
+      "camera_angle": "close",
+      "camera_movement": "dolly_in",
+      "lighting": "cahaya siang yang lembut, bayangan kontak",
+      "visual_style": "cinematic_3d_cartoon",
+      "image_prompt": "anak bersepeda dan mengayuh, jalan perumahan, sepeda dengan roda berputar, gembira, karakter konsisten, kartun sinematik 9:16",
+      "negative_prompt": "teks, logo, watermark, distorsi tubuh, jari tambahan, wajah berubah",
+      "motion_prompt": "pedal: gerakan tubuh artikulasi, kontak objek, kamera dolly_in",
+      "narration": "Si Anak mengayuh sepeda dengan gembira.",
+      "dialogue": "",
+      "sound_effects": "ambience lembut",
+      "background_music": "musik latar lembut, tempo sedang, nada hangat",
+      "transition": "cut",
+      "continuity_state": "adegan-1:pedal:f9f14b",
+      "props": [
+        "sepeda dengan roda berputar"
+      ],
+      "action_keyframes": [
+        {
+          "at": 0.0,
+          "action": "pedal",
+          "pose": {},
+          "object_state": {},
+          "camera": {}
+        },
+        {
+          "at": 0.5,
+          "action": "pedal",
+          "pose": {},
+          "object_state": {
+            "accent": 1.0
+          },
+          "camera": {}
+        },
+        {
+          "at": 1.0,
+          "action": "pedal",
+          "pose": {},
+          "object_state": {},
+          "camera": {}
+        }
+      ],
+      "semantic_actions": [
+        {
+          "actor": "c1",
+          "action": "pedal",
+          "target": "bicycle_01",
+          "partner": "c2",
+          "emotion": "gembira",
+          "speed": "moderate",
+          "constraints": [
+            "hands_on_handlebars",
+            "feet_on_pedals",
+            "pelvis_on_seat",
+            "wheel_speed_synchronized"
+          ]
+        }
+      ]
+    },
+    {
+      "scene_id": 2,
+      "duration": 2.0,
+      "location": "jalan perumahan",
+      "environment": "jalan perumahan; street dengan pencahayaan sinematik",
+      "characters": [
+        "Anak",
+        "Penolong"
+      ],
+      "character_reference": [
+        "c1",
+        "c2"
+      ],
+      "character_emotion": "kaget",
+      "facial_expression": "mulut terbuka, mata lebar",
+      "body_action": "sepeda oleng dan anak terkejut",
+      "object_interaction": "setir sepeda yang miring",
+      "camera_angle": "wide",
+      "camera_movement": "dolly_out",
+      "lighting": "cahaya siang yang lembut, bayangan kontak",
+      "visual_style": "cinematic_3d_cartoon",
+      "image_prompt": "sepeda oleng dan anak terkejut, jalan perumahan, setir sepeda yang miring, kaget, karakter konsisten, kartun sinematik 9:16",
+      "negative_prompt": "teks, logo, watermark, distorsi tubuh, jari tambahan, wajah berubah",
+      "motion_prompt": "lose_balance: gerakan tubuh artikulasi, kontak objek, kamera tracking",
+      "narration": "Tiba-tiba sepeda kehilangan keseimbangan.",
+      "dialogue": "",
+      "sound_effects": "ambience lembut",
+      "background_music": "musik latar lembut, tempo sedang, nada hangat",
+      "transition": "dissolve",
+      "continuity_state": "adegan-2:lose_balance:6606a4",
+      "props": [
+        "setir sepeda yang miring"
+      ],
+      "action_keyframes": [
+        {
+          "at": 0.0,
+          "action": "lose_balance",
+          "pose": {},
+          "object_state": {},
+          "camera": {}
+        },
+        {
+          "at": 0.5,
+          "action": "lose_balance",
+          "pose": {},
+          "object_state": {
+            "accent": 1.0
+          },
+          "camera": {}
+        },
+        {
+          "at": 1.0,
+          "action": "lose_balance",
+          "pose": {},
+          "object_state": {},
+          "camera": {}
+        }
+      ],
+      "semantic_actions": [
+        {
+          "actor": "c1",
+          "action": "lose_balance",
+          "target": "bicycle_01",
+          "partner": "c2",
+          "emotion": "kaget",
+          "speed": "moderate",
+          "constraints": [
+            "hands_on_handlebars",
+            "feet_on_pedals",
+            "pelvis_on_seat",
+            "wheel_speed_synchronized"
+          ]
+        }
+      ]
+    }
+  ]
+}

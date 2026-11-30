@@ -80,6 +80,22 @@ PROFILES = {
             "diskusi politik dalam negeri indonesia fakta opini konteks",
         ],
     },
+    "political_commentary_short": {
+        "label": "Komentar Politik: Bicara Tokoh Kepala Negara",
+        "tone": "cepat, tajam, dan berimbang; pisahkan ucapan tokoh dari opini pribadi, fakta dari tuduhan, dan peringatan dari klaim yang belum terbukti; jangan mengarang kutipan atau menilai nada bicara",
+        "short_role": "ambil satu kalimat atau momen bicara yang langsung punya konteks, konflik, atau peringatan, lalu tuntaskan satu poin makna utuh dalam 20-40 detik tanpa memotong ucapan hingga berubah makna",
+        "long_role": "rangkai konteks, kronologi, argumen kebijakan, ucapan tokoh dan dampak bagi masyarakat, akhirnya simpulkan tanpa klaim pasti atau tuduhan tanpa bukti",
+        "duration_filter": "any",
+        "short_only": True,
+        "manual_review_required": True,
+        "queries": [
+            "komentar presiden indonesia bicara politik kotor terkini",
+            "ucapan kepala negara indonesia peringatan menohok presiden",
+            "SBY angkat bicara kekhawatiran politik indonesia terkini",
+            "pernyataan presiden indonesia ancaman kekuasaan politik",
+            "dialog tokoh presiden wakil presiden indonesia isu politik",
+        ],
+    },
     "food_healthy_review": {
         "label": "Review Makanan Sehat & Pilihan Menu",
         "tone": "praktis, jujur dan menyenangkan; jelaskan bahan, porsi dan cara masak yang benar-benar terlihat atau disebut; jangan menyebut makanan menyembuhkan penyakit atau mengarang angka gizi",
@@ -142,6 +158,21 @@ PROFILES = {
             "podcast indonesia dialog Refleksi kebiasaan baik sehari hari",
         ],
     },
+    "self_growth_reflection": {
+        "label": "Pengembangan Diri, Mindset & Refleksi Hidup",
+        "tone": "hangat, lugas, reflektif dan tidak menggurui; bedakan pengalaman, opini pembicara dan fakta; rasa kosong sesekali tidak otomatis berarti kurang bersyukur atau gangguan tertentu; jangan membuat diagnosis, klaim sebab tunggal, janji kesembuhan atau menghakimi kondisi penonton",
+        "short_role": "ambil satu pertanyaan yang dekat dengan kehidupan, contoh atau kontras yang relevan, penjelasan dan satu simpulan utuh dalam 25–45 detik; pertahankan kata pembatas seperti sesekali, mungkin dan tidak selalu; jangan memotong contoh provokatif tanpa klarifikasi pembicara atau menjanjikan hidup selalu bahagia; caption stabil dan musik tidak menutupi suara",
+        "long_role": "niche ini khusus satu refleksi Short; jangan memperpanjang kutipan atau menggabungkan nasihat yang tidak berkaitan menjadi Long",
+        "duration_filter": "any",
+        "short_only": True,
+        "queries": [
+            "podcast indonesia pengembangan diri hati terasa kosong ekspektasi hidup",
+            "self awareness indonesia menerima diri fase hidup refleksi diri",
+            "Adythia Pratama GBLK project tujuan hidup self awareness",
+            "podcast indonesia pengembangan diri membandingkan hidup dengan orang lain",
+            "refleksi diri indonesia ekspektasi bahagia terus dan kebiasaan sehari hari",
+        ],
+    },
     # Public YouTube search measured on 2026-11-27: top results for recent
     # Indonesian podcast conversations reached 7,699,814 and 7,044,229 views.
     # The demand bar for this lane is 5,000 public views, which those results
@@ -188,12 +219,14 @@ PROFILES = {
 }
 
 SIGNALS = {
+    "self_growth_reflection": {"hati kosong", "hati lu kosong", "merasa kosong", "hidup terasa kosong", "pengembangan diri", "self improvement", "self awareness", "selfawareness", "refleksi diri", "menerima diri", "ekspektasi hidup", "tujuan hidup", "mindset"},
     "minecraft_story": {"minecraft", "skyblock", "villager", "creeper", "ender dragon", "nether", "one block"},
     "practical_knowledge": {"sains", "teknologi", "kecerdasan buatan", "eksperimen", "astronomi", "inovasi", "produktivitas", "cara kerja", "keterampilan"},
     "moral_animation_story": {"cerita moral", "animasi azab", "kartun acing", "cerita fiksi", "pedagang curang", "keserakahan", "kejujuran"},
     "nostalgia_indonesia": {"nostalgia", "tempo dulu", "zaman dulu", "jaman dulu", "1980", "1980 an", "arsip", "permainan tradisional", "kehidupan masa lalu"},
     "legend_folklore": {"legenda", "cerita rakyat", "folklor", "folklore", "dongeng", "asal usul"},
     "domestic_politics": {"politik", "kebijakan", "pemerintah", "dpr", "pemilu", "pilkada", "kpk", "apbn", "menteri", "presiden"},
+    "political_commentary_short": {"politik", "kebijakan", "presiden", "kepresidenan", "kabinet", "parlemen", "dewan", "kongres", "pemilu", "bicarapresiden", "ucapanpresiden", "pidato", "pernyataanpresiden"},
     "food_healthy_review": {"makanan sehat", "menu sehat", "bekal sehat", "gizi", "nutrisi", "sayuran", "porsi", "cara masak"},
     "food_taste_review": {"kuliner", "makanan", "masakan", "warung", "restoran", "rasa", "tekstur", "jajanan"},
     "film_story_lesson": {"alur cerita film", "recap film", "ringkasan film", "cerita film", "tokoh film", "ending film", "plot twist", "konflik tokoh"},
@@ -216,12 +249,14 @@ MEASURED_TREND_EDITOR_BRIEF = (
 )
 
 HASHTAGS = {
+    "self_growth_reflection": ["PengembanganDiri", "RefleksiHidup", "SelfAwareness"],
     "minecraft_story": ["Minecraft", "MinecraftIndonesia", "GamingIndonesia"],
     "practical_knowledge": ["PengetahuanPraktis", "SainsTeknologi", "BelajarBersama"],
     "moral_animation_story": ["CeritaMoral", "AnimasiIndonesia", "CeritaFiksi"],
     "nostalgia_indonesia": ["NostalgiaIndonesia", "IndonesiaTempoDulu", "SejarahKehidupan"],
     "legend_folklore": ["LegendaNusantara", "CeritaRakyat", "BudayaNusantara"],
     "domestic_politics": ["PolitikIndonesia", "KebijakanPublik", "KonteksIndonesia"],
+    "political_commentary_short": ["KomentarPolitik", "BicaraPresiden", "IsuIndonesia"],
     "food_healthy_review": ["ReviewMakanan", "MenuSehat", "PilihanMenu"],
     "food_taste_review": ["ReviewKuliner", "KulinerNusantara", "CeritaMakanan"],
     "film_story_lesson": ["CeritaTokoh", "AlurPilihan", "KisahOrisinal"],

@@ -4,8 +4,39 @@ from __future__ import annotations
 from copy import deepcopy
 
 VERSION = 1
-CHECKED_ON = "2026-11-29"
+CHECKED_ON = "2026-11-30"
 REFERENCES = (
+    {
+        "key": "self_growth_empty_feeling_short",
+        "url": "https://www.youtube.com/shorts/NyDuiz4vudA",
+        "title": "Alasan Kenapa Hati Lu Kosong",
+        "creator": "Zeplin Nanda Pratama", "handle": "@zeplinnandapratama_",
+        "channel_id": "UCii_UIrzf4ftM_jHV10bPVA",
+        "theme_key": "self_growth_reflection", "duration_seconds": 174,
+        "evidence": "youtube_oembed_player_metadata_id_auto_captions_and_thumbnail_2026_11_30",
+        "transcript_evidence": "Indonesian automatic captions reviewed; not word-for-word audio verification",
+        "youtube_channel_verified": True, "channel_search_enabled": False,
+        # Metadata identifies the uploader, not ownership of the spoken material.
+        "adaptation": ("Pelajari struktur refleksi: kontras keinginan sehari-hari, pertanyaan rasa kosong, "
+                       "koreksi ekspektasi harus selalu bahagia, lalu simpulan yang tidak menghakimi. "
+                       "Pertahankan konteks sesekali dan mungkin; jangan menyatakan rasa kosong pasti "
+                       "disebabkan kurang tidur/olahraga atau menjadikan pendapat pembicara sebagai diagnosis. "
+                       "Referensi ini tidak memberi izin menyalin video, suara, atau gaya personal kreator; "
+                       "utamakan sumber asli yang lolos hak penggunaan."),
+    },
+    {
+        "key": "adythia_self_awareness_channel",
+        "url": "https://www.youtube.com/channel/UC9pfPuiEDx96OHPOIqT6qWA",
+        "title": "GBLK Project: pengembangan diri dan self awareness",
+        "creator": "Adythia Pratama", "handle": "@pratama.adythia",
+        "channel_id": "UC9pfPuiEDx96OHPOIqT6qWA",
+        "theme_key": "self_growth_reflection", "duration_seconds": None,
+        "evidence": "public_youtube_video_vuQx3D_YhMc_channel_metadata_2026_11_30",
+        "youtube_channel_verified": True, "channel_search_enabled": True,
+        "adaptation": ("Cari sumber pengembangan diri, tujuan hidup dan self awareness di kanal pembuat "
+                       "materi, lalu pilih satu argumen yang tuntas; kanal ini hanya petunjuk pencarian, "
+                       "bukan bukti bahwa Short referensi berasal dari episode tertentu atau izin reuse."),
+    },
     {
         "key": "minecraft_payudan_survival", "url": "https://www.youtube.com/@PaYuDan",
         "title": "Minecraft survival dan tantangan", "creator": "PaYuDan",
@@ -89,6 +120,22 @@ REFERENCES = (
                        "pencarian dan ukuran minat penonton. Kanal ini merangkum film pihak ketiga: "
                        "jangan pakai footage, dialog, judul film, pemeran, atau spoiler, dan jangan "
                        "jadikan sumber produksi. Ciptakan tokoh dan naskah RYUUNDY yang orisinal."),
+    },
+    {
+        "key": "sby_political_warning_short",
+        "url": "https://www.youtube.com/shorts/xR36YJO5i60",
+        "title": "GERE! SBY Angkat Bicara Soal Politik Kotor, Beri Peringatan Menohok Untuk Presiden Prabowo!",
+        "creator": "Esensi Politika ID", "handle": "@esensipolitikaID",
+        "channel_id": "UCPwFYlaRegmjqId_TjczXLw",
+        "theme_key": "political_commentary_short", "duration_seconds": 105,
+        "evidence": "youtube_metadata_oembed_and_thumbnail",
+        "youtube_channel_verified": True, "channel_search_enabled": True,
+        # Editorial direction only: one grounded moment of public speech plus the
+        # warning it carried. Never treat the channel or the creator as an upload licence.
+        "adaptation": ("Pakai satu momen bicara tokoh yang menggabungkan konteks perpolitikan, "
+                       "kekhawatiran, dan peringatan sebagai arah cerita; tarik punchline atau pertanyaan "
+                       "pembuka dari ucapan sumber, jangan rancang pembacaan pidato penuh, dan jangan "
+                       "mengarang ucapan yang tidak ada pada sumber."),
     },
 )
 

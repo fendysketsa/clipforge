@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "motion": {
+    "passed": true,
+    "failures": [],
+    "max_blender_rig_error_m": 7.633118912497578e-07,
+    "max_foot_tilt_m": 0.0,
+    "max_ik_error_m": 1.6653345369377348e-16,
+    "max_contact_error_m": 0.0,
+    "max_stance_slide_m": 2.220446049250313e-16,
+    "min_ground_clearance_m": -1.5265566588595902e-16,
+    "wheel_travel_error_m": 0.0,
+    "frames": 60
+  },
+  "video": {
+    "passed": true,
+    "failures": [],
+    "decoded_frames": 60,
+    "black_frames": [],
+    "size": [
+      540,
+      960
+    ],
+    "fps": 12.0,
+    "mean_frame_change": 4.158051632140614
+  },
+  "visual_quality": "requires_frame_and_playback_review",
+  "publication_allowed": false,
+  "output": "/www/wwwroot/clipper/clipforge/reports/cinematic-v4-20261130/acceptance-grounded/A/silent.mp4",
+  "sha256": "cebd271ab81f6538ca32ad7e122551f58d485c6a4d959bf4a6a5ed78eec84290",
+  "description": "Natural walking: world-space stance foot locks",
+  "source_identity": "15f99d800ddad014e471fb44ff8824a1c9f7740d79dff757a1f5d26ac136e5b5"
+}

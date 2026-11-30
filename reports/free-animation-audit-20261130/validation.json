@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Jakarta",
+  "tests": {
+    "passed": 63,
+    "failed": 0,
+    "skipped": 0,
+    "environment": "isolated host test dependencies; not production Docker runtime"
+  },
+  "preview": {
+    "path": "reports/free-animation-audit-20261130/offline-preview/preview.mp4",
+    "scope": "Two-scene legacy preview of offline narration; not a Blender production acceptance",
+    "sha256": "0681107ac59edbd9971935c0fa515ce1bcd8690913d443dc9a96c7e75085f6dd",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "duration": 7.233333,
+    "decoded_frames": 217,
+    "black_frames_under_mean_5": 0,
+    "mean_frame_difference": 1.9730668349194103,
+    "audio_rms": 0.058944083750247955,
+    "audio": {
+      "provider": "espeak",
+      "voice": "id",
+      "network_required": false,
+      "voice_durations": [
+        2.97,
+        3.26
+      ],
+      "scene_durations": [
+        3.48,
+        3.76
+      ],
+      "quality": "synthetic_offline",
+      "sound_effects": "local_synthesis",
+      "music": "local_synthesis"
+    }
+  },
+  "production_hold": "Preserved: rendered art and motion review has not passed",
+  "deployment": {
+    "activated": false,
+    "standard_command_attempted": true,
+    "failure": "sudo requires a password; direct Docker socket access denied",
+    "running_services_verified": false,
+    "localhost_health_accessible": false
+  },
+  "persisted_operator_settings_edited": false,
+  "uploads_or_publication_performed": false
+}

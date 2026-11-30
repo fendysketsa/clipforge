@@ -1,0 +1,39 @@
+{
+  "source_url": "https://www.youtube.com/shorts/NyDuiz4vudA",
+  "checked_on": "2026-11-30",
+  "title": "Alasan Kenapa Hati Lu Kosong",
+  "uploader": "Zeplin Nanda Pratama ",
+  "uploader_channel_id": "UCii_UIrzf4ftM_jHV10bPVA",
+  "duration_seconds": 174,
+  "license": "not verified",
+  "evidence": [
+    "YouTube oEmbed",
+    "YouTube player metadata",
+    "Indonesian automatic captions reviewed",
+    "thumbnail inspected"
+  ],
+  "caption_sha256": "01b375180bd032d30e37f998f548d0d7aa1cc325ef36eee5fafd6998702db828",
+  "full_audiovisual_review_verified": false,
+  "grants_source_rights": false,
+  "original_channel_discovery": {
+    "creator": "Adythia Pratama",
+    "channel_id": "UC9pfPuiEDx96OHPOIqT6qWA",
+    "verified_from": "https://www.youtube.com/watch?v=vuQx3D-YhMc",
+    "exact_origin_of_reference_clip_verified": false
+  },
+  "theme_key": "self_growth_reflection",
+  "label": "Pengembangan Diri, Mindset & Refleksi Hidup",
+  "format": "short_only",
+  "deployment_activated": false,
+  "deployment_reason": "sudo requires password",
+  "operator_settings_edited": false,
+  "publication_performed": false,
+  "validation": {
+    "tests_passed": 175,
+    "tests_failed": 0,
+    "test_warnings": 34,
+    "environment": "isolated host dependencies and temporary runtime state paths",
+    "diff_check": "passed",
+    "python_compile": "passed"
+  }
+}

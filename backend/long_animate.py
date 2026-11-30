@@ -3065,11 +3065,12 @@ def plan_storyboard_shots(storyboard: AnimateStoryboard) -> list[AnimateShot]:
             else scene.shot_prompts or _visible_shot_moments(scene.narration)
         )
         direct_text_video = _video_provider() == "hypit"
-        if direct_text_video:
+        bounded_video = direct_text_video or _video_provider() == 'free_hybrid'
+        if bounded_video:
             # A scene is an editorial unit, not one model request. Include the
             # outgoing handle when sizing requests so a long scene cannot turn
             # into a short generated performance followed by a frozen tail.
-            request_limit = _hypit_max_request_seconds() - _transition_seconds()
+            request_limit = (_hypit_max_request_seconds() if direct_text_video else 5.) - _transition_seconds()
             request_count = max(1, math.ceil(scene.duration / max(1.0, request_limit)))
             raw_prompts = raw_prompts[:request_count]
             while len(raw_prompts) < request_count:
@@ -3086,7 +3087,7 @@ def plan_storyboard_shots(storyboard: AnimateStoryboard) -> list[AnimateShot]:
                     650,
                 ),
             ]
-        max_for_duration = request_count if direct_text_video else max(1, min(3, int(scene.duration / 0.75)))
+        max_for_duration = request_count if bounded_video else max(1, min(3, int(scene.duration / 0.75)))
         selected = raw_prompts[:max_for_duration] or [_single_visible_moment(scene.narration)]
         shot_ms_total = round(scene.duration * 1000)
         base_ms, remainder = divmod(shot_ms_total, len(selected))
@@ -5232,12 +5233,22 @@ def _video_provider() -> str:
 def require_motion_video_provider() -> None:
     """Validate the explicitly selected motion path."""
     provider = _video_provider()
-    if provider not in {"off", "local_free", "hypit"}:
+    if provider not in {"off", "local_free", "hypit", "free_hybrid"}:
         raise LongAnimateVideoError(
             f"LONG_ANIMATE_VIDEO_PROVIDER={provider!r} tidak diizinkan. "
             "Gunakan 'hypit' untuk text-to-video langsung yang dikonfigurasi pengguna, 'local_free' untuk "
-            "mode kompatibilitas, atau 'off'; tidak ada API berbayar tak dikenal yang dipilih otomatis."
+            "mode kompatibilitas, 'free_hybrid' untuk SDXL + Wan + OpenCV lokal, atau 'off'; "
+            "tidak ada API berbayar tak dikenal yang dipilih otomatis."
         )
+    if provider == 'free_hybrid':
+        base, model, _ = _image_endpoint()
+        if (urlparse(base).hostname not in {'127.0.0.1', 'localhost', '::1', 'host.docker.internal'}
+                or not _is_sd_cpp_endpoint(base, model)):
+            raise LongAnimateVideoError('free_hybrid requires the local image generator; remote image APIs are not allowed')
+        from free_animation import capabilities
+        ready = capabilities()
+        if not ready['neural_ready']:
+            raise LongAnimateVideoError(ready.get('reason', 'Local free neural animation is not ready'))
     if provider == "hypit":
         _require_hypit_runtime_profile()
 
@@ -5654,6 +5665,17 @@ def _wikimedia_motion_video(
 def generate_motion_video(shot: AnimateShot, image_path: Path | None, scene_dir: Path) -> Path | None:
     """Generate direct video or use the explicitly selected compatibility path."""
     provider = _video_provider()
+    if provider == 'free_hybrid':
+        from free_animation import run
+        if image_path is None or not image_path.is_file():
+            raise LongAnimateVideoError('free_hybrid requires a source image; no paid fallback')
+        try:
+            receipt = run(image_path, scene_dir / f'free-hybrid-{shot.index:03d}',
+                          prompt=_focused_video_generation_prompt(shot), seconds=shot.duration)
+        except (ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            raise LongAnimateVideoError(f'Local free animation failed: {exc}') from exc
+        shot.motion_provider = 'local_free_sdxl_controlnet_wan_vace_opencv'
+        return Path(receipt['output'])
     if provider == "hypit":
         return _hypit_direct_text_video(shot, scene_dir)
     if provider == "off":
@@ -6163,6 +6185,9 @@ def render_long_animate(
         except MotlabRenderError as exc:
             raise LongAnimateVideoError(str(exc)) from exc
     require_motion_video_provider()
+    if _video_provider() == 'free_hybrid' and ai_config.enabled:
+        if urlparse(ai_config.base_url).hostname not in {'127.0.0.1', 'localhost', '::1', 'host.docker.internal'}:
+            raise LongAnimateVideoError('free_hybrid requires a local LLM or disabled AI; paid remote planning is not allowed')
     direct_text_video = _video_provider() == "hypit"
     if not direct_text_video:
         require_real_image_provider()

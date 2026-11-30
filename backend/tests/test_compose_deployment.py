@@ -268,3 +268,21 @@ def test_detached_start_timeout_never_reports_success(monkeypatch):
     def fail(role):raise RuntimeError('bot failed to start')
     monkeypatch.setattr(deploy,'health',fail)
     with pytest.raises(RuntimeError,match='bot failed to start'):deploy.main()
+
+
+def test_cinematic_rig_and_art_assets_are_covered_by_image_identity(project):
+    package=project/'cinematic'
+    (package/'assets').mkdir(parents=True)
+    (package/'motion3d.py').write_text('GRAVITY = 9.8\n')
+    (package/'assets/studio.json').write_text('{"id":"original-studio"}')
+    result=deploy.build_manifest(project)
+    assert {'cinematic/motion3d.py','cinematic/assets/studio.json'} <= result['files'].keys()
+    (package/'assets/studio.json').write_text('{"id":"changed-studio"}')
+    with pytest.raises(RuntimeError,match='Image source differs'):
+        deploy.verify_manifest(project)
+
+
+def test_invalid_cinematic_worker_is_refused_before_container_recreation(project):
+    package=project/'cinematic';package.mkdir()
+    (package/'blender_worker.py').write_text('def broken worker:')
+    with pytest.raises(SyntaxError):deploy.build_manifest(project)

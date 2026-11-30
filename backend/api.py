@@ -2984,6 +2984,8 @@ SOURCE_USAGE_HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
 YOUTUBE_PLAYWRIGHT_STATE.parent.mkdir(parents=True, exist_ok=True)
 TIKTOK_PLAYWRIGHT_STATE.parent.mkdir(parents=True, exist_ok=True)
 app.mount("/outputs", StaticFiles(directory=OUTPUTS_DIR), name="outputs")
+from free_animation_api import create_router as create_free_animation_router
+app.include_router(create_free_animation_router(OUTPUTS_DIR, UPLOADS_DIR))
 
 
 def resolve_upload_path(token: str) -> Path | None:

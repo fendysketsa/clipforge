@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "kampung-storybook-3d-v1",
+  "style": "cinematic_3d_cartoon",
+  "authorship": "Original ClipForge mesh profiles and art direction. No external character likeness or licensed stock assets.",
+  "palette": {"sky": "#b6d9df", "plaster": "#f2cc9a", "roof": "#b76552", "foliage": "#418774", "road": "#c9bba5", "accent": "#f3b95e"},
+  "lighting": {"key_temperature": "warm afternoon", "key_size": 7, "fill": 0.35},
+  "characters": {
+    "child": {"head": [[-0.43,0.05,0.06],[-0.37,0.24,0.21],[-0.20,0.36,0.29],[0.02,0.39,0.31],[0.24,0.34,0.28],[0.39,0.19,0.19],[0.44,0.01,0.01]], "hair": "side_swept", "collar": "crew", "shoe": "canvas"},
+    "helper": {"head": [[-0.43,0.05,0.06],[-0.35,0.22,0.21],[-0.15,0.33,0.28],[0.06,0.35,0.30],[0.27,0.31,0.27],[0.40,0.18,0.18],[0.44,0.01,0.01]], "hair": "short_wave", "collar": "buttoned", "shoe": "canvas"}
+  },
+  "materials": {"roughness": 0.78, "skin_subsurface": 0.08, "cloth_texture_scale": 95},
+  "camera": {"lens": 52, "safe_bottom": 0.17, "focus": "eyes", "cuts": "direct", "dof_fstop": 7.1},
+  "policy": {"legacy_preview_only": true, "allow_style_mixing": false, "visual_review_required": true}
+}

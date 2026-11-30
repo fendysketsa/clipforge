@@ -20,7 +20,9 @@ MANIFEST = 'deployment-manifest.json'
 
 
 def source_files(root: Path) -> list[Path]:
-    files = [*root.glob('*.py'), root / 'requirements.txt', root / 'docker-entrypoint.sh', root / 'Dockerfile']
+    files = [*root.glob('*.py'), root / 'requirements.txt', root / 'requirements-free-animation.txt', root / 'docker-entrypoint.sh', root / 'Dockerfile']
+    files.extend((root / 'cinematic').glob('*.py'))
+    files.extend((root / 'cinematic' / 'assets').rglob('*'))
     remotion = root / 'remotion'
     for name in ('package.json', 'package-lock.json', 'render.mjs'):
         files.append(remotion / name)
@@ -56,7 +58,7 @@ def write_json(path: Path, payload: dict) -> None:
 
 
 def build_manifest(root: Path) -> dict:
-    for path in root.glob('*.py'):
+    for path in [*root.glob('*.py'), *(root / 'cinematic').glob('*.py')]:
         # AST parsing accepts errors such as duplicate keyword arguments.
         # Compile without executing so an invalid image fails before Compose
         # stops the running backend or starts any persisted workers.
@@ -80,6 +82,13 @@ def verify_manifest(root: Path, source: Path | None = None) -> dict:
 
 
 def verify_dependencies() -> None:
+    from free_animation import verify_installation
+    verify_installation()
+    from cinematic.audio import verify_local_voice
+    verify_local_voice()
+    from cinematic.production import verify_backend, verify_packaged_evidence
+    verify_backend()
+    verify_packaged_evidence()
     from youtube_community_content import verify_artwork
     verify_artwork()
     from hijridate import Gregorian

@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Jakarta",
+  "billing": "local only; no paid API, credits, trial or subscription",
+  "implementation": [
+    "SDXL ControlNet img2img reference",
+    "Wan VACE reference/video conditioning",
+    "OpenCV finishing",
+    "isolated worker installed during standard Docker build",
+    "API jobs and status",
+    "Long Animate opt-in free_hybrid"
+  ],
+  "opencv_preview": {
+    "frames": 90,
+    "decoded_frames": 90,
+    "fps": 30.0,
+    "width": 360,
+    "height": 640,
+    "duration": 3.0,
+    "minimum_input_frame_mean": 59.44724681712963,
+    "source_audio_present": true,
+    "sha256": "401e6de642d2fe2dd1b3d0df0c88ad39e7e02f69763e64df4d8c592c686f99f4"
+  },
+  "neural_inference_verified": false,
+  "neural_checkpoints_downloaded": false,
+  "host_probe": {
+    "dependencies_ready": true,
+    "cuda_available": true,
+    "gpu": "RTX 3050 Laptop",
+    "physical_vram_mib": 4096,
+    "last_available_ram_gib": 1.63,
+    "last_available_vram_gib": 1.23,
+    "resource_ready": false,
+    "note": "Host test environment; not installed production image. Memory fluctuates with existing workloads."
+  },
+  "minimum_preflight_policy": {
+    "available_system_ram_gib": 12,
+    "free_vram_gib": 2,
+    "guarantees_render": false
+  },
+  "deployment": {
+    "attempted_standard_command": true,
+    "activated": false,
+    "running_services_verified": false,
+    "error": "sudo requires a password; container rebuild could not start"
+  },
+  "operator_env_edited": false,
+  "publication_performed": false,
+  "visual_holds_preserved": true,
+  "tests": {
+    "passed": 196,
+    "failed": 0,
+    "skipped": 0,
+    "environment": "isolated host; outside sandbox for ASGI thread wakeups",
+    "neural_orchestration_mocked": true
+  }
+}

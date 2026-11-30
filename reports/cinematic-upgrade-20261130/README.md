@@ -1,3 +1,5 @@
+> **Superseded by the V4 audit:** the historical QC 100/100 below is a storyboard score, not visual acceptance. See [V4 renderer audit and evidence](../cinematic-v4-20261130/README.md). V3 vector output remains preview quality; production now has a separate Blender path and evidence gates.
+
 # ClipForge — Local-First Cinematic Animation Engine (30 Nov 2026)
 
 Implemented as an **additive, standalone package** at `backend/cinematic/`.
@@ -72,6 +74,29 @@ Result: `reports/cinematic-upgrade-20261130/acceptance/final.mp4`
   the bicycle; helper approaching and holding hands while the child rises; final
   scene with both characters and a warm message.
 - Narration, foley, ambient music, ducking and timed captions present.
+
+## V3 revision — animation engine (same day)
+
+After visual review of the first output, the renderer was reworked. New modules:
+
+| Module | Change |
+|---|---|
+| `cinematic/physics.py` | Real gravity integration, ground collision, restitution, squash/stretch on impact, damped secondary sway |
+| `cinematic/animation.py` | Animation state machine (anticipation → action → contact → follow-through → recovery), smootherstep easing, 2-bone inverse kinematics |
+| `cinematic/rig.py` | Connected anatomy (neck joins head to torso, overlapping joint volumes, tapered limbs, hair, eyebrows, nose, blush), IK hand-locking to handlebars and feet to pedals, contact cues |
+| `cinematic/render.py` | Persistent bicycle across scenes, ground shadows, 3-layer parallax backgrounds, varied palettes per scene, corrected camera pan so the subject stays framed, smaller caption box, no dark opening fade |
+
+Verified result: same acceptance topic, 24.6 s, 1080x1920/30 fps, QC 100/100,
+6 unit tests passing. Inspected frames show the child pedalling with hands/feet
+attached to the bicycle, a gravity-driven fall with a pain expression and the
+bicycle still present, and a helper character entering with a hand-contact cue.
+
+**Honest remaining gap:** this is still stylized 2D vector animation, not the
+AI-generated cinematic look of the reference images. Blender/Rigify, ComfyUI,
+LTX-Video/Wan, RIFE and Real-ESRGAN are not installed and cannot be installed
+here without root; 4 GB VRAM also cannot run Wan 1.3B. Reaching that visual tier
+requires rigged art assets or a generative video model, not another prompt
+change. Lip sync remains approximate.
 
 ## Tests
 
