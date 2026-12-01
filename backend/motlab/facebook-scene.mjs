@@ -3,6 +3,12 @@
 const canvas = document.querySelector('#c');
 const ctx = canvas.getContext('2d');
 const data = await (await fetch('./film.json')).json();
+if(data.backgroundPlate){
+  const image=new Image();
+  image.src='./background-plate.jpg';
+  await image.decode();
+  data.backgroundImage=image;
+}
 const educationRenderer = data.education ? (await import('./education-scene.mjs')).createEducationRenderer(ctx,data) : null;
 const storyRenderer = data.story ? (await import('./story-scene.mjs')).createStoryRenderer(ctx,data) : null;
 const INK='#173B45', MUTED='#54767B', TEAL='#168F85', GOLD='#F8C262', CORAL='#E9947D';

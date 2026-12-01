@@ -1,10 +1,17 @@
 """Facebook's measured semantic object timeline exported through staryone Motlab."""
+import base64
 import hashlib
+import io
 import json
 import math
+import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
+from urllib.request import Request, urlopen
+
+from PIL import Image, ImageStat
 
 import facebook_motion as motion
 import facebook_education as education
@@ -15,12 +22,68 @@ VERSION = 1
 ENGINE = 'motlab'
 SCENE = Path(__file__).resolve().parent / 'motlab/facebook-scene.mjs'
 STORY_SCENE = SCENE.with_name('story-scene.mjs')
+FLUX_MODEL = '@cf/black-forest-labs/flux-1-schnell'
+PLATE_NAME = 'background-plate.jpg'
 
 
 def capabilities():
     return dict(version=VERSION, engine=ENGINE, package='@motlab/cli', package_version='0.3.0',
                 upstream='staryone/motlab', fps=30, native_canvas=True,
                 timeline_source='measured_tts_frames', legacy_checkpoints_preserved=True)
+
+
+def background_plate(plan, project):
+    provider = os.environ.get('FACEBOOK_CINEMATIC_IMAGE_PROVIDER', 'local').strip().lower() or 'local'
+    if provider == 'local':
+        return {}
+    if provider != 'cloudflare_flux':
+        raise ValueError('Provider gambar Facebook tidak dikenal.')
+    account = os.environ.get('CLOUDFLARE_ACCOUNT_ID', '').strip()
+    token = os.environ.get('CLOUDFLARE_API_TOKEN', '').strip()
+    if not re.fullmatch(r'[a-f0-9]{32}', account, re.I) or not token:
+        raise ValueError('Kredensial Cloudflare FLUX belum tersedia.')
+    scene = plan['production']['scenes'][0]
+    setting = {'neutral':'a quiet neighbourhood', 'home':'a family home',
+               'school':'a school corridor', 'office':'a small office',
+               'canteen':'a school canteen', 'street':'a neighbourhood street'}.get(
+                   scene['setting'], scene['setting'])
+    prompt = (
+        f'Original hand-painted Indonesian animated-film distant environment: {setting}, '
+        f'{scene["time_of_day"]}. Portrait framing, empty foreground and middle area reserved for '
+        'separately animated characters. Muted cinematic palette, visible soft light direction. '
+        'No people, no animals, no lettering, no logos, no text. Background only.'
+    )
+    receipt = project / 'background-plate.json'
+    target = project / PLATE_NAME
+    key = hashlib.sha256(f'{FLUX_MODEL}\n{prompt}'.encode()).hexdigest()
+    try:
+        cached = json.loads(receipt.read_text())
+        if cached.get('key') == key and cached.get('sha256') == sha(target):
+            return cached
+    except (OSError, ValueError):
+        pass
+    request = Request(
+        f'https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{FLUX_MODEL}',
+        headers={'Authorization':f'Bearer {token}', 'Content-Type':'application/json'},
+        data=json.dumps({'prompt':prompt, 'steps':6}).encode(),
+    )
+    try:
+        with urlopen(request, timeout=60) as response:
+            data = json.loads(response.read(12*1024*1024))
+        image_bytes = base64.b64decode(data['result']['image'], validate=True)
+        with Image.open(io.BytesIO(image_bytes)) as image:
+            if min(image.size) < 512 or max(image.size) > 4096:
+                raise ValueError('Ukuran pelat latar di luar batas.')
+            plate = image.convert('RGB')
+            if max(ImageStat.Stat(plate.resize((64,64))).stddev) < 8:
+                raise ValueError('Pelat latar kosong.')
+            plate.save(target, quality=90)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ValueError('Cloudflare FLUX gagal menyiapkan pelat latar Facebook.') from exc
+    cached = dict(key=key, provider='cloudflare_flux', model=FLUX_MODEL, asset=PLATE_NAME, sha256=sha(target))
+    from deployment_runtime import write_json
+    write_json(receipt, cached)
+    return cached
 
 
 def write_project(plan, cues, length, folder, state):
@@ -51,6 +114,9 @@ def write_project(plan, cues, length, folder, state):
         stories.verify_plan(plan)
         payload['story']=plan['story']
         shutil.copyfile(STORY_SCENE,project/'story-scene.mjs')
+    plate = background_plate(plan, project) if plan.get('action_tracks') else {}
+    if plate:
+        payload['backgroundPlate'] = plate
     manifest = project / 'film.json'
     manifest.write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')))
     shutil.copyfile(SCENE, project / 'scene.mjs')
@@ -67,11 +133,30 @@ def write_project(plan, cues, length, folder, state):
                   'captions_stable':True, 'independent_qc_required':True}
     if plan.get('education'):stamp['education_scene_sha256']=sha(project/'education-scene.mjs')
     if plan.get('story'):stamp['story_scene_sha256']=sha(project/'story-scene.mjs')
+    if plate:stamp['background_plate'] = plate
     return page,stamp
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def inspect_directed_media(media):
+    """Measure encoded picture freezes/black frames and post-mix audio peaks."""
+    result = subprocess.run(
+        ['ffmpeg','-hide_banner','-nostats','-v','info','-threads','1','-i',str(media),
+         '-vf','scale=270:480,blackdetect=d=0.025:pix_th=0.08:pic_th=0.98,freezedetect=n=-55dB:d=1.5',
+         '-af','volumedetect','-f','null','-'],
+        check=True,capture_output=True,text=True,timeout=180,
+    )
+    log = result.stderr
+    peaks = re.findall(r'max_volume:\s*(-?[\d.]+)\s*dB', log)
+    peak = float(peaks[-1]) if peaks else None
+    if 'black_start:' in log or 'freeze_start:' in log:
+        raise ValueError('QC menemukan frame gelap atau gambar membeku pada hasil Facebook.')
+    if peak is None or not -30 <= peak <= -.1:
+        raise ValueError('QC menemukan audio terlalu pelan atau mendekati clipping pada hasil Facebook.')
+    return dict(black_intervals=0, frozen_intervals=0, max_audio_dbfs=peak)
 
 
 def render(plan, cues, length, folder, state, progress):
@@ -115,6 +200,8 @@ def render_scenes(plan,page,output,folder,progress):
             write_json(chunk/'film.json',value)
             for name in ('film.html','scene.mjs','story-scene.mjs','project.json'):
                 shutil.copyfile(page.parent/name,chunk/name)
+            if value.get('backgroundPlate'):
+                shutil.copyfile(page.parent/PLATE_NAME, chunk/PLATE_NAME)
             render_canvas_with_motlab(page=chunk/'film.html',output=media,duration=value['durationSeconds'],
                 width=1080,height=1920,scene_dir=chunk,progress=progress)
             cached=dict(identity=identity,media_sha256=sha(media))
@@ -140,6 +227,9 @@ def verify_evidence(folder, stamp):
         raise ValueError('Bukti render animasi edukasi berubah.')
     if manifest.get('story') and stamp.get('story_scene_sha256')!=sha(project/'story-scene.mjs'):
         raise ValueError('Bukti render cerita topik berubah.')
+    plate = manifest.get('backgroundPlate')
+    if plate and (stamp.get('background_plate') != plate or plate.get('sha256') != sha(project/PLATE_NAME)):
+        raise ValueError('Bukti pelat latar FLUX berubah.')
     production=any(f.get('production_scene') for f in manifest.get('frames',[]))
     if production:
         records=stamp.get('scene_cache')

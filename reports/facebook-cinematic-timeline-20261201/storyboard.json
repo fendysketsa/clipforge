@@ -1,0 +1,704 @@
+{
+  "version": 1,
+  "topic": "berbagi buku dengan teman di sekolah",
+  "engine": "motlab",
+  "visual_style": "authored_2d_cartoon",
+  "analysis": {
+    "category": "moral_story",
+    "structure": "story",
+    "meaning": "Berbagi buku membantu teman belajar bersama",
+    "message": "Kebaikan sederhana melalui berbagi buku",
+    "audience": "Penonton keluarga"
+  },
+  "characters": [
+    {
+      "id": "CHAR_001",
+      "name": "Raka",
+      "role": "Pelaku utama",
+      "personality": "Peduli dan teliti",
+      "hair": "neat",
+      "expression": "curious",
+      "accessory": "none",
+      "shirt": "#3e8e7a"
+    },
+    {
+      "id": "CHAR_002",
+      "name": "Siti",
+      "role": "Teman",
+      "personality": "Antusias dan rajin",
+      "hair": "long",
+      "expression": "calm",
+      "accessory": "none",
+      "shirt": "#588db7"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_id": "SCENE_001",
+      "role": "hook",
+      "objective": "Raka tiba di sekolah dengan buku",
+      "initial_state": "Raka memegang buku, Siti belum mendekat",
+      "action": "Siti melihat Raka memegang buku",
+      "end_state": "Siti melihat buku di tangan Raka",
+      "camera": "medium",
+      "setting": "school",
+      "time_of_day": "day",
+      "narration": "Siti menunggu di koridor tanpa buku pelajaran.",
+      "actors": [
+        {
+          "id": "CHAR_001",
+          "motion": "wait",
+          "from_x": 320,
+          "to_x": 320
+        },
+        {
+          "id": "CHAR_002",
+          "motion": "observe",
+          "from_x": 740,
+          "to_x": 740
+        }
+      ],
+      "object": {
+        "kind": "book",
+        "from_x": 404,
+        "from_y": 1260,
+        "to_x": 404,
+        "to_y": 1260
+      },
+      "direction": {
+        "expression": "worried",
+        "action_cue": ""
+      },
+      "start_time": 0.0,
+      "end_time": 3.312,
+      "duration": 3.312
+    },
+    {
+      "scene_id": "SCENE_002",
+      "role": "context_conflict",
+      "objective": "Raka memberikan buku kepada Siti",
+      "initial_state": "Siti melihat buku di tangan Raka",
+      "action": "Siti berjalan mendekati Raka",
+      "end_state": "Siti berdiri dekat Raka",
+      "camera": "wide",
+      "setting": "school",
+      "time_of_day": "day",
+      "narration": "Siti berjalan mendekat. Di ujung koridor, Raka sudah memegang buku yang dibutuhkan teman sekelasnya untuk pelajaran hari ini.",
+      "actors": [
+        {
+          "id": "CHAR_001",
+          "motion": "observe",
+          "from_x": 320,
+          "to_x": 320
+        },
+        {
+          "id": "CHAR_002",
+          "motion": "walk",
+          "from_x": 740,
+          "to_x": 560
+        }
+      ],
+      "object": {
+        "kind": "book",
+        "from_x": 404,
+        "from_y": 1260,
+        "to_x": 404,
+        "to_y": 1260
+      },
+      "direction": {
+        "expression": "curious",
+        "action_cue": "berjalan mendekat"
+      },
+      "start_time": 3.312,
+      "end_time": 11.328,
+      "duration": 8.016
+    },
+    {
+      "scene_id": "SCENE_003",
+      "role": "action_resolution",
+      "objective": "Siti membaca buku sambil Raka memperhatikan",
+      "initial_state": "Siti berdiri dekat Raka",
+      "action": "Raka memberikan buku kepada Siti",
+      "end_state": "Buku berada di tangan Siti",
+      "camera": "medium",
+      "setting": "school",
+      "time_of_day": "day",
+      "narration": "Raka melihat Siti di depannya, lalu memberikan buku itu. Siti mengulurkan tangan dan menerima buku tersebut, supaya dia bisa ikut belajar bersama teman lain di kelas.",
+      "actors": [
+        {
+          "id": "CHAR_001",
+          "motion": "give",
+          "from_x": 320,
+          "to_x": 320
+        },
+        {
+          "id": "CHAR_002",
+          "motion": "observe",
+          "from_x": 560,
+          "to_x": 560
+        }
+      ],
+      "object": {
+        "kind": "book",
+        "from_x": 404,
+        "from_y": 1260,
+        "to_x": 478,
+        "to_y": 1260
+      },
+      "direction": {
+        "expression": "focused",
+        "action_cue": "memberikan buku"
+      },
+      "start_time": 11.328,
+      "end_time": 21.311999999999998,
+      "duration": 9.983999999999998
+    },
+    {
+      "scene_id": "SCENE_004",
+      "role": "meaningful_ending",
+      "objective": "Membaca buku bersama di bangku",
+      "initial_state": "Buku berada di tangan Siti",
+      "action": "Raka dan Siti melambaikan tangan",
+      "end_state": "Keduanya berpisah setelah berbagi",
+      "camera": "close",
+      "setting": "school",
+      "time_of_day": "day",
+      "narration": "Siti tersenyum dan melambaikan tangan. Raka membalas lambaian itu. Buku yang tadi tidak ia punya sekarang sudah di tangannya. Berbagi membuat seorang teman bisa ikut belajar.",
+      "actors": [
+        {
+          "id": "CHAR_001",
+          "motion": "wave",
+          "from_x": 320,
+          "to_x": 320
+        },
+        {
+          "id": "CHAR_002",
+          "motion": "wave",
+          "from_x": 560,
+          "to_x": 560
+        }
+      ],
+      "object": {
+        "kind": "book",
+        "from_x": 478,
+        "from_y": 1260,
+        "to_x": 478,
+        "to_y": 1260
+      },
+      "direction": {
+        "expression": "relieved",
+        "action_cue": "melambaikan tangan"
+      },
+      "start_time": 21.311999999999998,
+      "end_time": 33.144,
+      "duration": 11.832
+    }
+  ],
+  "title": "Raka berbagi buku dengan Siti",
+  "description": "Cerita pendek tentang berbagi buku di sekolah.",
+  "language": "id-ID",
+  "aspect_ratio": "9:16",
+  "resolution": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "duration": 33.144,
+  "timeline": {
+    "version": 1,
+    "timebase": "measured_tts_seconds",
+    "scenes": [
+      {
+        "scene_id": "SCENE_001",
+        "start": 0.0,
+        "end": 3.312,
+        "shots": [
+          {
+            "start": 0.0,
+            "end": 0.35,
+            "camera": "wide",
+            "transition": "cut"
+          },
+          {
+            "start": 0.35,
+            "end": 3.312,
+            "camera": "medium",
+            "transition": "cut"
+          }
+        ],
+        "focus": "reaction",
+        "action": {
+          "start": 0.35,
+          "end": 1.1,
+          "easing": "smoothstep"
+        },
+        "lead": "CHAR_002",
+        "expression": "worried",
+        "layers": [
+          "background",
+          "midground",
+          "characters",
+          "object",
+          "foreground",
+          "lighting",
+          "captions"
+        ],
+        "animation": [
+          {
+            "layer": "CHAR_001",
+            "z_index": 30,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 0.35,
+                "x": 320,
+                "y": 1230
+              },
+              {
+                "time": 1.1,
+                "x": 320,
+                "y": 1230
+              }
+            ]
+          },
+          {
+            "layer": "CHAR_002",
+            "z_index": 30,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 0.35,
+                "x": 740,
+                "y": 1230
+              },
+              {
+                "time": 1.1,
+                "x": 740,
+                "y": 1230
+              }
+            ]
+          },
+          {
+            "layer": "book",
+            "z_index": 40,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 0.35,
+                "x": 404,
+                "y": 1260
+              },
+              {
+                "time": 1.1,
+                "x": 404,
+                "y": 1260
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_002",
+        "start": 3.312,
+        "end": 11.328,
+        "shots": [
+          {
+            "start": 3.312,
+            "end": 11.328,
+            "camera": "tracking",
+            "transition": "cut"
+          }
+        ],
+        "focus": "follow",
+        "action": {
+          "start": 3.412,
+          "end": 4.745333333333333,
+          "easing": "smoothstep"
+        },
+        "lead": "CHAR_002",
+        "expression": "curious",
+        "layers": [
+          "background",
+          "midground",
+          "characters",
+          "object",
+          "foreground",
+          "lighting",
+          "captions"
+        ],
+        "animation": [
+          {
+            "layer": "CHAR_001",
+            "z_index": 30,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 3.412,
+                "x": 320,
+                "y": 1230
+              },
+              {
+                "time": 4.745333333333333,
+                "x": 320,
+                "y": 1230
+              }
+            ]
+          },
+          {
+            "layer": "CHAR_002",
+            "z_index": 30,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 3.412,
+                "x": 740,
+                "y": 1230
+              },
+              {
+                "time": 4.745333333333333,
+                "x": 560,
+                "y": 1230
+              }
+            ]
+          },
+          {
+            "layer": "book",
+            "z_index": 40,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 3.412,
+                "x": 404,
+                "y": 1260
+              },
+              {
+                "time": 4.745333333333333,
+                "x": 404,
+                "y": 1260
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_003",
+        "start": 11.328,
+        "end": 21.311999999999998,
+        "shots": [
+          {
+            "start": 11.328,
+            "end": 21.311999999999998,
+            "camera": "insert",
+            "transition": "cut"
+          }
+        ],
+        "focus": "object",
+        "action": {
+          "start": 11.427999999999999,
+          "end": 12.177999999999999,
+          "easing": "smoothstep"
+        },
+        "lead": "CHAR_001",
+        "expression": "focused",
+        "layers": [
+          "background",
+          "midground",
+          "characters",
+          "object",
+          "foreground",
+          "lighting",
+          "captions"
+        ],
+        "animation": [
+          {
+            "layer": "CHAR_001",
+            "z_index": 30,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 11.427999999999999,
+                "x": 320,
+                "y": 1230
+              },
+              {
+                "time": 12.177999999999999,
+                "x": 320,
+                "y": 1230
+              }
+            ]
+          },
+          {
+            "layer": "CHAR_002",
+            "z_index": 30,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 11.427999999999999,
+                "x": 560,
+                "y": 1230
+              },
+              {
+                "time": 12.177999999999999,
+                "x": 560,
+                "y": 1230
+              }
+            ]
+          },
+          {
+            "layer": "book",
+            "z_index": 40,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 11.427999999999999,
+                "x": 404,
+                "y": 1260
+              },
+              {
+                "time": 12.177999999999999,
+                "x": 478,
+                "y": 1260
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_004",
+        "start": 21.311999999999998,
+        "end": 33.144,
+        "shots": [
+          {
+            "start": 21.311999999999998,
+            "end": 22.162,
+            "camera": "medium",
+            "transition": "cut"
+          },
+          {
+            "start": 22.162,
+            "end": 33.144,
+            "camera": "close",
+            "transition": "cut"
+          }
+        ],
+        "focus": "reaction",
+        "action": {
+          "start": 21.412,
+          "end": 22.162,
+          "easing": "smoothstep"
+        },
+        "lead": "CHAR_002",
+        "expression": "relieved",
+        "layers": [
+          "background",
+          "midground",
+          "characters",
+          "object",
+          "foreground",
+          "lighting",
+          "captions"
+        ],
+        "animation": [
+          {
+            "layer": "CHAR_001",
+            "z_index": 30,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 21.412,
+                "x": 320,
+                "y": 1230
+              },
+              {
+                "time": 22.162,
+                "x": 320,
+                "y": 1230
+              }
+            ]
+          },
+          {
+            "layer": "CHAR_002",
+            "z_index": 30,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 21.412,
+                "x": 560,
+                "y": 1230
+              },
+              {
+                "time": 22.162,
+                "x": 560,
+                "y": 1230
+              }
+            ]
+          },
+          {
+            "layer": "book",
+            "z_index": 40,
+            "easing": "smoothstep",
+            "keyframes": [
+              {
+                "time": 21.412,
+                "x": 478,
+                "y": 1260
+              },
+              {
+                "time": 22.162,
+                "x": 478,
+                "y": 1260
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "captions": [
+      {
+        "start": 0.1,
+        "end": 1.706,
+        "text": "Siti menunggu di\nkoridor tanpa buku"
+      },
+      {
+        "start": 1.706,
+        "end": 3.312,
+        "text": "pelajaran."
+      },
+      {
+        "start": 3.412,
+        "end": 5.656,
+        "text": "Siti berjalan\nmendekat."
+      },
+      {
+        "start": 5.656,
+        "end": 7.0665,
+        "text": "Di ujung koridor,\nRaka sudah"
+      },
+      {
+        "start": 7.0665,
+        "end": 8.477,
+        "text": "memegang buku\nyang dibutuhkan"
+      },
+      {
+        "start": 8.477,
+        "end": 9.8875,
+        "text": "teman sekelasnya\nuntuk pelajaran hari"
+      },
+      {
+        "start": 9.8875,
+        "end": 11.298,
+        "text": "ini."
+      },
+      {
+        "start": 11.427999999999999,
+        "end": 13.363,
+        "text": "Raka melihat Siti di\ndepannya, lalu"
+      },
+      {
+        "start": 13.363,
+        "end": 15.297999999999998,
+        "text": "memberikan buku\nitu."
+      },
+      {
+        "start": 15.297999999999998,
+        "end": 16.78725,
+        "text": "Siti mengulurkan\ntangan dan"
+      },
+      {
+        "start": 16.78725,
+        "end": 18.2765,
+        "text": "menerima buku\ntersebut, supaya dia"
+      },
+      {
+        "start": 18.2765,
+        "end": 19.765749999999997,
+        "text": "bisa ikut belajar\nbersama teman lain"
+      },
+      {
+        "start": 19.765749999999997,
+        "end": 21.255,
+        "text": "di kelas."
+      },
+      {
+        "start": 21.412,
+        "end": 22.819,
+        "text": "Siti tersenyum dan\nmelambaikan"
+      },
+      {
+        "start": 22.819,
+        "end": 24.226,
+        "text": "tangan."
+      },
+      {
+        "start": 24.226,
+        "end": 26.592,
+        "text": "Raka membalas\nlambaian itu."
+      },
+      {
+        "start": 26.592,
+        "end": 28.2545,
+        "text": "Buku yang tadi\ntidak ia punya"
+      },
+      {
+        "start": 28.2545,
+        "end": 29.916999999999998,
+        "text": "sekarang sudah di\ntangannya."
+      },
+      {
+        "start": 29.916999999999998,
+        "end": 31.512499999999996,
+        "text": "Berbagi membuat\nseorang teman bisa"
+      },
+      {
+        "start": 31.512499999999996,
+        "end": 33.108,
+        "text": "ikut belajar."
+      }
+    ],
+    "sound_effects": [
+      {
+        "kind": "footstep",
+        "start": 3.745,
+        "duration": 0.1,
+        "gain_db": -27,
+        "event": "step"
+      },
+      {
+        "kind": "footstep",
+        "start": 4.412,
+        "duration": 0.1,
+        "gain_db": -27,
+        "event": "step"
+      },
+      {
+        "kind": "prop_contact",
+        "start": 12.178,
+        "duration": 0.12,
+        "gain_db": -25,
+        "event": "object_contact"
+      }
+    ],
+    "voice_over": [
+      {
+        "start": 0.0,
+        "end": 3.312,
+        "text": "Siti menunggu di koridor tanpa buku pelajaran."
+      },
+      {
+        "start": 3.312,
+        "end": 11.328,
+        "text": "Siti berjalan mendekat. Di ujung koridor, Raka sudah memegang buku yang dibutuhkan teman sekelasnya untuk pelajaran hari ini."
+      },
+      {
+        "start": 11.328,
+        "end": 21.311999999999998,
+        "text": "Raka melihat Siti di depannya, lalu memberikan buku itu. Siti mengulurkan tangan dan menerima buku tersebut, supaya dia bisa ikut belajar bersama teman lain di kelas."
+      },
+      {
+        "start": 21.311999999999998,
+        "end": 33.144,
+        "text": "Siti tersenyum dan melambaikan tangan. Raka membalas lambaian itu. Buku yang tadi tidak ia punya sekarang sudah di tangannya. Berbagi membuat seorang teman bisa ikut belajar."
+      }
+    ]
+  }
+}

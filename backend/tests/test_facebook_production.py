@@ -1,9 +1,13 @@
 """Semantic production, physical continuity, scene reuse and publication holds."""
+import base64
 from copy import deepcopy
 from datetime import datetime
+import io
 import json
+from types import SimpleNamespace
 
 import pytest
+from PIL import Image
 
 import facebook_autopilot as policy
 import facebook_motlab as renderer
@@ -50,6 +54,71 @@ def test_scene_models_animate_actual_actions_and_keep_the_character_bible(planne
     assert stories.scene(planned,4)['production_scene']['actors'][1]['x']==700
     result=production.export_storyboard(planned,32)
     assert sum(s['duration'] for s in result['scenes'])==32
+
+
+def test_measured_phrase_drives_prop_insert_and_foley(planned):
+    scene = planned['production']['scenes'][2]
+    phrase = scene['narration'].split()[0]
+    scene['direction'] = dict(expression='focused', action_cue=phrase)
+    planned['motion_direction_version'] = production.DIRECTION_VERSION
+    production.validate(planned['production'], planned)
+    planned['action_tracks'] = production.action_tracks(planned, [SimpleNamespace(start=18.2, text=phrase)])
+    track = planned['action_tracks'][2]
+    assert track['action']['start'] == 18.2
+    assert [shot['camera'] for shot in track['shots']] == ['medium', 'insert']
+    before = production.scene_at(planned, 2, 17)
+    after = production.scene_at(planned, 2, 20)
+    assert before['object']['x'] == 400 and after['object']['x'] == 520
+    assert before['direction_frame']['camera'] == 'medium'
+    assert after['direction_frame']['camera'] == 'insert'
+    storyboard = production.export_storyboard(planned, 32)
+    assert storyboard['timeline']['timebase'] == 'measured_tts_seconds'
+    assert storyboard['timeline']['scenes'][2]['animation'][-1]['keyframes'][-1]['x'] == 520
+    effects = originals.creative.sound_plan(planned, 32)['events']
+    assert any(event['kind'] == 'footstep' for event in effects)
+    assert any(event['kind'] == 'prop_contact' and event['start'] == round(track['action']['end'], 3)
+               for event in effects)
+
+
+def test_new_director_rejects_prop_travel_outside_hand_reach(planned):
+    planned['motion_direction_version'] = production.DIRECTION_VERSION
+    for scene in planned['production']['scenes']:
+        scene['object'].update(from_x=780, to_x=780)
+    planned['production']['scenes'][2]['object']['to_x'] = 820
+    planned['production']['scenes'][3]['object'].update(from_x=820, to_x=820)
+    with pytest.raises(ValueError, match='tidak terjangkau'):
+        production.validate(planned['production'], planned)
+
+
+def test_closing_closeup_follows_the_actor_named_in_narration(planned):
+    final = planned['production']['scenes'][-1]
+    final['narration'] = 'Naya melambaikan tangan dan Raka membalas.'
+    final['camera'] = 'close'
+    planned['stages'][-1]['text'] = final['narration']
+    track = production.action_tracks(planned, [])[-1]
+    assert track['lead']=='CHAR_002'
+    assert [shot['camera'] for shot in track['shots']]==['medium','close']
+
+
+def test_opt_in_flux_plate_is_validated_and_reused(planned,tmp_path,monkeypatch):
+    monkeypatch.setenv('FACEBOOK_CINEMATIC_IMAGE_PROVIDER','cloudflare_flux')
+    monkeypatch.setenv('CLOUDFLARE_ACCOUNT_ID','a'*32)
+    monkeypatch.setenv('CLOUDFLARE_API_TOKEN','test-token')
+    image = Image.new('RGB',(512,768),'white')
+    image.paste('blue',(0,0,256,768))
+    encoded = io.BytesIO()
+    image.save(encoded,format='JPEG')
+    calls = []
+    def respond(request,timeout):
+        calls.append(request)
+        return io.BytesIO(json.dumps({'result':{'image':base64.b64encode(encoded.getvalue()).decode()}}).encode())
+    monkeypatch.setattr(renderer,'urlopen',respond)
+    first = renderer.background_plate(planned,tmp_path)
+    assert first == renderer.background_plate(planned,tmp_path)
+    assert first['sha256'] == renderer.sha(tmp_path/renderer.PLATE_NAME)
+    assert len(calls) == 1 and calls[0].full_url.endswith(renderer.FLUX_MODEL)
+    monkeypatch.setenv('FACEBOOK_CINEMATIC_IMAGE_PROVIDER','local')
+    assert renderer.background_plate(planned,tmp_path) == {}
 
 
 @pytest.mark.parametrize('fault',['teleport_actor','teleport_object','change_prop','change_cast','change_narration','change_state','unsupported_action','static_only','nonfinite','overlap','feet_level_prop'])

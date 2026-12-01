@@ -335,14 +335,24 @@ export function createStoryRenderer(ctx, data) {
   }
   function person(x,y,t,mood,shirt,scale=1,look={}){
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
-    ctx.rotate(Math.sin(t*1.5)*.014+(mood==='cough'?Math.sin(t*19)*.015:0));
-    const sy=3*Math.sin(t*2.1)+Math.sin(t*3.4+(look.seed||0))*5;
+    const acting=look.gait!==undefined;
+    if(!acting)ctx.rotate(Math.sin(t*1.5)*.014+(mood==='cough'?Math.sin(t*19)*.015:0));
+    const sy=acting?Math.sin(t*2.2+(look.seed||0))*2-Math.abs(look.gait)*3
+      :3*Math.sin(t*2.1)+Math.sin(t*3.4+(look.seed||0))*5;
     const shadow=ctx.createRadialGradient(0,sy+150,10,0,sy+150,96);
     shadow.addColorStop(0,'rgba(35,45,40,.35)');shadow.addColorStop(1,'rgba(35,45,40,0)');
-    ellipse(0,sy+150,96,18,shadow);
-    const stride=look.pose==='walk'?Math.sin(t*9)*22:0;
-    path([[-20,sy+64],[-30+stride,sy+132]],'#3b4a47',16);path([[20,sy+64],[30-stride,sy+132]],'#3b4a47',16);
-    rect(-34+stride,sy+126,30,14,6,'#2b3633');rect(4-stride,sy+126,30,14,6,'#2b3633');
+    ellipse(0,(acting?0:sy)+150,96,18,shadow);
+    const stride=acting?look.gait*27:look.pose==='walk'?Math.sin(t*9)*22:0;
+    const leftFoot=acting?132-14*Math.max(0,look.gait):sy+132;
+    const rightFoot=acting?132-14*Math.max(0,-look.gait):sy+132;
+    if(acting){
+      path([[-20,sy+64],[-26+stride*.4,sy+99],[-30+stride,leftFoot]],'#3b4a47',16);
+      path([[20,sy+64],[26-stride*.4,sy+99],[30-stride,rightFoot]],'#3b4a47',16);
+      rect(-45+stride,leftFoot-6,32,14,6,'#2b3633');rect(14-stride,rightFoot-6,32,14,6,'#2b3633');
+    }else{
+      path([[-20,sy+64],[-30+stride,sy+132]],'#3b4a47',16);path([[20,sy+64],[30-stride,sy+132]],'#3b4a47',16);
+      rect(-34+stride,sy+126,30,14,6,'#2b3633');rect(4-stride,sy+126,30,14,6,'#2b3633');
+    }
     const torso=ctx.createLinearGradient(-50,sy-20,50,sy+80);
     torso.addColorStop(0,shirt);torso.addColorStop(1,'rgba(0,0,0,.22)');
     rect(-48,sy-16,96,96,30,torso);
@@ -367,6 +377,19 @@ export function createStoryRenderer(ctx, data) {
       const hand=look.hand||[84,sy-16];armR[0]=hand[0];armR[1]=hand[1];
     }
     if(look.pose==='work'){armR[0]=74+Math.sin(t*5)*12;armR[1]=sy+25+Math.cos(t*5)*12;}
+    if(acting){
+      armL[0]=-63-stride*.55;armR[0]=63+stride*.55;
+      armL[1]=armR[1]=sy+40;
+      const weight=look.gesture;
+      if(look.hand){
+        const [x,y]=look.hand, sign=x<0?-1:1, arm=sign<0?armL:armR;
+        arm[0]+=(Math.max(-142,Math.min(142,x))-arm[0])*weight;
+        arm[1]+=(Math.max(-56,Math.min(100,y))-arm[1])*weight;
+      }else if(['point','wave','talk'].includes(look.pose)){
+        armR[0]+=24*weight;
+        armR[1]-=(look.pose==='wave'?112+Math.sin(t*12)*12:48)*weight;
+      }
+    }
     for(const [hx,hy] of [armL,armR]){
       path([[hx>0?42:-42,sy-2],[hx*.72,hy+10],[hx,hy]],shirt,17);
       ellipse(hx,hy,12,12,SKIN);
@@ -395,12 +418,13 @@ export function createStoryRenderer(ctx, data) {
     ellipse(0,sy-73,49,52,SKIN);
     ellipse(-53,sy-70,13,24,hair);ellipse(53,sy-70,13,24,hair);
     if(look.cap){ellipse(0,sy-112,62,26,hair);rect(24,sy-116,58,10,5,hair);}
-    const blink=t%4.4<.12?1:6;
-    const eye=expr==='wide'?14:mood==='cough'?3:expr==='angry'?4:blink;
+    const blink=acting?1+5*Math.min(1,Math.abs((t+(look.seed||0)*.63)%4.4-.1)/.1):t%4.4<.12?1:6;
+    const eye=expr==='wide'&&!acting?14:mood==='cough'?3:expr==='angry'?(acting?Math.min(4,blink):4):blink;
     const pupil=expr==='wide'?3.4:2.6;
     ellipse(-17,sy-79,6,eye,'#fff');ellipse(17,sy-79,6,eye,'#fff');
-    ellipse(-17,sy-79,pupil,Math.max(1.6,eye*.45),'#263a35');
-    ellipse(17,sy-79,pupil,Math.max(1.6,eye*.45),'#263a35');
+    const gaze=look.gaze||0;
+    ellipse(-17+gaze,sy-79,pupil,Math.max(acting?1.1:1.6,eye*.45),'#263a35');
+    ellipse(17+gaze,sy-79,pupil,Math.max(acting?1.1:1.6,eye*.45),'#263a35');
     const brow=expr==='angry'?.24:expr==='wide'?-.22:expr==='sad'?.2:
       (mood==='cough'||mood==='worried')?.14:-.05;
     path([[-28,sy-96+brow*40],[-8,sy-98-brow*40]],'#3a3a35',expr==='angry'?6:4);
@@ -415,7 +439,7 @@ export function createStoryRenderer(ctx, data) {
     if(look.cup){ellipse(72,sy+26,17,13,'#F7F3E8');path([[86,sy+20],[96,sy+32]],'#F7F3E8',5);}
     if(look.phone){rect(56,sy-48,24,44,5,'#33454E');rect(59,sy-42,18,30,3,'#DCEDE6');}
     if(look.n)text(look.n,-34,sy+172,70,18,'rgba(255,255,255,.8)',false,1);
-    if(look.pose==='talk'){
+    if(look.pose==='talk'&&(!acting||look.gesture>.2)){
       ellipse(0,sy-48,10,4+Math.abs(Math.sin(t*10))*6,'#8d4f4d');
     }else if(mood==='cough'||mood==='gasp'||expr==='wide'){
       ellipse(0,sy-48,15,expr==='wide'?17:mood==='cough'?14:11,'#8d4f4d');
@@ -653,6 +677,10 @@ export function createStoryRenderer(ctx, data) {
   }
   function productionScene(model,t,pal,data){
     const scene=model.production_scene, obj=scene.object;
+    if(scene.direction_frame){
+      directedScene(scene,t,pal,data);
+      return;
+    }
     sceneBackdrop(pal,t,model.phase,scene);
     ctx.save();
     const zoom={wide:.96,medium:1.05,close:1.16,low:1.01}[scene.camera]||1;
@@ -671,6 +699,99 @@ export function createStoryRenderer(ctx, data) {
     if(cue){
       ctx.font=font(data.captionFontSize||46,true);ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#FFF6E2';
       cue.text.split('\n').slice(0,2).forEach((v,i)=>ctx.fillText(v,540,1640+i*72));
+    }
+  }
+  function directedScene(scene,t,pal,data){
+    const obj=scene.object;
+    const direction=scene.direction_frame;
+    const lead=scene.actors.find(actor=>actor.id===direction.lead);
+    const detail=direction.camera==='insert', close=direction.camera==='close';
+    const groupX=scene.actors.reduce((sum,actor)=>sum+actor.x,0)/scene.actors.length;
+    const tracking=direction.camera==='tracking';
+    const focusX=detail?obj.x:close||tracking?lead.x:groupX;
+    const cameraX=Math.max(230,Math.min(850,focusX));
+    const parallaxX=540-cameraX;
+    const drift=(direction.shot_progress-.5)*(detail?14:26);
+    const nominalZoom={wide:1.24,medium:1.52,close:2.58,insert:2.4,tracking:1.74,low:1.54}[direction.camera];
+    const groupWidth=2*Math.max(...scene.actors.map(actor=>Math.abs(actor.x-cameraX)))+150;
+    const zoom=close||detail||tracking?nominalZoom:Math.min(nominalZoom,960/groupWidth);
+    const night=['dusk','night'].includes(scene.time_of_day);
+    const indoors=['home','canteen','office','school'].includes(scene.setting);
+    const sky=ctx.createLinearGradient(0,0,0,1920);
+    sky.addColorStop(0,night?'#17253e':'#9ec4ce');
+    sky.addColorStop(.60,night?'#42546a':'#efd8ae');
+    sky.addColorStop(1,night?'#253a49':'#b7ad82');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,1080,1920);
+    // Far buildings and lighting have their own depth. The picture camera
+    // never transforms the title or caption canvas below.
+    ctx.save();ctx.translate(parallaxX*.24+drift*.3,0);
+    if(data.backgroundImage){
+      const image=data.backgroundImage;
+      const scale=Math.max(1260/image.width,1460/image.height);
+      const width=image.width*scale, height=image.height*scale;
+      ctx.drawImage(image,(1080-width)/2,(1320-height)/2,width,height);
+    }else for(let i=-1;i<5;i++){
+      const x=i*285, y=660+(i%2)*45;
+      rect(x,y,245,575,8,night?'#364859':indoors?'#d4b68d':'#9ba798');
+      rect(x+39,y+105,160,176,9,night?'#697d8a':'#b6d6d8','#eee1c9',5);
+      path([[x+119,y+105],[x+119,y+281]],'#eee1c9',6);
+      if(!indoors)polygon([[x-21,y],[x+120,y-94],[x+265,y]],night?'#282f42':'#987258');
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.translate(540+drift,detail?1050:close?1040:1110);
+    ctx.scale(zoom,zoom);
+    ctx.translate(-cameraX,detail?-obj.y:close?-1165:-1245);
+    const ground=ctx.createLinearGradient(0,1190,0,1770);
+    ground.addColorStop(0,night?'#52606a':indoors?'#b2a486':'#929b70');
+    ground.addColorStop(1,night?'#263947':indoors?'#e0c9a5':'#b2b58c');
+    ctx.fillStyle=ground;ctx.fillRect(-1650,1190,4300,1200);
+    for(let i=-5;i<9;i++)path([[540+(i-2)*80,1190],[540+(i-2)*245,1820]],
+      night?'#3d4b57':'rgba(80,68,53,.23)',2);
+    for(const actor of scene.actors){
+      const index=scene.characters.findIndex(person=>person.id===actor.id);
+      const bible=scene.characters[index];
+      const distance=actor.to_x-actor.from_x;
+      const moving=actor.motion==='walk'&&distance!==0;
+      const gait=moving?Math.sin(Math.abs(actor.x-actor.from_x)*Math.PI/38)
+        *Math.min(1,scene.progress*8,(1-scene.progress)*8)*Math.sign(distance):0;
+      const touch=['give','pick_up','put_down','work'].includes(actor.motion)&&obj.kind!=='none';
+      // A watching receiver can meet the prop only when it comes within reach.
+      const reach=Math.max(0,Math.min(1,(140-Math.abs(obj.x-actor.x))/42));
+      const receiving=scene.actors.some(other=>other.motion==='give')&&reach>0;
+      const hand=touch||receiving?[obj.x-actor.x,obj.y-1230]:null;
+      const gesture=hand?(touch?Math.max(direction.gesture*.5,reach):reach):direction.gesture;
+      const expression=actor===lead?direction.expression:bible.expression;
+      const look={...lookFrom({},bible,index),pose:actor.motion,gait,hand,gesture,
+        gaze:Math.sign((obj.kind==='none'?groupX:obj.x)-actor.x)*2.2,
+        expression:expression==='focused'?'curious':expression};
+      person(actor.x,1230,t,expression==='worried'?'worried':'calm',bible.shirt,1,look);
+    }
+    if(obj.kind!=='none')object(obj.x,obj.y,obj.kind,pal.accent);
+    ctx.restore();
+    ctx.save();ctx.translate(parallaxX*1.25+drift*1.4,0);
+    const edge=night?'#162537':indoors?'#6f5949':'#496553';
+    ctx.globalAlpha=.55;
+    if(indoors){
+      rect(-185,660,174,1260,12,edge);
+      rect(1130,660,178,1260,12,edge);
+      rect(-18,660,12,1260,2,'#d5bb94');
+      rect(1118,660,12,1260,2,'#d5bb94');
+    }else{
+      path([[-23,1920],[-50,1480],[24,1050]],edge,36);
+      path([[1123,1920],[1090,1470],[1060,1140]],edge,38);
+    }
+    ctx.restore();
+    const light=ctx.createRadialGradient(600,650,200,540,960,1100);
+    light.addColorStop(0,'rgba(255,240,204,.06)');
+    light.addColorStop(1,night?'rgba(9,18,38,.38)':'rgba(39,29,31,.23)');
+    ctx.fillStyle=light;ctx.fillRect(0,0,1080,1920);
+    const cue=data.captionCues.find(c=>c.start<=t&&t<c.end);
+    if(cue){
+      rect(75,1515,930,186,28,'rgba(20,31,40,.88)');
+      ctx.font=font(data.captionFontSize||46,true);ctx.textAlign='center';ctx.textBaseline='top';
+      ctx.fillStyle='#FFF6E2';
+      cue.text.split('\n').slice(0,2).forEach((line,i)=>ctx.fillText(line,540,1545+i*68,850));
     }
   }
   function animatedScene(model,t,pal,data){
@@ -732,7 +853,7 @@ export function createStoryRenderer(ctx, data) {
     // A topic Reel is always a cartoon scene. Unknown/legacy card layouts are
     // normalised to a safe everyday scene instead of falling back to text cards.
     if(!model.scene||model.scene==='cards'||model.scene==='steps')model.scene='everyday';
-    if(model.visual_scene&&model.visual_scene.simulation){
+    if(model.visual_scene&&model.visual_scene.simulation&&!model.production_scene?.direction_frame){
       simulationScene(model,t,pal,data);
       ctx.font=font(30,true);ctx.textAlign='left';ctx.textBaseline='top';
       let label=`SIMULASI · ${String(data.title||'').split(':').pop().trim()}`;

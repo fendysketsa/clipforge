@@ -181,6 +181,15 @@ def test_requested_original_is_idempotent_and_never_reopens_dropped_source(runne
     assert first['content_seed']!=store.data['autopilot_runs'][key]['content_seed']
 
 
+def test_new_custom_topic_enters_directed_production_without_replacing_old_runs(runner):
+    worker,store,key,_=runner
+    store.data['autopilot_runs'][key]['status']='dropped'
+    result=worker.request_original('c'*32,custom_topic='berbagi buku dengan teman di sekolah')
+    assert result['production_version']==originals.production.VERSION
+    assert result['custom_topic']=='berbagi buku dengan teman di sekolah'
+    assert 'production_version' not in store.data['autopilot_runs'][key]
+
+
 def test_requested_original_preserves_active_and_recent_upload_holds(runner):
     worker,store,key,_=runner
     with pytest.raises(ValueError,match='produksi'):worker.request_original('b'*32)

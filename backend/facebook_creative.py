@@ -100,8 +100,21 @@ def sound_plan(plan,duration):
                 dict(kind='chime',start=clock['arrival'],duration=.38,gain_db=-24,event='object_arrives')]
         if plan['topic']=='copy':
             events.append(dict(kind='tap',start=clock['inspect'],duration=.065,gain_db=-25,event='inspect_existing_copy'))
+    if plan.get('action_tracks'):
+        events = []
+        for track, scene in zip(plan['action_tracks'], plan['production']['scenes']):
+            begin, end = track['action']['start'], track['action']['end']
+            distances = [abs(actor['to_x']-actor['from_x']) for actor in scene['actors'] if actor['motion']=='walk']
+            if max(distances, default=0) > 0:
+                steps = max(1, round(max(distances)/76))
+                for step in range(steps):
+                    at = begin + (step + .5) * (end - begin) / steps
+                    events.append(dict(kind='footstep', start=at, duration=.10, gain_db=-27, event='step'))
+            if track['focus']=='object':
+                events.append(dict(kind='prop_contact', start=end, duration=.12, gain_db=-25, event='object_contact'))
     events=[row for row in events if row['start']+row['duration']<duration-.1]
-    return dict(version=1,author='ClipForge procedural UI synthesis',third_party_audio=False,
+    return dict(version=1,author=('ClipForge procedural sound synthesis' if plan.get('action_tracks')
+                                 else 'ClipForge procedural UI synthesis'),third_party_audio=False,
         attribution_required=False,music=False,narration_priority=True,ducked_under_voice=True,
         limiter_peak_dbfs=-1.5,inserted_timeline_seconds=0,
         events=[{**row,'start':round(row['start'],3)} for row in events])
@@ -123,6 +136,10 @@ def synthesize_sounds(path:Path,design:dict,duration:float):
             sample=np.convolve(noise,np.ones(16)/16,mode='same')*window
         elif cue['kind']=='chime':
             sample=(np.sin(2*np.pi*660*t)+.45*np.sin(2*np.pi*880*t))*np.exp(-9*t)
+        elif cue['kind'] in {'footstep','prop_contact'}:
+            noise=np.random.default_rng(position).standard_normal(count)
+            frequency=92 if cue['kind']=='footstep' else 340
+            sample=(np.sin(2*np.pi*frequency*t)+np.convolve(noise,np.ones(32)/32,mode='same'))*np.exp(-28*t)
         else:raise ValueError('Unknown authored sound cue')
         sample*=window
         sample/=max(1e-9,float(np.max(np.abs(sample))))

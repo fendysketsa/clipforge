@@ -72,6 +72,16 @@ def recovery_providers():
     return providers
 
 
+def director_config():
+    base_url = os.environ.get('FACEBOOK_DIRECTOR_BASE_URL', '').strip()
+    model = os.environ.get('FACEBOOK_DIRECTOR_MODEL', '').strip()
+    if not base_url and not model:
+        return provider_config()
+    if not base_url or not model:
+        raise ValueError('Setelan AI Director Facebook memerlukan URL dan model.')
+    return dict(base_url=base_url, model=model, api_key=os.environ.get('FACEBOOK_DIRECTOR_API_KEY', '').strip())
+
+
 def review_with_recovery(evidence,frames):
     providers=recovery_providers()
     for index,config in enumerate(providers):
@@ -204,7 +214,7 @@ def author(source_plan,previous=(),*,production_version=None):
     if production_version is not None:
         if production_version!=production.VERSION or not source_plan.get('story'):
             raise ValueError('Versi engine produksi Facebook tidak didukung.')
-        try:return production.author(source_plan,previous,provider_config())
+        try:return production.author(source_plan,previous,director_config())
         except HTTPError as exc:
             if exc.code==422:
                 raise SourceRejected('Provider menolak rencana produksi; sumber tidak dialihkan.') from None
@@ -299,19 +309,33 @@ def audio_windows(length):
 
 
 def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%'):
+    from deployment_runtime import write_json
     rows=[];audio=[];cursor=0.0
     for i,stage in enumerate(stages):
-        progress(12+i*7,'voice',f'Membuat narasi asli {i+1}/{len(stages)}')
         path=folder/f'voice_{i}.mp3';subtitle=folder/f'voice_{i}.srt'
-        subprocess.run([sys.executable,'-m','edge_tts','--voice',voice_name,'--rate='+rate,
-            '--text',stage['text'],'--write-media',str(path),'--write-subtitles',str(subtitle)],
-            check=True,capture_output=True,timeout=150)
         decoded=folder/f'voice_{i}.wav'
-        subprocess.run(['ffmpeg','-v','error','-y','-i',str(path),'-ar','48000','-ac','1',
-            '-c:a','pcm_s16le',str(decoded)],check=True,capture_output=True,timeout=30)
+        receipt=folder/f'voice_{i}.json'
+        identity=dict(text=stage['text'],voice=voice_name,rate=rate,provider='edge_tts')
+        reuse=False
+        try:
+            cached=json.loads(receipt.read_text())
+            reuse=cached==dict(identity=identity,audio_sha256=qc.sha256(decoded),
+                               subtitles_sha256=qc.sha256(subtitle))
+        except (OSError, ValueError):
+            pass
+        if not reuse:
+            progress(12+i*7,'voice',f'Membuat narasi asli {i+1}/{len(stages)}')
+            subprocess.run([sys.executable,'-m','edge_tts','--voice',voice_name,'--rate='+rate,
+                '--text',stage['text'],'--write-media',str(path),'--write-subtitles',str(subtitle)],
+                check=True,capture_output=True,timeout=150)
+            subprocess.run(['ffmpeg','-v','error','-y','-i',str(path),'-ar','48000','-ac','1',
+                '-c:a','pcm_s16le',str(decoded)],check=True,capture_output=True,timeout=30)
         length=duration(decoded)
         cues=parse_srt(subtitle.read_text())
         if not cues or length<=0:raise ValueError('Timing narasi neural tidak tersedia.')
+        if not reuse:
+            write_json(receipt,dict(identity=identity,audio_sha256=qc.sha256(decoded),
+                                    subtitles_sha256=qc.sha256(subtitle)))
         for cue in cues:
             cue.start+=cursor;cue.end=min(cursor+length,cue.end+cursor);rows.append(cue)
         stage.update(start=cursor,end=cursor+length)
@@ -483,7 +507,10 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
     if plan.get('render_engine') not in (None,motlab.ENGINE):
         raise ValueError('Engine render Facebook tidak dikenal.')
     if use_motlab:motlab.require_motlab_runtime()
-    if plan.get('production'):production.validate(plan['production'],plan)
+    if plan.get('production'):
+        production.validate(plan['production'],plan)
+        if plan.get('motion_direction_version') == production.DIRECTION_VERSION:
+            stories.verify_plan(plan)
     folder.mkdir(parents=True,exist_ok=True)
     (folder/'source-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2))
     if plan.get('education'):
@@ -491,6 +518,8 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
         narration,segments,length=voice(plan['stages'],folder,progress,
             voice_name=plan['narration_voice'],rate='-5%')
     else:narration,segments,length=voice(plan['stages'],folder,progress)
+    if plan.get('motion_direction_version') == production.DIRECTION_VERSION:
+        plan['action_tracks'] = production.action_tracks(plan, segments)
     if plan.get('motion_version')==motion.VERSION:
         if plan.get('story'):
             plan['motion_timeline']=stories.timeline(plan,segments)
@@ -506,12 +535,19 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
         audio_design=creative.synthesize_sounds(sounds,creative.sound_plan(plan,length),length)
         plan['sound_design']=audio_design
     # The executed timings are persisted as part of the exact generated source.
-    if plan.get('production'):
-        (folder/'storyboard.json').write_text(json.dumps(production.export_storyboard(plan,length),ensure_ascii=False,indent=2))
-    (folder/'source-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2))
     cues=strategy.phrase_cues(segments,0,length)
     if not cues or any(b-a<.6 for a,b,_ in cues):
         raise ValueError('Caption terlalu cepat; hasil ditahan untuk perbaikan.')
+    if plan.get('production'):
+        storyboard = production.export_storyboard(plan,length)
+        if plan.get('action_tracks'):
+            storyboard['timeline']['captions'] = [dict(start=a, end=b, text=text) for a,b,text in cues]
+            storyboard['timeline']['sound_effects'] = (audio_design or {}).get('events', [])
+            storyboard['timeline']['voice_over'] = [
+                dict(start=stage['start'], end=stage['end'], text=stage['text']) for stage in plan['stages']
+            ]
+        (folder/'storyboard.json').write_text(json.dumps(storyboard,ensure_ascii=False,indent=2))
+    (folder/'source-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2))
     media=folder/'facebook_original.mp4'
     subtitle=media.with_suffix('.srt')
     subtitle.write_text('\n\n'.join(f'{i}\n{srt_time(a)} --> {srt_time(b)}\n{text}' for i,(a,b,text) in enumerate(cues,1))+'\n')
@@ -555,6 +591,7 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
     probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(media)],timeout=30))
     issues=strategy.media_issues(probe)
     if issues:raise ValueError('; '.join(issues))
+    motion_qc = motlab.inspect_directed_media(media) if plan.get('action_tracks') else None
     thumbnail=media.with_name(media.stem+'_thumb.jpg')
     subprocess.run(['ffmpeg','-v','error','-y','-ss','1.8','-i',str(media),'-frames:v','1',str(thumbnail)],check=True,timeout=30)
     sidecar=dict(title=plan['title'],text=' '.join(s['text'] for s in plan['stages']),
@@ -576,6 +613,8 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
             *sidecar['render_quality_qc']['frame_timestamps_seconds'],1.75,
             *[plan['stages'][2]['start']+shift for shift in (.8,1.5,2.0)],
             *[cue['start']+.1 for cue in audio_design['events']]})
+    if motion_qc is not None:
+        sidecar['render_quality_qc']['decoded_motion'] = motion_qc
     if plan.get('motion_version')==motion.VERSION:
         clock=plan['motion_timeline']
         if plan.get('story'):

@@ -13,6 +13,10 @@ import facebook_stories as stories
 from llm import AIConfig, chat_completion, extract_json
 
 VERSION = 1
+DIRECTION_VERSION = 1
+EXPRESSIONS = ('calm', 'curious', 'worried', 'relieved', 'focused')
+OBJECT_ACTIONS = frozenset({'give', 'pick_up', 'put_down', 'work'})
+HAND_REACH = 140
 CATEGORIES = ('moral_story', 'education', 'motivation', 'comedy', 'horror',
               'drama', 'religion', 'technology', 'documentary', 'history',
               'tutorial', 'promotion', 'public_information', 'children', 'cinematic')
@@ -53,7 +57,9 @@ def capabilities():
                 automatic_topic_selection=True, semantic_storyboard=True,
                 character_bible=True, action_driven_animation=True,
                 measured_narration_timing=True, independent_render_qc=True,
+                motion_direction_version=DIRECTION_VERSION, parallax_layers=True,
                 scene_cache=True, max_scene_repairs=1, categories=list(CATEGORIES),
+                optional_background_provider='cloudflare_flux',
                 full_3d=False, generated_raster_keyframes=False, lip_sync=False,
                 unsupported_topic_action='choose_another_before_production')
 
@@ -136,6 +142,14 @@ def validate(contract, plan):
             raise ValueError('Lokasi atau waktu berubah tanpa transisi yang didukung.')
         if scene.get('narration') != plan['stages'][index]['text']:
             raise ValueError('Narasi adegan tidak sinkron dengan naskah.')
+        if 'direction' in scene:
+            direction = scene['direction']
+            if (not isinstance(direction, dict) or set(direction) != {'expression', 'action_cue'}
+                    or direction['expression'] not in EXPRESSIONS
+                    or not isinstance(direction['action_cue'], str)
+                    or len(direction['action_cue']) > 65
+                    or (direction['action_cue'] and direction['action_cue'].casefold() not in scene['narration'].casefold())):
+                raise ValueError('Ekspresi atau penanda aksi tidak cocok dengan narasi.')
         actors = scene.get('actors')
         if not isinstance(actors, list) or [a.get('id') for a in actors if isinstance(a, dict)] != ids:
             raise ValueError('Tokoh menghilang atau berubah di tengah cerita.')
@@ -160,7 +174,7 @@ def validate(contract, plan):
         obj = scene.get('object')
         if not isinstance(obj, dict) or obj.get('kind') not in stories.VISUAL_PROPS:
             raise ValueError('Objek adegan tidak didukung.')
-        if obj['kind']=='none' and any(a['motion'] in {'give','pick_up','put_down','work'} for a in actors):
+        if obj['kind']=='none' and any(a['motion'] in OBJECT_ACTIONS for a in actors):
             raise ValueError('Interaksi objek memerlukan objek yang benar-benar tersedia.')
         for key in ('from_x', 'to_x'):
             _number(obj.get(key), 160, 920)
@@ -169,10 +183,16 @@ def validate(contract, plan):
         if previous_object and (obj['kind'], obj['from_x'], obj['from_y']) != previous_object:
             raise ValueError('Objek berubah atau berpindah tanpa sebab.')
         moved = (obj['from_x'], obj['from_y']) != (obj['to_x'], obj['to_y'])
-        if moved and not any(a['motion'] in {'give', 'pick_up', 'put_down', 'work'} for a in actors):
+        if moved and not any(a['motion'] in OBJECT_ACTIONS for a in actors):
             raise ValueError('Objek bergerak tanpa interaksi tokoh.')
         if obj['kind'] == 'none' and moved:
             raise ValueError('Objek kosong tidak dapat dipindahkan.')
+        if plan.get('motion_direction_version') == DIRECTION_VERSION and moved:
+            touching = [a for a in actors if a['motion'] in OBJECT_ACTIONS]
+            receivers = actors if any(a['motion'] == 'give' for a in touching) else touching
+            if (min(abs(obj['from_x']-a['from_x']) for a in touching) > HAND_REACH
+                    or min(abs(obj['to_x']-a['to_x']) for a in receivers) > HAND_REACH):
+                raise ValueError('Objek bergerak dari/ke posisi yang tidak terjangkau tangan.')
         previous_object = (obj['kind'], obj['to_x'], obj['to_y'])
     if not any(a['motion'] in {'walk', 'give', 'pick_up', 'put_down', 'work'} for s in scenes for a in s['actors']):
         raise ValueError('Cerita hanya berisi pose; aksi nyata wajib diperagakan.')
@@ -202,10 +222,14 @@ def author(source_plan, previous=(), config=None):
         'persis sebagai initial_state, posisi to_x tokoh menjadi from_x berikutnya, posisi akhir objek '
         'menjadi posisi awal berikutnya. Jaga lokasi dan waktu sama. Tokoh hanya boleh pindah x saat walk. '
         'give/pick_up/put_down/work menggerakkan objek; setidaknya satu aksi konkret diperagakan. '
-        'Objek harus dekat tangan tokoh saat diangkat/diberikan; jangan melayang tanpa interaksi. '
+        'Objek yang berpindah harus berawal maksimal 140 piksel dari tokoh yang menggerakkan '
+        'dan berakhir maksimal 140 piksel dari tokoh yang meletakkan atau menerima. '
         'Tokoh berdiri pada y1230; letakkan objek di y1200-1270 setinggi tangan, bukan di kaki. '
         'Jarak antartokoh minimal 180 piksel sepanjang film; jangan saling menembus atau bertumpuk. '
-        'Gunakan satu aksi per tokoh per scene. Tidak tersedia duduk, membuka buku, menuang, '
+        'Dalam direction, pilih ekspresi pemain utama dan action_cue, frasa 1–4 kata yang benar-benar '
+        'diucapkan saat gerakan dimulai (kosong jika tidak ada). Gunakan kamera wide untuk ruang/gerak, '
+        'close untuk ekspresi, medium untuk interaksi. Gunakan satu aksi per tokoh per scene. '
+        'Tidak tersedia duduk, membuka buku, menuang, '
         'jatuh, gerakan rumit atau membawa objek sambil walk. Jangan menarasikannya. '
         'Jangan memilih topik baru atau mengubah makna topik. Narasi scene sama persis dengan narration[index]. '
         'Balas JSON sesuai schema yang diberikan; production wajib lengkap dengan tepat empat scenes. '
@@ -220,7 +244,8 @@ def author(source_plan, previous=(), config=None):
                 hair='neat', expression='curious', accessory='none', shirt=COLORS[0])],
             scenes=[dict(scene_id='SCENE_001', role='role sesuai struktur', objective='Tujuan adegan',
                 initial_state='Keadaan sebelum aksi', action='Aksi terlihat', end_state='Keadaan sesudah aksi',
-                camera='medium', setting='home', time_of_day='day', narration='sama dengan narration[0]',
+                 camera='medium', setting='home', time_of_day='day', narration='sama dengan narration[0]',
+                 direction=dict(expression='curious', action_cue=''),
                 actors=[dict(id='CHAR_001', motion='walk', from_x=300, to_x=500)],
                 object=dict(kind='book', from_x=600, from_y=1250, to_x=600, to_y=1250))]))
     messages = [
@@ -229,7 +254,8 @@ def author(source_plan, previous=(), config=None):
             allowed_actions=ACTIONS, allowed_props=stories.VISUAL_PROPS,
             allowed_hair=stories.VISUAL_HAIR, allowed_expression=stories.VISUAL_EXPRESSION,
             allowed_accessory=stories.VISUAL_ACCESSORY, allowed_shirt=COLORS,
-            allowed_camera=stories.VISUAL_CAMERA, allowed_setting=stories.VISUAL_SETTINGS,
+             allowed_camera=stories.VISUAL_CAMERA, allowed_setting=stories.VISUAL_SETTINGS,
+             allowed_direction_expression=EXPRESSIONS,
             allowed_time=stories.VISUAL_TIMES, x_range=[180,900], minimum_actor_gap=180,
             object_y_range=[1160,1300]), ensure_ascii=False))
     ]
@@ -249,6 +275,7 @@ def author(source_plan, previous=(), config=None):
             # large JSON here caused word-count padding and action mismatches.
             try:
                 check=deepcopy(source_plan)
+                check['motion_direction_version']=DIRECTION_VERSION
                 for stage,line in zip(check['stages'],raw['narration']):stage['text']=line
                 validate(raw['production'],check)
             except (ValueError,KeyError,TypeError):
@@ -281,7 +308,11 @@ def rewrite_narration(source_plan,raw,previous,config):
     if not isinstance(response,dict) or not isinstance(response.get('narration'),list) or len(response['narration'])!=4:
         raise ValueError('Koreksi narasi otomatis belum lengkap; sumber ditahan.')
     fixed=deepcopy(raw);fixed['narration']=response['narration']
-    for scene,line in zip(fixed['production']['scenes'],fixed['narration']):scene['narration']=line
+    for scene,line in zip(fixed['production']['scenes'],fixed['narration']):
+        scene['narration']=line
+        if 'direction' in scene:
+            # The replacement narration has its own measured timing.
+            scene['direction']['action_cue']=''
     return assemble(source_plan,fixed,previous)
 
 
@@ -299,6 +330,7 @@ def assemble(source_plan,raw,previous=()):
     plan['title'] = text['title']; plan['caption'] = text['caption']
     for stage, line in zip(plan['stages'], text['narration']):
         stage['text'] = line
+    plan['motion_direction_version'] = DIRECTION_VERSION
     plan['production'] = validate(raw.get('production'), plan)
     plan['story']['characters'] = [{k:a[k] for k in ('hair','expression','accessory')} for a in plan['production']['characters']]
     plan['story']['authored'] = True
@@ -320,12 +352,81 @@ def assemble(source_plan,raw,previous=()):
     return plan
 
 
+def action_tracks(plan, segments):
+    """Resolve shot and action tracks against the decoded narration clock."""
+    tracks = []
+    for index, (stage, scene) in enumerate(zip(plan['stages'], plan['production']['scenes'])):
+        start, end = stage['start'], stage['end']
+        span = end - start
+        if not math.isfinite(span) or span <= 0:
+            raise ValueError('Durasi adegan tidak valid untuk timeline Facebook.')
+        obj = scene['object']
+        distance = max(abs(obj['to_x'] - obj['from_x']),
+                       *(abs(actor['to_x'] - actor['from_x']) for actor in scene['actors']))
+        active_length = min(span * .65, max(.75, distance / 135))
+        direction = scene.get('direction', {})
+        phrase = direction.get('action_cue', '').strip().casefold()
+        cue = next((cue.start for cue in segments if phrase and
+                    start <= cue.start <= end - active_length and phrase in cue.text.casefold()), None)
+        action_start = cue if cue is not None else start + min(span * .12, .35)
+        action_end = min(end - span * .08, action_start + active_length)
+        action_start = min(action_start, action_end - min(active_length, .2))
+        lead = next((actor for actor in scene['actors']
+                     if actor['motion'] in OBJECT_ACTIONS or actor['motion'] == 'walk'), None)
+        if lead is None:
+            text = scene['narration'].casefold()
+            named = []
+            for actor, character in zip(scene['actors'], plan['production']['characters']):
+                mention = re.search(r'\b'+re.escape(character['name'].casefold())+r'\b', text)
+                if mention:
+                    named.append((mention.start(), actor))
+            lead = min(named, key=lambda mention: mention[0])[1] if named else scene['actors'][0]
+        moving_object = (obj['from_x'], obj['from_y']) != (obj['to_x'], obj['to_y'])
+        focus = ('object' if moving_object else 'follow' if lead['motion'] == 'walk' else 'reaction')
+        camera = scene['camera']
+        # Reframe on a visible beat, retaining an establishing view first.
+        opening = 'wide' if index == 0 else 'medium' if index == 3 and camera == 'close' else camera
+        detail = ('insert' if focus == 'object' else 'tracking' if focus == 'follow'
+                  else 'close' if index == 3 or camera == 'close' else 'medium')
+        shot_at = (action_end if detail == 'close' and scene['camera'] == 'close'
+                   else action_start)
+        if detail == opening or end - shot_at < .55 or shot_at - start < .18:
+            shots = [{'start': start, 'end': end, 'camera': detail, 'transition': 'cut'}]
+        else:
+            shots = [{'start': start, 'end': shot_at, 'camera': opening, 'transition': 'cut'},
+                     {'start': shot_at, 'end': end, 'camera': detail, 'transition': 'cut'}]
+        tracks.append(dict(
+            scene_id=scene['scene_id'], start=start, end=end, shots=shots, focus=focus,
+            action=dict(start=action_start, end=action_end, easing='smoothstep'),
+            lead=lead['id'], expression=direction.get('expression', ('curious', 'focused', 'focused', 'relieved')[index]),
+            layers=['background', 'midground', 'characters', 'object', 'foreground', 'lighting', 'captions'],
+        ))
+    return tracks
+
+
+def _ease(progress):
+    p = max(0, min(1, progress))
+    return p * p * (3 - 2 * p)
+
+
 def scene_at(plan, phase, t):
     scene = deepcopy(plan['production']['scenes'][phase])
     stage = plan['stages'][phase]
     p = max(0, min(1, (t-stage['start']) / max(.01, stage['end']-stage['start'])))
     # Hold both endpoint states long enough to inspect; animate the middle 70%.
-    q = max(0, min(1, (p-.15)/.7)); q = q*q*(3-2*q)
+    q = _ease((p-.15)/.7)
+    tracks = plan.get('action_tracks')
+    if tracks:
+        track = tracks[phase]
+        action = track['action']
+        motion_time = (t - action['start']) / (action['end'] - action['start'])
+        q = _ease(motion_time)
+        shot = next(shot for shot in reversed(track['shots']) if t >= shot['start'])
+        scene['direction_frame'] = dict(
+            camera=shot['camera'], shot_progress=_ease((t - shot['start']) / (shot['end'] - shot['start'])),
+            lead=track['lead'], expression=track['expression'], time=t - stage['start'],
+            gesture=_ease(motion_time * 3) * _ease((1 - motion_time) * 3),
+        )
     scene['progress'] = q
     scene['characters'] = plan['production']['characters']
     for actor in scene['actors']:
@@ -343,6 +444,23 @@ def export_storyboard(plan, length):
                   aspect_ratio='9:16', resolution=[1080,1920], fps=30, duration=length)
     for scene, stage in zip(result['scenes'], plan['stages']):
         scene.update(start_time=stage['start'], end_time=stage['end'], duration=stage['end']-stage['start'])
+    if plan.get('action_tracks'):
+        tracks = deepcopy(plan['action_tracks'])
+        for track, scene in zip(tracks, result['scenes']):
+            action = track['action']
+            track['animation'] = [
+                dict(layer=actor['id'], z_index=30, easing=action['easing'], keyframes=[
+                    dict(time=action['start'], x=actor['from_x'], y=1230),
+                    dict(time=action['end'], x=actor['to_x'], y=1230),
+                ]) for actor in scene['actors']
+            ]
+            prop = scene['object']
+            if prop['kind'] != 'none':
+                track['animation'].append(dict(layer=prop['kind'], z_index=40, easing=action['easing'], keyframes=[
+                    dict(time=action['start'], x=prop['from_x'], y=prop['from_y']),
+                    dict(time=action['end'], x=prop['to_x'], y=prop['to_y']),
+                ]))
+        result['timeline'] = dict(version=DIRECTION_VERSION, timebase='measured_tts_seconds', scenes=tracks)
     if abs(sum(s['duration'] for s in result['scenes'])-length) > .05:
         raise ValueError('Durasi storyboard berbeda dari narasi aktual.')
     return result

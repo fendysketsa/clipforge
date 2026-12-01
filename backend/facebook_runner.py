@@ -110,7 +110,7 @@ class Runner:
                         if topic is not None and topic not in available:
                             raise ValueError('Topik tidak tersedia pada bank otomatis.')
                         if topic is None:
-                            picked=stories.choose_topic(seed,{r.get('custom_topic') for r in recent_rows},
+                            picked=production.choose_topic(seed,{r.get('custom_topic') for r in recent_rows},
                                 [r.get('style') for r in recent_rows if r.get('style')])
                             custom_topic=picked['text'];style=style or picked['style']
                         else:
@@ -118,6 +118,8 @@ class Runner:
                             style=style or next((r['style'] for r in stories.DEFAULT_TOPICS
                                                  if r['text']==custom_topic),None)
                     plan=stories.plan(seed,'reel',custom_topic,style=style)
+                    if not production.automatic_candidate(plan['custom_topic']):
+                        raise ValueError('Topik memerlukan bukti sumber atau engine aksi lain.')
                     topic='story'
                 else:
                     if topic is not None and topic not in available:
@@ -129,6 +131,7 @@ class Runner:
                 current=policy.local_now();start,end=policy.week(current)
                 row=dict(key=key,kind='reel',due_at=current.isoformat(),day=current.date().isoformat(),
                     week_start=start,week_end=end,due=True,content_seed=seed,title=plan['title'],topic=topic,series=series,
+                    production_version=production.VERSION if plan.get('story') else None,
                     custom_topic=plan.get('custom_topic'),style=(plan.get('story') or {}).get('style'),
                     status='reserved',job_id=uuid.uuid4().hex,created_at=now(),updated_at=now(),
                     progress_percent=0,message='Reel cerita topik baru dicatat; menunggu worker Facebook.'
@@ -273,7 +276,7 @@ class Runner:
                 if sidecar.get('original_demo',{}).get('production') and record.get('scene_repairs'):
                     self.update(key,repair_attempted=True,repair_instructions=decision['repair_instructions'])
                     source_plan=production.repair(json.loads((folder/'source-plan.json').read_text()),
-                        record['scene_repairs'],decision['repair_instructions'],originals.provider_config())
+                         record['scene_repairs'],decision['repair_instructions'],originals.director_config())
                     self.update(key,authored_plan=source_plan,repaired_scene_ids=source_plan['repaired_scene_ids'])
                     media=originals.render(source_plan,folder,progress)
                     clip=clip.model_copy(update={'size_bytes':media.stat().st_size})
