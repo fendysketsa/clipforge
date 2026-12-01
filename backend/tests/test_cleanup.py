@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import tempfile
 import time
 from pathlib import Path
@@ -1169,6 +1170,7 @@ def test_runtime_autoclean_removes_only_expired_disposable_files(monkeypatch, tm
     monkeypatch.setattr(api, "YOUTUBE_UPLOAD_DEBUG_DIR", youtube_debug)
     monkeypatch.setattr(api, "TIKTOK_UPLOAD_DEBUG_DIR", tiktok_debug)
     monkeypatch.setattr(api, "YOUTUBE_CDP_STAGING_DIR", staging)
+    monkeypatch.setattr(api, "REPORT_CACHE_DIR", tmp_path / "report_cache")
 
     result = cleanup_stale_runtime_artifacts(
         now=now,
@@ -1176,6 +1178,103 @@ def test_runtime_autoclean_removes_only_expired_disposable_files(monkeypatch, tm
         staging_retention_seconds=86_400,
     )
 
-    assert result == {"files": 3, "directories": 1, "bytes": 12}
+    assert (result["files"], result["directories"], result["bytes"], result["errors"]) == (3, 1, 12, 0)
     assert all(not path.exists() for path in old_files)
     assert all(path.exists() for path in recent_files)
+
+
+def test_runtime_autoclean_caps_each_debug_dir_oldest_first(monkeypatch, tmp_path):
+    import api
+    import os
+
+    now = 100_000
+    youtube_debug = tmp_path / "youtube_debug"
+    youtube_debug.mkdir()
+    tiktok_debug = tmp_path / "tiktok_debug"
+    tiktok_debug.mkdir()
+    oldest = youtube_debug / "oldest.png"
+    kept = [
+        youtube_debug / "newer.png",
+        youtube_debug / "fresh.png",
+        tiktok_debug / "older.png",
+    ]
+    for path, age in zip([oldest, *kept], [7200, 5400, 60, 9000]):
+        path.write_bytes(b"x" * (512 * 1024))
+        os.utime(path, (now - age, now - age))
+    outside = tmp_path / "session.json"
+    outside.write_text("{}")
+    symlink = youtube_debug / "session.json"
+    symlink.symlink_to(outside)
+    monkeypatch.setenv("DATA_DEBUG_MAX_MB", "1")
+    monkeypatch.setattr(api, "YOUTUBE_UPLOAD_DEBUG_DIR", youtube_debug)
+    monkeypatch.setattr(api, "TIKTOK_UPLOAD_DEBUG_DIR", tiktok_debug)
+    monkeypatch.setattr(api, "YOUTUBE_CDP_STAGING_DIR", tmp_path / "staging")
+    monkeypatch.setattr(api, "REPORT_CACHE_DIR", tmp_path / "report_cache")
+
+    result = cleanup_stale_runtime_artifacts(now=now)
+    assert (result["files"], result["directories"], result["bytes"]) == (1, 0, 512 * 1024)
+    assert not oldest.exists()
+    assert all(path.exists() for path in [*kept, symlink, outside])
+
+    monkeypatch.setenv("DATA_DEBUG_MAX_MB", "0")
+    cleanup_stale_runtime_artifacts(now=now)
+    assert kept[1].exists()
+
+
+def test_runtime_cache_api_preview_cleanup_and_defer_active_upload(monkeypatch, tmp_path):
+    import api
+    from fastapi.testclient import TestClient
+
+    debug = tmp_path / "data" / "youtube_debug"
+    staging = tmp_path / "data" / "youtube_cdp_uploads"
+    reports = tmp_path / "reports"
+    cache = reports / ".cache"
+    old_debug = debug / "trace.html"
+    old_staged = staging / "staged.mp4"
+    old_preview = cache / "preview.mp4"
+    expired_report = cache / "expired.mp4"
+    archive = reports / "archive.mp4"
+    fresh = cache / "fresh.png"
+    ignore = cache / ".gitignore"
+    for file in (old_debug, old_staged, old_preview, expired_report, archive, ignore, fresh):
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(b"fixture")
+        if file != fresh:
+            age = {old_staged: 2 * 86400, expired_report: 3 * 86400}.get(file, 7200)
+            timestamp = time.time() - age
+            os.utime(file, (timestamp, timestamp))
+    linked_folder = cache / "linked"
+    linked_folder.symlink_to(reports, target_is_directory=True)
+    linked_archive = cache / "archive-copy.mp4"
+    os.link(archive, linked_archive)
+    monkeypatch.setattr(api, "YOUTUBE_UPLOAD_DEBUG_DIR", debug)
+    monkeypatch.setattr(api, "TIKTOK_UPLOAD_DEBUG_DIR", tmp_path / "tiktok_debug")
+    monkeypatch.setattr(api, "YOUTUBE_CDP_STAGING_DIR", staging)
+    monkeypatch.setattr(api, "REPORT_CACHE_DIR", cache)
+    monkeypatch.setattr(api, "runtime_data_cleanup_last_run", None)
+    monkeypatch.setenv("DATA_AUTOCLEAN_ENABLED", "false")
+    monkeypatch.setenv("DATA_DEBUG_RETENTION_DAYS", "2")
+    monkeypatch.setenv("DATA_STAGING_RETENTION_DAYS", "1")
+    monkeypatch.setenv("DATA_REPORT_CACHE_RETENTION_HOURS", "48")
+    client = TestClient(api.app)
+
+    with api.social_upload_execution_lock:
+        automatic = api.run_runtime_data_cleanup()
+        assert automatic["files"] == 1 and not expired_report.exists()
+        status = client.get("/api/runtime/cache").json()
+        assert status["automatic_enabled"] is False
+        assert status["last_run"]["trigger"] == "automatic"
+        assert status["preview"]["files"] == 2
+        assert status["preview"]["categories"]["youtube_staging"]["deferred"] is True
+        assert client.post("/api/runtime/cache/cleanup", json={"confirm": False}).status_code == 422
+        assert old_debug.exists() and old_preview.exists() and old_staged.exists()
+        result = client.post("/api/runtime/cache/cleanup", json={"confirm": True}).json()
+        assert (result["files"], result["bytes"]) == (2, 14)
+
+    assert not old_debug.exists() and not old_preview.exists()
+    assert all(file.exists() for file in (old_staged, archive, fresh, ignore, linked_folder, linked_archive))
+    status = client.get("/api/runtime/cache").json()
+    assert status["last_run"]["trigger"] == "manual"
+    assert status["preview"]["categories"]["youtube_staging"]["files"] == 1
+    assert client.post("/api/runtime/cache/cleanup", json={"confirm": True}).json()["files"] == 1
+    assert client.post("/api/runtime/cache/cleanup", json={"confirm": True}).json()["files"] == 0

@@ -1,6 +1,7 @@
 import { ArrowUpRight, CheckCircle2, ChevronDown, Loader2, RefreshCw, Settings2, Youtube } from "lucide-react";
 import { FacebookConnection } from './FacebookConnection';
 import { YouTubeCommunityPanel } from './YouTubeCommunityPanel';
+import { CacheMaintenancePanel } from './CacheMaintenancePanel';
 
 type Props = {
   youtubeEnabled: boolean; tiktokEnabled: boolean;
@@ -36,6 +37,7 @@ export function ConnectionsPanel(props: Props) {
         <details className="connectionAdvanced"><summary><Settings2 size={14} /> Diagnostik koneksi <ChevronDown size={14} /></summary><p>{props.tiktokMessage || "Belum ada informasi koneksi."}</p></details>
       </section>
     </div>
+    <CacheMaintenancePanel />
     <section className="settingsCommunitySection" aria-label="Jadwal posting Community YouTube">
       <YouTubeCommunityPanel />
     </section>

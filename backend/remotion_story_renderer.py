@@ -480,15 +480,19 @@ def render_story_with_remotion(**kwargs) -> tuple[Path, Path]:
     env.setdefault("REMOTION_CONCURRENCY", "1")
     if progress:
         progress(82, "render", "Remotion merakit kamera, animasi, overlay, dan caption")
-    completed = subprocess.run(
-        [node, str(render_script), str(manifest_path), str(output_path)],
-        cwd=str(RENDERER_DIR),
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=max(300, int(os.environ.get("LONG_ANIMATE_REMOTION_TIMEOUT_SECONDS", "7200"))),
-        check=False,
-    )
+    # Remotion bundles copy public assets into os.tmpdir(). Clean the entire
+    # per-render scratch directory after the child exits, including on timeout.
+    with tempfile.TemporaryDirectory(prefix="clipforge-remotion-") as scratch:
+        env["TMPDIR"] = scratch
+        completed = subprocess.run(
+            [node, str(render_script), str(manifest_path), str(output_path)],
+            cwd=str(RENDERER_DIR),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=max(300, int(os.environ.get("LONG_ANIMATE_REMOTION_TIMEOUT_SECONDS", "7200"))),
+            check=False,
+        )
     if completed.returncode != 0 or not output_path.is_file():
         detail = (completed.stderr or completed.stdout or "Remotion tidak menghasilkan video").strip()
         raise RemotionRenderError(f"Render Remotion gagal: {detail[-2000:]}")

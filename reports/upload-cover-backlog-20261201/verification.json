@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-01T08:15:23.456068+00:00",
+  "checked_at": "2026-12-01T08:19:52.439794+00:00",
   "uploads": {
     "youtube": [
       {
@@ -160,7 +160,7 @@
       "status": "running",
       "repair_source_job_id": null,
       "publication_review_required": false,
-      "progress_detail": "Menyiapkan sumber untuk klip pendek",
+      "progress_detail": "Encoding visual, motion, dan subtitle · klip pendek 1 dari 1",
       "error": null,
       "clips": []
     },

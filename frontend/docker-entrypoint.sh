@@ -1,4 +1,5 @@
 #!/bin/sh
 set -eu
-node /app/scripts/deployment-health.cjs prepare
+cd "$(dirname "$0")"
+node scripts/deployment-health.cjs prepare
 exec "$@"

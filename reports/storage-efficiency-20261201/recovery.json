@@ -1,0 +1,6 @@
+{
+  "source_matches_installed_image": true,
+  "release_id": "2ed49256a9c5db060539c28b7b9d24b7fcaafe316c80e37f44254748af8a04d2",
+  "pending_retention_patch": "/www/wwwroot/clipper/clipforge/reports/storage-efficiency-20261201/pending-retention.patch",
+  "retention_tests_passed": 46
+}

@@ -9,18 +9,14 @@ Its renderer becomes the default when the operator has not explicitly selected
 another engine. Existing `remotion` and `ffmpeg` selections remain supported.
 Article Presenter/Hypit Quick continue using their existing renderer.
 
-Actual sample exports with original vector illustrations and Indonesian neural
-narration:
+The 15.8-second demo was exported in 1080×1920, 540×960, and 960×540 with
+original vector illustrations and Indonesian neural narration. Generated
+videos and frame captures are omitted from the checkout. The editable
+[demo script](demo/build_demo.py) and [narration timing](demo/narration.srt)
+remain; the original narration audio is in Git history.
 
-- [Full HD portrait — 1080×1920, 15.8 seconds](demo/ryuundy-motlab-1080x1920.mp4)
-- [Portrait preview — 540×960](demo/ryuundy-motlab-540x960.mp4)
-- [Landscape — 960×540](demo/ryuundy-motlab-960x540.mp4)
-- [Representative Full HD frames](demo/fullhd-contact.png)
-- [Representative landscape frames](demo/landscape-contact.png)
-
-These demonstrate the compositor. They are not an automatically published or
-production-QC-approved story. The sample's words are projected inside measured
-Edge sentence windows; this is not a forced-alignment claim for each word.
+The demo was never published or approved through production QC. Its word timings
+are projected inside measured Edge sentence windows.
 
 ## Analysis of Motlab
 
@@ -112,9 +108,9 @@ Actual render and media checks:
 - The existing Remotion renderer actually exported a separate 2-second MP4
   under Node 24. The npm Motlab package was not used merely as a stub.
 
-Evidence: `encoded-and-determinism-check.json`, `browser-playback-check.json`,
-`footage-check/encoded.mp4`, `legacy-remotion-check.mp4`, and the editable demo
-scripts/manifests/SVML under `demo/`.
+Evidence: [encoded and determinism checks](encoded-and-determinism-check.json),
+[browser playback check](browser-playback-check.json), and the editable
+scripts, manifests and SVML under `demo/`.
 
 ## Runtime activation
 

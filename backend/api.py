@@ -12,6 +12,7 @@ import random
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import threading
@@ -84,6 +85,7 @@ import autonomous_history
 import cron_life_story
 import automatic_output_cleanup
 import ryuundy_growth_learning
+import runtime_cache
 from cron_drama import (
     DRAMA_THEME_PROFILES, DRAMA_THEME_SIGNALS, DRAMA_EDITOR_BRIEF,
     drama_source_rejection_reason, drama_trend_query, drama_hashtags, drama_lane_enabled,
@@ -172,6 +174,7 @@ YOUTUBE_UPLOAD_DEBUG_DIR = Path(
 TIKTOK_UPLOAD_DEBUG_DIR = Path(
     os.environ.get("TIKTOK_UPLOAD_DEBUG_DIR", BASE_DIR / "data" / "tiktok_debug")
 )
+REPORT_CACHE_DIR = Path(os.environ.get("CLIPFORGE_REPORT_CACHE_DIR") or BASE_DIR.parent / "reports" / ".cache")
 TIKTOK_PLAYWRIGHT_STATE = Path(
     os.environ.get("TIKTOK_PLAYWRIGHT_STATE", BASE_DIR / "data" / "tiktok_storage_state.json")
 )
@@ -4622,80 +4625,110 @@ def cleanup_stale_runtime_artifacts(
     now: float | None = None,
     debug_retention_seconds: int | None = None,
     staging_retention_seconds: int | None = None,
-) -> dict[str, int]:
-    """Delete only expired debug captures and disposable upload staging files."""
+    manual: bool = False,
+    preview: bool = False,
+) -> dict:
+    """Inspect or clean the same allowlist of disposable storage."""
     current_time = time.time() if now is None else now
     debug_retention = max(
         86_400,
         debug_retention_seconds
         if debug_retention_seconds is not None
-        else env_int("DATA_DEBUG_RETENTION_DAYS", 7) * 86_400,
+        else env_int("DATA_DEBUG_RETENTION_DAYS", 2) * 86_400,
     )
     staging_retention = max(
         86_400,
         staging_retention_seconds
         if staging_retention_seconds is not None
-        else env_int("DATA_STAGING_RETENTION_DAYS", 2) * 86_400,
+        else env_int("DATA_STAGING_RETENTION_DAYS", 1) * 86_400,
     )
+    debug_max_bytes = max(0, env_int("DATA_DEBUG_MAX_MB", 200)) * 1024**2
+    report_retention = max(1, env_int("DATA_REPORT_CACHE_RETENTION_HOURS", 48)) * 3600
+    report_max_bytes = max(0, env_int("DATA_REPORT_CACHE_MAX_MB", 128)) * 1024**2
+    if manual:
+        debug_retention = report_retention = runtime_cache.CACHE_GRACE_SECONDS
     targets = (
-        (YOUTUBE_UPLOAD_DEBUG_DIR, current_time - debug_retention),
-        (TIKTOK_UPLOAD_DEBUG_DIR, current_time - debug_retention),
-        (YOUTUBE_CDP_STAGING_DIR, current_time - staging_retention),
+        ("youtube_debug", YOUTUBE_UPLOAD_DEBUG_DIR, debug_retention, debug_max_bytes),
+        ("tiktok_debug", TIKTOK_UPLOAD_DEBUG_DIR, debug_retention, debug_max_bytes),
+        ("report_cache", REPORT_CACHE_DIR, report_retention, report_max_bytes),
     )
-    removed_files = 0
-    removed_bytes = 0
-    removed_dirs = 0
-
-    for root, cutoff in targets:
-        if not root.is_dir():
-            continue
-        for directory, child_dirs, filenames in os.walk(root, topdown=False, followlinks=False):
-            directory_path = Path(directory)
-            for filename in filenames:
-                path = directory_path / filename
-                try:
-                    if path.is_symlink():
-                        continue
-                    details = path.stat()
-                    if details.st_mtime >= cutoff:
-                        continue
-                    path.unlink()
-                    removed_files += 1
-                    removed_bytes += details.st_size
-                except (FileNotFoundError, OSError):
-                    continue
-            for child_dir in child_dirs:
-                path = directory_path / child_dir
-                try:
-                    if path.is_symlink():
-                        continue
-                    path.rmdir()
-                    removed_dirs += 1
-                except (FileNotFoundError, OSError):
-                    continue
-
-    return {
-        "files": removed_files,
-        "directories": removed_dirs,
-        "bytes": removed_bytes,
+    categories = {
+        name: runtime_cache.sweep(root, now=current_time, retention=retention, max_bytes=budget, preview=preview)
+        for name, root, retention, budget in targets
     }
+    # A shared browser transfer can still be using a previously staged file.
+    # Take the same lock as the upload worker; don't interrupt or wait for it.
+    if social_upload_execution_lock.acquire(blocking=False):
+        try:
+            categories["youtube_staging"] = runtime_cache.sweep(
+                YOUTUBE_CDP_STAGING_DIR, now=current_time, retention=staging_retention, preview=preview
+            )
+        finally:
+            social_upload_execution_lock.release()
+    else:
+        categories["youtube_staging"] = dict(files=0, bytes=0, directories=0, errors=0, deferred=True)
+    return {
+        **{key: sum(row[key] for row in categories.values()) for key in ("files", "directories", "bytes", "errors")},
+        "categories": categories,
+    }
+
+
+def runtime_data_cleanup_interval() -> int:
+    return max(300, env_int("DATA_AUTOCLEAN_INTERVAL_SECONDS", 3600))
+
+
+def run_runtime_data_cleanup(*, manual: bool = False, preview: bool = False) -> dict:
+    global runtime_data_cleanup_last_run
+    if not runtime_data_cleanup_scan_lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Pembersihan cache sedang berjalan. Coba sebentar lagi.")
+    try:
+        result = cleanup_stale_runtime_artifacts(manual=manual, preview=preview)
+        if not preview:
+            runtime_data_cleanup_last_run = {
+                "at": now_iso(), "trigger": "manual" if manual else "automatic", **result,
+            }
+        return result
+    finally:
+        runtime_data_cleanup_scan_lock.release()
+
+
+class RuntimeCacheCleanupRequest(BaseModel):
+    confirm: Literal[True]
+
+
+@app.get("/api/runtime/cache")
+def get_runtime_cache_status(scan: bool = True) -> dict:
+    return {
+        "version": 1,
+        "automatic_enabled": env_bool("DATA_AUTOCLEAN_ENABLED", True),
+        "worker_running": runtime_data_cleanup_running,
+        "interval_seconds": runtime_data_cleanup_interval(),
+        "preview": run_runtime_data_cleanup(manual=True, preview=True) if scan else None,
+        "last_run": runtime_data_cleanup_last_run,
+    }
+
+
+@app.post("/api/runtime/cache/cleanup")
+def clean_runtime_cache(request: RuntimeCacheCleanupRequest) -> dict:
+    return run_runtime_data_cleanup(manual=True)
 
 
 def runtime_data_cleanup_loop() -> None:
     global runtime_data_cleanup_running
     try:
         while env_bool("DATA_AUTOCLEAN_ENABLED", True):
-            result = cleanup_stale_runtime_artifacts()
-            if result["files"]:
-                freed_mb = result["bytes"] / 1024 / 1024
-                print(
-                    f"Auto-clean data: {result['files']} file lama dihapus ({freed_mb:.1f} MB).",
-                    flush=True,
-                )
-            interval = max(300, env_int("DATA_AUTOCLEAN_INTERVAL_SECONDS", 21_600))
-            time.sleep(interval)
-    except Exception as exc:
-        print(f"Auto-clean data berhenti karena error: {exc}", flush=True)
+            try:
+                result = run_runtime_data_cleanup()
+                if result["files"] or result["errors"]:
+                    freed_mb = result["bytes"] / 1024**2
+                    print(f"Auto-clean data: {result['files']} file ({freed_mb:.1f} MiB), "
+                          f"{result['errors']} kendala filesystem.", flush=True)
+            except HTTPException:
+                # A manual pass already holds the cleanup lock.
+                pass
+            except OSError as exc:
+                print(f"Auto-clean data: filesystem belum siap ({type(exc).__name__}).", flush=True)
+            time.sleep(runtime_data_cleanup_interval())
     finally:
         with runtime_data_cleanup_lock:
             runtime_data_cleanup_running = False
@@ -4816,7 +4849,9 @@ tiktok_cdp_lock = threading.Lock()
 youtube_cleanup_lock = threading.Lock()
 youtube_cleanup_scheduled: set[str] = set()
 runtime_data_cleanup_lock = threading.Lock()
+runtime_data_cleanup_scan_lock = threading.Lock()
 runtime_data_cleanup_running = False
+runtime_data_cleanup_last_run: dict | None = None
 auto_viral_runs: dict[str, AutoViralRun] = load_auto_viral_runs()
 auto_viral_lock = threading.Lock()
 auto_viral_active_run_id: str | None = None
@@ -5958,8 +5993,13 @@ def prepare_limited_upload_file(source_path: Path, max_bytes: int) -> Path:
     ).hexdigest()[:12]
     safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "-", source_path.stem)[:80].strip("-") or "clip"
     target_path = YOUTUBE_CDP_STAGING_DIR / f"{safe_stem}-{digest}.mp4"
-    if target_path.is_file() and target_path.stat().st_size <= max_bytes:
-        return target_path
+    try:
+        details = target_path.lstat()
+        if stat.S_ISREG(details.st_mode) and details.st_size <= max_bytes:
+            os.utime(target_path, None, follow_symlinks=False)
+            return target_path
+    except FileNotFoundError:
+        pass
 
     YOUTUBE_CDP_STAGING_DIR.mkdir(parents=True, exist_ok=True)
     temp_path = target_path.with_suffix(".tmp.mp4")

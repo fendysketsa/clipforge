@@ -129,6 +129,10 @@ def get_json(url: str) -> dict:
 def backend_contract(base: str) -> dict:
     if get_json(base + '/api/health').get('status') != 'ok':
         raise RuntimeError('Backend is not healthy')
+    cache = get_json(base + '/api/runtime/cache?scan=false')
+    if (cache.get('version') != 1
+            or (cache.get('automatic_enabled') is True and cache.get('worker_running') is not True)):
+        raise RuntimeError('Runtime cache maintenance is not ready')
     office = get_json(base + '/api/ai-office')
     try:
         office_age = time.time() - datetime.fromisoformat(office.get('last_tick_at') or '').timestamp()

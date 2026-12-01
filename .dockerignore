@@ -8,4 +8,6 @@
 /outputs/
 backend/outputs
 backend/jobs.json
+reports/
+productions/
 frontend/bun.lock

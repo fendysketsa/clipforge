@@ -58,7 +58,11 @@ def test_remotion_manifest_projects_hypit_scenes_to_measured_timeline(
     video.write_bytes(b"video")
     output = tmp_path / "assembled.mp4"
 
+    scratch_dirs = []
     def fake_run(command, **kwargs):
+        scratch = Path(kwargs["env"]["TMPDIR"])
+        (scratch / "bundle").write_bytes(b"temporary")
+        scratch_dirs.append(scratch)
         Path(command[-1]).write_bytes(b"rendered")
         return SimpleNamespace(returncode=0, stdout="REMOTION_PROGRESS:100", stderr="")
 
@@ -102,6 +106,7 @@ def test_remotion_manifest_projects_hypit_scenes_to_measured_timeline(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     composition = manifest["composition"]
     assert rendered == output
+    assert len(scratch_dirs) == 1 and not scratch_dirs[0].exists()
     assert manifest["hypit"]["scriptSurface"] == "@hypit/script@1"
     assert manifest["hypit"]["validatedByCli"] is True
     assert composition["captionsEnabled"] is True

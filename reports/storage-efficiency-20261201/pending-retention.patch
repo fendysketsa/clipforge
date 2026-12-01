@@ -1,0 +1,260 @@
+diff --git a/backend/api.py b/backend/api.py
+index c4af5ba..5715260 100644
+--- a/backend/api.py
++++ b/backend/api.py
+@@ -4629,13 +4629,13 @@ def cleanup_stale_runtime_artifacts(
+         86_400,
+         debug_retention_seconds
+         if debug_retention_seconds is not None
+-        else env_int("DATA_DEBUG_RETENTION_DAYS", 7) * 86_400,
++        else env_int("DATA_DEBUG_RETENTION_DAYS", 2) * 86_400,
+     )
+     staging_retention = max(
+         86_400,
+         staging_retention_seconds
+         if staging_retention_seconds is not None
+-        else env_int("DATA_STAGING_RETENTION_DAYS", 2) * 86_400,
++        else env_int("DATA_STAGING_RETENTION_DAYS", 1) * 86_400,
+     )
+     targets = (
+         (YOUTUBE_UPLOAD_DEBUG_DIR, current_time - debug_retention),
+@@ -4674,6 +4674,34 @@ def cleanup_stale_runtime_artifacts(
+                 except (FileNotFoundError, OSError):
+                     continue
+ 
++    from storage_cleanup import prune_debug
++    for debug_root in (YOUTUBE_UPLOAD_DEBUG_DIR, TIKTOK_UPLOAD_DEBUG_DIR):
++        bounded = prune_debug(debug_root, now=current_time,
++            max_bytes=max(0, env_int('DATA_DEBUG_MAX_MB', 200)) * 1024**2)
++        removed_files += bounded['files']
++        removed_bytes += bounded['bytes']
++
++    report_root = os.environ.get('CLIPFORGE_REPORTS_DIR', '').strip()
++    if report_root:
++        from storage_cleanup import prune_reports, report_dependencies
++        report_dir = Path(report_root)
++        with jobs_lock:
++            retained = [job.model_dump() for job in jobs.values()]
++        retained.append([v for v in os.environ.values() if 'reports/' in v])
++        try:
++            for registry in (JOBS_PATH.parent / 'facebook_workspace.json',
++                             BASE_DIR / 'data/cinematic/acceptance.json'):
++                if registry.is_file():
++                    retained.append(json.loads(registry.read_text()))
++            result = prune_reports(report_dir,
++                protected=report_dependencies(report_dir, retained), now=current_time,
++                ttl=max(3600, env_int('REPORT_ARTIFACT_RETENTION_HOURS', 48) * 3600),
++                max_bytes=max(0, env_int('REPORT_ARTIFACT_MAX_MB', 128)) * 1024**2)
++            removed_files += result['files']
++            removed_bytes += result['bytes']
++        except (OSError, ValueError) as exc:
++            print(f'Report cleanup ditahan: referensi/config belum dapat diverifikasi ({type(exc).__name__}).')
++
+     return {
+         "files": removed_files,
+         "directories": removed_dirs,
+@@ -4692,7 +4720,7 @@ def runtime_data_cleanup_loop() -> None:
+                     f"Auto-clean data: {result['files']} file lama dihapus ({freed_mb:.1f} MB).",
+                     flush=True,
+                 )
+-            interval = max(300, env_int("DATA_AUTOCLEAN_INTERVAL_SECONDS", 21_600))
++            interval = max(300, env_int("DATA_AUTOCLEAN_INTERVAL_SECONDS", 3600))
+             time.sleep(interval)
+     except Exception as exc:
+         print(f"Auto-clean data berhenti karena error: {exc}", flush=True)
+diff --git a/backend/storage_cleanup.py b/backend/storage_cleanup.py
+new file mode 100644
+index 0000000..64edac8
+--- /dev/null
++++ b/backend/storage_cleanup.py
+@@ -0,0 +1,105 @@
++"""Bound disposable report artifacts without deleting runtime inputs or ledgers."""
++from __future__ import annotations
++
++import json
++import os
++from pathlib import Path
++import time
++
++MEDIA = {'.mp4', '.mov', '.webm', '.mkv', '.wav', '.mp3', '.flac', '.aac',
++         '.png', '.jpg', '.jpeg', '.webp', '.blend', '.blend1', '.zip', '.gz', '.tar'}
++
++
++def report_dependencies(root: Path, records) -> set[Path]:
++    """Protect a whole referenced report directory, including relative assets."""
++    text = json.dumps(records, ensure_ascii=False, default=str)
++    if not root.is_dir() or root.is_symlink():
++        return set()
++    return {p for p in root.iterdir() if f'reports/{p.name}' in text or str(p) in text}
++
++
++def prune_reports(root: Path, *, protected=(), now=None, ttl=172800,
++                  max_bytes=128 * 1024**2, min_age=3600) -> dict:
++    result = dict(files=0, bytes=0, errors=0)
++    if root.name != 'reports':
++        raise ValueError('Report cleanup requires a dedicated reports directory')
++    if root.is_symlink() or not root.is_dir():
++        return result
++    root = root.resolve()
++    protected = {Path(p).resolve() for p in protected}
++    current = time.time() if now is None else now
++    candidates = []
++    for directory, children, names in os.walk(root, followlinks=False):
++        children[:] = [n for n in children if not (Path(directory) / n).is_symlink()]
++        for name in names:
++            p = Path(directory) / name
++            try:
++                if p.is_symlink():
++                    continue
++                s = p.stat()
++                disposable = p.suffix.lower() in MEDIA or (
++                    p.suffix.lower() in {'.json', '.log', '.txt'} and s.st_size > 1024**2)
++                if not disposable:
++                    continue
++                if any(p == keep or keep in p.parents or p in keep.parents for keep in protected):
++                    continue
++                candidates.append((s.st_mtime, s.st_size, s.st_ino, p))
++            except OSError:
++                result['errors'] += 1
++    remaining = sum(size for _, size, _, _ in candidates)
++    for modified, size, inode, p in sorted(candidates):
++        age = current - modified
++        if age < min_age or (age < ttl and remaining <= max_bytes):
++            continue
++        try:
++            # A producer replacing/touching a file wins over cleanup.
++            live = p.lstat()
++            if p.is_symlink() or (live.st_ino, live.st_mtime, live.st_size) != (inode, modified, size):
++                continue
++            p.unlink()
++            remaining -= size
++            result['files'] += 1
++            result['bytes'] += live.st_blocks * 512
++        except FileNotFoundError:
++            pass
++        except OSError:
++            result['errors'] += 1
++    return result
++
++
++def prune_debug(root: Path, *, now=None, max_bytes=200 * 1024**2, min_age=3600) -> dict:
++    """Bound screenshots/traces; leave fresh captures and every symlink alone."""
++    result = dict(files=0, bytes=0, errors=0)
++    if root.is_symlink() or not root.is_dir():
++        return result
++    current = time.time() if now is None else now
++    captures = []
++    for directory, children, names in os.walk(root, followlinks=False):
++        children[:] = [n for n in children if not (Path(directory) / n).is_symlink()]
++        for name in names:
++            p = Path(directory) / name
++            try:
++                if not p.is_symlink():
++                    s = p.stat()
++                    captures.append((s.st_mtime, s.st_size, s.st_ino, p))
++            except OSError:
++                result['errors'] += 1
++    remaining = sum(size for _, size, _, _ in captures)
++    for modified, size, inode, p in sorted(captures):
++        if remaining <= max_bytes:
++            break
++        if current - modified < min_age:
++            continue
++        try:
++            live = p.lstat()
++            if p.is_symlink() or (live.st_ino, live.st_mtime, live.st_size) != (inode, modified, size):
++                continue
++            p.unlink()
++            remaining -= size
++            result['files'] += 1
++            result['bytes'] += live.st_blocks * 512
++        except FileNotFoundError:
++            pass
++        except OSError:
++            result['errors'] += 1
++    return result
+diff --git a/backend/tests/test_storage_cleanup.py b/backend/tests/test_storage_cleanup.py
+new file mode 100644
+index 0000000..1140c8e
+--- /dev/null
++++ b/backend/tests/test_storage_cleanup.py
+@@ -0,0 +1,79 @@
++import os
++from pathlib import Path
++
++import pytest
++
++from storage_cleanup import prune_debug, prune_reports, report_dependencies
++
++
++def artifact(root, name, *, age=7200, size=20):
++    p = root / name
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_bytes(b'x' * size)
++    os.utime(p, (10000 - age, 10000 - age))
++    return p
++
++
++def test_reports_keep_referenced_inputs_small_evidence_and_fresh_files(tmp_path):
++    root = tmp_path / 'reports'
++    needed = artifact(root, 'active job/frames/input.png', age=9000)
++    old = artifact(root, 'unused/movie.mp4', age=9000)
++    fresh = artifact(root, 'new/movie.mp4', age=10)
++    receipt = artifact(root, 'unused/verification.json', age=9000)
++    refs = report_dependencies(root, [{'source_file': str(needed)}])
++    result = prune_reports(root, protected=refs, now=10000, ttl=4000, max_bytes=0)
++    assert result['files'] == 1 and not old.exists()
++    assert needed.exists() and fresh.exists() and receipt.exists()
++
++
++def test_budget_removes_oldest_disposable_report_first(tmp_path):
++    root = tmp_path / 'reports'
++    oldest = artifact(root, 'old.mp4', age=8000)
++    newer = artifact(root, 'recent.mp4', age=5000)
++    result = prune_reports(root, now=10000, ttl=20000, max_bytes=20)
++    assert result['files'] == 1 and not oldest.exists() and newer.exists()
++
++
++def test_symlinks_cannot_delete_outside_report_tree(tmp_path):
++    root = tmp_path / 'reports'; root.mkdir()
++    outside = artifact(tmp_path, 'live/source.mp4', age=9000)
++    (root / 'linked').symlink_to(outside.parent, target_is_directory=True)
++    (root / 'linked.mp4').symlink_to(outside)
++    assert prune_reports(root, now=10000, ttl=1, max_bytes=0)['files'] == 0
++    assert outside.exists()
++    with pytest.raises(ValueError):
++        prune_reports(tmp_path / 'data')
++
++
++def test_debug_cap_preserves_fresh_captures_and_outside_files(tmp_path):
++    root = tmp_path / 'youtube_debug'
++    old = artifact(root, 'old.html', age=8000)
++    fresh = artifact(root, 'current.png', age=10)
++    outside = artifact(tmp_path, 'state/session.json', age=9000)
++    (root / 'session.json').symlink_to(outside)
++    assert prune_debug(root, now=10000, max_bytes=0)['files'] == 1
++    assert not old.exists() and fresh.exists() and outside.exists()
++
++
++@pytest.mark.parametrize('registry', ['active_job', 'facebook', 'unreadable_registry'])
++def test_runtime_cleanup_preserves_referenced_reports_and_fails_closed(tmp_path, monkeypatch, registry):
++    import api
++    import json
++    root = tmp_path / 'reports'
++    needed = artifact(root, 'live/source.png', age=9000)
++    unused = artifact(root, 'old/demo.mp4', age=9000)
++    monkeypatch.setenv('CLIPFORGE_REPORTS_DIR', str(root))
++    monkeypatch.setenv('REPORT_ARTIFACT_MAX_MB', '0')
++    for name in ['YOUTUBE_UPLOAD_DEBUG_DIR', 'TIKTOK_UPLOAD_DEBUG_DIR', 'YOUTUBE_CDP_STAGING_DIR']:
++        monkeypatch.setattr(api, name, tmp_path / name)
++    if registry == 'active_job':
++        job = api.ClipJob(id='active', status='running', created_at=api.now_iso(), updated_at=api.now_iso(),
++            request=api.ClipJobRequest(source_file=str(needed)))
++        monkeypatch.setattr(api, 'jobs', {job.id: job})
++    else:
++        store = api.JOBS_PATH.parent / 'facebook_workspace.json'
++        store.write_text('invalid JSON' if registry == 'unreadable_registry' else
++                         json.dumps({'original_source': str(needed)}))
++    api.cleanup_stale_runtime_artifacts(now=10000)
++    assert needed.exists()
++    assert unused.exists() == (registry == 'unreadable_registry')

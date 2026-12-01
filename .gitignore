@@ -9,12 +9,12 @@ backend/uploads/
 backend/data/
 backend/jobs.json
 backend/jobs.json.tmp
-backend/__pycache__/
-backend/**/*.py[cod]
+__pycache__/
+*.py[cod]
+.pytest_cache/
 backend/assets/youtube_audio_library/*
 !backend/assets/youtube_audio_library/README.md
 !backend/assets/youtube_audio_library/catalog.json
-scripts/__pycache__/
 
 frontend/.next/
 frontend/node_modules/
@@ -35,24 +35,34 @@ Thumbs.db
 outputs/
 reports/backend-build-*/
 reports/runtime-record-protection-*/
-reports/cron-short-presentation-*/**/*.mp4
-reports/cron-short-presentation-*/**/*.wav
-reports/cron-reaction-effects-*/**/*.mp4
-reports/cron-reaction-effects-*/**/*.wav
 reports/five-card-upload-recovery-*/*-before.json
 reports/**/.cron-director/
-reports/cron-rhythm-inserts-*/**/*.mp4
-reports/cron-rhythm-inserts-*/**/*.wav
 # Generated deployment integrity stamps; rebuilt inside each image.
 /backend/deployment-manifest.json
 /frontend/deployment-manifest.json
 /frontend/public/deployment.json
 
 # Local animation evidence keeps compact clips/reports, not per-frame render caches.
-reports/cinematic-v4-*/**/frames/
-reports/cinematic-v4-*/**/*.blend
-reports/cinematic-v4-*/**/*.blend1
-reports/cinematic-v4-*/**/*.log
 reports/cinematic-v4-*/probe/
 reports/cinematic-v4-*/acceptance/
 reports/cinematic-v4-*/acceptance-final/
+
+# Generated report captures and test output stay local by default.
+reports/**/*.mp4
+reports/**/*.mov
+reports/**/*.webm
+reports/**/*.mkv
+reports/**/*.wav
+reports/**/*.mp3
+reports/**/*.png
+reports/**/*.jpg
+reports/**/*.jpeg
+reports/**/*.webp
+reports/**/*.gif
+reports/**/*.xml
+reports/**/*.pid
+reports/**/*.blend
+reports/**/*.blend1
+reports/**/frames/
+reports/**/repair-before/
+reports/**/cover-before/

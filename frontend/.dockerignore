@@ -1,4 +1,7 @@
 .next*
+.pytest_cache
+*.tsbuildinfo
+next-env.d.ts
 deployment-manifest.json
 public/deployment.json
 node_modules

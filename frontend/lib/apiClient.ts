@@ -95,6 +95,36 @@ const responseErrorMessage = async (response: Response, fallback: string) => {
   return detail || fallback;
 };
 
+type CacheSweep = { files: number; bytes: number; errors: number; deferred: boolean };
+export type CacheCleanupResult = Omit<CacheSweep, "deferred"> & { categories: Record<string, CacheSweep> };
+export type CacheMaintenanceStatus = {
+  version: 1;
+  automatic_enabled: boolean;
+  worker_running: boolean;
+  interval_seconds: number;
+  preview: CacheCleanupResult;
+  last_run: (CacheCleanupResult & { at: string; trigger: "manual" | "automatic" }) | null;
+};
+
+export const getCacheMaintenance = async (): Promise<CacheMaintenanceStatus> => {
+  const status = await readRequest<CacheMaintenanceStatus>("/api/runtime/cache", "Status cache belum tersedia.", 15_000);
+  if (status.version !== 1 || !status.preview?.categories) {
+    throw new Error("Status cache belum kompatibel dengan tampilan ini.");
+  }
+  return status;
+};
+
+export const cleanRuntimeCache = async (): Promise<CacheCleanupResult> => {
+  const response = await fetch("/api/runtime/cache/cleanup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm: true }),
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) throw new Error(await responseErrorMessage(response, "Cache belum dapat dibersihkan."));
+  return response.json();
+};
+
 const submitQueuedUpload = createQueueSubmitter(
   (...args) => fetch(...args),
   () => typeof window === "undefined" ? null : window.sessionStorage,

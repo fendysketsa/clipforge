@@ -90,28 +90,29 @@ RUN python -m venv /opt/free-animation \
     && /opt/free-animation/bin/pip install -r /tmp/requirements-free-animation.txt
 ENV FREE_ANIMATION_PYTHON=/opt/free-animation/bin/python
 
-RUN python -m playwright install --with-deps chromium
+RUN python -m playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN python -c "import cv2, sys; missing = [name for name in ('VideoCapture', 'CascadeClassifier', 'HOGDescriptor') if not hasattr(cv2, name)]; print(f'OpenCV install is incomplete, missing: {missing}' if missing else f'OpenCV {cv2.__version__} ready'); sys.exit(1 if missing else 0)"
-
-COPY . .
 
 # Hypit authors the semantic narration surface; Remotion owns visual assembly.
 # Install from the audited lockfile without package lifecycle scripts. The
 # renderer reuses Chromium installed by Playwright above.
-RUN cd /app/remotion \
-    && npm ci --omit=dev --ignore-scripts \
-    && npm cache clean --force
+COPY remotion/package.json remotion/package-lock.json ./remotion/
+RUN npm ci --prefix /app/remotion --omit=dev --ignore-scripts && npm cache clean --force
 
 # Motlab is installed with the image, never by a separate activation/setup script.
+COPY motlab/package.json motlab/package-lock.json ./motlab/
+RUN npm ci --prefix /app/motlab --omit=dev --ignore-scripts && npm cache clean --force
+
+COPY . .
+
 RUN cd /app/motlab \
-    && npm ci --omit=dev --ignore-scripts \
     && node render.mjs --check \
     && node --check scene.mjs \
     && node --check facebook-scene.mjs \
     && node --check education-scene.mjs \
-    && node --check story-scene.mjs \
-    && npm cache clean --force
+    && node --check story-scene.mjs
 
 RUN chmod 0755 /app/docker-entrypoint.sh \
     && mkdir -p outputs uploads data \
