@@ -27,6 +27,10 @@ from youtube_playlists import classify_youtube_playlist
         ("Review dracin: ustadz menasihati keluarga", "Drama China"),
         ("Ulasan drama Korea tentang pengkhianatan", "Drama Korea"),
         ("Yuta dikejar hantu di Sakura School Simulator", "Gaming"),
+        # Political content must not fall into generic keyword buckets such as
+        # "Tips" from incidental words like "panduan kerja".
+        ("Prabowo Gibran dua tahun tidak baca panduan kerja", "News"),
+        ("Jokowi dan Gibran dinamika kebijakan publik dua tahun terakhir", "News"),
     ],
 )
 def test_topic_routing(text, expected):
@@ -42,6 +46,9 @@ def test_topic_routing(text, expected):
     ("news_hot", "News"),
     ("hype_context", "Topik Ramai"),
     ("history_geography_nusantara", "Sejarah, Geografi & Budaya Nusantara"),
+    ("domestic_politics", "News"),
+    ("political_commentary_short", "News"),
+    ("president_vice_president_lineup", "News"),
 ])
 def test_durable_cron_niche_does_not_depend_on_words_in_dialogue(theme, expected):
     assert classify_youtube_playlist("Ustadz menasihati tokoh", theme_key=theme) == expected

@@ -83,6 +83,7 @@ SHORT_FIT_THEMES = frozenset({
     'islamic_animation_general', 'islamic_current_viral', 'muslim_family_lifestyle',
     'game_story_competitive', 'podcast_kisah_hidup',
     'podcast_trend_terkini', 'political_commentary_short', 'self_growth_reflection',
+    'president_vice_president_lineup',
 })
 
 

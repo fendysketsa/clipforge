@@ -33,6 +33,7 @@ TITLES = {
     "legend_folklore": "Cerita rakyat legenda Danau Toba dalam bahasa Indonesia",
     "domestic_politics": "Analisis politik Indonesia kronologi kebijakan pemerintah dan dampak masyarakat",
     "political_commentary_short": "Komentar politik Indonesia: SBY angkat bicara soal politik kotor dan peringatan presiden",
+    "president_vice_president_lineup": "Jejak kekuasaan presiden dan wakil presiden Indonesia termasuk Jokowi dan Gibran",
     "food_healthy_review": "Review makanan sehat Indonesia bahan porsi dan cara masak",
     "food_taste_review": "Review kuliner Indonesia rasa tekstur porsi dan harga makanan",
     "film_story_lesson": "Alur cerita film pilihan tokoh, konflik keluarga, akibat, dan akhir yang tuntas",
@@ -132,6 +133,22 @@ def test_political_upload_flags_cannot_bypass_review_after_persisted_reload():
     assert restored.create_paired_long_video
     assert not restored.auto_upload_youtube and not restored.auto_upload_tiktok
     assert not restored.auto_publish_paired_long_video
+
+
+def test_president_vice_president_lineup_is_short_native_political_lane():
+    key = "president_vice_president_lineup"
+    profile = themes.PROFILES[key]
+    assert api.RYUUNDY_CRON_THEME_PROFILES[key] is profile
+    assert api.RYUUNDY_CRON_THEME_SIGNALS[key] is themes.SIGNALS[key]
+    assert profile["short_only"] is True and profile["manual_review_required"] is True
+    assert api.cron_long_strategy.format_fit(key)["short"] is True
+    assert api.cron_long_strategy.format_fit(key)["long"] is False
+    assert api.cron_trend_candidate_rejection_reason(
+        {"title": TITLES[key], "default_language": "id"}, theme_key=key) == ""
+    assert "Jokowi" in " ".join(profile["queries"])
+    # Political lanes never auto-upload: fact, opinion and accusation separation
+    # still needs a human before anything reaches the public.
+    assert api.AutoViralRequest(cron_theme_key=key).auto_upload_youtube is False
 
 
 def test_mystery_does_not_invent_true_story_attribution():

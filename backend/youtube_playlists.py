@@ -30,6 +30,12 @@ CRON_THEME_PLAYLISTS = {
     "history_geography_nusantara": "Sejarah, Geografi & Budaya Nusantara",
     "faith_life": "Islam",
     "lecture_wisdom": "Islam",
+    # Political lanes own their durable routing. Without these keys the theme
+    # fast path is skipped and fragile keyword matching can misroute political
+    # content (e.g. "Panduan Kerja" -> "Tips").
+    "domestic_politics": "News",
+    "political_commentary_short": "News",
+    "president_vice_president_lineup": "News",
     "news_hot": "News",
     "film_story_lesson": "Cerita & Karakter",
     "measured_trend_lesson": "Topik Ramai",
@@ -68,6 +74,13 @@ def classify_youtube_playlist(*values: str, theme_key: str = "") -> str:
         "mobile legends", "free fire", "valorant", "pubg", "gta", "bangjblox", "sakura school simulator",
     ):
         return "Gaming"
+    if contains(
+        "presiden", "kepresidenan", "wakil presiden", "kabinet", "jokowi",
+        "gibran", "kekuasaan",
+    ):
+        # Political leadership content owns the News bucket even when no
+        # durable cron theme was supplied (manual uploads / legacy records).
+        return "News"
     if contains("news hot", "politik indonesia", "dpr ri", "kebijakan publik indonesia"):
         return "News"
     if contains("cerita rakyat", "folklor", "folklore", "dongeng nusantara"):
