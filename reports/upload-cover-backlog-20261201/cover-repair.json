@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "method": "poster_in_existing_first_second",
+  "start_seconds": 0,
+  "end_seconds": 1,
+  "selected_seconds": 0.5,
+  "original_sha256": "30b94ea93e459da64823177c7eece3496ba44d7da98f92cfce5d38d474992588",
+  "output_sha256": "12bde10664680ef3ef90092422f3aab9f9c82b70a73c1ae2b90226ee614063a3",
+  "poster_sha256": "e110399040a212adf3a943b11d4857156b0263ff9f1ea1e487cb9ecce25ac8e6",
+  "frame_count": 1145,
+  "fps": 30,
+  "duration_seconds": 38.166667,
+  "audio_pcm_sha256": "SHA256=5b511733e4a6bc8feb62192308e1fdfc7961e62d80bba95aa752ee0445192c37",
+  "full_decode_passed": true,
+  "clock_preserved": true,
+  "editorial_approval_changed": false,
+  "publication_hold_changed": false,
+  "backup_path": "/www/wwwroot/clipper/clipforge/backend/outputs/.cover-original-4a5abe8d40c44676b4a9d083f23a4795",
+  "source_job_id": "4a5abe8d40c44676b4a9d083f23a4795",
+  "clip_url": "/outputs/4a5abe8d40c44676b4a9d083f23a4795/prabowo-merasa-hebat-meremehkan-jokowi-jokowi-prabowo-gibran-viralvideo-fyp-shor/clips/clip_01_padahal-itu-bisa-saja-tidak-terjadi-kalau-presiden.mp4"
+}

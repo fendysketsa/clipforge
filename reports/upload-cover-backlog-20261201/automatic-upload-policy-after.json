@@ -1,0 +1,56 @@
+{
+  "enabled": true,
+  "visibility": "private",
+  "follow_completed_jobs": false,
+  "job_ids": [
+    "755bd27102f64802980b2b66d6be99e3",
+    "a89301a88e7b4bb49fca86703d567598",
+    "69a727a4ed9044e6bd7bc01b18aea493",
+    "0bbee80131314110b75d72129a140bb6",
+    "cc14ae6b476a459bbdb70e23db02de11",
+    "f7e8c6dfc7c548a5a42f155aff17d164",
+    "cefde431453e4d7d86eaa5b791924ea3",
+    "58b7de41a9a84e8b8440a0c1a6e55e3e",
+    "818a39daa0d44005941cc2265b2aaf06",
+    "60646d1b4607453180c42595a49699a2",
+    "60da3eb153194ef9ac443c184bdbd8c9",
+    "d14fe9c4666a441799a4033509e93df3",
+    "d96655e1b1914bfa8464a376c642c221",
+    "1fe4bceba66e497cbe533557f2ab1917",
+    "451d308f255340918d35896f689851bf",
+    "2768abb638e149b39faa317728660390",
+    "a17e9a448f484749884f9db3df384885",
+    "a5b84de2cf354e7ca649e8475a0ebd5b",
+    "6ef9b05993e1465083d05acce1949510",
+    "711e150d52294d339d57d5eef904cf3e",
+    "e7130feda0174e1da1684f3e34a56c18",
+    "a7bb851157544e93b741a3f0760cb6a9",
+    "4b4fb0878c984b67aa8562ab5eca71bb",
+    "25ebfc2a514f4564a120c385a45e6795",
+    "120d6b6aa1b543e78f769b716b835daa",
+    "8ac9df0c20fd454da1442837e64707f2",
+    "4a2f101d84ce4a7a8747537e5d8bb105",
+    "fa57b57de52940ca997428c547570943",
+    "4a5abe8d40c44676b4a9d083f23a4795"
+  ],
+  "authorized_at": "2026-11-09",
+  "authorization": "User requested the current listed clips and Long videos to be uploaded automatically. Scope is exactly these job IDs, including the currently running clip. No future unrelated jobs. Public review and API preflight remain unchanged.",
+  "authorization_events": [
+    {
+      "at": "2026-12-01T07:51:41.784844+00:00",
+      "reason": "User explicitly requested repair and automatic upload of the accumulated current queue; Private intake only, publication holds unchanged.",
+      "source_job_ids": [
+        "2768abb638e149b39faa317728660390",
+        "e7130feda0174e1da1684f3e34a56c18",
+        "4b4fb0878c984b67aa8562ab5eca71bb",
+        "25ebfc2a514f4564a120c385a45e6795"
+      ],
+      "repair_job_ids": [
+        "120d6b6aa1b543e78f769b716b835daa",
+        "8ac9df0c20fd454da1442837e64707f2",
+        "4a2f101d84ce4a7a8747537e5d8bb105",
+        "fa57b57de52940ca997428c547570943"
+      ]
+    }
+  ]
+}

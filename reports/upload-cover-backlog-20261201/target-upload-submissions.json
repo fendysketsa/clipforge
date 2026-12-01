@@ -1,0 +1,22 @@
+{
+  "youtube": {
+    "id": "b758f488f2d240b8b72eb5bf56cee339",
+    "source_job_id": "4a5abe8d40c44676b4a9d083f23a4795",
+    "status": "queued",
+    "visibility": "private",
+    "video_url": null,
+    "profile_url": null,
+    "upload_confirmed": false,
+    "error": null
+  },
+  "tiktok": {
+    "id": "1ea7422a0d574820a024955b9eea8b37",
+    "source_job_id": "4a5abe8d40c44676b4a9d083f23a4795",
+    "status": "queued",
+    "visibility": "only_you",
+    "video_url": null,
+    "profile_url": null,
+    "upload_confirmed": false,
+    "error": null
+  }
+}

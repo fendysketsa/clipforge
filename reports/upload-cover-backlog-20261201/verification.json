@@ -1,0 +1,358 @@
+{
+  "checked_at": "2026-12-01T08:14:15.832124+00:00",
+  "uploads": {
+    "youtube": [
+      {
+        "id": "2c23ec466a8a4b2284fbaf9985583123",
+        "source_job_id": "451d308f255340918d35896f689851bf",
+        "status": "completed",
+        "visibility": "private",
+        "video_url": "https://www.youtube.com/watch?v=5BVDuLNmuqs",
+        "profile_url": null,
+        "upload_confirmed": true,
+        "clip_sha256": "1398643b5684ea4074e417d3dbaa81c9b1e61e9f4b12dfb47bd83c626ba47fa0",
+        "error": null,
+        "created_at": "2026-12-01T08:03:19.364502+00:00",
+        "started_at": "2026-12-01T08:05:09.496153+00:00",
+        "finished_at": "2026-12-01T08:08:09.628674+00:00"
+      },
+      {
+        "id": "b758f488f2d240b8b72eb5bf56cee339",
+        "source_job_id": "4a5abe8d40c44676b4a9d083f23a4795",
+        "status": "completed",
+        "visibility": "private",
+        "video_url": "https://www.youtube.com/watch?v=ZFr_fJh2eyg",
+        "profile_url": null,
+        "upload_confirmed": true,
+        "clip_sha256": "12bde10664680ef3ef90092422f3aab9f9c82b70a73c1ae2b90226ee614063a3",
+        "error": null,
+        "created_at": "2026-12-01T07:58:23.680268+00:00",
+        "started_at": "2026-12-01T07:59:00.338070+00:00",
+        "finished_at": "2026-12-01T08:00:43.156531+00:00"
+      },
+      {
+        "id": "4c336d5cac0143daac0949cc0c0d7c37",
+        "source_job_id": "a17e9a448f484749884f9db3df384885",
+        "status": "completed",
+        "visibility": "private",
+        "video_url": "https://www.youtube.com/watch?v=8YUSBz2XtFI",
+        "profile_url": null,
+        "upload_confirmed": true,
+        "clip_sha256": "b85ef938f94c886657080308773e962f1ee6b284a04d6c559edc87e2b40b3c17",
+        "error": null,
+        "created_at": "2026-12-01T07:56:37.493212+00:00",
+        "started_at": "2026-12-01T07:56:37.647504+00:00",
+        "finished_at": "2026-12-01T07:58:15.278338+00:00"
+      },
+      {
+        "id": "14ec91c3a0fa455e89e72c0323c43950",
+        "source_job_id": "a5b84de2cf354e7ca649e8475a0ebd5b",
+        "status": "completed",
+        "visibility": "private",
+        "video_url": "https://www.youtube.com/watch?v=n1VC3nQ7jmI",
+        "profile_url": null,
+        "upload_confirmed": true,
+        "clip_sha256": "4f5adff31b783a288cfe7e1aaee976145f6021304a097d5c2d8a2439c6472448",
+        "error": null,
+        "created_at": "2026-12-01T07:52:34.015720+00:00",
+        "started_at": "2026-12-01T07:52:34.337624+00:00",
+        "finished_at": "2026-12-01T07:54:51.788499+00:00"
+      },
+      {
+        "id": "d9c66124e890478bae4e7e879ea0d059",
+        "source_job_id": "6ef9b05993e1465083d05acce1949510",
+        "status": "completed",
+        "visibility": "private",
+        "video_url": "https://www.youtube.com/watch?v=5vr3ELpp-LY",
+        "profile_url": null,
+        "upload_confirmed": true,
+        "clip_sha256": "741629c557fd86c850ed5f561b00afc493a69d40f21a16dce2384d97551f136e",
+        "error": null,
+        "created_at": "2026-12-01T07:49:02.334159+00:00",
+        "started_at": "2026-12-01T07:49:02.564343+00:00",
+        "finished_at": "2026-12-01T07:51:27.056989+00:00"
+      },
+      {
+        "id": "6bda5498f741480ea28ce9c1d43c4d27",
+        "source_job_id": "711e150d52294d339d57d5eef904cf3e",
+        "status": "completed",
+        "visibility": "private",
+        "video_url": "https://www.youtube.com/watch?v=tQLX1iqA_uM",
+        "profile_url": null,
+        "upload_confirmed": true,
+        "clip_sha256": "54c52435e93491f7bdeceee43a4bb013541b8584279e4e821fb0c71780c35288",
+        "error": null,
+        "created_at": "2026-12-01T07:45:04.629522+00:00",
+        "started_at": "2026-12-01T07:45:04.818440+00:00",
+        "finished_at": "2026-12-01T07:47:00.778797+00:00"
+      }
+    ],
+    "tiktok": [
+      {
+        "id": "7e21af79844a4553a8bf3fced8e9f6ca",
+        "source_job_id": "711e150d52294d339d57d5eef904cf3e",
+        "status": "completed",
+        "visibility": "only_you",
+        "video_url": null,
+        "profile_url": "https://www.tiktok.com/@titikbalikislami/video/7714243324516912404",
+        "upload_confirmed": true,
+        "clip_sha256": "54c52435e93491f7bdeceee43a4bb013541b8584279e4e821fb0c71780c35288",
+        "error": null,
+        "created_at": "2026-12-01T08:02:46.649279+00:00",
+        "started_at": "2026-12-01T08:03:08.543410+00:00",
+        "finished_at": "2026-12-01T08:04:24.056495+00:00"
+      },
+      {
+        "id": "1ea7422a0d574820a024955b9eea8b37",
+        "source_job_id": "4a5abe8d40c44676b4a9d083f23a4795",
+        "status": "completed",
+        "visibility": "only_you",
+        "video_url": null,
+        "profile_url": "https://www.tiktok.com/@titikbalikislami/video/7714242820483288340",
+        "upload_confirmed": true,
+        "clip_sha256": "12bde10664680ef3ef90092422f3aab9f9c82b70a73c1ae2b90226ee614063a3",
+        "error": null,
+        "created_at": "2026-12-01T07:58:23.987606+00:00",
+        "started_at": "2026-12-01T08:01:28.263069+00:00",
+        "finished_at": "2026-12-01T08:02:22.941703+00:00"
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "id": "fa57b57de52940ca997428c547570943",
+      "status": "queued",
+      "repair_source_job_id": "25ebfc2a514f4564a120c385a45e6795",
+      "publication_review_required": true,
+      "progress_detail": "Menunggu slot worker Short (maksimal 1 job aktif)",
+      "error": null,
+      "clips": []
+    },
+    {
+      "id": "4a2f101d84ce4a7a8747537e5d8bb105",
+      "status": "queued",
+      "repair_source_job_id": "4b4fb0878c984b67aa8562ab5eca71bb",
+      "publication_review_required": true,
+      "progress_detail": "Menunggu slot worker Short (maksimal 1 job aktif)",
+      "error": null,
+      "clips": []
+    },
+    {
+      "id": "8ac9df0c20fd454da1442837e64707f2",
+      "status": "queued",
+      "repair_source_job_id": "e7130feda0174e1da1684f3e34a56c18",
+      "publication_review_required": true,
+      "progress_detail": "Menunggu slot worker Short (maksimal 1 job aktif)",
+      "error": null,
+      "clips": []
+    },
+    {
+      "id": "120d6b6aa1b543e78f769b716b835daa",
+      "status": "queued",
+      "repair_source_job_id": "2768abb638e149b39faa317728660390",
+      "publication_review_required": true,
+      "progress_detail": "Menunggu slot worker Short (maksimal 1 job aktif)",
+      "error": null,
+      "clips": []
+    },
+    {
+      "id": "48cae05b288f4749b08d51eb713f82eb",
+      "status": "running",
+      "repair_source_job_id": null,
+      "publication_review_required": false,
+      "progress_detail": "Audit resolusi, provenance, dan integritas output · klip pendek 1 dari 1",
+      "error": null,
+      "clips": []
+    },
+    {
+      "id": "644bd4650079486e9b3615e3b0bb1f7d",
+      "status": "running",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Transkripsi 0% berjalan di CPU",
+      "error": null,
+      "clips": []
+    },
+    {
+      "id": "451d308f255340918d35896f689851bf",
+      "status": "completed",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Semua hasil siap direview dan diunduh",
+      "error": null,
+      "clips": [
+        {
+          "url": "/outputs/451d308f255340918d35896f689851bf/full-wapres-mundur-prabowo-kehilangan-samsak-politik-pakar-jadi-ri-2-tak-penting/clips/clip_01_oke-nanti-saya-akan-masuk-ke-bagaimana-jika.mp4",
+          "title": "Oke, nanti saya akan masuk ke bagaimana jika",
+          "is_correct": false,
+          "youtube_upload_ready": true,
+          "youtube_upload_issue": null,
+          "tiktok_upload_issue": null,
+          "render_qc_status": "review_required"
+        }
+      ]
+    },
+    {
+      "id": "2768abb638e149b39faa317728660390",
+      "status": "completed",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Semua hasil siap direview dan diunduh",
+      "error": null,
+      "clips": [
+        {
+          "url": "/outputs/2768abb638e149b39faa317728660390/breaking-news-gibran-rakabuming-raka-resmi-mengundurkan-diri-dari-wakil-presiden/clips/clip_01_namun-memang-situasinya-ini-saya-bisa-katakan-tidak.mp4",
+          "title": "Namun memang situasinya ini saya bisa katakan tidak",
+          "is_correct": false,
+          "youtube_upload_ready": false,
+          "youtube_upload_issue": "Upload diblokir: alur Short belum lengkap. Klip harus memiliki hook, konteks, konflik, jawaban, dan ending kuat dari ucapan sumber.",
+          "tiktok_upload_issue": "Upload diblokir: alur Short belum lengkap. Klip harus memiliki hook, konteks, konflik, jawaban, dan ending kuat dari ucapan sumber.",
+          "render_qc_status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "a17e9a448f484749884f9db3df384885",
+      "status": "completed",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Semua hasil siap direview dan diunduh",
+      "error": null,
+      "clips": [
+        {
+          "url": "/outputs/a17e9a448f484749884f9db3df384885/momen-gibran-berpamitan-dengan-para-pegawai-lingkungan-sekretariat-wapres-breaki/clips/clip_01_karena-masa-depan-indonesia-bukan-hanya-tentang-siapa.mp4",
+          "title": "Karena masa depan indonesia bukan hanya tentang siapa",
+          "is_correct": false,
+          "youtube_upload_ready": true,
+          "youtube_upload_issue": null,
+          "tiktok_upload_issue": null,
+          "render_qc_status": "review_required"
+        }
+      ]
+    },
+    {
+      "id": "a5b84de2cf354e7ca649e8475a0ebd5b",
+      "status": "completed",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Semua hasil siap direview dan diunduh",
+      "error": null,
+      "clips": [
+        {
+          "url": "/outputs/a5b84de2cf354e7ca649e8475a0ebd5b/ngakak-ingin-gantikan-gibran-ahaye-malah-dig0bl0k-g0bl0k1n-neti-udah-gede-masih-/clips/clip_01_jadi-nanti-kalau-seandainya-berhasil-mereka-ini-menjatuhkan.mp4",
+          "title": "Jadi nanti kalau seandainya berhasil mereka ini menjatuhkan",
+          "is_correct": false,
+          "youtube_upload_ready": true,
+          "youtube_upload_issue": null,
+          "tiktok_upload_issue": null,
+          "render_qc_status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "6ef9b05993e1465083d05acce1949510",
+      "status": "completed",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Semua hasil siap direview dan diunduh",
+      "error": null,
+      "clips": [
+        {
+          "url": "/outputs/6ef9b05993e1465083d05acce1949510/pengamat-politik-statement-gibran-tunjukkan-kelemahannya-secara-politik-akip-tvo/clips/clip_01_gerinda-ada-yang-nggak-atik-kalo-nggak-salah.mp4",
+          "title": "Gerinda ada yang nggak atik? kalo nggak salah",
+          "is_correct": false,
+          "youtube_upload_ready": true,
+          "youtube_upload_issue": null,
+          "tiktok_upload_issue": null,
+          "render_qc_status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "e7130feda0174e1da1684f3e34a56c18",
+      "status": "completed",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Semua hasil siap direview dan diunduh",
+      "error": null,
+      "clips": [
+        {
+          "url": "/outputs/e7130feda0174e1da1684f3e34a56c18/wapres-gibran-mundur-ini-komentar-menko-airlangga/clips/clip_01_tapi-bakal-bertahun-tahun-sama-investor-masih-apa.mp4",
+          "title": "Tapi bakal bertahun -tahun sama investor masih apa?",
+          "is_correct": true,
+          "youtube_upload_ready": false,
+          "youtube_upload_issue": "Upload diblokir: alur Short belum lengkap. Klip harus memiliki hook, konteks, konflik, jawaban, dan ending kuat dari ucapan sumber.",
+          "tiktok_upload_issue": "Upload diblokir: alur Short belum lengkap. Klip harus memiliki hook, konteks, konflik, jawaban, dan ending kuat dari ucapan sumber.",
+          "render_qc_status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "a7bb851157544e93b741a3f0760cb6a9",
+      "status": "completed",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Semua hasil siap direview dan diunduh",
+      "error": null,
+      "clips": [
+        {
+          "url": "/outputs/a7bb851157544e93b741a3f0760cb6a9/babak-baru-pemerintahan-prabowo-dan-masa-depan-kekuatan-politik-jokowi-kontrover/clips/clip_01_kita-ambil-pelajaran-yang-berharga-kpun-nya-juga.mp4",
+          "title": "Kita ambil pelajaran yang berharga, kpun -nya juga",
+          "is_correct": false,
+          "youtube_upload_ready": false,
+          "youtube_upload_issue": "Upload diblokir: clip memuat ayat, hadis, atau pernyataan hukum. Bandingkan dengan konteks sumber dan selesaikan checklist review sebelum upload Private.",
+          "tiktok_upload_issue": "Upload diblokir: clip memuat ayat, hadis, atau pernyataan hukum. Bandingkan dengan konteks sumber dan selesaikan checklist review sebelum upload Private.",
+          "render_qc_status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "4b4fb0878c984b67aa8562ab5eca71bb",
+      "status": "completed",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Semua hasil siap direview dan diunduh",
+      "error": null,
+      "clips": [
+        {
+          "url": "/outputs/4b4fb0878c984b67aa8562ab5eca71bb/jokowi-dan-gibran-disebut-siapkan-pilpres-2029-pengamat-ungkap-dugaan-strategi-p/clips/clip_01_seringkali-tidak-mencerminkan-agenda-perpolitikan-sebenarnya-kini-keluar.mp4",
+          "title": "Seringkali tidak mencerminkan agenda perpolitikan sebenarnya kini. keluarga",
+          "is_correct": false,
+          "youtube_upload_ready": false,
+          "youtube_upload_issue": "Upload diblokir: alur Short belum lengkap. Klip harus memiliki hook, konteks, konflik, jawaban, dan ending kuat dari ucapan sumber.",
+          "tiktok_upload_issue": "Upload diblokir: alur Short belum lengkap. Klip harus memiliki hook, konteks, konflik, jawaban, dan ending kuat dari ucapan sumber.",
+          "render_qc_status": "review_required"
+        }
+      ]
+    },
+    {
+      "id": "25ebfc2a514f4564a120c385a45e6795",
+      "status": "completed",
+      "repair_source_job_id": null,
+      "publication_review_required": true,
+      "progress_detail": "Ditunda untuk review manusia; unggah otomatis dinonaktifkan.",
+      "error": null,
+      "clips": [
+        {
+          "url": "/outputs/25ebfc2a514f4564a120c385a45e6795/pidato-prabowo-vs-jokowi-di-hari-guru-siapa-yang-lebih-berbobot-manopotamba-pida/clips/clip_01_menurut-saya-teman-teman-kalau-soal-janji-kesejahteraan.mp4",
+          "title": "Menurut saya, teman -teman, kalau soal janji kesejahteraan",
+          "is_correct": false,
+          "youtube_upload_ready": false,
+          "youtube_upload_issue": "Upload diblokir: alur Short belum lengkap. Klip harus memiliki hook, konteks, konflik, jawaban, dan ending kuat dari ucapan sumber.",
+          "tiktok_upload_issue": "Upload diblokir: alur Short belum lengkap. Klip harus memiliki hook, konteks, konflik, jawaban, dan ending kuat dari ucapan sumber.",
+          "render_qc_status": "passed"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "passed": 153
+  },
+  "deployment": {
+    "new_renderer_source_active": false,
+    "reason": "standard Compose attempt blocked: sudo password required"
+  },
+  "health": {
+    "status": "ok"
+  }
+}

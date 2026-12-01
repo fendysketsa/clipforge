@@ -19772,6 +19772,9 @@ def export_clip(
             try:
                 from shorts_thumbnail import install_pack
                 install_pack(out_path, sidecar_payload, source_video=video_path, source_start=clip.start)
+                if sidecar_payload.get('thumbnail_strategy') == 'rendered_video_frame':
+                    from shorts_cover import embed as embed_shorts_cover
+                    embed_shorts_cover(out_path, sidecar_payload, may_replace=lambda: True)
             except Exception as exc:
                 console.print(f'[yellow]Thumbnail curiosity fallback untuk clip {clip.index}: {type(exc).__name__}[/yellow]')
 

@@ -1,0 +1,38 @@
+{
+  "youtube": {
+    "id": "b758f488f2d240b8b72eb5bf56cee339",
+    "source_job_id": "4a5abe8d40c44676b4a9d083f23a4795",
+    "clip_sha256": "12bde10664680ef3ef90092422f3aab9f9c82b70a73c1ae2b90226ee614063a3",
+    "status": "completed",
+    "visibility": "private",
+    "upload_confirmed": true,
+    "video_url": "https://www.youtube.com/watch?v=ZFr_fJh2eyg",
+    "profile_url": null,
+    "clip_cleanup_hold_reason": null,
+    "clip_deleted_at": "2026-12-01T08:02:57.646713+00:00",
+    "confirmation_evidence": [
+      "FINAL_VISIBILITY: private",
+      "SAVED_METADATA_CONFIRMED: judul dan deskripsi tersimpan pada video-id yang sama.",
+      "UPLOAD_CONFIRMED: YouTube Studio mengonfirmasi transfer video selesai."
+    ]
+  },
+  "tiktok": {
+    "id": "1ea7422a0d574820a024955b9eea8b37",
+    "source_job_id": "4a5abe8d40c44676b4a9d083f23a4795",
+    "clip_sha256": "12bde10664680ef3ef90092422f3aab9f9c82b70a73c1ae2b90226ee614063a3",
+    "status": "completed",
+    "visibility": "only_you",
+    "upload_confirmed": true,
+    "video_url": null,
+    "profile_url": "https://www.tiktok.com/@titikbalikislami/video/7714242820483288340",
+    "clip_cleanup_hold_reason": null,
+    "clip_deleted_at": null,
+    "confirmation_evidence": [
+      "FINAL_VISIBILITY:private",
+      "FINAL_VISIBILITY:private",
+      "POST_CONFIRMED_BY_EXACT_ROW:7714242820483288340",
+      "UPLOAD_CONFIRMED:private"
+    ]
+  },
+  "checked_at": "2026-12-01T08:05:06.184839+00:00"
+}

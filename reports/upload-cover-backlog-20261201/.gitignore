@@ -1,0 +1,6 @@
+# Local recovery evidence and media backups are retained on the server.
+api-*.json
+repair-before/
+cover-before/
+*.mp4
+*.wav

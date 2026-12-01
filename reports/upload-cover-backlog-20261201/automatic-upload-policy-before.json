@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "visibility": "private",
+  "follow_completed_jobs": false,
+  "job_ids": [
+    "755bd27102f64802980b2b66d6be99e3",
+    "a89301a88e7b4bb49fca86703d567598",
+    "69a727a4ed9044e6bd7bc01b18aea493",
+    "0bbee80131314110b75d72129a140bb6",
+    "cc14ae6b476a459bbdb70e23db02de11",
+    "f7e8c6dfc7c548a5a42f155aff17d164",
+    "cefde431453e4d7d86eaa5b791924ea3",
+    "58b7de41a9a84e8b8440a0c1a6e55e3e",
+    "818a39daa0d44005941cc2265b2aaf06",
+    "60646d1b4607453180c42595a49699a2",
+    "60da3eb153194ef9ac443c184bdbd8c9",
+    "d14fe9c4666a441799a4033509e93df3",
+    "d96655e1b1914bfa8464a376c642c221",
+    "1fe4bceba66e497cbe533557f2ab1917"
+  ],
+  "authorized_at": "2026-11-09",
+  "authorization": "User requested the current listed clips and Long videos to be uploaded automatically. Scope is exactly these job IDs, including the currently running clip. No future unrelated jobs. Public review and API preflight remain unchanged."
+}
