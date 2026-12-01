@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import re
 
 import pytest
 
@@ -40,6 +41,43 @@ def test_recurring_character_series_has_replicated_age_matched_evidence():
     assert cohort["character_series_samples"] == 3
     assert not data["causal_claim"] and not data["actual_retention_verified"]
     assert cohort["retention_samples"] == 0
+
+
+def test_cohort_like_rate_distinguishes_missing_likes_and_measured_zero():
+    rows = examples()
+    rows[0].performance_snapshots[0].likes = 100
+    rows[1].performance_snapshots[0].likes = 0
+    counts = report(rows)["cohorts"]["gaming_story"]
+    assert counts["likes_samples"] == 2
+    assert counts["median_likes_per_1000_views"] == 10
+
+
+@pytest.mark.parametrize("theme,mode,source,series,tag", [
+    ("gaming_story", "short", "Kak Yuta menolong Mio di Roblox",
+     growth.CHARACTER_SERIES_NAME, "KisahMabarRYUUNDY"),
+    ("gaming_story", "short", "Tim merah menang", "", ""),
+    ("president_vice_president_lineup", "short", "Jokowi dan keputusan kabinet",
+     growth.PRESIDENCY_SERIES_NAME, "JejakKekuasaanRYUUNDY"),
+    ("domestic_politics", "highlight_5m", "Kronologi keputusan kabinet",
+     growth.PRESIDENCY_SERIES_NAME, "JejakKekuasaanRYUUNDY"),
+    ("", "short", "Kak Yuta menolong Mio di Roblox", "", ""),
+])
+def test_series_navigation_survives_metadata_rebuild(theme, mode, source, series, tag):
+    clip = api.ClipFile(name="clip_01.mp4", url="/outputs/demo/clip_01.mp4", size_bytes=1)
+    job = api.ClipJob(id="demo", status="completed", source_title=source,
+                      request=api.ClipJobRequest(source_file="owned.mp4", scheduled_theme_key=theme, clip_mode=mode),
+                      created_at=NOW.isoformat(), updated_at=NOW.isoformat(), clips=[clip])
+    tags = ["Satu", "Dua", "Tiga", "Empat", "Lima"]
+    description = api.complete_youtube_description(job, clip, "Satu keputusan dan akibatnya.", tags)
+    rebuilt = api.complete_youtube_description(job, clip, description, tags)
+    if not series:
+        assert "Seri RYUUNDY:" not in rebuilt
+        return
+    assert rebuilt.count(f"Seri RYUUNDY: {series}") == 1
+    assert rebuilt.count(f"#{tag}") == 1
+    assert rebuilt.count("beri Like") == 1
+    assert len(set(re.findall(r"#\w+", rebuilt))) == 5
+    assert ("#Shorts" in rebuilt) == (mode == "short")
 
 
 @pytest.mark.parametrize("updates,reason", [

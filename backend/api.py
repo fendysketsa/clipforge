@@ -6192,6 +6192,7 @@ def youtube_description_summary(value: str) -> str:
         r"YANG DIBAHAS DALAM VIDEO INI|MARI DISKUSIKAN|COBA TELAAH|COBA BEDAKAN|"
         r"UNTUK DIRENUNGKAN|MENURUTMU|KALAU MENURUTMU|BAHAS MOMENNYA|"
         r"COBA BAYANGKAN|KALAU DI TEMPAT KERJA|"
+        r"SERI RYUUNDY:|"
         r"JIKA TOMBOL VIRALKAN TERSEDIA|"
         r"KALAU KAMU MENIKMATI VIDEO INI,|TERIMA KASIH SUDAH MENONTON|"
         r"(?:🔥\s*)?DUKUNG(?: CHANNEL INI)?|(?:📱\s*)?CHANNEL|"
@@ -6251,7 +6252,10 @@ def complete_youtube_description(
     )
     cta_seed = f"{clip.title or ''}|{clean_summary}".encode("utf-8")
     contextual_cta = choose_contextual_cta(cta_seed.decode("utf-8"), cta_options)
-    if is_compilation:
+    series = ryuundy_growth_learning.editorial_series(job.request.scheduled_theme_key, job.source_title or "")
+    if series:
+        contextual_cta = "Kalau penjelasan ini membantu, beri Like dan ikuti seri untuk episode lain."
+    elif is_compilation:
         contextual_cta = (
             "Jika tombol Viralkan tersedia pada 7 hari pertama, tekan bila video ini "
             "memang layak agar lebih mudah ditemukan penonton baru."
@@ -6293,15 +6297,25 @@ def complete_youtube_description(
             "Yang dibahas dalam video ini:\n"
             + "\n".join(f"- {item}" for item in highlights)
         )
+    if series:
+        series_tag = series.replace(" ", "")
+        sections.append(f"Seri RYUUNDY: {series}\nTemukan episode lain lewat #{series_tag}.")
+        display_tags = [tag for tag in display_tags if tag.casefold() != series_tag.casefold()]
+        # The navigation hashtag occupies one of the existing description slots.
+        if len(display_tags) == 5:
+            display_tags.pop(-1 if is_compilation else -2)
     sections.extend(
         [
             f"{discussion_label}\n{question}",
             contextual_cta,
+        ]
+    )
+    if not series:
+        sections.extend([
             "Dukung channel ini dengan Like & Subscribe.",
             "Terima kasih sudah menonton.\n"
             "Sampai jumpa di video berikutnya.",
-        ]
-    )
+        ])
     if display_tags:
         sections.append(" ".join(f"#{tag}" for tag in display_tags))
     return normalize_public_channel_handle("\n\n".join(sections))[:5000]
@@ -9928,7 +9942,10 @@ def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> 
         target_channel=request.target_channel,
         dry_run=request.dry_run,
         clip_sha256=clip_fingerprint,
-        growth_series=clip.growth_series or "",
+        growth_series=(
+            ryuundy_growth_learning.editorial_series(job.request.scheduled_theme_key, job.source_title or "")
+            or clip.growth_series or ""
+        ),
         render_experiment_id=clip.render_experiment_id or "",
         render_experiment_variant=clip.render_experiment_variant or "",
         render_recipe_hash=clip.render_recipe_hash or "",

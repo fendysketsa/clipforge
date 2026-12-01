@@ -145,7 +145,7 @@ def test_president_vice_president_lineup_is_short_native_political_lane():
     assert api.cron_long_strategy.format_fit(key)["long"] is False
     assert api.cron_trend_candidate_rejection_reason(
         {"title": TITLES[key], "default_language": "id"}, theme_key=key) == ""
-    assert "Jokowi" in " ".join(profile["queries"])
+    assert "jokowi" in " ".join(query.lower() for query in profile["queries"])
     # Political lanes never auto-upload: fact, opinion and accusation separation
     # still needs a human before anything reaches the public.
     assert api.AutoViralRequest(cron_theme_key=key).auto_upload_youtube is False

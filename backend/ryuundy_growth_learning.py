@@ -12,6 +12,9 @@ from ryuundy_reference_learning import clean_topic_text
 from cron_drama import DRAMA_THEME_SIGNALS
 
 CHARACTERS = re.compile(r"\b(?:yuta|kayuta|mio|baby (?:selin|celin|celine|celen))\b", re.I)
+PRESIDENCY = re.compile(r"\b(?:presiden|kepresidenan|kabinet|jokowi|prabowo|gibran)\b", re.I)
+CHARACTER_SERIES_NAME = "Kisah Mabar RYUUNDY"
+PRESIDENCY_SERIES_NAME = "Jejak Kekuasaan RYUUNDY"
 CHARACTER_QUERIES = [
     "roblox kak yuta mio baby selin cerita konflik dan penyelesaian bahasa indonesia",
     "kak yuta mio cerita roblox pilihan tokoh dan akibat indonesia",
@@ -22,11 +25,22 @@ CHARACTER_EDITOR_BRIEF = (
     "Mulai dari masalah atau tindakan tokoh dalam dua detik pertama, buang salam dan setup kosong, "
     "jelaskan siapa menginginkan apa, lalu tuntaskan satu perubahan atau akibat dalam klip yang sama. "
     "Gunakan nama dan konflik yang benar-benar ada di sumber; jangan menyisipkan Yuta/Mio pada cerita lain. "
-    "Pertahankan identitas seri yang sesuai karakter sumber, judul spesifik tokoh + masalah, "
+    "Untuk Yuta/Mio dan kawan-kawan, gunakan pola Kisah Mabar RYUUNDY: beri konteks satu kalimat "
+    "agar orang yang baru menemukan seri bisa langsung mengikuti. Judul menyebut tokoh + masalah, "
     "caption stabil dan gambar ekspresi/aksi yang terbaca. Jangan menggantungkan jawaban untuk part berikutnya, "
     "menambah durasi demi target, atau menyalin hashtag agama ke cerita game/fiksi. "
     "Uji pembuka terhadap baseline seri yang sama; views publik tidak membuktikan retensi atau sebab kenaikan."
 )
+
+
+def editorial_series(theme: str, source_title: str) -> str:
+    if theme == "gaming_story" and CHARACTERS.search(source_title):
+        return CHARACTER_SERIES_NAME
+    if theme == "president_vice_president_lineup" or (
+        theme == "domestic_politics" and PRESIDENCY.search(source_title)
+    ):
+        return PRESIDENCY_SERIES_NAME
+    return ""
 
 
 def timestamp(value):
@@ -126,8 +140,11 @@ def performance_report(uploads, *, signals, enabled_themes, now=None, lookback_d
         theme, series = content_theme(text, signals, enabled_themes)
         age_days = (captured - published).total_seconds() / 86400
         bucket = "1-3d" if age_days < 3 else "3-7d" if age_days < 7 else "7-14d" if age_days < 14 else "14d+"
-        samples.append(dict(theme=theme, series=series, views=max(0, int(latest.views)),
+        views = max(0, int(latest.views))
+        samples.append(dict(theme=theme, series=series, views=views,
             age_bucket=bucket, video_url=row.video_url, title=row.title,
+            likes_per_1000_views=round(1000 * latest.likes / views, 2)
+            if latest.likes is not None and views > 0 else None,
             retained=latest.average_view_percentage is not None,
             stayed=latest.stayed_to_watch_percentage is not None))
     grouped = defaultdict(list)
@@ -149,12 +166,16 @@ def performance_report(uploads, *, signals, enabled_themes, now=None, lookback_d
         characters = [sample for sample in rows if sample["series"] == "character_roleplay"]
         character_median = median([sample["views"] for sample in characters]) if characters else 0
         character_lift = median(character_lifts) if character_lifts else 0
+        likes = [sample["likes_per_1000_views"] for sample in rows
+                 if sample["likes_per_1000_views"] is not None]
         evidence = dict(samples=len(rows), median_views=measured_median,
             age_matched_samples=len(lifts), median_age_matched_lift=round(lift, 3) if lift is not None else None,
             character_series_samples=len(characters), character_series_median_views=character_median,
             character_series_age_matched_lift=round(character_lift, 3),
             character_series_qualified=(len(character_lifts) >= minimum_samples
                 and character_median >= minimum_views and character_lift >= minimum_lift),
+            likes_samples=len(likes),
+            median_likes_per_1000_views=round(median(likes), 2) if likes else None,
             retention_samples=sum(sample["retained"] for sample in rows),
             stayed_to_watch_samples=sum(sample["stayed"] for sample in rows))
         cohorts[theme] = evidence

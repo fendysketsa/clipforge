@@ -99,7 +99,7 @@ PROFILES = {
     "president_vice_president_lineup": {
         "label": "Presiden & Wakil Presiden: Jejak Kekuasaan",
         "tone": "tenang, berimbang, dan berbasis sumber; bedakan fakta, opini, tuduhan, dan putusan resmi; identifikasi sumber dan tanggal kejadian; jangan menyimpulkan bersalah dari tuduhan; utamakan garis kekuasaan presiden-wakil presiden, dinamika jajaran, dan dampak bagi masyarakat",
-        "short_role": "ambil satu momen atau keputusan presiden, wakil presiden, atau tokoh dalam jajaran yang langsung memengaruhi masyarakat, lalu tuntaskan satu poin makna utuh dalam 20-40 detik tanpa memotong konteks",
+        "short_role": "Jejak Kekuasaan RYUUNDY: dalam dua detik sebut siapa dan keputusan apa, beri satu konteks yang cukup untuk penonton baru, lalu tunjukkan dampak yang benar-benar didukung sumber. Tuntaskan satu jawaban dalam 20–40 detik; tiap episode berdiri sendiri tanpa cliffhanger",
         "long_role": "rangkai garis kekuasaan presiden dan wakil presiden, kronologi keputusan dan dinamika jajaran, argumen kebijakan, dampak bagi masyarakat, dan simpulan tanpa klaim pasti; wajib review fakta dan konteks sebelum upload",
         "duration_filter": "any",
         "short_only": True,
@@ -109,6 +109,8 @@ PROFILES = {
             "garis kekuasaan presiden wakil presiden indonesia jajaran kepemimpinan negara",
             "kabinet presiden indonesia koordinasi keputusan wakil presiden kebijakan publik",
             "sejarah presiden wakil presiden indonesia jajaran kepemimpinan fakta kronologi",
+            "kabinet jokowi kronologi keputusan dampak masyarakat tanggapan resmi",
+            "peran wakil presiden indonesia dalam keputusan kabinet kronologi tanggapan resmi",
         ],
     },
     "food_healthy_review": {
