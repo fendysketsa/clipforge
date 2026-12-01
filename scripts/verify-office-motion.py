@@ -30,7 +30,7 @@ def snapshot(phase):
 
 
 def main():
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base-url', default='http://127.0.0.1:3137')
     parser.add_argument('--report-dir', type=Path, default=Path('reports/office-run-repair-20261130'))
@@ -122,6 +122,30 @@ def main():
             (args.report_dir / ('workspace-verification.json' if workspace else 'full-page-verification.json')).write_text(
                 json.dumps(result['workspace' if workspace else 'full_page'], indent=2))
             context.close()
+
+        page = browser.new_page(viewport=dict(width=1100, height=800))
+        page.on('pageerror', lambda error: errors.append(error.stack or str(error)))
+        page.route('**/api/ai-office', lambda route: route.fulfill(
+            json=snapshot(1), headers={'access-control-allow-origin': '*'}))
+        page.add_init_script('''window.blockOfficeWebGL = true;
+          const getContext = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+            return kind === 'webgl2' && window.blockOfficeWebGL ? null : getContext.call(this, kind, ...args);
+          };''')
+        page.goto(args.base_url + '/office', wait_until='domcontentloaded')
+        expect(page.get_by_text('WebGL2 tidak bisa diaktifkan.', exact=False)).to_be_visible(timeout=20000)
+        expect(page.get_by_role('img', name='Denah kantor studio')).to_be_visible()
+        retry = page.get_by_role('button', name='Coba lagi 3D')
+        page.evaluate('window.blockOfficeWebGL = false')
+        retry.click()
+        canvas = page.locator('.office3dFloor[data-ready="true"] .officeCanvas canvas')
+        expect(canvas).to_be_visible(timeout=20000)
+        canvas.evaluate("canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
+        expect(page.get_by_text('Koneksi grafis 3D terputus', exact=True)).to_be_visible()
+        retry.click()
+        expect(canvas).to_be_visible(timeout=20000)
+        expect(canvas).to_have_count(1)
+        result['webgl_retry'] = True
         browser.close()
     assert not errors, errors
     assert not posts, posts

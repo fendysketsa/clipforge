@@ -89,8 +89,6 @@ YOUTUBE_LOGIN_PROFILE_DIRECTORY="${YOUTUBE_LOGIN_PROFILE_DIRECTORY:-${YOUTUBE_CH
 YOUTUBE_REFRESH_LOGIN_PROFILE="${YOUTUBE_REFRESH_LOGIN_PROFILE:-false}"
 YOUTUBE_STUDIO_URL="${YOUTUBE_STUDIO_URL:-https://studio.youtube.com}"
 SOCIAL_BROWSER_SHARED="${SOCIAL_BROWSER_SHARED:-false}"
-TIKTOK_STUDIO_URL="${TIKTOK_STUDIO_URL:-https://www.tiktok.com/tiktokstudio/upload}"
-FACEBOOK_STUDIO_URL="${FACEBOOK_STUDIO_URL:-https://www.facebook.com/}"
 YOUTUBE_CHROME_LOG="${YOUTUBE_CHROME_LOG:-/tmp/fendy-clipper-youtube-chrome.log}"
 YOUTUBE_CHROME_START_MINIMIZED="${YOUTUBE_CHROME_START_MINIMIZED:-false}"
 YOUTUBE_CHROME_HEADLESS="${YOUTUBE_CHROME_HEADLESS:-false}"
@@ -98,27 +96,24 @@ YOUTUBE_CHROME_BACKGROUND="${YOUTUBE_CHROME_BACKGROUND:-false}"
 YOUTUBE_HOST_RUNTIME_DIR="${YOUTUBE_HOST_RUNTIME_DIR:-/run/fendy-clipper-host-user}"
 YOUTUBE_GUI_BRIDGE_DIR="${YOUTUBE_GUI_BRIDGE_DIR:-/app/data/youtube-gui}"
 
-ensure_browser_tabs() {
-  python - "$YOUTUBE_CDP_PORT" "$YOUTUBE_STUDIO_URL" "$SOCIAL_BROWSER_SHARED" "$TIKTOK_STUDIO_URL" "$FACEBOOK_STUDIO_URL" <<'PY'
+ensure_youtube_tab() {
+  python - "$YOUTUBE_CDP_PORT" "$YOUTUBE_STUDIO_URL" <<'PY'
 import json
 import sys
 import urllib.parse
 import urllib.request
 
-port, youtube_url, shared, tiktok_url, facebook_url = sys.argv[1:]
+port, youtube_url = sys.argv[1:]
 base = f"http://127.0.0.1:{port}"
 with urllib.request.urlopen(f"{base}/json/list", timeout=2) as response:
     pages = json.load(response)
-open_urls = [str(page.get("url") or "").casefold() for page in pages]
-required = [("studio.youtube.com", youtube_url)]
-if shared == "true":
-    required.append(("tiktok.com", tiktok_url))
-    required.append(("facebook.com", facebook_url))
-for marker, target in required:
-    if any(marker in url for url in open_urls):
-        continue
+if not any(
+    page.get("type") == "page"
+    and urllib.parse.urlparse(page.get("url") or "").hostname == "studio.youtube.com"
+    for page in pages
+):
     request = urllib.request.Request(
-        f"{base}/json/new?{urllib.parse.quote(target, safe='')}",
+        f"{base}/json/new?{urllib.parse.quote(youtube_url, safe='')}",
         method="PUT",
     )
     with urllib.request.urlopen(request, timeout=3):
@@ -127,13 +122,19 @@ PY
 }
 
 if curl -fsS --max-time 2 "http://127.0.0.1:${YOUTUBE_CDP_PORT}/json/version" >/dev/null 2>&1; then
-  ensure_browser_tabs
-  echo "Chrome bersama sudah berjalan; tab YouTube/TikTok/Facebook dipastikan tersedia tanpa membuka proses baru."
+  ensure_youtube_tab || echo "Tab YouTube belum dapat diperiksa; Chrome tetap berjalan." >&2
+  echo "Chrome sudah berjalan; Facebook dan TikTok dibuka saat diperlukan."
   # A foreground systemd owner must stay alive while an already-running
   # Chrome owns the profile. Exiting here caused a restart loop every 10s.
   if [[ "$CLI_YOUTUBE_CHROME_BACKGROUND" == "false" ]]; then
-    while curl -fsS --max-time 3 "http://127.0.0.1:${YOUTUBE_CDP_PORT}/json/version" >/dev/null 2>&1; do
+    failures=0
+    while (( failures < 3 )); do
       sleep 10
+      if curl -fsS --max-time 5 "http://127.0.0.1:${YOUTUBE_CDP_PORT}/json/version" >/dev/null 2>&1; then
+        failures=0
+      else
+        failures=$((failures + 1))
+      fi
     done
     exit 75
   fi
@@ -156,7 +157,7 @@ if command -v flock >/dev/null 2>&1 && ! flock -n 9; then
   deadline=$((SECONDS + 30))
   while (( SECONDS < deadline )); do
     if curl -fsS --max-time 2 "http://127.0.0.1:${YOUTUBE_CDP_PORT}/json/version" >/dev/null 2>&1; then
-      ensure_browser_tabs
+      ensure_youtube_tab || echo "Tab YouTube belum dapat diperiksa; Chrome tetap berjalan." >&2
       echo "Launcher lain sudah membuka Chrome; tidak membuat proses kedua."
       exit 0
     fi
@@ -388,9 +389,8 @@ chrome_args=(
   --no-first-run
   --no-default-browser-check
   --disable-dev-shm-usage
-  --disable-gpu
-  --disable-gpu-compositing
-  --disable-features=Vulkan,UseSkiaRenderer,CanvasOopRasterization
+  # Let Chrome choose its graphics backend. The shared desktop also runs
+  # ClipForge Studio's WebGL2 office, even when no upload is active.
   --log-level=3
 )
 if [[ "$YOUTUBE_CHROME_START_MINIMIZED" == "true" ]]; then
@@ -408,15 +408,7 @@ echo "Background: ${YOUTUBE_CHROME_BACKGROUND}"
 if [[ "$YOUTUBE_CHROME_HEADLESS" == "true" ]]; then
   echo "Headless mode aktif: Chrome berjalan tanpa window. Untuk window login, jalankan: $0 --headed --background"
 fi
-startup_urls=()
-if [[ "$SOCIAL_BROWSER_SHARED" == "true" ]]; then
-  # Keep TikTok first for compatibility with an older running backend image,
-  # whose uploader used the first CDP page instead of selecting by hostname.
-  startup_urls+=("$TIKTOK_STUDIO_URL" "$YOUTUBE_STUDIO_URL" "$FACEBOOK_STUDIO_URL")
-  echo "Shared social browser: YouTube Studio + TikTok Studio + Facebook"
-else
-  startup_urls+=("$YOUTUBE_STUDIO_URL")
-fi
+startup_urls=("$YOUTUBE_STUDIO_URL")
 echo "Command: ${CHROME_BIN} ${chrome_args[*]} ${startup_urls[*]}"
 
 if [[ "$YOUTUBE_CHROME_BACKGROUND" == "true" ]]; then

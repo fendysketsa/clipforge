@@ -19,6 +19,13 @@ const repairSeat: Record<string, number> = { production: 0, quality: 1, distribu
 const dockNames: Record<string, string> = { production: "Produksi", quality: "QC", distribution: "Distribusi", recovery: "Pemulihan", cleanup: "Aset", facebook: "Facebook" };
 const activityLabel: Record<OfficeActivity, string> = { desk: "Di meja kerja", walk: "Berjalan", greet: "Salaman saat papasan", patrol: "Keliling mengecek tim", meeting: "Diskusi tim", briefing: "Menerima arahan pimpinan", observing: "Memantau tim", notice: "Mengecek papan tugas", chat: "Berbincang dengan tim", coffee: "Di coffee bar", lounge: "Di lounge", reading: "Membaca", sofa: "Beristirahat sebentar", cards: "Menyusun ide", copy: "Menyiapkan bahan", write: "Menyiapkan langkah", call: "Menghubungi tim", snack: "Ngopi sebentar" };
 
+type FloorFailure = "asset" | "graphics" | "scene";
+const floorFailureMessage: Record<FloorFailure, string> = {
+  asset: "Aset 3D gagal dimuat. Muat ulang halaman untuk mengambil versi terbaru.",
+  graphics: "WebGL2 tidak bisa diaktifkan. Untuk membuka 3D, gunakan Chrome dengan akselerasi grafis aktif.",
+  scene: "Adegan Kantor AI gagal disiapkan. Denah kantor tetap tersedia.",
+};
+
 export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect, animate }: {
   snapshot: AIOfficeSnapshot; now: number; refreshFailed: boolean; selected: string; onSelect: (value: string) => void; animate: boolean;
 }) {
@@ -37,8 +44,15 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
   const labels = useRef(new Map<string, HTMLButtonElement>()), areas = useRef(new Map<string, HTMLSpanElement>());
   const scene = useRef<ReturnType<typeof createOfficeScene> | null>(null);
   const elapsed = useRef(0), signature = useRef("");
-  const [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [inView, setInView] = useState(true);
-  const [attempt, setAttempt] = useState(0), [failure, setFailure] = useState(''), [contextLost, setContextLost] = useState(false);
+  const [ready, setReady] = useState(false), [inView, setInView] = useState(true);
+  const [attempt, setAttempt] = useState(0), [failure, setFailure] = useState<FloorFailure | null>(null);
+  const [contextLost, setContextLost] = useState(false);
+  const retryScene = () => {
+    setReady(false);
+    setFailure(null);
+    setContextLost(false);
+    setAttempt(value => value + 1);
+  };
   const saved = () => { try { return JSON.parse(localStorage.getItem('office3d-view') || '{}') as Record<string, unknown>; } catch { return {}; } };
   const initial = saved();
   const [bubbles, setBubbles] = useState(initial.bubbles !== false), [zoom, setZoom] = useState(typeof initial.zoom === 'number' ? initial.zoom : 1),
@@ -111,26 +125,29 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
       }
     };
     let timeout = 0;
-    const fail = (error: unknown) => {
+    const fail = (reason: FloorFailure) => {
       if (disposed) return;
       window.clearTimeout(timeout);
       element.replaceChildren();
-      const text = error instanceof Error ? error.message : String(error || '');
-      setFailure(/webgl/i.test(text)
-        ? 'WebGL2 tidak tersedia pada browser ini. Aktifkan akselerasi perangkat keras atau coba browser lain.'
-        : /fetch|chunk|module|import/i.test(text)
-          ? 'Aset 3D gagal dimuat. Periksa koneksi lalu coba lagi.'
-          : 'Ruang 3D gagal disiapkan pada perangkat ini.');
-      setFailed(true);
+      setFailure(reason);
     };
-    timeout = window.setTimeout(() => fail(new Error('3D init timed out')), 10_000);
-    void import("../../lib/createOfficeScene").then(({ createOfficeScene }) => {
+    timeout = window.setTimeout(() => fail("asset"), 15_000);
+    void import("../../lib/createOfficeScene").then(({ createOfficeScene, OfficeWebGLUnavailable }) => {
       if (disposed) return;
       window.clearTimeout(timeout);
-      scene.current = createOfficeScene(element, project, value => setZoom(value),
-        () => setContextLost(true), () => setContextLost(false));
-      setReady(true); setFailed(false); setFailure('');
-    }).catch(fail);
+      try {
+        scene.current = createOfficeScene(element, project, value => setZoom(value),
+          () => setContextLost(true), () => setContextLost(false));
+        setReady(true);
+        setFailure(null);
+      } catch (error) {
+        if (error instanceof OfficeWebGLUnavailable) fail("graphics");
+        else {
+          console.error("Kantor AI 3D:", error);
+          fail("scene");
+        }
+      }
+    }, () => fail("asset"));
     const observer = typeof IntersectionObserver === "undefined" ? null
       : new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "80px" });
     observer?.observe(element);
@@ -140,7 +157,7 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
     };
   }, [attempt]);
   useEffect(() => {
-    if (!ready || !scene.current) return;
+    if (!ready || contextLost || !scene.current) return;
     const render = () => {
       const current = latest.current;
       scene.current?.render(elapsed.current, current.night, current.states, current.workCues);
@@ -157,7 +174,7 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [ready, animate, inView]);
+  }, [ready, contextLost, animate, inView]);
   useEffect(() => { if (ready) scene.current?.zoom(zoom); }, [ready, zoom]);
   useEffect(() => {
     const current = latest.current;
@@ -182,8 +199,8 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
         <a className="officeFullPageLink" href="/office" title="Buka halaman penuh Kantor AI"><ExternalLink size={13} />Halaman penuh</a></div></div>
     <div ref={stage} className="office3dFloor officeDioramaStage" data-ready={ready} data-animated={animate && inView} data-fullscreen={fullscreen} aria-label="AI Office 3D: ruangan kantor, karyawan berjalan, dan bubble percakapan">
       <div ref={host} className="officeCanvas" aria-hidden="true" />
-      {!ready && !failed ? <div className="officeSceneLoading" role="status"><Users size={28} /><strong>Membuka pintu studio…</strong><span>Menyiapkan ruangan & tim Anda</span></div> : null}
-      {!ready && failed ? <div className="officeSceneFallback">
+      {!ready && !failure ? <div className="officeSceneLoading" role="status"><Users size={28} /><strong>Membuka pintu studio…</strong><span>Menyiapkan ruangan & tim Anda</span></div> : null}
+      {!ready && failure ? <div className="officeSceneFallback">
         <svg viewBox="0 0 900 420" role="img" aria-label="Denah kantor studio">
           <polygon points="360,70 840,190 540,370 60,250" className="floorShape" />
           {officeFloorAreas.map(area => {
@@ -198,10 +215,15 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
           })}
         </svg>
         <div className="officeFallbackNote" role="status"><strong>Tampilan 3D tidak tersedia</strong>
-          <span>{failure} Aktifkan akselerasi perangkat keras di chrome://settings/system dan izinkan WebGL, lalu coba lagi.</span>
-          <button type="button" onClick={() => { setReady(false); setFailed(false); setFailure(''); setAttempt(value => value + 1); }}>Coba lagi 3D</button></div>
+          <span>{floorFailureMessage[failure]}</span>
+          {failure === "asset"
+            ? <button type="button" onClick={() => window.location.reload()}>Muat ulang halaman</button>
+            : <button type="button" onClick={retryScene}>Coba lagi 3D</button>}</div>
       </div> : null}
-      {ready && contextLost ? <div className="officeSceneLoading" role="status"><Users size={24} /><strong>Grafika 3D sedang dipulihkan</strong><span>Menunggu browser mengembalikan konteks grafika…</span></div> : null}
+      {ready && contextLost ? <div className="officeSceneLoading" role="status">
+        <strong>Koneksi grafis 3D terputus</strong><span>Browser akan mencoba memulihkannya.</span>
+        <button type="button" onClick={retryScene}>Coba lagi 3D</button>
+      </div> : null}
       {ready ? <>
         <div className="officeSceneHero"><span className="officeSceneEyebrow"><i />LIVE CONTROL FLOOR</span><strong>AI Office <em>3D</em></strong><small>{status.fresh ? `${activeCount} bekerja · ${blockedCount} tertahan` : "Menunggu data worker"}</small></div>
         <div className="officeScenePulse" data-live={status.fresh && activeCount > 0 ? "true" : "false"} aria-hidden="true"><i /><i /><i /><i /></div>

@@ -13885,6 +13885,11 @@ def stop_tiktok_cdp_processes() -> None:
 
 
 def restart_tiktok_login_browser(logs: list[str]) -> None:
+    if social_browser_is_shared():
+        if not tiktok_cdp_ready():
+            raise RuntimeError(automatic_retry.TIKTOK_BROWSER_UNAVAILABLE)
+        logs.append("Chrome bersama tetap berjalan; mencoba sambung kembali tanpa restart.")
+        return
     stop_tiktok_cdp_processes()
     open_tiktok_login_browser(logs)
 

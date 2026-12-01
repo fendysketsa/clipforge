@@ -2,6 +2,12 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { OFFICE_PEOPLE, directorState, officeAvoidStep, officeDestination, officeMotionFromWork, officePath, officeStep, patrolIndex, type OfficePoint, type OfficeActivity, type OfficeWorkCue } from "./officeChoreography";
 
+export class OfficeWebGLUnavailable extends Error {
+  constructor(cause: unknown) {
+    super("WebGL2 tidak dapat diaktifkan.", { cause });
+  }
+}
+
 export type OfficeProjection = { id: string; x: number; y: number; worldX?: number; worldZ?: number; activity: OfficeActivity; chatWith?: string };
 export const OFFICE_AREAS = [
   { id: "meeting", label: "Ruang rapat", x: -8, z: 1.7, y: 0 },
@@ -22,9 +28,15 @@ function buildRenderer() {
   ];
   let lastError: unknown;
   for (const attempt of attempts) {
+    const canvas = document.createElement("canvas");
+    let context: WebGL2RenderingContext | null = null;
     let renderer: THREE.WebGLRenderer | null = null;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: attempt.antialias, alpha: true, powerPreference: attempt.powerPreference });
+      context = canvas.getContext("webgl2", {
+        alpha: true, antialias: attempt.antialias, powerPreference: attempt.powerPreference,
+      });
+      if (!context) continue;
+      renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true });
       renderer.setPixelRatio(attempt.pixelRatio);
       renderer.shadowMap.enabled = attempt.shadows;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -33,10 +45,11 @@ function buildRenderer() {
       return { renderer, shadows: attempt.shadows, shadowSize: attempt.shadowSize };
     } catch (error) {
       lastError = error;
-      try { renderer?.dispose(); } catch { /* a failed context may not be disposable */ }
+      try { renderer?.dispose(); } catch { /* a failed renderer may not be disposable */ }
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
     }
   }
-  throw lastError instanceof Error ? lastError : new Error("WebGL context unavailable");
+  throw new OfficeWebGLUnavailable(lastError);
 }
 
 /** Procedural models are bundled with the app: no external models, textures or CDN. */
@@ -465,6 +478,7 @@ export function createOfficeScene(host: HTMLElement,
     return { x: (projected.x * .5 + .5) * width, y: (-projected.y * .5 + .5) * height };
   }
   function render(seconds: number, isNight: boolean, states: Record<string, string> = {}, work: Record<string, OfficeWorkCue> = {}) {
+    if (renderer.getContext().isContextLost()) return;
     const delta = Math.min(Math.max(seconds - lastSeconds, 0), .12);
     lastSeconds = seconds; lastStates = states; lastWork = work;
     camera.updateMatrixWorld();
@@ -691,7 +705,26 @@ export function createOfficeScene(host: HTMLElement,
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
   if (observer) observer.observe(host);
   else window.addEventListener("resize", resize);
-  resize();
+  function dispose() {
+    renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
+    renderer.domElement.removeEventListener("webglcontextrestored", handleContextRestored);
+    if (observer) observer.disconnect(); else window.removeEventListener("resize", resize);
+    geometries.forEach(geometry => geometry.dispose());
+    materials.forEach(mat => mat.dispose()); signMaterials.forEach(mat => mat.dispose());
+    lampMaterials.forEach(mat => mat.dispose()); poolMaterials.forEach(mat => mat.dispose());
+    glowMaterials.forEach(mat => mat.dispose());
+    deskScreens.forEach(material => material.dispose());
+    textures.forEach(texture => texture.dispose());
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+  }
+  try {
+    resize();
+  } catch (error) {
+    dispose();
+    throw error;
+  }
   return {
     render,
     zoom(value: number) { zoom = value; onZoomChange?.(zoom); refreshFocus(); resize(); },
@@ -717,17 +750,6 @@ export function createOfficeScene(host: HTMLElement,
     cancelAutoFocus() { autoTarget = null; },
     resetView() { azimuth = BASE_AZIMUTH; elevation = BASE_ELEVATION; zoom = 1; pan.set(0, 0, 0); autoTarget = null;
       onZoomChange?.(zoom); refreshFocus(); resize(); },
-    dispose() {
-      renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
-      renderer.domElement.removeEventListener("webglcontextrestored", handleContextRestored);
-      if (observer) observer.disconnect(); else window.removeEventListener("resize", resize);
-      geometries.forEach(geometry => geometry.dispose());
-      materials.forEach(mat => mat.dispose()); signMaterials.forEach(mat => mat.dispose());
-      lampMaterials.forEach(mat => mat.dispose()); poolMaterials.forEach(mat => mat.dispose());
-      glowMaterials.forEach(mat => mat.dispose());
-      deskScreens.forEach(material => material.dispose());
-      textures.forEach(texture => texture.dispose());
-      renderer.dispose(); renderer.domElement.remove();
-    },
+    dispose,
   };
 }

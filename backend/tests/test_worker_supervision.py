@@ -110,7 +110,7 @@ def test_disabled_owner_is_not_enabled_by_supervision(owner, monkeypatch):
 
 def test_facebook_start_is_serialized_and_dead_owner_can_restart(monkeypatch):
     store = SimpleNamespace(lock=threading.RLock(), data={'uploads': {}}, save=lambda: None)
-    runner = Runner(api, lambda: store, lambda: None, lambda *args: None, lambda *args: None, lambda: None)
+    runner = Runner(api, lambda: store, lambda: None, lambda *args: None, lambda *args: None)
     release = threading.Event(); entered = threading.Event(); calls = []
     def work():
         calls.append(threading.current_thread()); entered.set(); release.wait(5)

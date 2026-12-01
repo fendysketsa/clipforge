@@ -26,9 +26,9 @@ def age(value):
 
 
 class Runner:
-    def __init__(self,api,store,session_check,enqueue,retry,check_monetization,reconcile=None,cleanup=None):
+    def __init__(self,api,store,session_check,enqueue,retry,reconcile=None,cleanup=None):
         self.api,self.store,self.session_check=api,store,session_check
-        self.enqueue,self.retry,self.check_monetization=enqueue,retry,check_monetization
+        self.enqueue,self.retry=enqueue,retry
         self.reconcile=reconcile
         self.cleanup=cleanup
         self.stop=threading.Event();self.lock=threading.Lock();self.activity_lock=threading.Lock();self.thread=None
@@ -202,9 +202,6 @@ class Runner:
                     continue
                 values=dict(status=upload['status'],message=upload.get('message'),
                     upload_confirmed=upload.get('upload_confirmed') is True,video_url=upload.get('video_url'))
-                if values['upload_confirmed'] and row.get('upload_confirmed') is not True:
-                    data.data['autopilot_monetization_attempt_at']=None
-                    data.data['activity_attempt_at']=None
                 if any(row.get(key)!=value for key,value in values.items()):row.update(values);changed=True
             if changed:data.save()
 
@@ -313,7 +310,14 @@ class Runner:
             self.update(key,status='ready',progress_percent=100,message='QC lulus; menyiapkan publikasi Facebook.',
                 next_qc_at=None,recovery_action='qc_passed',qc_provider_model=record.get('provider_model'))
             if not self.enabled() or job_id in api.cancelled_job_ids:return
-            self.session_check()
+            with data.lock:
+                session=dict(data.data.get('session') or {})
+            if not session.get('account_verified') and age(session.get('checked_at'))<1800:
+                raise RuntimeError(session.get('message') or 'Login Facebook diperlukan sebelum upload.')
+            if not session.get('account_verified') or age(session.get('checked_at'))>=600:
+                session=self.session_check()
+            if not session.get('account_verified'):
+                raise RuntimeError(session.get('message') or 'Login Facebook diperlukan sebelum upload.')
             result=self.enqueue(job_id,clip_url,row['kind'])
             self.update(key,status=result['status'],upload_id=result['id'],message=result.get('message'))
         except InterruptedError as exc:
@@ -375,7 +379,9 @@ class Runner:
                     data.update(row['id'],recovery_status='skipped',recovery_action=action,
                         recovery_at=now(),recovery_version=recovery.VERSION)
                 continue
-            if action=='verify_remote' and self.reconcile and age(row.get('last_reconcile_at'))>=600:
+            if (action=='verify_remote' and self.reconcile
+                    and (row.get('auto_reconcile_attempts') or 0)<3
+                    and age(row.get('last_reconcile_at'))>=1800):
                 urls=([row['remote_story_url']] if row.get('kind')=='story' and row.get('remote_story_url')
                     else list(dict.fromkeys(([row['video_url']] if row.get('video_url') else [])
                         +list(row.get('candidate_video_urls') or []))))
@@ -386,7 +392,8 @@ class Runner:
                 discover_story=(row.get('kind')=='story' and row.get('submission_started')
                     and not row.get('remote_story_url'))
                 if urls or discover or discover_story:
-                    data.update(row['id'],last_reconcile_at=now(),recovery_action=action)
+                    data.update(row['id'],last_reconcile_at=now(),recovery_action=action,
+                                auto_reconcile_attempts=(row.get('auto_reconcile_attempts') or 0)+1)
                     if discover:
                         try:
                             with self.api.social_upload_turn(),browser.connection() as context:
@@ -405,12 +412,11 @@ class Runner:
                     for url in urls[:3]:
                         try:self.reconcile(row['id'],url);return True
                         except Exception:continue
-            if age(row.get('finished_at'))<1800:continue
+            if age(row.get('finished_at'))<1800 or age(row.get('recovery_attempt_at'))<1800:continue
             retry=(action=='retry_transfer' or action=='wait_story_audience' and row.get('attempts',1)<3
                    and self.story_lane_ready())
             if retry and self.enabled():
                 # Reserve a failed-dispatch cooldown before rechecking QC/session.
-                if age(row.get('recovery_attempt_at'))<1800:continue
                 data.update(row['id'],recovery_attempt_at=now(),recovery_action=action)
                 self.retry(row['id']);return True
         return False
@@ -430,7 +436,6 @@ class Runner:
             if recovered:return
             data=self.store()
             with data.lock:
-                session=dict(data.data.get('session') or {})
                 runs={key:dict(row) for key,row in data.data['autopilot_runs'].items()}
             # Retry only known pre-Post failures, never ambiguous submissions.
             for row in runs.values():
@@ -442,38 +447,14 @@ class Runner:
                         row.get('status') in {'qc','qc_wait'} and recovery.qc_due(row)) or (
                         row.get('status')=='failed' and row.get('attempts',1)<3 and age(row.get('updated_at'))>=1800):
                     self.process(row['key']);return
-            if age(session.get('checked_at'))>=600 or not session.get('account_verified'):
-                # Failed identity checks back off instead of opening tabs every tick.
-                if age(session.get('checked_at'))<300:
-                    self.note(session.get('message','Periksa login Facebook.'));return
-                session=self.session_check()
-            if not session.get('account_verified'):
-                self.note(session.get('message','Login Facebook diperlukan.'));return
-            with data.lock:
-                last_activity=data.data.get('activity_attempt_at')
-                last_check=data.data.get('autopilot_monetization_attempt_at')
-                bonus=policy.bonus_plan(data.data.get('monetization'),list(data.data['uploads'].values()))
-            if age(last_activity)>=6*3600:
-                with data.lock:data.data['activity_attempt_at']=now();data.save()
-                try:self.refresh_activity()
-                except Exception as exc:
-                    with data.lock:data.data['activity_error']=originals.qc.safe_error_detail(exc);data.save()
-            interval=1800 if bonus['state'] in {'produce_reels','await_facebook_confirmation'} else 6*3600
-            if age(last_check)>=interval:
-                with data.lock:data.data['autopilot_monetization_attempt_at']=now();data.save()
-                self.check_monetization()
             with data.lock:
                 snapshot=data.data.get('monetization') or {}
                 if (snapshot.get('program') or {}).get('state')=='restricted' or (snapshot.get('policy') or {}).get('state')=='restricted':
                     self.note('Facebook menunjukkan pembatasan; publikasi otomatis ditahan.');return
                 uploads=list(data.data['uploads'].values())
-                story_blocked=any('audiens publik story belum terbukti' in str(u.get('message','')).casefold()
-                    and not u.get('upload_confirmed') and u.get('recovery_status')!='skipped'
-                    for u in uploads)
-            blocked_kinds={'story'} if story_blocked and not self.story_lane_ready() else set()
-            with data.lock:
-                slot=policy.eligible(datetime.now(timezone.utc),data.data.get('autopilot'),runs,
-                    list(data.data['uploads'].values()),monetization=snapshot,blocked_kinds=blocked_kinds)
+                blocked_kinds={'story'} if any(recovery.upload_plan(u)=='wait_story_audience' for u in uploads) else set()
+                slot=policy.eligible(datetime.now(timezone.utc),data.data.get('autopilot'),
+                    runs,uploads,monetization=snapshot,blocked_kinds=blocked_kinds)
             if not slot:
                 self.note('Menunggu jadwal berikutnya atau hasil proses yang sedang berjalan.');return
             with api_job_capacity(self.api) as available:

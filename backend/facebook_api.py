@@ -246,6 +246,7 @@ def install(app, api):
             status = dict(data.data.get('session') or {})
         return {'version': strategy.VERSION, 'monetization_version': monetization.VERSION,
                 'autopilot_version': facebook_autopilot.VERSION, 'activity_version': activity.VERSION,
+                'background_browser_policy': 'on_demand',
                 'bonus_priority_version': 1,
                 'creative_policy_version': creative.VERSION, 'creative_strategy': creative.brief(),
                 'local_cleanup_version': facebook_cleanup.VERSION,
@@ -324,8 +325,8 @@ def install(app, api):
 
     @app.post('/api/social/login')
     def login():
-        # Existing launcher adds tabs only when shared Chrome is alive; in
-        # Docker it refuses to create a competing desktop profile.
+        # The launcher only ensures Chrome is ready; the explicit Facebook
+        # session action below opens login when the account needs it.
         try:
             subprocess.run(api.build_youtube_cdp_refresh_command(), timeout=40,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
@@ -477,7 +478,7 @@ def install(app, api):
         cleanup_local()
         return dict(data.data['uploads'][identifier])
 
-    runner = facebook_runner.Runner(api,store,session_check,enqueue_media,retry,run_monetization_check,
+    runner = facebook_runner.Runner(api,store,session_check,enqueue_media,retry,
         lambda identifier,url:reconcile(identifier,FacebookVerifyInput(video_url=url)),
         cleanup=cleanup_local)
 

@@ -75,6 +75,18 @@ def test_capture_preserves_live_cookies_by_default():
     assert "--no-hydrate-storage-state" in api.build_youtube_capture_command()
 
 
+@pytest.mark.parametrize("ready", [True, False])
+def test_tiktok_recovery_leaves_shared_chrome_running(shared, monkeypatch, ready):
+    monkeypatch.setattr(api, "tiktok_cdp_ready", lambda: ready)
+    monkeypatch.setattr(api, "stop_tiktok_cdp_processes", lambda: pytest.fail("Shared Chrome stopped"))
+    monkeypatch.setattr(api, "open_tiktok_login_browser", lambda _: pytest.fail("Browser reopened"))
+    if ready:
+        api.restart_tiktok_login_browser([])
+    else:
+        with pytest.raises(RuntimeError):
+            api.restart_tiktok_login_browser([])
+
+
 def test_container_launcher_never_starts_shared_profile(tmp_path):
     import os
     from pathlib import Path
@@ -103,3 +115,41 @@ def test_container_launcher_never_starts_shared_profile(tmp_path):
     assert result.returncode == 75
     assert "desktop service" in result.stderr
     assert not profile.exists()
+
+
+def test_shared_launcher_does_not_restore_facebook_or_tiktok_tabs():
+    import os
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from pathlib import Path
+    import subprocess
+    import threading
+    from urllib.parse import unquote
+
+    opened = []
+
+    class DevTools(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"[]" if self.path == "/json/list" else b"{}")
+
+        def do_PUT(self):
+            opened.append(unquote(self.path.split("?", 1)[1]))
+            self.send_response(200)
+            self.end_headers()
+
+    script = Path(api.__file__).resolve().parent.parent / "scripts/open-youtube-login-chrome.sh"
+    with ThreadingHTTPServer(("127.0.0.1", 0), DevTools) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            result = subprocess.run(
+                ["bash", str(script), "--background"],
+                env={**os.environ, "YOUTUBE_CDP_PORT": str(server.server_port), "SOCIAL_BROWSER_SHARED": "true"},
+                capture_output=True, text=True, timeout=10,
+            )
+        finally:
+            server.shutdown()
+            thread.join()
+    assert result.returncode == 0, result.stderr
+    assert opened == ["https://studio.youtube.com"]

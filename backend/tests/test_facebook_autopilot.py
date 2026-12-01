@@ -137,7 +137,7 @@ def runner(tmp_path,monkeypatch):
         'job_id':'autojob','title':plan['title'],'status':'reserved','created_at':moment().isoformat()}})
     queued=[]
     runner=Runner(api,lambda:store,lambda:{'account_verified':True},
-        lambda job,url,kind:queued.append((job,url,kind)) or {'id':'u','status':'queued'},lambda _:None,lambda:None)
+        lambda job,url,kind:queued.append((job,url,kind)) or {'id':'u','status':'queued'},lambda _:None)
     def render(plan,folder,progress):
         folder.mkdir(parents=True,exist_ok=True)
         path=folder/'facebook_original.mp4';path.write_bytes(b'fixture only')
@@ -313,6 +313,23 @@ def test_stopped_autopilot_does_not_render_or_enqueue(runner,monkeypatch):
     worker.tick()
     assert not queued and worker.state()['runtime_state']=='paused'
     assert cleanups==[True]  # Confirmed local artifacts still clean while paused.
+
+
+def test_idle_autopilot_does_not_open_facebook_for_a_stale_session(runner,monkeypatch):
+    worker,store,key,_=runner
+    store.data['autopilot_runs'][key]['status']='dropped'
+    monkeypatch.setattr(policy,'eligible',lambda *args,**kwargs:None)
+    for method in ('session_check','refresh_activity','story_lane_ready','process'):
+        monkeypatch.setattr(worker,method,lambda *_:pytest.fail('Idle scheduler opened Facebook'))
+    worker.tick()
+    assert 'Menunggu jadwal' in worker.state()['message']
+
+
+def test_facebook_check_without_login_does_not_create_a_tab():
+    from types import SimpleNamespace
+
+    context=SimpleNamespace(cookies=lambda _:[],new_page=lambda:pytest.fail('Unexpected browser tab'))
+    assert browser.session(context)['status']=='login_required'
 
 
 def test_api_exposes_dedicated_state_and_preserves_native_progress(tmp_path,monkeypatch):

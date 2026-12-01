@@ -52,7 +52,8 @@ def test_only_scheduler_owned_source_gets_discard_policy_command(monkeypatch,tmp
     assert ('--cron-fresh-upload' in command)==cron
 
 
-def test_cron_worker_owns_and_closes_its_page_instead_of_selecting_user_tabs(monkeypatch,tmp_path):
+@pytest.mark.parametrize('cron,shared', [(True, False), (False, True)])
+def test_upload_worker_owns_and_closes_its_page_instead_of_selecting_user_tabs(monkeypatch,tmp_path,cron,shared):
     media=tmp_path/'clip.mp4';media.write_bytes(b'media')
     events=[]
     page=NS(set_default_timeout=lambda *a:None,close=lambda:events.append('own-page-closed'))
@@ -68,9 +69,12 @@ def test_cron_worker_owns_and_closes_its_page_instead_of_selecting_user_tabs(mon
     monkeypatch.setattr(uploader,'validate_target_account',lambda p,*a:events.append('identity') if p is page else pytest.fail('Wrong page'))
     monkeypatch.setattr(uploader,'save_session_state',lambda *a:None)
     monkeypatch.setenv('TIKTOK_MINIMIZE_CDP_BROWSER','false')
+    monkeypatch.setenv('SOCIAL_BROWSER_SHARED',str(shared).lower())
     def upload(p,*a,**k):
-        assert p is page and k['cron_fresh_upload'];events.append('upload')
+        assert p is page and k['cron_fresh_upload']==cron;events.append('upload')
     monkeypatch.setattr(uploader,'upload_video',upload)
-    args=uploader.build_parser().parse_args(['--cdp-url','http://localhost:9444','upload',str(media),'--cron-fresh-upload'])
+    command=['--cdp-url','http://localhost:9444','upload',str(media)]
+    if cron:command.append('--cron-fresh-upload')
+    args=uploader.build_parser().parse_args(command)
     assert uploader.run(args)==0
     assert events==['identity','upload','own-page-closed']

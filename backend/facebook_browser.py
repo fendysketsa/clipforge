@@ -1,7 +1,7 @@
 """Facebook Reels in the existing desktop-owned social Chrome profile."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
 import json
 import base64
@@ -57,8 +57,20 @@ def active_user(context) -> str:
     return cookies.get('i_user') or cookies.get('c_user', '')
 
 
-def own_profile(context, profile_id: str) -> dict:
-    page = context.new_page()
+def open_login_page(context):
+    page = facebook_page(context)
+    if urlparse(page.url).hostname not in {'www.facebook.com', 'facebook.com'}:
+        page.goto('https://www.facebook.com/', wait_until='domcontentloaded', timeout=45000)
+    email = page.locator('input[name="email"]')
+    if email.count():
+        email.first.fill(TARGET_EMAIL)
+    page.bring_to_front()
+
+
+def own_profile(context, profile_id: str, page=None) -> dict:
+    owned = page is None
+    if owned:
+        page = context.new_page()
     try:
         page.goto('https://www.facebook.com/me/', wait_until='domcontentloaded', timeout=45000)
         page.wait_for_timeout(1500)
@@ -68,7 +80,8 @@ def own_profile(context, profile_id: str) -> dict:
         return {'profile_url': page.url if valid else None,
                 'professional_mode': bool(valid and re.search(r'\b(Dasbor|Professional dashboard)\b', text, re.I))}
     finally:
-        page.close()
+        if owned:
+            page.close()
 
 
 def session(context, *, open_login: bool = False, expected_profile: str = '') -> dict:
@@ -79,42 +92,47 @@ def session(context, *, open_login: bool = False, expected_profile: str = '') ->
     if profile and active_user(context) != profile:
         result.update(status='account_unverified', logged_in=True,
                       message='Facebook sedang memakai profil/Page lain. Kembali ke profil profesional akun target.')
+        if open_login:
+            open_login_page(context)
         return result
-    page = facebook_page(context)
-    if not page.url.startswith('https://www.facebook.com') or open_login:
-        page.goto('https://www.facebook.com/', wait_until='domcontentloaded', timeout=45000)
     if not profile:
-        email_input = page.locator('input[name="email"]')
-        if open_login and email_input.count():
-            email_input.first.fill(TARGET_EMAIL)
+        if open_login:
+            open_login_page(context)
+        return result
+    if expected_profile and profile != expected_profile:
+        result.update(status='account_unverified', logged_in=True, profile_id=profile,
+                      message='Profil Facebook berubah; periksa akun sebelum upload.')
+        if open_login:
+            open_login_page(context)
         return result
     # Cookie presence is not identity proof. Check the live contact screen.
     contact = context.new_page()
+    profile_details = {}
     try:
         contact.goto(CONTACT_URL, wait_until='domcontentloaded', timeout=45000)
         contact.get_by_text(TARGET_EMAIL, exact=False).first.wait_for(state='visible', timeout=12000)
         text = contact.locator('body').inner_text(timeout=5000)
         verified = (urlparse(contact.url).hostname == 'accountscenter.facebook.com'
                     and TARGET_EMAIL.casefold() in text.casefold()
-                    and logged_user(context) == profile)
+                    and logged_user(context) == profile and active_user(context) == profile)
+        if verified:
+            try:
+                profile_details = own_profile(context, profile, contact)
+            except Exception:
+                profile_details = dict(profile_url=None, professional_mode=None)
     except Exception:
         verified = False
     finally:
         contact.close()
-    if expected_profile and profile != expected_profile:
-        verified = False
-        result['message'] = 'Profil Facebook berubah; periksa akun sebelum upload.'
-    elif not verified:
+    if not verified:
         result['message'] = 'Facebook mempunyai sesi, tetapi email akun target belum terverifikasi.'
+        if open_login:
+            open_login_page(context)
     else:
         result['message'] = 'Akun Facebook target terverifikasi di browser bersama.'
     result.update(status='ready' if verified else 'account_unverified', logged_in=True,
                   account_verified=verified, profile_id=profile)
-    if verified:
-        try:
-            result.update(own_profile(context, profile))
-        except Exception:
-            result.update(profile_url=None, professional_mode=None)
+    result.update(profile_details)
     return result
 
 
@@ -237,7 +255,7 @@ def upload(path: Path, caption: str, profile_id: str, checkpoint) -> dict:
             raise RuntimeError(status['message'])
         existing=set(recent_reel_urls(context,profile_id,status.get('profile_url','')))
         page = context.new_page()
-        submitted = False
+        submitted = confirmed = False
         activity = start_background_page_activity(page)
         try:
             page.goto(CREATE_URL, wait_until='domcontentloaded', timeout=45000)
@@ -281,7 +299,8 @@ def upload(path: Path, caption: str, profile_id: str, checkpoint) -> dict:
             submitted = True
             post.press('Enter', timeout=15000)
             deadline = time.monotonic() + 90
-            next_profile_check=0.0;observed=set()
+            next_profile_check=time.monotonic()+5
+            next_verification={}
             while time.monotonic() < deadline:
                 links = page.locator('a[href*="/reel/"]').evaluate_all('(nodes) => nodes.map(node => node.href)')
                 candidates = [page.url, *links]
@@ -292,10 +311,13 @@ def upload(path: Path, caption: str, profile_id: str, checkpoint) -> dict:
                 for candidate in candidates:
                     canonical = reel_url(candidate)
                     if not canonical or canonical in existing:continue
-                    if canonical not in observed:
-                        observed.add(canonical)
-                        checkpoint(candidate_video_urls=sorted(observed)[:12])
+                    if canonical not in next_verification:
+                        checkpoint(candidate_video_urls=sorted([*next_verification, canonical])[:12])
+                    if time.monotonic()<next_verification.get(canonical,0):
+                        continue
+                    next_verification[canonical]=time.monotonic()+20
                     if verify_remote(context, canonical, caption, profile_id):
+                        confirmed = True
                         return dict(status='completed', upload_confirmed=True, video_url=canonical,
                                     message='Reel terkonfirmasi pada akun target.')
                 page.wait_for_timeout(3000)
@@ -304,8 +326,9 @@ def upload(path: Path, caption: str, profile_id: str, checkpoint) -> dict:
         finally:
             stop_background_page_activity(activity)
             # Preserve ambiguous submitted composer for the operator to inspect.
-            if not submitted:
-                page.close()
+            if not submitted or confirmed:
+                with suppress(Exception):
+                    page.close()
 
 
 def story_url(value: str, profile_id: str) -> str | None:
@@ -401,7 +424,7 @@ def upload_story(path: Path,caption: str,profile_id: str,checkpoint) -> dict:
     with connection() as context:
         identity=session(context,expected_profile=profile_id)
         if not identity.get('account_verified'):raise RuntimeError(identity['message'])
-        page=context.new_page();submitted=False;created=[]
+        page=context.new_page();submitted=confirmed=False;created=[]
         activity=start_background_page_activity(page)
         def response_received(response):
             if not submitted or '/api/graphql' not in response.url:return
@@ -428,10 +451,16 @@ def upload_story(path: Path,caption: str,profile_id: str,checkpoint) -> dict:
             checkpoint(submission_started=True,status='running',message='Mengirim Story; menunggu ID dari respons Facebook.')
             submitted=True;post.press('Enter',timeout=15000)
             deadline=time.monotonic()+90
+            next_verification={}
             while time.monotonic()<deadline:
-                for url in list(created):
-                    checkpoint(remote_story_url=url)
+                for url in dict.fromkeys(created):
+                    if url not in next_verification:
+                        checkpoint(remote_story_url=url)
+                    if time.monotonic()<next_verification.get(url,0):
+                        continue
+                    next_verification[url]=time.monotonic()+20
                     if verify_story(context,url,caption,profile_id):
+                        confirmed=True
                         return dict(status='completed',upload_confirmed=True,video_url=url,
                                     message='Story terkonfirmasi dari ID publikasi pada akun target.')
                 page.wait_for_timeout(2000)
@@ -439,4 +468,6 @@ def upload_story(path: Path,caption: str,profile_id: str,checkpoint) -> dict:
                 message='Story sudah dikirim, tetapi identitas remote belum terbukti. Upload ulang diblokir.')
         finally:
             stop_background_page_activity(activity)
-            if not submitted:page.close()
+            if not submitted or confirmed:
+                with suppress(Exception):
+                    page.close()

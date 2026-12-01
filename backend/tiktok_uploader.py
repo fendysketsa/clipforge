@@ -12,6 +12,7 @@ import tempfile
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from urllib.parse import urlparse
 from tiktok_dialogs import is_cancel_upload_confirmation
 from automatic_retry import TIKTOK_TRANSIENT_NETWORK_ERRORS
 from browser_page_activity import start_background_page_activity, stop_background_page_activity
@@ -2169,7 +2170,8 @@ def select_tiktok_page(context):
     """Keep YouTube intact by selecting the TikTok tab in a shared browser."""
     pages = list(getattr(context, "pages", []))
     for candidate in reversed(pages):
-        if "tiktok.com" in str(getattr(candidate, "url", "")).casefold():
+        hostname = urlparse(str(getattr(candidate, "url", ""))).hostname or ""
+        if hostname == "tiktok.com" or hostname.endswith(".tiktok.com"):
             return candidate
     if pages and not env_bool("SOCIAL_BROWSER_SHARED", False):
         return pages[0]
@@ -2183,8 +2185,10 @@ def run(args) -> int:
         page_activity = None
         owned_page = None
         try:
+            shared_browser = bool(args.cdp_url) and env_bool("SOCIAL_BROWSER_SHARED", False)
             if args.command in ('check-login', 'verify-post') or (args.command == 'upload' and (
-                    getattr(args, 'cron_fresh_upload', False) or getattr(args, 'resume_existing_draft_only', False))):
+                    shared_browser or getattr(args, 'cron_fresh_upload', False)
+                    or getattr(args, 'resume_existing_draft_only', False))):
                 owned_page = context.new_page()
                 page = owned_page
             else:
@@ -2208,7 +2212,7 @@ def run(args) -> int:
                     args.target_email,
                     args.timeout,
                 )
-                if args.cdp_url and env_bool("TIKTOK_CLOSE_CDP_AFTER_LOGIN", False):
+                if args.cdp_url and not shared_browser and env_bool("TIKTOK_CLOSE_CDP_AFTER_LOGIN", False):
                     try:
                         browser.close()
                         log("Chrome login TikTok ditutup setelah session tersimpan.")
