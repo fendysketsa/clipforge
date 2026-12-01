@@ -32,7 +32,7 @@ const row={id:'new',source_job_id:'source',clip_url:clip.url,target_handle:'owne
   logs:[],upload_confirmed:false,error:'Kontrol privasi TikTok belum siap. Video belum diposting.'};
 const previous={...row,id:'old',created_at:'2026-11-11T05:16:00Z',submission_accepted:true};
 const confirmed={...previous,status:'completed',upload_confirmed:true,
-  profile_url:'https://www.tiktok.com/@owner/video/123',visibility:'public'};
+  profile_url:'https://www.tiktok.com/@owner/video/1234567890123456789',visibility:'public'};
 assert.equal(state([row,previous],clip.url).uncertain,true);
 assert.equal(state([row,confirmed],clip.url).latest.id,'old');
 assert.equal(state([row,{...confirmed,clip_sha256:'different'}],clip.url).latest.id,'new');
@@ -59,8 +59,13 @@ const historyProps={jobs:[{id:'source',status:'completed',request:{url:'https://
   created_at:'2026-11-11T05:00:00Z',clips:[clip],logs:[]}],youtubeUploads:[],selectedJobIds:[]};
 const history=render(React.createElement(HistorySection,{...historyProps,tiktokUploads:[row,previous]}));
 assert.match(history,/Menunggu verifikasi Post/);
+assert.match(history,/TikTok menerima permintaan Post; ID video belum terverifikasi/);
+assert.match(history,/Verifikasi posting ini/);
+assert.match(history,/Kelola atau hapus posting di TikTok Studio/);
 const historySuccess=render(React.createElement(HistorySection,{...historyProps,tiktokUploads:[row,confirmed]}));
 assert.match(historySuccess,/Terupload &amp; terverifikasi/);
+assert.match(historySuccess,/TikTok · Sudah terupload/);
+assert.match(historySuccess,/https:\/\/www.tiktok.com\/@owner\/video\/1234567890123456789/);
 console.log('TikTok cards: unknown Post held, confirmed hash reused, privacy truthful.');
 '''
     result=subprocess.run(['node','-e',script],cwd=root/'frontend',capture_output=True,text=True,timeout=30)

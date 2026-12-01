@@ -3,7 +3,23 @@ from __future__ import annotations
 
 import re
 
+FELIX_SIAUW_THEME = "felix_siauw_short"
+
 PROFILES = {
+    FELIX_SIAUW_THEME: {
+        "label": "Kajian Ust. Felix Siauw",
+        "tone": "hangat dan reflektif; fokus pada akhlak, hijrah, sirah, dan penerapan iman sehari-hari; pilih penjelasan yang benar-benar disampaikan Felix Siauw, pisahkan kutipan dari parafrasa, dan jangan mengarang dalil atau memotong pengecualian",
+        "short_role": "pilih satu nasihat atau jawaban tanya jawab yang utuh dalam 25–45 detik. Mulai dari pertanyaan atau contoh konkret, pertahankan alasan dan konteks dalil yang diperlukan, lalu tutup dengan kesimpulan pembicara. Hindari salam panjang, cuplikan reaksi, dan judul yang mengubah makna ucapan",
+        "long_role": "kajian ini khusus Short; jangan memperpanjang atau menggabungkan jawaban menjadi Long",
+        "duration_filter": "any",
+        "short_only": True,
+        "queries": [
+            "Ustadz Felix Siauw kajian akhlak sehari hari",
+            "Ustadz Felix Siauw ceramah hijrah dan istiqamah",
+            "Ustadz Felix Siauw kajian sirah hikmah kehidupan",
+            "Ustadz Felix Siauw kajian tanya jawab iman",
+        ],
+    },
     "minecraft_story": {
         "label": "Minecraft: Survival, Tantangan & Momen Tak Terduga",
         "tone": "energik, jelas dan natural; ikuti aksi Minecraft yang benar-benar terlihat, bedakan cerita game/fiksi dari kejadian nyata; jangan meniru kreator atau menjanjikan jutaan views",
@@ -236,6 +252,7 @@ PROFILES = {
 }
 
 SIGNALS = {
+    FELIX_SIAUW_THEME: {"felix siauw", "felixsiauw", "ustadz felix", "ustaz felix", "ustad felix", "ust felix"},
     "self_growth_reflection": {"hati kosong", "hati lu kosong", "merasa kosong", "hidup terasa kosong", "pengembangan diri", "self improvement", "self awareness", "selfawareness", "refleksi diri", "menerima diri", "ekspektasi hidup", "tujuan hidup", "mindset"},
     "minecraft_story": {"minecraft", "skyblock", "villager", "creeper", "ender dragon", "nether", "one block"},
     "practical_knowledge": {"sains", "teknologi", "kecerdasan buatan", "eksperimen", "astronomi", "inovasi", "produktivitas", "cara kerja", "keterampilan"},
@@ -267,6 +284,7 @@ MEASURED_TREND_EDITOR_BRIEF = (
 )
 
 HASHTAGS = {
+    FELIX_SIAUW_THEME: ["FelixSiauw", "KajianIslam", "DakwahIslam"],
     "self_growth_reflection": ["PengembanganDiri", "RefleksiHidup", "SelfAwareness"],
     "minecraft_story": ["Minecraft", "MinecraftIndonesia", "GamingIndonesia"],
     "practical_knowledge": ["PengetahuanPraktis", "SainsTeknologi", "BelajarBersama"],
@@ -292,6 +310,14 @@ def requires_manual_review(theme_key: str) -> bool:
 
 
 def source_rejection_reason(info: dict, theme_key: str) -> str:
+    if theme_key == FELIX_SIAUW_THEME:
+        title = str(info.get("title") or "")
+        if not re.search(r"\bfelix[\s._-]*siauw\b", title, re.I):
+            return "kajian Ust. Felix Siauw membutuhkan nama pembicara pada judul sumber"
+        if re.search(r"\b(?:reaksi|reaction|komentar|tanggapan|kritik|bantahan)\s+"
+                     r"(?:(?:soal|tentang|terhadap|atas|ust|ustadz?|ustaz)\.?\s+)*felix\b", title, re.I):
+            return "sumber berisi tanggapan tentang Felix Siauw, bukan kajian beliau"
+        return ""
     text = " ".join([str(info.get("title") or ""), str(info.get("description") or ""),
                      " ".join(map(str, info.get("tags") or []))]).casefold()
     if theme_key == "minecraft_story":

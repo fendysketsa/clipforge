@@ -15,6 +15,9 @@ import tempfile
 import time
 import urllib.request
 
+from ryuundy_editorial_themes import FELIX_SIAUW_THEME
+from upload_attention import TIKTOK_MEDIA_REVIEW_VERSION
+
 ROOT = Path(__file__).resolve().parent
 MANIFEST = 'deployment-manifest.json'
 
@@ -177,6 +180,8 @@ def backend_contract(base: str) -> dict:
             or attention.get('terminal_claim_action') != 'DROP_SOURCE'
             or attention.get('rejected_upload_archive') is not True
             or attention.get('autonomous_backlog_version') != 1
+            or attention.get('tiktok_post_review_version') != 1
+            or attention.get('tiktok_media_review_version') != TIKTOK_MEDIA_REVIEW_VERSION
             or any(attention.get(key) is not True for key in ('terminal_attention_archive',
                 'local_reconciliation_during_upload', 'history_auto_disposition'))
             or (attention.get('enabled') and attention.get('worker_running') is not True)):
@@ -222,8 +227,12 @@ def backend_contract(base: str) -> dict:
                     'moral_animation_story', 'nostalgia_indonesia', 'minecraft_story'} <= themes.keys()
             or long.get('reference_catalog_version') != 1 or long.get('reference_count', 0) < 8
             or themes['minecraft_story'].get('short_only') is not True
-            or themes['domestic_politics'].get('manual_review_required') is not True):
+             or themes['domestic_politics'].get('manual_review_required') is not True):
         raise RuntimeError('Cron Long strategy or RYUUNDY theme policy is stale')
+    felix_format = next((row for row in long.get('format_fit', []) if row.get('theme') == FELIX_SIAUW_THEME), {})
+    if (themes.get(FELIX_SIAUW_THEME, {}).get('short_only') is not True
+            or felix_format.get('short') is not True or felix_format.get('long') is not False):
+        raise RuntimeError('Ust. Felix Siauw Shorts theme is missing or has an invalid format')
     facebook = get_json(base + '/api/facebook/config')
     if (facebook.get('version') != 1 or facebook.get('monetization_version') != 1
             or facebook.get('autopilot_version') != 1 or facebook.get('activity_version') != 1

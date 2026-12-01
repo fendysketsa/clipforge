@@ -4,7 +4,8 @@ export type UploadAttentionSnapshot = {
   version: number; enabled: boolean; worker_running: boolean; error?: string;
   rejected_upload_cleanup_version?: number;
   items: { id: string; state: "held" | "checking" | "waiting"; reason: string;
-    action: string; attempts: number; checked_at?: number | null; next_check_at?: number | null; urgent?: boolean }[];
+    action: string; attempts: number; checked_at?: number | null; next_check_at?: number | null; urgent?: boolean;
+    caption_collision?: boolean; candidate_post_urls?: string[] }[];
 };
 
 export type StudioQueueItem = {

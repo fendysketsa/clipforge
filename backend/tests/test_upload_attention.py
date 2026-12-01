@@ -229,6 +229,99 @@ def test_tiktok_reconciles_observed_privacy_without_publishing(service,monkeypat
     assert api.tiktok_uploads[upload.id].visibility=='public' and api.tiktok_uploads[upload.id].upload_confirmed
 
 
+def test_tiktok_caption_collision_keeps_links_for_human_and_never_confirms_a_later_guess(service, monkeypatch, tmp_path):
+    handle = 'titikbalikislami'
+    prefix = f'https://www.tiktok.com/@{handle}/video/'
+    candidates = [prefix + '1234567890123456789', prefix + '1234567890123456790']
+    upload = api.TikTokUploadJob(id='tt', source_job_id='job', clip_url='/outputs/clip.mp4', clip_name='clip.mp4',
+        created_at='2026-11-20T01:00:00Z', updated_at='2026-11-20T01:00:00Z', status='failed',
+        caption='Caption lengkap', target_handle=handle, submission_accepted=True, clip_sha256='original-file')
+    api.tiktok_uploads[upload.id] = upload
+    media = tmp_path / 'clip.mp4'
+    media.touch()
+    monkeypatch.setattr(api, 'output_path_from_url', lambda _: media)
+    monkeypatch.setattr(api, 'tiktok_target_handle', lambda: handle)
+    monkeypatch.setattr(service, 'start', lambda: None)
+    monkeypatch.setattr(service, 'retry', lambda *_: pytest.fail('Never retry a possible Post'))
+    item = service.snapshot()['items'][0]
+    service.store.update(item['id'], revision=item['revision'], state='waiting', next_check_at=9999999999,
+                         message=policy.TIKTOK_CAPTION_COLLISION_MESSAGE + ' bukti ditahan.')
+    monkeypatch.setattr(service, 'observe', lambda *_: dict(confirmed=False, observation_complete=True,
+        candidate_post_urls=[*candidates, 'https://www.tiktok.com/@other/video/1234567890123456789']))
+    assert service.run_once() == 0
+    item = service.snapshot()['items'][0]
+    assert item['caption_collision'] and item['candidate_post_urls'] == candidates
+    assert service.request_check() == 1
+
+    monkeypatch.setattr(service, 'observe', lambda *_: dict(confirmed=True, video_url=candidates[0],
+        visibility='public', caption_sha256=policy.caption_hash(upload.caption), source='authenticated_studio_exact_post'))
+    assert service.run_once() == 0
+    assert api.tiktok_uploads[upload.id] is upload
+    assert service.snapshot()['items'][0]['candidate_post_urls'] == candidates
+
+    assert service.request_check() == 1
+    monkeypatch.setattr(service, 'observe', lambda *_: dict(confirmed=True, video_url=candidates[0],
+        visibility='public', caption_sha256=policy.caption_hash(upload.caption), source='authenticated_studio_exact_post',
+        media_match_sha256=upload.clip_sha256, media_review_version=policy.TIKTOK_MEDIA_REVIEW_VERSION))
+    assert service.run_once() == 1
+    reconciled = api.tiktok_uploads[upload.id]
+    assert reconciled.upload_confirmed and reconciled.profile_url == candidates[0]
+    assert any(line.startswith('ATTENTION_TIKTOK_MEDIA_MATCH_CONFIRMED:') for line in reconciled.logs)
+
+
+def test_tiktok_visual_review_requires_a_unique_full_length_match(monkeypatch):
+    import numpy as np
+    import tiktok_media_review as media
+
+    shape = (media.SIZE, media.SIZE, 3)
+    original = [np.full(shape, level, dtype=np.uint8) for level in (50, 90, 160, 120)]
+    transcoded = [frame + 4 for frame in original]
+    different = [*transcoded[:3], np.full(shape, 180, dtype=np.uint8)]
+    assert media.media_matches((30, 9/16, original), (30.1, 9/16, transcoded))
+    assert not media.media_matches((30, 9/16, original), (30.1, 9/16, different))
+    assert not media.media_matches((30, 9/16, original), (31, 9/16, transcoded))
+    assert not media.media_matches((30, 9/16, original), (30, 9/16, transcoded[:3]))
+    monkeypatch.setattr(media, 'local_samples', lambda *_: (30, 9/16, original))
+    row = {'media_path': '/clip.mp4', 'clip_sha256': 'hash'}
+    candidates = {'first': 'public', 'second': 'public'}
+    samples = {'first': (30, 9/16, transcoded), 'second': (30, 9/16, different)}
+    monkeypatch.setattr(media, 'player_samples', lambda _page, url, *_args: samples[url])
+    assert media.matching_post(None, candidates, 'account', row, 0) == 'first'
+    samples['second'] = None
+    assert media.matching_post(None, candidates, 'account', row, 0) == ''
+    samples['second'] = samples['first']
+    assert media.matching_post(None, candidates, 'account', row, 0) == ''
+
+
+def test_tiktok_reader_resolves_duplicate_caption_only_with_matching_media(monkeypatch):
+    import tiktok_media_review
+    import tiktok_uploader as studio
+    from upload_attention_remote import read_tiktok
+
+    prefix = '/@account/video/'
+    first, second = prefix + '1234567890123456789', prefix + '1234567890123456780'
+
+    class StudioPage:
+        def wait_for_timeout(self, _timeout):
+            pass
+
+        def evaluate(self, _script, expected):
+            assert expected == 'Caption lengkap'
+            return {'hrefs': [first, second], 'matches': [[first, 'Everyone'], [second, 'Everyone']]}
+
+    monkeypatch.setattr(studio, 'validate_target_account', lambda *_: None)
+    monkeypatch.setattr(studio, 'goto', lambda *_: None)
+    row = {'caption': 'Caption lengkap', 'visibility': 'public', 'clip_sha256': 'local-hash'}
+    pending = read_tiktok(StudioPage(), row, 'account')
+    assert not pending['confirmed'] and len(pending['candidate_post_urls']) == 2
+    row['media_path'] = '/clip.mp4'
+    monkeypatch.setattr(tiktok_media_review, 'matching_post', lambda *_: 'https://www.tiktok.com' + first)
+    proof = read_tiktok(StudioPage(), row, 'account')
+    assert proof['confirmed'] and proof['video_url'].endswith(first)
+    assert proof['media_match_sha256'] == 'local-hash'
+    assert proof['media_review_version'] == policy.TIKTOK_MEDIA_REVIEW_VERSION
+
+
 @pytest.mark.parametrize('stubborn',[False,True])
 def test_reader_timeout_terminates_owned_process_with_cleanup_grace(service,monkeypatch,stubborn):
     import upload_attention_runtime as runtime

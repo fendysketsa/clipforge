@@ -1,18 +1,36 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ArrowUpRight, CalendarClock, CheckCheck, ChevronLeft, ChevronRight, Clock3, Film, History, Link2, Music2, MonitorPlay, Search, Smartphone, StopCircle, Trash2, Youtube } from "lucide-react";
 import { sourceRecoveryForJob } from "../../lib/sourceRecovery";
-import { API_BASE } from "../../lib/apiClient";
+import { API_BASE, getUploadAttention } from "../../lib/apiClient";
 import { statusCopy, statusIcon } from "../../lib/constants";
 import { formatDuration, jobElapsedSeconds } from "../../lib/utils";
 import type { ClipJob, JobStatus, TikTokUploadJob, YouTubeUploadJob } from "../../types/clip.type";
 import {articleText, articleFilmText, isArticlePresenterPrompt} from "../../lib/storyInput";
 import { uploadQueuePosition } from "../../lib/uploadQueue";
-import { tiktokAutomaticRetryLabel, tiktokUploadForClip } from "../../lib/tiktokRetry";
+import { tiktokAutomaticRetryLabel, tiktokPostReviewsByJob, tiktokPostUrl, tiktokUploadForClip } from "../../lib/tiktokRetry";
 import { automaticHandlingView, automaticUploadSummary } from "../../lib/automaticHandling";
 import { queueDate } from "../../lib/studioQueue";
+import type { UploadAttentionSnapshot } from "../../lib/studioQueue";
 import { historyJobIsActive, historyUploadActivity, intakeIsFresh } from "../../lib/historyActivity";
+import { createPollingTask } from "../../lib/pollTask";
+import { TikTokPostReview } from "./TikTokPostReview";
+
+const FELIX_SIAUW_THEME = "felix_siauw_short";
+const FELIX_SIAUW_LABEL = "Kajian Ust. Felix Siauw";
+const historyFilters = [
+  { key: "all", label: "Semua" },
+  { key: "active", label: "Diproses" },
+  { key: "completed", label: "Selesai" },
+  { key: "failed", label: "Gagal / dibatalkan" },
+  { key: FELIX_SIAUW_THEME, label: "Ust. Felix Siauw · Shorts" },
+  { key: "tiktok-review", label: "Periksa TikTok" },
+];
+
+function isFelixShort(job: ClipJob) {
+  return job.request.clip_mode === "short" && job.request.scheduled_theme_key === FELIX_SIAUW_THEME;
+}
 
 function jobFormat(job: ClipJob) {
   if (job.request.clip_mode === "highlight_5m") {
@@ -43,6 +61,7 @@ type HistorySectionProps = {
   onDeleteJob: (jobId: string) => void;
   onDeleteSelected: () => void;
   onSelectJob: (job: ClipJob) => void;
+  onTikTokUploadVerified: (upload: TikTokUploadJob) => void;
   onStopJob: (jobId: string) => void;
   onToggleJobSelection: (jobId: string) => void;
 };
@@ -195,6 +214,7 @@ export function HistorySection({
   onDeleteJob,
   onDeleteSelected,
   onSelectJob,
+  onTikTokUploadVerified,
   onStopJob,
   onToggleJobSelection,
 }: HistorySectionProps) {
@@ -202,6 +222,9 @@ export function HistorySection({
   const uploadActivity = historyUploadActivity([...youtubeUploads, ...tiktokUploads]);
   const activeJobCount = jobs.filter(item => historyJobIsActive(item, uploadActivity.jobIds)).length;
   const [intake, setIntake] = useState<AutomaticIntake | null>(null);
+  const [attention, setAttention] = useState<UploadAttentionSnapshot | null>(null);
+  const tiktokPostsByJob = useMemo(() => tiktokPostReviewsByJob(tiktokUploads), [tiktokUploads]);
+  const hasPendingTikTok = jobs.some(job => tiktokPostsByJob.get(job.id)?.some(post => post.pending));
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -235,13 +258,32 @@ export function HistorySection({
 
   const sourceUrl = (job: ClipJob) => job.source_url || job.request.url;
   const filteredJobs = jobs.filter(item => {
-    const match = filter === "all" || (filter === "active" ? historyJobIsActive(item, uploadActivity.jobIds)
-      : filter === "failed" ? ["failed", "cancelled"].includes(item.status) : item.status === filter);
-    return match && `${sourceLabel(item)} ${item.source_uploader || ""}`.toLowerCase().includes(query.toLowerCase());
+    let match = filter === "all" || item.status === filter;
+    if (filter === "active") match = historyJobIsActive(item, uploadActivity.jobIds);
+    if (filter === "failed") match = ["failed", "cancelled"].includes(item.status);
+    if (filter === FELIX_SIAUW_THEME) match = isFelixShort(item);
+    if (filter === "tiktok-review") match = tiktokPostsByJob.get(item.id)?.some(post => post.pending) ?? false;
+    const niche = isFelixShort(item) ? FELIX_SIAUW_LABEL : "";
+    return match && `${sourceLabel(item)} ${item.source_uploader || ""} ${niche}`.toLowerCase().includes(query.toLowerCase());
   });
   const pages = Math.max(1, Math.ceil(filteredJobs.length / 12));
   const currentPage = Math.min(page, pages - 1);
   const visibleJobs = filteredJobs.slice(currentPage * 12, currentPage * 12 + 12);
+  const showFelixEmpty = filter === FELIX_SIAUW_THEME && !query;
+
+  useEffect(() => {
+    if (!hasPendingTikTok) return;
+    const poll = createPollingTask(async current => {
+      try {
+        const data = await getUploadAttention();
+        if (current()) setAttention(data);
+      } catch { /* Keep the persisted Post status visible without attention data. */ }
+    }, () => !document.hidden);
+    void poll.run();
+    const timer = window.setInterval(poll.run, 15_000);
+    window.addEventListener("focus", poll.run);
+    return () => { poll.stop(); window.clearInterval(timer); window.removeEventListener("focus", poll.run); };
+  }, [hasPendingTikTok]);
 
   useEffect(() => {
     if (!hasActiveJobs) return;
@@ -317,9 +359,9 @@ export function HistorySection({
 
       <div className="studioHistoryToolbar">
         <div className="studioQueueFilters" role="group" aria-label="Filter riwayat produksi">
-          {[{key:"all",label:"Semua"},{key:"active",label:"Diproses"},{key:"completed",label:"Selesai"},{key:"failed",label:"Gagal / dibatalkan"}].map(item => <button type="button" key={item.key} aria-pressed={filter === item.key} className={filter === item.key ? "isActive" : ""} onClick={() => {setFilter(item.key);setPage(0);}}>{item.label}</button>)}
+          {historyFilters.map(item => <button type="button" key={item.key} aria-pressed={filter === item.key} className={filter === item.key ? "isActive" : ""} onClick={() => {setFilter(item.key);setPage(0);}}>{item.label}</button>)}
         </div>
-        <label className="studioSearch"><Search size={16} /><input aria-label="Cari riwayat produksi" placeholder="Cari judul atau sumber…" value={query} onChange={event => {setQuery(event.target.value);setPage(0);}} /></label>
+        <label className="studioSearch"><Search size={16} /><input aria-label="Cari riwayat produksi" placeholder="Cari judul, sumber, atau niche…" value={query} onChange={event => {setQuery(event.target.value);setPage(0);}} /></label>
       </div>
       <div className="jobList" data-layout="history-four-columns">
         {visibleJobs.map((item) => {
@@ -364,7 +406,8 @@ export function HistorySection({
             ? uploadSummary(
                 item,
                 tiktokUploads,
-                (upload) => upload.status === "completed" && upload.upload_confirmed && !upload.dry_run && Boolean(upload.profile_url),
+                 (upload) => upload.status === "completed" && upload.upload_confirmed && !upload.dry_run
+                   && Boolean(tiktokPostUrl(upload.profile_url, upload.target_handle)),
                 true,
               )
             : null;
@@ -378,6 +421,7 @@ export function HistorySection({
           const tiktokSummary: PlatformUploadSummary | null = automaticTiktokSummary
             ? { ...automaticTiktokSummary, title: tiktokHold ? `${automaticTiktokSummary.title} Batas pemeriksaan: ${tiktokHold}` : automaticTiktokSummary.title }
             : holdTiktokSummary;
+          const tiktokPosts = tiktokPostsByJob.get(item.id) ?? [];
 
           const thumbnail = item.clips.find((clip) => clip.thumbnail_url)?.thumbnail_url;
           const score = Math.max(0, ...item.clips.map((clip) => clip.fyp_score ?? 0));
@@ -455,6 +499,7 @@ export function HistorySection({
                       <span>{item.source_uploader || url || "Upload lokal"}</span>
                     </div>
                     <div className="jobDetailGrid">
+                      {isFelixShort(item) ? <span><small>Niche</small><b>{FELIX_SIAUW_LABEL}</b></span> : null}
                       <span>
                         <CalendarClock size={13} />
                         <small>Dibuat</small>
@@ -506,6 +551,14 @@ export function HistorySection({
                 <span className="jobOpenHint"><span>{recovery ? "Lihat pemulihan sumber" : isProcessing ? "Lihat progres" : handling ? "Lihat catatan penanganan" : item.status === "failed" ? "Lihat detail kegagalan" : "Buka hasil video"}</span><ArrowUpRight size={16} /></span>
                 </div>
               </button>
+              {tiktokPosts.map(({ upload }) => <TikTokPostReview
+                key={upload.id}
+                upload={upload}
+                attention={attention?.items.find(entry => entry.id === `tiktok-${upload.id}`)}
+                localClipAvailable={item.clips.some(clip => clip.url === upload.clip_url)}
+                canVerify={item.request.clip_mode === "short"}
+                onVerified={onTikTokUploadVerified}
+              />)}
               {(recovery || handling) && item.error ? <details className="jobPreviousFailure"><summary>Rincian percobaan sebelumnya</summary><p>{item.error}</p></details> : null}
               {handling && tiktokHold ? <details className="jobPreviousFailure"><summary>Dasar pemeriksaan publikasi</summary><p>{tiktokHold}</p></details> : null}
               {canStop ? (
@@ -538,8 +591,11 @@ export function HistorySection({
       {!filteredJobs.length ? (
         <div className="emptyState historyEmptyState">
           <History className="emptyStateIcon" size={30} />
-          <p>{jobs.length ? "Tidak ada riwayat yang cocok." : "Belum ada riwayat proses."}</p>
-          <p className="emptyStateHint">{jobs.length ? "Ubah pencarian atau pilih filter lain." : "Video yang Anda buat akan tersimpan dan tampil di sini."}</p>
+          <p>{showFelixEmpty ? "Belum ada Shorts kajian Ust. Felix Siauw."
+            : filter === "tiktok-review" && !query ? "Tidak ada posting TikTok yang menunggu verifikasi."
+            : jobs.length ? "Tidak ada riwayat yang cocok." : "Belum ada riwayat proses."}</p>
+          <p className="emptyStateHint">{showFelixEmpty ? "Klip akan muncul setelah cron memproses sumber yang cocok."
+            : jobs.length ? "Ubah pencarian atau pilih filter lain." : "Video yang Anda buat akan tersimpan dan tampil di sini."}</p>
         </div>
       ) : null}
       {filteredJobs.length > 12 ? <footer className="studioPagination"><span>{currentPage * 12 + 1}–{Math.min((currentPage + 1) * 12, filteredJobs.length)} dari {filteredJobs.length} proses</span><div><button type="button" aria-label="Halaman riwayat sebelumnya" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button><button type="button" aria-label="Halaman riwayat berikutnya" disabled={currentPage === pages - 1} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button></div></footer> : null}

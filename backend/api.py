@@ -94,7 +94,7 @@ from youtube_remote_status import read_deleted_video_evidence
 from ryuundy_reference_learning import (
     RYUUNDY_REFERENCE_EDITOR_BRIEF, TREND_NOISE_WORDS, clean_topic_text, source_trend_matches,
 )
-from ryuundy_editorial_themes import FILM_STORY_EDITOR_BRIEF, MEASURED_TREND_EDITOR_BRIEF
+from ryuundy_editorial_themes import FELIX_SIAUW_THEME, FILM_STORY_EDITOR_BRIEF, MEASURED_TREND_EDITOR_BRIEF
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -2085,7 +2085,7 @@ CRON_ISLAMIC_ANIMATION_THEME_KEYS = frozenset(
     {"islamic_animation_kids", "islamic_animation_general"}
 )
 CRON_ISLAMIC_THEME_KEYS = frozenset(
-    {"faith_life", "lecture_wisdom", *CRON_ISLAMIC_ANIMATION_THEME_KEYS, *cron_editorial.SEASONAL_PROFILES}
+    {"faith_life", "lecture_wisdom", FELIX_SIAUW_THEME, *CRON_ISLAMIC_ANIMATION_THEME_KEYS, *cron_editorial.SEASONAL_PROFILES}
 )
 CRON_ISLAMIC_ANIMATION_VISUAL_SIGNALS = frozenset(
     {
@@ -2761,8 +2761,8 @@ class AutoViralRequest(BaseModel):
         self.cron_theme_key = re.sub(
             r"[^a-z0-9_]+", "", self.cron_theme_key.casefold()
         )
-        if self.cron_editorial_slot >= 0 and self.cron_editorial_queries:
-            # Persist the selected monthly/seasonal query intent verbatim;
+        if self.cron_editorial_queries and (self.cron_editorial_slot >= 0 or self.cron_theme_key == FELIX_SIAUW_THEME):
+            # Persist the selected editorial query intent verbatim;
             # legacy field validation injects unrelated evergreen seeds.
             self.queries = merge_unique_queries([self.theme_focus] if self.theme_focus else [],
                 [query[:240] for query in self.cron_editorial_queries])[:20]
@@ -17667,11 +17667,16 @@ def viral_search_hard_filter_rejection_reason(
     View count is intentionally absent: reach is a ranking signal, never a
     proxy for informational value or clip quality.
     """
-    drama_rejection = drama_source_rejection_reason(info, getattr(request, 'cron_theme_key', ''))
+    theme_key = getattr(request, "cron_theme_key", "")
+    if theme_key == FELIX_SIAUW_THEME:
+        editorial_rejection = ryuundy_editorial_themes.source_rejection_reason(info, theme_key)
+        if editorial_rejection:
+            return editorial_rejection
+    drama_rejection = drama_source_rejection_reason(info, theme_key)
     if drama_rejection:
         return drama_rejection
     age_days = upload_age_days(info)
-    if getattr(request, "cron_theme_key", "") == NEWS_HOT_THEME:
+    if theme_key == NEWS_HOT_THEME:
         if age_days is None or age_days < 0 or age_days > request.max_age_days:
             return "News Hot memerlukan tanggal unggah terverifikasi dalam jendela freshness"
     if age_days is None and env_bool("VIRAL_CC_REQUIRE_UPLOAD_DATE", True):
@@ -17682,7 +17687,7 @@ def viral_search_hard_filter_rejection_reason(
     )
     # Evergreen themes may legitimately use older reference material. The
     # current-viral and News Hot lanes keep their strict freshness windows.
-    if (getattr(request, "cron_theme_key", "") != NEWS_HOT_THEME
+    if (theme_key != NEWS_HOT_THEME
             and not getattr(request, "cron_trend_lane", False)):
         adaptive_max_age_days = max(
             adaptive_max_age_days,
@@ -19900,6 +19905,8 @@ def search_youtube_data_api_viral_sources(
     if director_lane:
         api_queries = request.queries[:max_api_queries]
         append_auto_viral_log(run_id, 'Pencarian pengganti memakai brief sutradara; gate sumber dan hak tetap berlaku.')
+    elif request.cron_theme_key == FELIX_SIAUW_THEME and scheduled_auto_viral_discovery_active(run_id):
+        api_queries = request.queries[:max_api_queries]
     elif request.cron_theme_key == NEWS_HOT_THEME and cron_trend_lane:
         api_queries = list(NEWS_HOT_QUERIES)[:max_api_queries]
         append_auto_viral_log(run_id, "News Hot memakai pencarian politik Indonesia dengan freshness ketat; hasil pencarian bukan bukti fakta.")
@@ -21607,6 +21614,10 @@ def create_auto_viral_clip_job(
     request: AutoViralRequest,
     scheduled: bool = False,
 ) -> ClipJob:
+    if scheduled and request.cron_theme_key == FELIX_SIAUW_THEME:
+        editorial_rejection = ryuundy_editorial_themes.source_rejection_reason(source, request.cron_theme_key)
+        if editorial_rejection:
+            raise RuntimeError(editorial_rejection)
     strict_rejection = viral_source_rejection_reason(
         source,
         require_creative_commons=request.require_creative_commons,
@@ -26286,7 +26297,7 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
         cron_season_key=editorial_context.get("season_key", ""),
         cron_monthly_niche_id=editorial_context.get("monthly_niche_id", ""),
         cron_speaker_seed=editorial_context.get("speaker_seed", ""),
-        cron_editorial_queries=theme_queries[:20] if editorial_context else [],
+        cron_editorial_queries=theme_queries[:20] if editorial_context or theme_key == FELIX_SIAUW_THEME else [],
         cron_trend_lane=trend_expansion_enabled,
         cron_humor_lane=humor_theme,
         cron_editorial_tone=editorial_tone,
@@ -27955,17 +27966,22 @@ def reconcile_tiktok_remote_post(upload_id: str, request: TikTokRemoteVerifyRequ
     if upload.clip_name.startswith(('resume_cerita_', 'highlight_5menit_', 'long_animate_')):
         raise HTTPException(status_code=409, detail='Rekonsiliasi ini hanya untuk Short, bukan Long.')
     expected_handle = tiktok_target_handle().casefold().lstrip('@')
-    match = re.fullmatch(r'https://www\.tiktok\.com/@([\w.]+)/video/\d{10,25}', request.video_url)
-    if (not match or match[1].casefold() != expected_handle
+    video_url = upload_attention.tiktok_url(request.video_url.strip(), expected_handle)
+    if (not video_url
             or upload.target_handle.casefold().lstrip('@') != expected_handle
             or upload.status in {'queued','running'} or upload.dry_run):
         raise HTTPException(status_code=409, detail='ID, akun, atau status posting tidak memenuhi verifikasi.')
+    checkpoint = upload_attention.tiktok_url(upload.profile_url, expected_handle)
+    if checkpoint and checkpoint.rsplit('/', 1)[1] != video_url.rsplit('/', 1)[1]:
+        raise HTTPException(status_code=409, detail='Upload ini sudah memiliki ID posting lain; tautan lama dipertahankan.')
+    if checkpoint and upload.status == 'completed' and upload.upload_confirmed:
+        return upload
     if not social_upload_execution_lock.acquire(blocking=False):
         raise HTTPException(status_code=409, detail='Browser sedang dipakai upload; verifikasi ditunda.')
     try:
         if not tiktok_cdp_ready():
             raise HTTPException(status_code=503, detail=automatic_retry.TIKTOK_BROWSER_UNAVAILABLE)
-        command = [*build_tiktok_base_command(cdp_url=TIKTOK_CDP_URL), 'verify-post', request.video_url,
+        command = [*build_tiktok_base_command(cdp_url=TIKTOK_CDP_URL), 'verify-post', video_url,
             '--caption', upload.caption, '--visibility', upload.visibility]
         try:
             result = subprocess.run(command, cwd=BASE_DIR, capture_output=True, text=True,
@@ -27979,7 +27995,7 @@ def reconcile_tiktok_remote_post(upload_id: str, request: TikTokRemoteVerifyRequ
         except (ValueError,TypeError):
             proof = {}
         expected_caption = ' '.join(upload.caption[:2200].replace('\r\n','\n').replace('\r','\n').replace('\xa0',' ').replace('\u200b','').strip().split())
-        if (proof.get('video_url') != request.video_url or proof.get('visibility') != upload.visibility
+        if (proof.get('video_url') != video_url or proof.get('visibility') != upload.visibility
                 or proof.get('caption_sha256') != hashlib.sha256(expected_caption.encode()).hexdigest()):
             raise HTTPException(status_code=409, detail=tiktok_error_from_logs(logs) or 'Posting belum terverifikasi; status lokal dipertahankan.')
         with tiktok_upload_creation_lock:
@@ -27987,10 +28003,16 @@ def reconcile_tiktok_remote_post(upload_id: str, request: TikTokRemoteVerifyRequ
                 live = tiktok_uploads.get(upload.id)
                 if live is None or live.updated_at != upload.updated_at or live.status in {'queued','running'}:
                     raise HTTPException(status_code=409, detail='Status upload berubah; rekonsiliasi ditahan.')
+                post_id = video_url.rsplit('/', 1)[1]
+                if any(other.id != live.id and not other.dry_run and
+                       upload_attention.tiktok_url(other.profile_url, expected_handle).rsplit('/', 1)[-1] == post_id
+                       and not upload_attention.same_media(live.model_dump(), other.model_dump())
+                       for other in tiktok_uploads.values()):
+                    raise HTTPException(status_code=409, detail='ID posting ini sudah terkait klip lain; bandingkan lagi isi videonya.')
                 reconciled = live.model_copy(update=dict(status='completed', upload_confirmed=True,
-                    profile_url=request.video_url, error=None, auto_retry_at=None, auto_retry_reason='',
+                    profile_url=video_url, error=None, auto_retry_at=None, auto_retry_reason='',
                     updated_at=now_iso(), finished_at=live.finished_at or now_iso(),
-                    logs=[*live.logs, 'REMOTE_POST_RECONCILED:'+request.video_url,
+                    logs=[*live.logs, 'REMOTE_POST_RECONCILED:'+video_url,
                         'ID, caption lengkap dan privasi terverifikasi di Studio; tidak ada transfer atau Post baru.'][-160:]))
                 tiktok_uploads[upload.id] = reconciled
                 save_tiktok_uploads_unlocked()

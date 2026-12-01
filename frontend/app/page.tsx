@@ -1163,7 +1163,7 @@ export default function HomePage() {
       <DeleteAllToast
         toastId={item.id}
         title="Hapus kartu riwayat ini?"
-        description="Sistem akan mengecek uploader nyata. Jika upload benar-benar aktif, kartu ditahan; status running kosong akan dibersihkan lalu kartu dihapus."
+        description="Ini menghapus kartu dan file lokal. Posting di TikTok atau YouTube tetap ada. Jika upload sedang berjalan, penghapusan ditahan."
         confirmLabel="Hapus Kartu"
         onConfirm={() => handleDeleteHistoryJobConfirmed(jobId)}
       />
@@ -1819,6 +1819,7 @@ export default function HomePage() {
           onDeleteJob={handleDeleteHistoryJob}
           onDeleteSelected={handleDeleteSelected}
           onSelectJob={handleSelectHistoryJob}
+          onTikTokUploadVerified={upload => setTiktokUploads(current => current.map(row => row.id === upload.id ? upload : row))}
           onStopJob={handleCancelJob}
           onToggleJobSelection={handleToggleHistoryJobSelection}
         />

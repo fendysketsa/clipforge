@@ -133,6 +133,25 @@ def test_exact_remote_post_can_reconcile_record_after_local_cleanup(remote_verif
     assert not api.social_upload_execution_lock.locked()
 
 
+def test_manual_verification_cannot_replace_a_different_post_checkpoint(remote_verification):
+    upload, _, commands = remote_verification
+    upload.profile_url = URL[:-1] + '0'
+    with pytest.raises(api.HTTPException, match='ID posting lain'):
+        api.reconcile_tiktok_remote_post(upload.id, api.TikTokRemoteVerifyRequest(video_url=URL))
+    assert not commands
+    assert upload.profile_url == URL[:-1] + '0'
+
+
+def test_manual_verification_cannot_claim_post_already_linked_to_different_clip(remote_verification):
+    upload, _, _ = remote_verification
+    api.tiktok_uploads['other'] = upload.model_copy(update=dict(
+        id='other', source_job_id='other-job', clip_url='/outputs/other.mp4',
+        clip_sha256='different', status='completed', upload_confirmed=True, profile_url=URL))
+    with pytest.raises(api.HTTPException, match='terkait klip lain'):
+        api.reconcile_tiktok_remote_post(upload.id, api.TikTokRemoteVerifyRequest(video_url=URL))
+    assert not api.tiktok_uploads[upload.id].upload_confirmed
+
+
 @pytest.mark.parametrize('risk',['caption','visibility','url','malformed','failure','state_changed'])
 def test_remote_mismatch_cannot_confirm_or_clear_failed_record(remote_verification,monkeypatch,risk):
     upload,proof,_=remote_verification

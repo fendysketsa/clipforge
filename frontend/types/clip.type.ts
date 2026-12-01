@@ -281,6 +281,7 @@ export type ClipJob = {
     facebook_autopilot_key?: string;
     publication_review_required?: boolean;
     scheduled_original_story?: boolean;
+    scheduled_theme_key?: string;
     url: string;
     source_file: string;
     script_text: string;

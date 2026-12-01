@@ -577,6 +577,17 @@ export const createTikTokUpload = async (jobId: string, clipUrl: string) => {
 
 export const retryTikTokUpload = createTikTokRetrier((...args) => fetch(...args), CLIENT_API_BASE, responseErrorMessage);
 
+export const verifyTikTokPost = async (uploadId: string, videoUrl: string): Promise<TikTokUploadJob> => {
+  const response = await fetch(`${CLIENT_API_BASE}/api/tiktok/uploads/${encodeURIComponent(uploadId)}/verify-remote`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ video_url: videoUrl }),
+    signal: AbortSignal.timeout(190_000),
+  });
+  if (!response.ok) throw new Error(await responseErrorMessage(response, "Posting TikTok belum terverifikasi."));
+  return response.json();
+};
+
 export const createTikTokUploadBatch = async (jobId: string, clipUrls: string[] = [], bestCount = 2) => {
   const response = await fetch(`${CLIENT_API_BASE}/api/jobs/${jobId}/tiktok-uploads/batch`, {
     method: "POST",

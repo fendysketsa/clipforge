@@ -50,15 +50,24 @@ class AttentionService:
                 if row.get('status') in {'running', 'queued'} or policy.confirmed(platform, row):
                     continue
                 path = self.api.output_path_from_url(row['clip_url'])
-                item = policy.decision(platform, row, rows, media_exists=bool(path and path.is_file()),
+                media_exists = bool(path and path.is_file())
+                receipt = saved.get(f'{platform}-{row["id"]}', {})
+                item = policy.decision(platform, row, rows, media_exists=media_exists,
                                        retry_allowed=self.retry_allowed(platform, row),
                                        claim_confirmed=(platform == 'youtube' and self.api.youtube_upload_was_claimed(
                                            self.api.YouTubeUploadJob.model_validate(row))),
-                                       saved=saved.get(f'{platform}-{row["id"]}', {}), now=now)
+                                        saved=receipt, now=now)
                 if item:
-                    items.append(policy.status(item, saved.get(item['id'], {}), now))
+                    status = policy.status(item, receipt, now)
+                    if (status.get('caption_collision') and status['state'] == 'waiting'
+                            and media_exists and row.get('clip_sha256')
+                            and receipt.get('media_review_version') != policy.TIKTOK_MEDIA_REVIEW_VERSION):
+                        status['next_check_at'] = now
+                    items.append(status)
         return {'version': policy.VERSION, 'rejected_upload_cleanup_version': policy.REJECTION_CLEANUP_VERSION,
-                'autonomous_backlog_version': policy.AUTONOMOUS_BACKLOG_VERSION,
+                 'autonomous_backlog_version': policy.AUTONOMOUS_BACKLOG_VERSION,
+                 'tiktok_post_review_version': 1,
+                 'tiktok_media_review_version': policy.TIKTOK_MEDIA_REVIEW_VERSION,
                 'terminal_attention_archive': True, 'local_reconciliation_during_upload': True,
                 'history_auto_disposition': callable(getattr(self.api, 'process_autonomous_history_once', None)),
                 'terminal_claim_action': 'DROP_SOURCE', 'rejected_upload_archive': True, 'enabled': self.enabled(),
@@ -101,11 +110,15 @@ class AttentionService:
                 (a.save_youtube_uploads_unlocked if platform == 'youtube' else a.save_tiktok_uploads_unlocked)()
         return True
 
-    def observe(self, platform, upload):
+    def observe(self, platform, upload, caption_collision=False):
         a = self.api
         payload = {'platform': platform, 'upload': upload.model_dump(),
                    'target_channel_id': a.os.environ.get('YOUTUBE_TARGET_CHANNEL_ID', a.DEFAULT_YOUTUBE_TARGET_CHANNEL_ID),
                    'target_handle': a.tiktok_target_handle()}
+        if platform == 'tiktok':
+            path = a.output_path_from_url(upload.clip_url)
+            payload['upload'].update(caption_collision=caption_collision,
+                media_path=str(path) if path and path.is_file() and upload.clip_sha256 else None)
         with tempfile.TemporaryDirectory(prefix='clipforge-attention-') as temporary:
             path = Path(temporary) / 'input.json'
             path.write_text(json.dumps(payload))
@@ -164,7 +177,12 @@ class AttentionService:
             and live.target_handle.casefold().lstrip('@') == expected_handle.casefold().lstrip('@')
             and proof.get('source') == 'authenticated_studio_exact_post'
             and proof.get('visibility') in {'public', 'only_you'}
-            and proof.get('caption_sha256') == policy.caption_hash(live.caption))
+            and proof.get('caption_sha256') == policy.caption_hash(live.caption)
+            and not any(other.id != live.id and not other.dry_run
+                and (observed := policy.tiktok_url(other.profile_url, expected_handle))
+                and observed.rsplit('/', 1)[1] == exact.rsplit('/', 1)[1]
+                and not policy.same_media(live.model_dump(), other.model_dump())
+                for other in a.tiktok_uploads.values()))
 
     def apply_proof(self, item, proof):
         a = self.api; platform = item['platform']
@@ -175,6 +193,14 @@ class AttentionService:
             with lock:
                 live = records.get(item['upload_id'])
                 if not self.unchanged(live, item) or not self.proof_matches(platform, live, proof):
+                    return False
+                media_match = bool(platform == 'tiktok' and live.clip_sha256
+                    and proof.get('media_match_sha256') == live.clip_sha256
+                    and proof.get('media_review_version') == policy.TIKTOK_MEDIA_REVIEW_VERSION)
+                if (platform == 'tiktok' and item.get('caption_collision') and not media_match
+                        and not policy.tiktok_url(live.profile_url, live.target_handle)):
+                    # One caption match in a later scan cannot identify which
+                    # video was submitted after a collision was observed.
                     return False
                 changes = dict(status='completed', upload_confirmed=True, error=None,
                     updated_at=a.now_iso(), finished_at=live.finished_at or a.now_iso(),
@@ -188,6 +214,8 @@ class AttentionService:
                     changes.update(video_url=proof['video_url'], visibility=proof['visibility'], publish_at=None)
                 else:
                     changes.update(profile_url=proof['video_url'], visibility=proof['visibility'], auto_retry_at=None, auto_retry_reason='')
+                    if media_match:
+                        changes['logs'] = [*changes['logs'], 'ATTENTION_TIKTOK_MEDIA_MATCH_CONFIRMED: Caption kembar; isi video cocok dengan file lokal terdaftar.'][-160:]
                 records[live.id] = live.model_copy(update=changes)
                 (a.save_youtube_uploads_unlocked if platform == 'youtube' else a.save_tiktok_uploads_unlocked)()
         return True
@@ -310,14 +338,29 @@ class AttentionService:
                     attempts = item['attempts'] + 1
                     now = time.time()
                     previous_observations = policy.unknown_observation_count(self.store.read()['items'].get(key, {}))
+                    tiktok_evidence = {}
+                    if platform == 'tiktok':
+                        tiktok_evidence = dict(caption_collision=item.get('caption_collision', False),
+                            candidate_post_urls=item.get('candidate_post_urls', []),
+                            media_review_version=policy.TIKTOK_MEDIA_REVIEW_VERSION)
                     self.store.update(key, revision=item['revision'], state='checking', checked_at=now,
                                       attempts=attempts, next_check_at=now + 180,
                                       reader_version=policy.READER_VERSION if item['action'] == 'verify_remote' else 0,
-                                      message='Sedang mencocokkan bukti di Studio secara otomatis.')
+                                      message='Sedang mencocokkan bukti di Studio secara otomatis.', **tiktok_evidence)
                     proof = {}
                     if item['action'] == 'verify_remote':
-                        proof = self.observe(platform, live)
+                        proof = self.observe(platform, live, item.get('caption_collision', False))
                         success = self.apply_proof(item, proof)
+                        if platform == 'tiktok':
+                            candidates = list(dict.fromkeys(
+                                url for raw in (proof.get('candidate_post_urls') or [])[:8]
+                                if isinstance(raw, str) and (url := policy.tiktok_url(raw, live.target_handle))
+                            ))
+                            if len(candidates) > 1:
+                                tiktok_evidence.update(caption_collision=True, candidate_post_urls=candidates)
+                            elif not success and proof.get('confirmed') and item.get('caption_collision'):
+                                proof = {'confirmed': False, 'observation_complete': True,
+                                         'message': 'Caption pernah cocok dengan beberapa posting. Sistem menunggu bukti kecocokan isi video.'}
                     else:
                         success = self.retry(item)
                     changed += int(success)
@@ -332,8 +375,8 @@ class AttentionService:
                         verification_version=policy.READER_VERSION if complete else previous.get('verification_version', 0),
                         error_type=proof.get('error_type'),
                         next_check_at=time.time()+policy.BACKOFF[min(attempts-1,len(policy.BACKOFF)-1)],
-                        message='Selesai ditangani otomatis.' if success else proof.get('message') or
-                            'Bukti belum lengkap; pemeriksaan berikutnya dijadwalkan otomatis.')
+                         message='Selesai ditangani otomatis.' if success else proof.get('message') or
+                             'Bukti belum lengkap; pemeriksaan berikutnya dijadwalkan otomatis.', **tiktok_evidence)
                 except Exception as error:
                     self.store.update(key, revision=item['revision'], state='waiting', checked_at=time.time(),
                         next_check_at=time.time()+300, message='Penanganan belum selesai; sistem mencoba lagi otomatis.',

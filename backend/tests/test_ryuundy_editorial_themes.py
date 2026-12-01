@@ -25,6 +25,7 @@ def test_originality_briefs_forbid_reuse_and_virality_claims():
 
 
 TITLES = {
+    themes.FELIX_SIAUW_THEME: "Kajian Ustadz Felix Siauw: Menjaga Lisan Saat Marah",
     "self_growth_reflection": "Alasan Kenapa Hati Lu Kosong: self awareness dan ekspektasi hidup",
     "minecraft_story": "Minecraft survival Indonesia nyaris jatuh ke lava tapi berhasil selamat",
     "practical_knowledge": "Sains teknologi Indonesia eksperimen cara kerja kecerdasan buatan",
@@ -107,6 +108,45 @@ def test_source_discovery_rejects_unrelated_theme(key, monkeypatch):
     assert not api.cron_trend_candidate_rejection_reason({"title": TITLES[key]}, theme_key=key)
     assert api.cron_trend_candidate_rejection_reason(
         {"title": "Roblox mabar dan gameplay Indonesia"}, theme_key=key)
+
+
+def test_felix_short_keeps_targeted_queries_on_reload_and_api_search(monkeypatch):
+    key = themes.FELIX_SIAUW_THEME
+    monkeypatch.setattr(api, "scheduled_news_hot_due", lambda: False)
+    monkeypatch.setattr(api, "scheduled_cron_life_story_request", lambda: None)
+    monkeypatch.setattr(api, "scheduled_ryuundy_theme_profile", lambda: (key, themes.PROFILES[key]))
+    monkeypatch.setenv("VIRAL_CC_MAX_API_QUERIES", "1")
+    monkeypatch.setenv("YOUTUBE_DATA_API_KEY", "test")
+    monkeypatch.setenv("VIRAL_CC_FAST_API_QUERY", "ceramah umum indonesia")
+    request = api.scheduled_auto_viral_request()
+    restored = api.AutoViralRequest.model_validate(request.model_dump())
+    assert restored.queries == request.queries
+    monkeypatch.setitem(api.auto_viral_runs, "felix", SimpleNamespace(trigger="schedule", logs=[]))
+    monkeypatch.setattr(api, "append_auto_viral_log", lambda *args: None)
+    searched = []
+    monkeypatch.setattr(api, "youtube_data_api_get",
+                        lambda resource, params: searched.append((resource, params["q"])) or {"items": []})
+    assert api.search_youtube_data_api_viral_sources(restored, "felix") == []
+    assert searched == [("search", request.theme_focus)]
+    assert api.cron_long_strategy.format_fit(key)["short"] is True
+    assert api.cron_long_strategy.format_fit(key)["long"] is False
+
+
+def test_felix_short_rejects_mentions_and_routes_kajian_metadata():
+    key = themes.FELIX_SIAUW_THEME
+    request = api.AutoViralRequest(cron_theme_key=key, require_creative_commons=False)
+    assert api.cron_trend_candidate_rejection_reason(
+        {"title": TITLES[key], "default_language": "id"}, theme_key=key) == ""
+    for source in [
+        {"title": "Kajian menjaga lisan", "description": "Link rekomendasi: Felix Siauw"},
+        {"title": "Tanggapan tentang Ust. Felix Siauw"},
+    ]:
+        assert "Felix Siauw" in api.viral_search_hard_filter_rejection_reason(source, request)
+        with pytest.raises(RuntimeError, match="Felix Siauw"):
+            api.create_auto_viral_clip_job(source, request, scheduled=True)
+    assert api.source_theme_hashtags({}, theme_key=key) == [
+        "FelixSiauw", "KajianIslam", "DakwahIslam", "ShortsIndonesia"]
+    assert api.classify_youtube_playlist("Menjaga Lisan Saat Marah", theme_key=key) == "Islam"
 
 
 def test_political_commentary_short_is_short_native_political_lane():

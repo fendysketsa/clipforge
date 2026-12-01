@@ -2,6 +2,8 @@
 
 import re
 
+from ryuundy_editorial_themes import FELIX_SIAUW_THEME
+
 
 CRON_THEME_PLAYLISTS = {
     "practical_knowledge": "Sains & Pengetahuan Praktis",
@@ -30,6 +32,7 @@ CRON_THEME_PLAYLISTS = {
     "history_geography_nusantara": "Sejarah, Geografi & Budaya Nusantara",
     "faith_life": "Islam",
     "lecture_wisdom": "Islam",
+    FELIX_SIAUW_THEME: "Islam",
     # Political lanes own their durable routing. Without these keys the theme
     # fast path is skipped and fragile keyword matching can misroute political
     # content (e.g. "Panduan Kerja" -> "Tips").

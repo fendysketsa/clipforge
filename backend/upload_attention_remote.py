@@ -8,7 +8,7 @@ import re
 import signal
 import time
 
-from upload_attention import READER_VERSION, caption_hash, text_hash, normalized_text, tiktok_url, youtube_id
+from upload_attention import READER_VERSION, TIKTOK_MEDIA_REVIEW_VERSION, caption_hash, text_hash, normalized_text, tiktok_url, youtube_id
 from browser_page_activity import start_background_page_activity, stop_background_page_activity
 
 
@@ -108,26 +108,38 @@ def read_tiktok(page, row: dict, target_handle: str) -> dict:
         proof = studio.verify_remote_post(page, exact, row['caption'], target_handle, None)
         return {'confirmed': True, **proof, 'original_visibility': row['visibility'], 'source': 'authenticated_studio_exact_post'}
     studio.goto(page, studio.TIKTOK_CONTENT_URL)
-    deadline = time.monotonic() + 75
-    matches = {}; previous = set(); settled = 0
+    deadline = time.monotonic() + (55 if row.get('media_path') else 75)
+    matches = {}; previous = set(); settled = 0; position = False
     while time.monotonic() < deadline:
         page.wait_for_timeout(1000)
-        # Collect every matching ID, including duplicates visible together.
-        for link in page.locator('a[href*="/video/"]').all():
-            href = str(link.get_attribute('href', timeout=750) or '')
+        # Take one snapshot of the hydrated rows; multiple captions may match.
+        snapshot = page.evaluate(r'''expected => {
+          const norm = text => String(text || '').replace(/\u200b/g, '').replace(/\s+/g, ' ').trim();
+          const links = [...document.querySelectorAll('a[href*="/video/"]')];
+          return {hrefs: links.map(a => a.getAttribute('href')),
+            matches: links.filter(a => norm(a.innerText) === expected).map(a => [
+              a.getAttribute('href'),
+              (a.closest('[data-tt="components_RowLayout_FlexRow"]') || a.closest('tr,[role="row"]'))?.innerText || ''
+            ])};
+        }''', normalized_text(row['caption'][:2200]))
+        ids = set()
+        for href in snapshot['hrefs']:
+            match = re.search(r'/video/(\d{10,25})(?:[?#]|$)', href or '')
+            if match:
+                ids.add(match[1])
+        for href, row_text in snapshot['matches']:
+            href = href or ''
             if href.startswith('/'):
                 href = 'https://www.tiktok.com' + href
             url = tiktok_url(href, target_handle)
-            if not url or normalized_text(link.inner_text(timeout=1000)) != normalized_text(row.get('caption', '')[:2200]):
+            if not url:
                 continue
-            row_text = link.evaluate("a=>(a.closest('[data-tt=components_RowLayout_FlexRow]')||a.closest('tr,[role=row]'))?.innerText||''")
             labels = {line.strip().casefold() for line in row_text.splitlines()}
             private = bool(labels & {'only me', 'only you', 'hanya saya', 'hanya anda', 'hanya kamu'})
             public = bool(labels & {'everyone', 'semua orang'})
             matches[url] = 'only_you' if private and not public else 'public' if public and not private else ''
         if len(matches) > 1:
-            return {'confirmed': False, 'message': 'Beberapa posting memakai caption yang sama; sistem menahan pengiriman ulang.'}
-        ids = studio.visible_tiktok_post_ids(page)
+            break
         settled = settled + 1 if ids and ids == previous else 0
         previous = ids
         position = page.evaluate('''()=>{const e=[...document.querySelectorAll('div')].find(e=>e.clientHeight>200&&
@@ -136,6 +148,17 @@ def read_tiktok(page, row: dict, target_handle: str) -> dict:
             const bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-3;scrollBy(0,innerHeight*.85);return bottom}''')
         if settled >= 3 and position:
             break
+    if len(matches) > 1 or row.get('caption_collision'):
+        if row.get('media_path') and (len(matches) > 1 or (settled >= 3 and position)):
+            from tiktok_media_review import matching_post
+            matched = matching_post(page, matches, target_handle, row, deadline + 30)
+            if matched and matches[matched] in {'public', 'only_you'}:
+                return {'confirmed': True, 'video_url': matched, 'visibility': matches[matched],
+                        'caption_sha256': caption_hash(row['caption']), 'source': 'authenticated_studio_exact_post',
+                        'media_match_sha256': row['clip_sha256'], 'media_review_version': TIKTOK_MEDIA_REVIEW_VERSION}
+        return {'confirmed': False, 'observation_complete': True,
+                'candidate_post_urls': list(matches)[:8],
+                'message': 'Beberapa posting memakai caption yang sama; kecocokan isi video belum terbukti.'}
     if len(matches) != 1 or not (settled >= 3 and position):
         return {'confirmed': False, 'message': 'Posting dengan caption lengkap dan identitas unik belum terbukti; tidak ada Post ulang.'}
     video_url, visibility = next(iter(matches.items()))

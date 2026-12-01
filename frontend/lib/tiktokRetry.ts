@@ -24,16 +24,45 @@ export function tiktokUploadForClip(uploads: TikTokUploadJob[], clipUrl: string)
   const rows = uploads.filter((row) => row.clip_url === clipUrl && !row.dry_run)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const newest = rows[0];
-  if (!newest) return { latest: undefined, uncertain: false };
+  if (!newest) return { latest: undefined, pendingPost: undefined, uncertain: false };
   const account = newest.target_handle.toLowerCase().replace(/^@/, "");
   const related = rows.filter((row) => row.target_handle.toLowerCase().replace(/^@/, "") === account);
-  const confirmed = related.find((row) => row.status === "completed" && row.upload_confirmed && row.profile_url
+  const confirmed = related.find((row) => row.status === "completed" && row.upload_confirmed && tiktokPostUrl(row.profile_url, row.target_handle)
     && (row.id === newest.id || Boolean(newest.clip_sha256 && row.clip_sha256 === newest.clip_sha256)));
-  const uncertain = !confirmed && related.some((row) => !row.upload_confirmed && (
-    row.submission_started || row.submission_accepted || row.profile_url
-    || row.logs.some((line) => line.startsWith("POST_SUBMIT_INTENT:") || line.startsWith("POST_API_ACCEPTED:"))
-  ));
-  return { latest: confirmed ?? newest, uncertain };
+  const pendingPost = confirmed ? undefined : related.find(tiktokPostNeedsVerification);
+  return { latest: confirmed ?? newest, pendingPost, uncertain: Boolean(pendingPost) };
+}
+
+export function tiktokPostUrl(value: string | null | undefined, handle: string) {
+  const match = value?.trim().match(/^https:\/\/www\.tiktok\.com\/@([\w.]+)\/video\/(\d{10,25})(?:[?#].*)?$/);
+  return match && match[1].toLowerCase() === handle.toLowerCase().replace(/^@/, "")
+    ? `https://www.tiktok.com/@${match[1]}/video/${match[2]}` : "";
+}
+
+export function tiktokPostNeedsVerification(row: TikTokUploadJob) {
+  return !row.dry_run && !row.attention_archived_at && row.status !== "queued" && row.status !== "running"
+    && !(row.status === "completed" && row.upload_confirmed && tiktokPostUrl(row.profile_url, row.target_handle))
+    && Boolean(row.submission_started || row.submission_accepted || row.profile_url
+      || row.logs.some(line => line.startsWith("POST_SUBMIT_INTENT:") || line.startsWith("POST_API_ACCEPTED:")));
+}
+
+export function tiktokPostReviewsByJob(uploads: TikTokUploadJob[]) {
+  const grouped = new Map<string, TikTokUploadJob[]>();
+  for (const upload of uploads) {
+    if (upload.attention_archived_at || upload.dry_run) continue;
+    const rows = grouped.get(upload.source_job_id) ?? [];
+    rows.push(upload);
+    grouped.set(upload.source_job_id, rows);
+  }
+  return new Map([...grouped].map(([jobId, rows]) => {
+    const posts = [...new Set(rows.map(row => row.clip_url))].flatMap(url => {
+      const { latest, pendingPost } = tiktokUploadForClip(rows, url);
+      if (pendingPost) return [{ upload: pendingPost, pending: true }];
+      return latest?.status === "completed" && latest.upload_confirmed && tiktokPostUrl(latest.profile_url, latest.target_handle)
+        ? [{ upload: latest, pending: false }] : [];
+    });
+    return [jobId, posts] as const;
+  }));
 }
 
 export function tiktokAutomaticRetryLabel(upload?: TikTokUploadJob): string | null {

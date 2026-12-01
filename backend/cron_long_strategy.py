@@ -10,6 +10,8 @@ import re
 import hashlib
 import json
 
+from ryuundy_editorial_themes import FELIX_SIAUW_THEME
+
 COMPILATION_FALLBACK_VERSION = 1
 STORY_REVIEW_VERSION = 2
 PROMISE_OPENING_SECONDS = 30.0
@@ -79,7 +81,7 @@ LONG_FIT_THEMES = frozenset({
     'islamic_podcast_dialogue', 'podcast_conversation',
 })
 SHORT_FIT_THEMES = frozenset({
-    'minecraft_story',
+    'minecraft_story', FELIX_SIAUW_THEME,
     'humor_interlude', 'gaming_story', 'famous_game_reaction', 'quirky_animation',
     'reaction_clip_story', 'football_story', 'islamic_animation_kids',
     'islamic_animation_general', 'islamic_current_viral', 'muslim_family_lifestyle',

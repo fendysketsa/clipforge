@@ -148,10 +148,13 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
           'all_channel_search':True,'monthly_refresh':True,'manual_requests_modified':False},
       '/api/automation/viral-cc/schedule':{'short_schedule_policy_version':1,'short_schedule_daily_limit':7,'short_schedule_timezone':'Asia/Jakarta','daily_plan_version':1,'activity_version':1,'activity':{'state':'disabled'},'cron_director_effects_policy_version':4,'cron_source_process_limit':2,'enabled':False,'scheduler_running':False},
       '/api/automation/viral-cc/long-strategy':{'version':2,'semantic_story_review_required':True,
-          'reference_catalog_version':1,'reference_count':8,
-          'compilation_fallback_policy_version':1,'compilation_fallback_enabled':True,'fallback_preserves_long_qc':True,'themes':[
-          {'key':key,'manual_review_required':key=='domestic_politics','short_only':key=='minecraft_story'} for key in
-          ('mystery_story','legend_folklore','domestic_politics','food_healthy_review','food_taste_review','moral_animation_story','nostalgia_indonesia','minecraft_story')]}}
+           'format_fit':[{'theme':deploy.FELIX_SIAUW_THEME,'short':True,'long':False}],
+           'reference_catalog_version':1,'reference_count':8,
+           'compilation_fallback_policy_version':1,'compilation_fallback_enabled':True,'fallback_preserves_long_qc':True,'themes':[
+           {'key':key,'manual_review_required':key=='domestic_politics','short_only':key in {'minecraft_story', deploy.FELIX_SIAUW_THEME}} for key in
+           ('mystery_story','legend_folklore','domestic_politics','food_healthy_review','food_taste_review','moral_animation_story','nostalgia_indonesia','minecraft_story',deploy.FELIX_SIAUW_THEME)]}}
+    payloads['/api/uploads/attention']['tiktok_post_review_version'] = 1
+    payloads['/api/uploads/attention']['tiktok_media_review_version'] = deploy.TIKTOK_MEDIA_REVIEW_VERSION
     payloads['/api/ai-office']['control_version'] = 2
     payloads['/api/ai-office']['capabilities'].update(incident_ownership=True, observed_resolution=True, safe_delegate_only=True,
         autonomous_recovery=True,configured_qc_fallback=True,digital_director=True,strategic_directives=True,
@@ -181,6 +184,10 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
     payloads['/api/automation/viral-cc/long-strategy']['version']=1
     with pytest.raises(RuntimeError,match='Long strategy'):deploy.backend_contract('http://local')
     payloads['/api/automation/viral-cc/long-strategy']['version']=2
+    felix_format = payloads['/api/automation/viral-cc/long-strategy']['format_fit'][0]
+    felix_format['long'] = True
+    with pytest.raises(RuntimeError, match='Felix Siauw Shorts'): deploy.backend_contract('http://local')
+    felix_format['long'] = False
     payloads['/api/tiktok/config']['duplicate_guard_version']=1
     with pytest.raises(RuntimeError,match='guard is stale'):deploy.backend_contract('http://local')
 
@@ -219,7 +226,7 @@ fs.writeFileSync('.next/BUILD_ID','build-a');
 const js='jobDirectorRecovery history-four-columns jobPlatformQueue /reconcile dijadwalkan ulang otomatis pengaturan privasi tertunda jobAutomaticHandling Percepat pemeriksaan Terjadwal otomatis cronActivityHeading Detail pemeriksaan cronDailyLanes studioSidebar studioQueueRow connectionCard studioThemeToggle fbWorkspace facebook/uploads Facebook Reels fbControlGrid fbAutopilot facebook/autopilot facebook/storage/cleanup fbStorage Antrean produksi & upload Buat Reel baru Tonton preview fbSeriesPicker Tema animasi Gunakan tema untuk jadwal overviewMetrics overviewRecentRow Semua produksi, satu tempat. Buka navigasi Penanganan otomatis aktif /api/uploads/attention Sedang dipulihkan Rincian percobaan sebelumnya Klip yang ditolak dibersihkan otomatis officeHQ /api/ai-office officeFloorRooms officeIncidentBoard officeWorkBoard officeWorkTools AI Office 3D office3dFloor officeWalker officeDioramaStage officePersonLabel officeSpeech Antrean langsung RYUUNDY / CREATIVE STUDIO officeTodoBoard officeTodoList officeTodoMood To-do kantor data-urgency worldX worldZ Aktifkan gerak';
 const css='.outputWorkspacePane .jobList{grid-template-columns:repeat(4,minmax(0,1fr))}.clipGrid{grid-template-columns:repeat(3,minmax(0,1fr))}:root[data-theme=light]{color-scheme:light}';
 const shell='studioSidebar overviewMetrics Buka navigasi';
-const panels=js+' cacheMaintenancePanel /api/runtime/cache/cleanup';
+const panels=js+' cacheMaintenancePanel /api/runtime/cache/cleanup felix_siauw_short Ust. Felix Siauw · Shorts jobTikTokPostReview Verifikasi posting ini';
 fs.writeFileSync('.next/static/app.js',shell);fs.writeFileSync('.next/static/panels.js',panels);fs.writeFileSync('.next/static/app.css',css);
 const deploy=require('./scripts/deployment-health.cjs');
 deploy.build();deploy.prepare();
