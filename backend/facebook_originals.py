@@ -28,6 +28,7 @@ import facebook_motlab as motlab
 import facebook_education as education
 import facebook_stories as stories
 import facebook_production as production
+import facebook_film as film
 from audio_mix import normalize_narration
 import long_video_qc as qc
 from llm import AIConfig,chat_completion,extract_json
@@ -212,9 +213,12 @@ def author(source_plan,previous=(),*,production_version=None):
     """
     previous=set(previous)
     if production_version is not None:
-        if production_version!=production.VERSION or not source_plan.get('story'):
+        if production_version not in (production.VERSION,film.VERSION) or not source_plan.get('story'):
             raise ValueError('Versi engine produksi Facebook tidak didukung.')
-        try:return production.author(source_plan,previous,director_config())
+        try:
+            if production_version == film.VERSION:
+                return film.author(source_plan, previous, director_config())
+            return production.author(source_plan,previous,director_config())
         except HTTPError as exc:
             if exc.code==422:
                 raise SourceRejected('Provider menolak rencana produksi; sumber tidak dialihkan.') from None
@@ -501,6 +505,8 @@ def frame(plan,t,cues):
 
 
 def render(plan,folder: Path,progress=lambda *args:None) -> Path:
+    if plan.get('render_engine') == film.ENGINE:
+        return film.render(plan, folder, progress)
     # Persisted legacy plans keep their renderer. New plans select Motlab and
     # stop before paid narration if its runtime is unavailable; no fallback.
     use_motlab=plan.get('render_engine')==motlab.ENGINE
@@ -690,13 +696,16 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             raise ValueError('Bukti sumber asli tidak lengkap.')
         if plan.get('render_engine')==motlab.ENGINE:
             motlab.verify_evidence(media.parent,sidecar.get('renderer'))
+        elif plan.get('render_engine') == film.ENGINE:
+            film.verify_evidence(media.parent,sidecar.get('renderer'))
         gates['rights']=plan.get('third_party_footage') is False and plan.get('third_party_music') is False
         probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(media)],timeout=30))
         if strategy.media_issues(probe):raise ValueError('Format atau durasi FB tidak valid.')
         subprocess.run(['ffmpeg','-v','error','-xerror','-threads','1','-i',str(media),'-f','null','-'],capture_output=True,check=True,timeout=180)
         gates['media_integrity']=True
         if plan.get('story'):
-            stories.verify_plan(plan)
+            if plan.get('render_engine') != film.ENGINE:
+                stories.verify_plan(plan)
             if plan.get('production'):production.validate(plan['production'],plan)
             gates['meaning_preserved']=True
         elif plan.get('education'):
@@ -739,6 +748,11 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             # result. The provider's twelve-frame bound then covers every scene.
             timestamps={s['start']+(s['end']-s['start'])*q
                         for s in plan['stages'] for q in (.1,.5,.9)}
+            if plan.get('render_engine') == film.ENGINE:
+                # Every generated illustration needs its own visual evidence;
+                # uneven shot weights can evade three fixed samples per act.
+                timestamps={ (asset['start_frame']+asset['end_frame'])/(2*film.FPS)
+                             for asset in sidecar['renderer']['assets'] } | {.5,length-.8}
         if len(timestamps)>48:raise ValueError('Terlalu banyak timestamp peringatan untuk satu audit.')
         for t in sorted(timestamps):
             output=subprocess.check_output(['ffmpeg','-v','error','-threads','1','-ss',str(t),'-i',str(media),
@@ -756,7 +770,8 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             sound_design=design,
             education=plan.get('education'),
             story=plan.get('story'),
-            originality_scope='Original character-led cartoon story, vector cast and synthetic narration.' if plan.get('story') else
+            originality_scope='Original cinematic illustrated story, generated raster artwork and synthetic narration; camera motion over still images, no character animation.' if plan.get('render_engine') == film.ENGINE else
+                'Original character-led cartoon story, vector cast and synthetic narration.' if plan.get('story') else
                 'Original educational cartoon, vector characters and synthetic narration.' if plan.get('education') else
                 'Original script and animated demonstration; labelled simulation with synthetic narration.')
         phase='provider'
@@ -831,6 +846,8 @@ def automatic_pass(media: Path,job_id: str,clip_url: str) -> bool:
             if any((saved.get('production_checks') or {}).get(k) is not True for k in production.QC_CHECKS):return False
         if (sidecar.get('original_demo') or {}).get('render_engine')==motlab.ENGINE:
             motlab.verify_evidence(media.parent,sidecar.get('renderer'))
+        elif plan.get('render_engine') == film.ENGINE:
+            film.verify_evidence(media.parent,sidecar.get('renderer'))
         return bool(saved.get('fingerprint')==audit_fingerprint(media,context,provider=provider)
             and saved.get('media_sha256')==qc.sha256(media) and audit.get('source_job_id')==job_id
             and sidecar.get('render_source_sha256')==qc.sha256(media.parent/'source-plan.json')

@@ -1,0 +1,200 @@
+"""Cinematic routing, measured edits, recovery evidence and publication holds."""
+from copy import deepcopy
+import base64
+import io
+import json
+import subprocess
+from urllib.error import HTTPError
+
+import pytest
+from PIL import Image
+
+import facebook_film as film
+import facebook_originals as originals
+import facebook_production as production
+import facebook_stories as stories
+
+
+@pytest.fixture
+def film_plan():
+    source = stories.plan('film-test', 'reel', 'berbagi buku dengan teman di sekolah', style='moral_anak')
+    lines = [s['text'] for s in source['stages']]
+    # Preserve the curated narrative. These fixtures test the film contract,
+    # not model quality or artistic acceptance.
+    words = sum(len(line.split()) for line in lines)
+    assert 65 <= words <= 100
+    states = ['Buku di tangan Raka','Teman melihat buku','Teman berdiri di dekat Raka',
+              'Buku diterima teman','Teman menyimpan buku dan berterima kasih']
+    raw = dict(title='Satu Buku untuk Teman',caption='Cerita berbagi buku agar seorang teman bisa ikut belajar.',
+        production=dict(version=2,engine=film.ENGINE,topic=source['custom_topic'],
+            motion_kind='camera_over_still_artwork',meaning='Berbagi membantu seorang teman belajar.',
+            art_bible='Cinematic illustrated realism, warm window light and textured materials.',
+            location_bible='Same school veranda with teal doors and terracotta tiles.',
+            characters=[dict(id='CHAR_001',name='Raka',appearance='Boy aged twelve, green cardigan, short black hair.')],
+            scenes=[dict(scene_id=f'SCENE_{i+1:03}',narration=line,initial_state=states[i],end_state=states[i+1],
+                shots=[dict(visible_moment='Raka holds a closed green book near the school door.',
+                            characters=['CHAR_001'],framing=framing,camera='push_in',weight=1)
+                       for framing in (('close',) if i==0 else ('wide','medium'))]) for i,line in enumerate(lines)]))
+    return film.assemble(source,raw)
+
+
+def test_new_contract_does_not_migrate_existing_vectors(film_plan):
+    assert film_plan['render_engine'] == film.ENGINE
+    assert 'motion_version' not in film_plan and 'creative_policy' not in film_plan
+    assert production.validate(film_plan['production'],film_plan) == film_plan['production']
+    legacy=stories.plan('old', 'reel', 'berbagi buku dengan teman di sekolah',style='moral_anak')
+    stories.verify_plan(legacy)
+    assert legacy['render_engine']=='motlab'
+    assert production.capabilities()['default_story_engine']['character_animation'] is False
+
+
+@pytest.mark.parametrize('version',[1,2])
+def test_director_refusal_stays_terminal_for_both_contract_versions(monkeypatch,version):
+    source=stories.plan('refused', 'reel', 'berbagi buku dengan teman di sekolah',style='moral_anak')
+    calls=[]
+    def refuse(*args):
+        calls.append(True)
+        raise HTTPError('http://test.invalid',422,'refused',{},None)
+    monkeypatch.setattr(film if version==2 else production,'author',refuse)
+    monkeypatch.setattr(originals,'director_config',lambda:{'base_url':'http://test.invalid','model':'test'})
+    with pytest.raises(originals.SourceRejected):originals.author(source,production_version=version)
+    assert calls==[True]
+
+
+@pytest.mark.parametrize('fault',['cast','narration','continuity','motion_claim','unsafe_weight','too_few_shots'])
+def test_bad_film_contract_stops_before_any_generation(film_plan,fault):
+    p=deepcopy(film_plan);c=p['production']
+    if fault=='cast':c['scenes'][0]['shots'][0]['characters']=['invented']
+    if fault=='narration':c['scenes'][0]['narration']='Cerita lain tanpa hubungan.'
+    if fault=='continuity':c['scenes'][1]['initial_state']='Objek menghilang tanpa sebab.'
+    if fault=='motion_claim':c['motion_kind']='full_character_animation'
+    if fault=='unsafe_weight':c['scenes'][0]['shots'][0]['weight']=float('nan')
+    if fault=='too_few_shots':
+        for scene in c['scenes']:scene['shots']=scene['shots'][:1]
+    with pytest.raises(ValueError):film.validate(c,p)
+
+
+def test_spoken_audio_boundaries_define_every_frame(film_plan):
+    bounds=[0,3.312,11.328,21.312,33.167]
+    for i,stage in enumerate(film_plan['stages']):stage.update(start=bounds[i],end=bounds[i+1])
+    shots=film.timeline(film_plan,bounds[-1])
+    assert shots[0]['start_frame']==0 and shots[-1]['end_frame']==995
+    assert all(a['end_frame']==b['start_frame'] for a,b in zip(shots,shots[1:]))
+    assert sum(s['end_frame']-s['start_frame'] for s in shots)==995
+    film_plan['stages'][2]['start']+=.5
+    with pytest.raises(ValueError,match='Timeline'):film.timeline(film_plan,bounds[-1])
+
+
+def test_provider_unavailable_stops_before_tts_or_vector(film_plan,tmp_path,monkeypatch):
+    def offline():raise ValueError('offline')
+    monkeypatch.setattr(film,'require_provider',offline)
+    monkeypatch.setattr(originals,'voice',lambda *a,**k:pytest.fail('No TTS before images are available'))
+    monkeypatch.setattr(originals,'frame',lambda *a,**k:pytest.fail('No primitive fallback'))
+    with pytest.raises(ValueError,match='offline'):originals.render(film_plan,tmp_path)
+    assert not (tmp_path/'source-plan.json').exists()
+
+
+def test_image_response_cannot_redirect_or_become_a_blank_placeholder(tmp_path,monkeypatch):
+    monkeypatch.setattr(film,'urlopen',lambda *a,**k:io.BytesIO(b'{"data":[{"url":"http://untrusted/asset"}]}'))
+    with pytest.raises(ValueError,match='tidak diganti'):film.generate_image('prompt',tmp_path/'x.png',42,'9:16')
+    assert not (tmp_path/'x.png').exists()
+    monkeypatch.setenv('FACEBOOK_FILM_IMAGE_BASE_URL','https://paid.example/v1')
+    with pytest.raises(ValueError,match='lokal'):film.endpoint()
+
+
+def test_native_image_controls_preserve_authored_framing_and_seed(tmp_path,monkeypatch):
+    image=Image.new('RGB',(512,512),'white');image.paste('teal',(0,0,256,512))
+    stream=io.BytesIO();image.save(stream,format='PNG')
+    calls=[]
+    def response(request,**kwargs):
+        calls.append(json.loads(request.data))
+        return io.BytesIO(json.dumps({'data':[{'b64_json':base64.b64encode(stream.getvalue()).decode()}]}).encode())
+    monkeypatch.setattr(film,'urlopen',response)
+    film.generate_image('A wide view of the original school.',tmp_path/'wide.png',123,'16:9')
+    native=json.loads(calls[0]['prompt'].split('<sd_cpp_extra_args>')[1].split('</sd_cpp_extra_args>')[0])
+    assert native['seed']==123 and native['prompt']=='A wide view of the original school.'
+    assert native['negative_prompt']==film.NEGATIVE and calls[0]['size']=='1024x576'
+
+
+def test_image_evidence_tampering_cannot_keep_upload_eligibility(tmp_path):
+    directory=tmp_path/'film_project';directory.mkdir()
+    (directory/'captions.ass').write_text('timed captions')
+    (directory/'silent.mp4').write_bytes(b'hashed intermediate; final decode is checked separately')
+    assets=[]
+    for index in range(6):
+        image=directory/f'{index}.png';video=directory/f'{index}.mp4'
+        image.write_bytes(b'original raster');video.write_bytes(b'original camera encode')
+        assets.append(dict(image=image.name,video=video.name,image_sha256=film.sha(image),video_sha256=film.sha(video)))
+    stamp=dict(version=2,engine=film.ENGINE,source_sha256=film.sha(film.__file__),assets=assets,
+               caption_sha256=film.sha(directory/'captions.ass'),silent_sha256=film.sha(directory/'silent.mp4'))
+    (directory/'manifest.json').write_text(json.dumps(stamp))
+    film.verify_evidence(tmp_path,stamp)
+    (directory/'0.png').write_bytes(b'replaced raster')
+    with pytest.raises(ValueError,match='Aset bukti'):film.verify_evidence(tmp_path,stamp)
+
+
+def test_captions_are_stable_and_cannot_inject_ass_commands(tmp_path):
+    path=tmp_path/'caption.ass'
+    film.write_captions([(0,2,r'{\pos(0,0)}Cerita tenang.')],path,1920,1080)
+    text=path.read_text()
+    assert r'\pos' not in text and '{' not in text
+    assert 'PlayResX: 1920' in text and 'Dialogue: 0,0:00:00.00,0:00:02.00' in text
+    assert r'\fad' not in text and r'\k' not in text
+
+
+def test_actual_camera_output_decodes_with_finite_smooth_travel(tmp_path):
+    import cv2
+    import numpy as np
+    image=Image.new('RGB',(384,216),'#cebe94')
+    for x in range(0,384,24):image.paste('#39685d',(x,0,x+10,216))
+    source=tmp_path/'frame.png';image.save(source)
+    output=tmp_path/'shot.mp4'
+    subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-vf',film.camera_filter('pan_right',60,192,108),
+                    '-frames:v','60','-c:v','libx264','-pix_fmt','yuv420p',str(output)],check=True,capture_output=True)
+    cap=cv2.VideoCapture(str(output));frames=[]
+    while True:
+        ok,frame=cap.read()
+        if not ok:break
+        frames.append(frame)
+    cap.release()
+    assert len(frames)==60 and frames[0].shape==(108,192,3)
+    assert np.mean(np.abs(frames[0].astype(float)-frames[-1]))>1
+    differences=[np.mean(np.abs(a.astype(float)-b)) for a,b in zip(frames,frames[1:])]
+    # Even this high-contrast stripe fixture must avoid large camera jumps.
+    assert max(differences)<12 and min(float(frame.mean()) for frame in frames)>30
+
+
+def test_reframe_cannot_reference_a_future_shot_or_arbitrary_file(film_plan):
+    shot=film_plan['production']['scenes'][-1]['shots'][-1]
+    shot.update(reuse_shot='SHOT_006',reframe=[.5,.25,.5,.5])
+    film.validate(film_plan['production'],film_plan)
+    for bad in ('SHOT_007','../../private.png'):
+        shot['reuse_shot']=bad
+        with pytest.raises(ValueError,match='sebelumnya'):film.validate(film_plan['production'],film_plan)
+    shot['reuse_shot']='SHOT_006';shot['reframe']=[.8,.2,.5,.5]
+    with pytest.raises(ValueError,match='rasio'):film.validate(film_plan['production'],film_plan)
+
+
+def test_actual_reframe_keeps_the_selected_subject_instead_of_the_other_half(tmp_path):
+    import cv2
+    import numpy as np
+    source=tmp_path/'two-subjects.png'
+    image=Image.new('RGB',(384,216),'white');image.paste('#008080',(192,0,384,216));image.save(source)
+    output=tmp_path/'reframed.mp4'
+    subprocess.run(['ffmpeg','-v','error','-y','-filter_threads','2','-i',str(source),
+        '-vf',film.camera_filter('push_in',30,192,108,[.5,.25,.5,.5]),'-frames:v','30',
+        '-c:v','libx264','-pix_fmt','yuv420p',str(output)],check=True,capture_output=True)
+    cap=cv2.VideoCapture(str(output));ok,frame=cap.read();cap.release()
+    assert ok and np.mean(frame[:,:,2])<10 and np.mean(frame[:,:,1])>110
+
+
+def test_bounded_visual_repair_rejects_narration_changes(film_plan,monkeypatch):
+    original=film_plan['production']['scenes'][1]
+    changed=deepcopy(original);changed['shots'][0]['framing']='close'
+    monkeypatch.setattr('llm.chat_completion',lambda *a,**k:json.dumps(dict(scenes=[changed])))
+    result=production.repair(film_plan,['SCENE_002'],['Improve framing'],dict(base_url='http://local',model='test'))
+    assert result['repair_attempted'] and result['stages']==film_plan['stages']
+    assert result['production']['characters']==film_plan['production']['characters']
+    changed['narration']='Naskah yang telah diganti.'
+    with pytest.raises(ValueError,match='naskah'):production.repair(film_plan,['SCENE_002'],[],dict(base_url='http://local',model='test'))
+    with pytest.raises(ValueError,match='satu perbaikan'):production.repair(result,['SCENE_002'],[],{})

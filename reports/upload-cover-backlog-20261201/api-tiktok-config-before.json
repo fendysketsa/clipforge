@@ -1,0 +1,17 @@
+{
+  "duplicate_guard_version": 2,
+  "cron_draft_policy": "discard",
+  "enabled": true,
+  "playwright_installed": true,
+  "auth_state_exists": true,
+  "auth_state_path": "/app/data/tiktok_storage_state.json",
+  "auth_status_message": "Session TikTok siap. Upload dikunci ke @titikbalikislami dengan visibility public.",
+  "chromium_profile_ready": true,
+  "chromium_profile_path": "/app/data/tiktok-chrome-profile",
+  "chromium_profile_directory": "Default",
+  "target_handle": "titikbalikislami",
+  "target_email": "fendycn88@gmail.com",
+  "default_visibility": "public",
+  "auto_upload_count": 2,
+  "active_upload_id": null
+}

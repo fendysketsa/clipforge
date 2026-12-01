@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "rejected_upload_cleanup_version": 1,
+  "autonomous_backlog_version": 1,
+  "terminal_attention_archive": true,
+  "local_reconciliation_during_upload": true,
+  "history_auto_disposition": true,
+  "terminal_claim_action": "DROP_SOURCE",
+  "rejected_upload_archive": true,
+  "enabled": true,
+  "worker_running": true,
+  "items": []
+}

@@ -1,0 +1,8 @@
+*.mp4
+*.jpg
+*.wav
+*.srt
+*.ass
+demo/
+landscape/
+__pycache__/

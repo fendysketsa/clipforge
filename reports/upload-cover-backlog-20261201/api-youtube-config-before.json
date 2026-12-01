@@ -1,0 +1,41 @@
+{
+  "enabled": true,
+  "playwright_installed": true,
+  "auth_state_exists": true,
+  "auth_state_path": "http://127.0.0.1:9333",
+  "auth_status_message": "Upload memakai Chrome CDP: http://127.0.0.1:9333. Storage state tersedia untuk hydrate session CDP: /app/data/youtube_storage_state.json",
+  "upload_uses_cdp": true,
+  "direct_profile_upload": false,
+  "chromium_profile_ready": false,
+  "chromium_profile_path": "/app/data/youtube-backend-profile",
+  "default_visibility": "public",
+  "default_made_for_kids": false,
+  "default_tags": [
+    "ryuundy",
+    "cerita",
+    "shorts",
+    "indonesia"
+  ],
+  "default_playlist": "Islam",
+  "target_channel": "ryuundyofficial",
+  "target_email": "fendysketsa@gmail.com",
+  "auto_upload_count": 1,
+  "upload_all_above_fyp_target": true,
+  "public_daily_limit": 9,
+  "public_min_gap_hours": 1.0,
+  "public_cadence_message": "Slot public tersedia; tetap review Private sebelum menerbitkan.",
+  "active_upload_id": null,
+  "cron_private_buffer_limit": 4,
+  "cron_private_buffer_count": 0,
+  "scheduled_backlog_limit": 57,
+  "scheduled_backlog_count": 91,
+  "short_publish_slots": [
+    "07:00",
+    "09:15",
+    "11:30",
+    "13:45",
+    "16:00",
+    "18:15",
+    "20:30"
+  ]
+}

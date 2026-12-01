@@ -340,14 +340,27 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
         + json.dumps(prompt_evidence, ensure_ascii=False)
     )
     if evidence.get('production_contract'):
+        illustrated = evidence['production_contract'].get('engine') == 'cinematic_illustrated_film'
         prompt += ('\nFor this Facebook production also return production_checks with explicit booleans '
             '{topic,meaning,character_consistency,motion,scene_continuity,audio_visual_sync,visual_quality}. '
-            'Judge actual supplied output frames and audio, never prompts alone. Verify the declared '
+            'Judge actual supplied output frames and audio, never prompts alone. ')
+        if illustrated:
+            prompt += ('The declared medium is cinematic narrated STILL ILLUSTRATIONS with camera movement; '
+                'it does not claim body animation or lip sync. Judge motion as smooth camera presentation '
+                'without jitter, and judge story action by the illustrated key moments and their order. '
+                'Require detailed cinematic artwork, readable composition, stable face/age/hair/clothes/props, '
+                'and illustrations faithful to the spoken story. Do not approve flat vector placeholders, '
+                'unrelated portraits, identity changes, misleading actions or a repeated image for every beat. '
+                'Never infer character animation from a camera zoom. For REPAIR_ONCE only visible_moment, '
+                'framing and camera can change in identified scenes; narration, cast Bible and state stay fixed. ')
+        else:
+            prompt += ('Verify the declared '
             'actions and object interactions actually occur, identity stays stable and scene end states '
             'lead to the next start. Camera zoom, idle swaying and text cards do not prove meaningful action. '
+            'Only bounded visual camera/pose repairs are available; narration, character Bible and endpoint state cannot change. ')
+        prompt += (
             'Every production_check must be true for PASS_UPLOAD. For REPAIR_ONCE return scene_repairs '
-            'as a nonempty list of exact SCENE_001..SCENE_004 IDs. Only bounded visual camera/pose repairs '
-            'are available; narration, character Bible and endpoint state cannot change. '
+            'as a nonempty list of exact SCENE_001..SCENE_004 IDs. '
             'When those bounds cannot fix the problem return DROP_SOURCE. No invented quality scores.')
     content = [{"type": "text", "text": prompt}]
     for frame in frames:

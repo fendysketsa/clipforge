@@ -116,6 +116,7 @@ RUN cd /app/motlab \
 RUN chmod 0755 /app/docker-entrypoint.sh \
     && mkdir -p outputs uploads data \
     && python /app/deployment_runtime.py build \
+    && python -c "from facebook_film import verify_installation; print(verify_installation())" \
     && python -c "from free_animation import verify_installation; print(verify_installation())" \
     && python -c "from cinematic.audio import verify_local_voice; print(verify_local_voice())" \
     && python -c "from cinematic.production import verify_backend, verify_packaged_evidence; print(verify_backend()); evidence = verify_packaged_evidence(); print({'cinematic_mechanical_ready': evidence['passed'], 'cinematic_visual_accepted': evidence.get('visual_passed', False)})" \

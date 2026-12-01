@@ -131,7 +131,7 @@ class Runner:
                 current=policy.local_now();start,end=policy.week(current)
                 row=dict(key=key,kind='reel',due_at=current.isoformat(),day=current.date().isoformat(),
                     week_start=start,week_end=end,due=True,content_seed=seed,title=plan['title'],topic=topic,series=series,
-                    production_version=production.VERSION if plan.get('story') else None,
+                    production_version=production.CURRENT_VERSION if plan.get('story') else None,
                     custom_topic=plan.get('custom_topic'),style=(plan.get('story') or {}).get('style'),
                     status='reserved',job_id=uuid.uuid4().hex,created_at=now(),updated_at=now(),
                     progress_percent=0,message='Reel cerita topik baru dicatat; menunggu worker Facebook.'
@@ -492,7 +492,7 @@ class Runner:
                 with data.lock:
                     if slot['key'] in data.data['autopilot_runs']:return
                     row={**slot,'title':content['title'],'topic':content['topic'],'series':series,
-                         'production_version':production.VERSION if content.get('story') else None,
+                         'production_version':production.CURRENT_VERSION if content.get('story') else None,
                          'custom_topic':content.get('custom_topic'),
                          'style':(content.get('story') or {}).get('style'),
                          'status':'reserved','job_id':uuid.uuid4().hex,

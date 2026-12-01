@@ -159,7 +159,8 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
     payloads['/api/facebook/config']['autonomous_recovery_version']=1
     payloads['/api/facebook/config']['terminal_cleanup_version']=1
     payloads['/api/facebook/config']['production_engine']={
-        'version':1,'action_driven_animation':True,'motion_direction_version':1,'parallax_layers':True}
+        'version':2,'action_driven_animation':False,'motion_direction_version':1,'generated_raster_keyframes':True,
+        'default_production_version':2,'default_story_engine':{'engine':'cinematic_illustrated_film'}}
     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
     assert deploy.backend_contract('http://local')['cron_enabled'] is False
     assert deploy.backend_contract('http://local')['long_strategy_version'] == 2

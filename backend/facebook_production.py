@@ -13,6 +13,7 @@ import facebook_stories as stories
 from llm import AIConfig, chat_completion, extract_json
 
 VERSION = 1
+CURRENT_VERSION = 2
 DIRECTION_VERSION = 1
 EXPRESSIONS = ('calm', 'curious', 'worried', 'relieved', 'focused')
 OBJECT_ACTIONS = frozenset({'give', 'pick_up', 'put_down', 'work'})
@@ -53,15 +54,18 @@ def classify(topic):
 
 
 def capabilities():
-    return dict(version=VERSION, engine='motlab', visual_style='authored_2d_cartoon',
+    from facebook_film import capabilities as film_capabilities
+    return dict(version=CURRENT_VERSION, engine='cinematic_illustrated_film', visual_style='cinematic_illustrated_realism',
                 automatic_topic_selection=True, semantic_storyboard=True,
-                character_bible=True, action_driven_animation=True,
+                character_bible=True, action_driven_animation=False,
                 measured_narration_timing=True, independent_render_qc=True,
-                motion_direction_version=DIRECTION_VERSION, parallax_layers=True,
+                motion_direction_version=DIRECTION_VERSION, parallax_layers=False,
                 scene_cache=True, max_scene_repairs=1, categories=list(CATEGORIES),
                 optional_background_provider='cloudflare_flux',
-                full_3d=False, generated_raster_keyframes=False, lip_sync=False,
-                unsupported_topic_action='choose_another_before_production')
+                full_3d=False, generated_raster_keyframes=True, lip_sync=False,
+                unsupported_topic_action='choose_another_before_production',
+                legacy_renderer=dict(engine='motlab',contract_version=VERSION,parallax_layers=True),
+                default_production_version=CURRENT_VERSION, default_story_engine=film_capabilities())
 
 
 def automatic_candidate(topic):
@@ -95,6 +99,9 @@ def _number(value, low, high):
 
 def validate(contract, plan):
     """Verify actor/object continuity before any narration or renderer expense."""
+    if isinstance(contract, dict) and contract.get('version') == CURRENT_VERSION:
+        from facebook_film import validate as validate_film
+        return validate_film(contract, plan)
     if not isinstance(contract, dict) or contract.get('version') != VERSION:
         raise ValueError('Kontrak produksi tidak dikenal.')
     if contract.get('topic') != plan['custom_topic'] or contract.get('engine') != 'motlab':
@@ -468,6 +475,9 @@ def export_storyboard(plan, length):
 
 def repair(plan, scene_ids, instructions, config):
     """One visual repair of identified scenes, preserving narration and boundaries."""
+    if plan.get('production', {}).get('version') == CURRENT_VERSION:
+        from facebook_film import repair as repair_film
+        return repair_film(plan, scene_ids, instructions, config)
     if plan.get('repair_attempted'):
         raise ValueError('Batas satu perbaikan produksi sudah tercapai.')
     scenes=plan['production']['scenes']

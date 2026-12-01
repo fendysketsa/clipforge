@@ -1,0 +1,49 @@
+{
+  "health": {
+    "status": "ok"
+  },
+  "production_engine": {
+    "version": 1,
+    "engine": "motlab",
+    "visual_style": "authored_2d_cartoon",
+    "automatic_topic_selection": true,
+    "semantic_storyboard": true,
+    "character_bible": true,
+    "action_driven_animation": true,
+    "measured_narration_timing": true,
+    "independent_render_qc": true,
+    "scene_cache": true,
+    "max_scene_repairs": 1,
+    "categories": [
+      "moral_story",
+      "education",
+      "motivation",
+      "comedy",
+      "horror",
+      "drama",
+      "religion",
+      "technology",
+      "documentary",
+      "history",
+      "tutorial",
+      "promotion",
+      "public_information",
+      "children",
+      "cinematic"
+    ],
+    "full_3d": false,
+    "generated_raster_keyframes": false,
+    "lip_sync": false,
+    "unsupported_topic_action": "choose_another_before_production"
+  },
+  "scheduler_running": true,
+  "autopilot_state": "waiting",
+  "deployment": {
+    "command": "sudo docker-compose --env-file .env up -d --build --force-recreate backend frontend telegram-bot",
+    "attempted": true,
+    "activated": false,
+    "reason": "sudo requires an operator password; no terminal authentication was available"
+  },
+  "persisted_settings_modified": false,
+  "remote_uploads_modified": false
+}

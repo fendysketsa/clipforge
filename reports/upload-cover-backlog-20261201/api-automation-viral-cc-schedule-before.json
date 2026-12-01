@@ -1,0 +1,148 @@
+{
+  "cron_life_story": {
+    "version": 1,
+    "scope": "cron_only",
+    "enabled": true,
+    "series": "Langkah Kecil RYUUNDY",
+    "provider_rights_ready": false,
+    "state": "waiting_for_provider_rights",
+    "daily_attempt_limit": 2,
+    "attempts_today": 0,
+    "quota_lane": "scheduled_short",
+    "manual_requests_modified": false,
+    "automatic_fallback": "standard_cron",
+    "fallback_active": true,
+    "restart_duplicate_guard": true,
+    "upload_quality_gates_preserved": true
+  },
+  "short_schedule_policy_version": 1,
+  "short_schedule_daily_limit": 7,
+  "short_schedule_timezone": "Asia/Jakarta",
+  "daily_plan_version": 1,
+  "daily_plan": {
+    "version": 1,
+    "enabled": true,
+    "day": "2026-12-01",
+    "timezone": "Asia/Jakarta",
+    "total_target": 27,
+    "total_used": 19,
+    "total_uploaded": 7,
+    "lanes": {
+      "scheduled_short": {
+        "label": "Short terjadwal",
+        "target": 24,
+        "uploaded": 5,
+        "active": 1,
+        "ready": 10,
+        "held": 0,
+        "used": 16,
+        "remaining": 8
+      },
+      "private_short": {
+        "label": "Short Private",
+        "target": 0,
+        "uploaded": 0,
+        "active": 0,
+        "ready": 0,
+        "held": 0,
+        "used": 0,
+        "remaining": 0
+      },
+      "long": {
+        "label": "Long clip",
+        "target": 3,
+        "uploaded": 2,
+        "active": 1,
+        "ready": 0,
+        "held": 0,
+        "used": 3,
+        "remaining": 0
+      }
+    },
+    "long_production_enabled": true,
+    "long_rejected_today": 0
+  },
+  "activity_version": 1,
+  "reported_at": "2026-12-01T07:41:40.866853+00:00",
+  "activity": {
+    "state": "running",
+    "label": "Cron sedang bekerja",
+    "detail": "Membaca chart tren dan statistik YouTube regional",
+    "progress_percent": 6,
+    "stage": "trend_discovery",
+    "updated_at": "2026-12-01T07:41:11.888398+00:00",
+    "source_title": null
+  },
+  "scheduler_health": {
+    "last_tick_at": "2026-12-01T07:41:28.257711+00:00",
+    "last_checked_at": "2026-12-01T07:41:28.858845+00:00",
+    "phase": "waiting",
+    "last_error": null,
+    "long_production_status": "waiting_for_render"
+  },
+  "capacity": {
+    "enabled": true,
+    "daily_mode": true,
+    "scheduled_count": 91,
+    "scheduled_limit": 57,
+    "private_count": 0,
+    "private_limit": 4
+  },
+  "upload_queue": {
+    "youtube": {
+      "queued": 0,
+      "running": 0
+    },
+    "tiktok": {
+      "queued": 0,
+      "running": 0
+    }
+  },
+  "last_run_status": "running",
+  "last_run_message": "Membaca chart tren dan statistik YouTube regional",
+  "cron_drama_lanes": {
+    "chinese_drama_story": "Drama China: Pilihan, Keluarga & Plot Twist"
+  },
+  "cron_upload_recovery": {
+    "last_tick_at": "2026-12-01T07:41:28.285791+00:00",
+    "queued": {
+      "youtube": 0,
+      "tiktok": 0
+    },
+    "errors": {},
+    "enabled": true
+  },
+  "tiktok_strategy_version": 3,
+  "tiktok_automatic_retry_enabled": true,
+  "tiktok_automatic_retry_limit": 3,
+  "cron_source_process_limit": 2,
+  "cron_follow_cta_adaptive": true,
+  "cron_director_effects_required": true,
+  "cron_director_effects_policy_version": 4,
+  "social_upload_serialized": true,
+  "social_upload_min_gap_seconds": 45,
+  "social_upload_failure_gap_seconds": 90,
+  "cron_requested_source_rescue_supported": true,
+  "enabled": true,
+  "interval_hours": 24.0,
+  "run_on_startup": true,
+  "once_per_boot": false,
+  "scheduler_running": true,
+  "boot_delay_minutes": 5.0,
+  "post_clip_upload_delay_minutes": 0.0,
+  "background_upload_enabled": true,
+  "paired_long_video_enabled": false,
+  "paired_long_duration": 300.0,
+  "paired_long_auto_public_enabled": false,
+  "active_run_id": "69c53a6a895e4bfbbc98dc2cebf92e0e",
+  "last_run_id": "69c53a6a895e4bfbbc98dc2cebf92e0e",
+  "last_started_at": "2026-12-01T07:41:11.561989+00:00",
+  "last_finished_at": null,
+  "next_run_at": null,
+  "news_hot_enabled": true,
+  "news_hot_daily_limit": 3,
+  "news_hot_daily_reserved": 3,
+  "news_hot_playlist": "News",
+  "news_hot_review_required": true,
+  "message": "Automation sedang berjalan; jadwal berikutnya tidak akan membuat run tumpang tindih. News Hot: 3/3 slot harian WIB; playlist News, review sebelum upload."
+}

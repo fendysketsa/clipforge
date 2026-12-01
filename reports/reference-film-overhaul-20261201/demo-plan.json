@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "seed": "film-book-sharing-20261201",
+  "kind": "reel",
+  "topic": "story",
+  "series": "topik",
+  "custom_topic": "berbagi buku dengan teman di sekolah",
+  "title": "Satu Buku untuk Siti",
+  "stages": [
+    {
+      "title": "Pertanyaan",
+      "text": "Siti menunggu di koridor tanpa buku pelajaran."
+    },
+    {
+      "title": "Konteks",
+      "text": "Siti berjalan mendekat. Di ujung koridor, Raka sudah memegang buku yang dibutuhkan teman sekelasnya untuk pelajaran hari ini."
+    },
+    {
+      "title": "Bandingkan",
+      "text": "Raka melihat Siti di depannya, lalu memberikan buku itu. Siti mengulurkan tangan dan menerima buku tersebut, supaya dia bisa ikut belajar bersama teman lain di kelas."
+    },
+    {
+      "title": "Kesimpulan",
+      "text": "Siti tersenyum dan melambaikan tangan. Raka membalas lambaian itu. Buku yang tadi tidak ia punya sekarang sudah di tangannya. Berbagi membuat seorang teman bisa ikut belajar."
+    }
+  ],
+  "engagement": {
+    "version": 1,
+    "hook_seconds": 2.0,
+    "hook": "Cerita Moral: berbagi buku dengan teman di sekolah",
+    "open_loop": "Apa yang bisa kita lakukan hari ini?",
+    "payoff_echo": true,
+    "discussion_prompt": "Kalau kejadian ini muncul di kelas atau kampusmu, apa yang sebaiknya dilakukan?",
+    "theme": "",
+    "edit": {
+      "front_load_hook": true,
+      "protect_payoff": true,
+      "natural_loop_without_repeated_footage": true,
+      "no_fake_urgency": true
+    },
+    "limits": {
+      "views_guaranteed": false,
+      "actual_retention_prediction": false,
+      "fabricated_news": false,
+      "engagement_bait": false
+    },
+    "rejection_reason": ""
+  },
+  "files": [],
+  "caption": "Cerita tentang buku yang dibagikan dan kesempatan belajar yang kembali terbuka.",
+  "visual_type": "authored_cinematic_illustrations",
+  "third_party_footage": false,
+  "third_party_music": false,
+  "synthetic_voice": true,
+  "narration_provider": "edge_neural_id-ID-ArdiNeural",
+  "story": {
+    "version": 1,
+    "style": "moral_anak",
+    "layout": "compare",
+    "topic_text": "berbagi buku dengan teman di sekolah",
+    "concept": "Satu kebiasaan baik ditunjukkan lewat kejadian sederhana di sekolah atau di rumah.",
+    "panels": [
+      {
+        "label": "Keadaan",
+        "caption": "Situasi sederhana yang mudah dikenali.",
+        "icon": "people"
+      },
+      {
+        "label": "Pilihan baik",
+        "caption": "Satu langkah kecil yang bisa ditiru.",
+        "icon": "heart"
+      }
+    ],
+    "authored": true,
+    "original_storyboard": true,
+    "claims": "relatable_framing",
+    "cast": "host",
+    "scene": "sharing",
+    "visual_scene": {
+      "time_of_day": "day",
+      "setting": "school",
+      "mood": "calm",
+      "simulation": false,
+      "basis": "keyword_fallback"
+    },
+    "characters": [],
+    "breakdown": "",
+    "storyboard": [
+      {
+        "role": "hook",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "mechanism"
+      },
+      {
+        "role": "context",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      },
+      {
+        "role": "turn",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "warning"
+      },
+      {
+        "role": "payoff",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      }
+    ],
+    "visual_renderer": "cinematic_illustrated_film"
+  },
+  "render_engine": "cinematic_illustrated_film",
+  "plan_sha256": "70faa07ceb965eb88e29a239766f1817bc4dbd2f6b0e45577d1c8983d381bfee",
+  "output_aspect": "9:16",
+  "authoring": "cinematic_film_pending_render_qc",
+  "production": {
+    "version": 2,
+    "engine": "cinematic_illustrated_film",
+    "topic": "berbagi buku dengan teman di sekolah",
+    "motion_kind": "camera_over_still_artwork",
+    "meaning": "Berbagi buku membantu seorang teman kembali belajar.",
+    "art_bible": "Cinematic illustrated realism with lifelike faces, textured fabric and aged architectural detail. Restrained honey sunlight, teal doors and warm cream walls. Quiet emotion; believable school children, not toys. Consistent natural proportions, softly graded highlights and detailed medium-format photographic composition.",
+    "location_bible": "One Indonesian school veranda, weathered cream plaster, tall teak-framed windows, teal painted classroom doors, terracotta floor tiles, timber roof beams, leafy courtyard beyond the same columns. Late afternoon sunlight from the open courtyard at screen left throughout.",
+    "characters": [
+      {
+        "id": "CHAR_001",
+        "name": "Raka",
+        "appearance": "Indonesian boy aged 12, warm brown skin, slim oval face, dark brown eyes, short straight black hair swept right, forest-green long-sleeved school cardigan over a white shirt, charcoal trousers, black school shoes"
+      },
+      {
+        "id": "CHAR_002",
+        "name": "Siti",
+        "appearance": "Indonesian girl aged 12, warm brown skin, round face, dark brown eyes, straight long black hair held back with a small blue clip, muted navy-blue long-sleeved school cardigan over a white shirt, charcoal school skirt below the knees, black school shoes"
+      }
+    ],
+    "scenes": [
+      {
+        "scene_id": "SCENE_001",
+        "narration": "Siti menunggu di koridor tanpa buku pelajaran.",
+        "initial_state": "Siti belum memiliki buku; Raka memegang satu buku hijau",
+        "end_state": "Siti melihat Raka membawa buku hijau di koridor",
+        "shots": [
+          {
+            "framing": "close",
+            "camera": "push_in",
+            "characters": [
+              "CHAR_002"
+            ],
+            "visible_moment": "Siti waits alone by a weathered teal classroom door in the school corridor, worried eyes turned down toward her empty hands held naturally at waist level. Head and shoulders with the door softly out of focus; late afternoon sun grazes her cheek.",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_002",
+        "narration": "Siti berjalan mendekat. Di ujung koridor, Raka sudah memegang buku yang dibutuhkan teman sekelasnya untuk pelajaran hari ini.",
+        "initial_state": "Siti melihat Raka membawa buku hijau di koridor",
+        "end_state": "Siti dan Raka berdiri berhadapan; buku hijau masih di tangan Raka",
+        "shots": [
+          {
+            "framing": "wide",
+            "camera": "pan_right",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "visible_moment": "A deep covered school veranda in an Indonesian school. Raka stands at the left holding a closed dark green hardcover schoolbook with cream page edges in both hands at chest level. Siti is several paces away at the right approaching him. Terracotta tile floor, worn cream plaster, teal classroom doors, lush courtyard beyond the columns. Both complete bodies visible, facing one another.",
+            "weight": 1
+          },
+          {
+            "framing": "medium",
+            "camera": "push_in",
+            "characters": [
+              "CHAR_001"
+            ],
+            "visible_moment": "Raka stands beside the teak window in the school corridor, holding a closed dark green hardcover schoolbook with cream page edges against his chest. He looks toward Siti beyond the right edge of frame, attentive expression, warm window light on his face. Only Raka visible.",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_003",
+        "narration": "Raka melihat Siti di depannya, lalu memberikan buku itu. Siti mengulurkan tangan dan menerima buku tersebut, supaya dia bisa ikut belajar bersama teman lain di kelas.",
+        "initial_state": "Siti dan Raka berdiri berhadapan; buku hijau masih di tangan Raka",
+        "end_state": "Buku hijau telah diterima dan dipegang Siti; tangan Raka kosong",
+        "shots": [
+          {
+            "framing": "medium",
+            "camera": "push_in",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "visible_moment": "Raka on the left offers the closed dark green hardcover schoolbook with cream page edges toward Siti on the right. They face each other in three-quarter view. His hands support the spine; her two hands gently receive the book from below. All four hands visibly connected to their own arms; book at waist level, readable faces above it.",
+            "weight": 1
+          },
+          {
+            "framing": "medium",
+            "camera": "pull_out",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "visible_moment": "Siti on the right now holds the closed dark green hardcover schoolbook with cream page edges in her own two hands at chest level and smiles with relief. Raka on the left has lowered his empty hands naturally and smiles back. Same school veranda, warm sidelight, no other people.",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_004",
+        "narration": "Siti tersenyum dan melambaikan tangan. Raka membalas lambaian itu. Buku yang tadi tidak ia punya sekarang sudah di tangannya. Berbagi membuat seorang teman bisa ikut belajar.",
+        "initial_state": "Buku hijau telah diterima dan dipegang Siti; tangan Raka kosong",
+        "end_state": "Siti memegang buku hijau setelah bertukar lambaian dengan Raka",
+        "shots": [
+          {
+            "framing": "medium",
+            "camera": "pan_left",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "visible_moment": "Siti on the right cradles the closed dark green hardcover schoolbook with cream page edges securely in her left arm and raises her right hand in a small goodbye wave. Raka on the left returns a gentle right-hand wave, a natural parting moment beside the teal classroom door.",
+            "weight": 1
+          },
+          {
+            "framing": "close",
+            "camera": "push_in",
+            "characters": [
+              "CHAR_002"
+            ],
+            "visible_moment": "Close-up of Siti smiling while holding the same green book, after the parting wave. Same exact face, clothing and location as the preceding wide view.",
+            "weight": 1,
+            "reuse_shot": "SHOT_006",
+            "reframe": [
+              0.48,
+              0.29,
+              0.5,
+              0.5
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "script_sha256": "c8965e1b1691366a098f5e2aaec8f362d386e1a65e7e48e158719677737cf3b9"
+}

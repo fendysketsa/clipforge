@@ -1,0 +1,34 @@
+{
+  "unique_tests": 313,
+  "passed": 313,
+  "failed": 0,
+  "skipped": 0,
+  "runtime_activated": false,
+  "publication_allowed": false,
+  "render": {
+    "duration": 35.904,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "shots": 7,
+    "unique_artwork": 6,
+    "checks": {
+      "black_intervals": 0,
+      "frozen_intervals": 0,
+      "max_audio_dbfs": -1.9,
+      "decoded_frames": 1077
+    },
+    "renderer_evidence_verified": true,
+    "independent_visual_review": "pending",
+    "artistic_equivalence_to_reference": "not_certified"
+  },
+  "director": {
+    "passed": true,
+    "engine": "cinematic_illustrated_film",
+    "scenes": 4,
+    "shots": 6,
+    "words": 67,
+    "rendered": false,
+    "upload_allowed": false
+  }
+}

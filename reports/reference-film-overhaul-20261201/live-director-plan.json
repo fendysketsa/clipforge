@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "seed": "film-live-director-check-20261201",
+  "kind": "reel",
+  "topic": "story",
+  "series": "topik",
+  "custom_topic": "berbagi buku dengan teman di sekolah",
+  "title": "Buku yang Dibagi di Sekolah",
+  "stages": [
+    {
+      "title": "Pertanyaan",
+      "text": "Aris membuka buku pelajaran di meja kelas."
+    },
+    {
+      "title": "Konteks",
+      "text": "Siti duduk di samping dengan wajah khawatir karena buku pelajarannya terlupakan di rumah pagi ini."
+    },
+    {
+      "title": "Bandingkan",
+      "text": "Aris membagi bukunya dengan Siti, kedua siswa membuka halaman yang sama sambil menunjuk gambar ilustrasi di tengah kertas dengan ramah dan penuh semangat."
+    },
+    {
+      "title": "Kesimpulan",
+      "text": "Siti belajar dengan nyaman dan Aris merasa senang karena kebaikan sederhana membuat suasana kelas menjadi hangat di akhir hari pelajaran yang menyenangkan."
+    }
+  ],
+  "engagement": {
+    "version": 1,
+    "hook_seconds": 2.0,
+    "hook": "Cerita Moral: berbagi buku dengan teman di sekolah",
+    "open_loop": "Apa yang bisa kita lakukan hari ini?",
+    "payoff_echo": true,
+    "discussion_prompt": "Kalau kejadian ini muncul di kelas atau kampusmu, apa yang sebaiknya dilakukan?",
+    "theme": "",
+    "edit": {
+      "front_load_hook": true,
+      "protect_payoff": true,
+      "natural_loop_without_repeated_footage": true,
+      "no_fake_urgency": true
+    },
+    "limits": {
+      "views_guaranteed": false,
+      "actual_retention_prediction": false,
+      "fabricated_news": false,
+      "engagement_bait": false
+    },
+    "rejection_reason": ""
+  },
+  "files": [],
+  "caption": "Sebuah cerita ilustrasi sinematik tentang rasa empati dan kebaikan sederhana saat berbagi buku di antara teman sekelas.",
+  "visual_type": "authored_cinematic_illustrations",
+  "third_party_footage": false,
+  "third_party_music": false,
+  "synthetic_voice": true,
+  "narration_provider": "edge_neural_id-ID-ArdiNeural",
+  "story": {
+    "version": 1,
+    "style": "moral_anak",
+    "layout": "compare",
+    "topic_text": "berbagi buku dengan teman di sekolah",
+    "concept": "Satu kebiasaan baik ditunjukkan lewat kejadian sederhana di sekolah atau di rumah.",
+    "panels": [
+      {
+        "label": "Keadaan",
+        "caption": "Situasi sederhana yang mudah dikenali.",
+        "icon": "people"
+      },
+      {
+        "label": "Pilihan baik",
+        "caption": "Satu langkah kecil yang bisa ditiru.",
+        "icon": "heart"
+      }
+    ],
+    "authored": true,
+    "original_storyboard": true,
+    "claims": "relatable_framing",
+    "cast": "host",
+    "scene": "sharing",
+    "visual_scene": {
+      "time_of_day": "day",
+      "setting": "school",
+      "mood": "calm",
+      "simulation": false,
+      "basis": "keyword_fallback"
+    },
+    "characters": [],
+    "breakdown": "",
+    "storyboard": [
+      {
+        "role": "hook",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "mechanism"
+      },
+      {
+        "role": "context",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      },
+      {
+        "role": "turn",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "warning"
+      },
+      {
+        "role": "payoff",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      }
+    ],
+    "visual_renderer": "cinematic_illustrated_film"
+  },
+  "render_engine": "cinematic_illustrated_film",
+  "plan_sha256": "01ecba65d158a2d3c2c7a98762aa6ecd5ddc9ac49af2b566524886b27b8dc204",
+  "output_aspect": "9:16",
+  "authoring": "cinematic_film_pending_render_qc",
+  "production": {
+    "version": 2,
+    "engine": "cinematic_illustrated_film",
+    "topic": "berbagi buku dengan teman di sekolah",
+    "motion_kind": "camera_over_still_artwork",
+    "meaning": "Kebaikan sederhana melalui berbagi buku menciptakan suasana hangat di kelas.",
+    "art_bible": "English: coherent cinematic illustrated realism, soft natural lighting, warm earthy palette, detailed textures",
+    "location_bible": "English: a school classroom with wooden desks, a chalkboard, tall windows, terracotta floor, white walls, morning to afternoon natural light",
+    "characters": [
+      {
+        "id": "CHAR_001",
+        "name": "Aris",
+        "appearance": "English: ten years old, round cheeks with a small scar above the left eyebrow, dark brown eyes, short black wavy hair, white short-sleeve shirt with blue collar trim and navy blue shorts; immutable"
+      },
+      {
+        "id": "CHAR_002",
+        "name": "Siti",
+        "appearance": "English: ten years old, oval face with dimples, almond-shaped dark eyes, long black hair tied with a red ribbon, white short-sleeve shirt with red collar trim and grey skirt; immutable"
+      }
+    ],
+    "scenes": [
+      {
+        "scene_id": "SCENE_001",
+        "narration": "Aris membuka buku pelajaran di meja kelas.",
+        "initial_state": "A quiet morning classroom with wooden desks, a chalkboard, and soft sunlight streaming through tall windows.",
+        "end_state": "Aris sits alone at a wooden desk with an open textbook in front of him.",
+        "shots": [
+          {
+            "visible_moment": "Aris, a ten-year-old boy with short black wavy hair and a white shirt with blue collar trim, sits at a wooden desk looking down at an open textbook with a gentle expression, close-up, warm morning sunlight from the left.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_002",
+        "narration": "Siti duduk di samping dengan wajah khawatir karena buku pelajarannya terlupakan di rumah pagi ini.",
+        "initial_state": "Aris sits alone at a wooden desk with an open textbook in front of him.",
+        "end_state": "Siti sits beside Aris looking worried without a book of her own.",
+        "shots": [
+          {
+            "visible_moment": "A wide view of the classroom shows rows of wooden desks, a chalkboard with faint writing, and sunlight streaming through tall windows, with Aris seated at a desk in the foreground.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "push_in",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Siti, a ten-year-old girl with long black hair tied with a red ribbon and a white shirt with red collar trim, sits beside Aris with a worried expression and empty hands, medium shot, soft daylight illuminating her face.",
+            "characters": [
+              "CHAR_002"
+            ],
+            "framing": "medium",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_003",
+        "narration": "Aris membagi bukunya dengan Siti, kedua siswa membuka halaman yang sama sambil menunjuk gambar ilustrasi di tengah kertas dengan ramah dan penuh semangat.",
+        "initial_state": "Siti sits beside Aris looking worried without a book of her own.",
+        "end_state": "Aris and Siti share one open textbook, both pointing at the same illustrated page.",
+        "shots": [
+          {
+            "visible_moment": "Aris and Siti sit side by side at a wooden desk sharing one open textbook, medium shot, their hands resting on the page, classroom background softly blurred with warm light.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "framing": "medium",
+            "camera": "push_in",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Insert close-up of the open textbook showing a colorful illustration of trees, two fingers pointing at the same image, soft focus on the children's arms in the background.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "framing": "insert",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_004",
+        "narration": "Siti belajar dengan nyaman dan Aris merasa senang karena kebaikan sederhana membuat suasana kelas menjadi hangat di akhir hari pelajaran yang menyenangkan.",
+        "initial_state": "Aris and Siti share one open textbook, both pointing at the same illustrated page.",
+        "end_state": "Both children read together comfortably as the classroom fills with warm afternoon light.",
+        "shots": [
+          {
+            "visible_moment": "A wide shot of the classroom shows Aris and Siti sitting together at a desk reading the shared textbook, other empty desks in the background, golden afternoon light filling the room.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "framing": "wide",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      }
+    ]
+  },
+  "script_sha256": "7469163ddcdc2197a9dae078d2d58ecd1f7f96689fd785a67d6aa72edcddc0d2"
+}

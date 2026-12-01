@@ -82,6 +82,8 @@ def verify_manifest(root: Path, source: Path | None = None) -> dict:
 
 
 def verify_dependencies() -> None:
+    from facebook_film import verify_installation as verify_film
+    verify_film()
     from free_animation import verify_installation
     verify_installation()
     from cinematic.audio import verify_local_voice
@@ -232,10 +234,12 @@ def backend_contract(base: str) -> dict:
             or facebook.get('upload_retry_policy_version') != 1
             or facebook.get('autonomous_recovery_version') != 1
             or facebook.get('education_catalogue_version') != 1
-            or (facebook.get('production_engine') or {}).get('version') != 1
-            or (facebook.get('production_engine') or {}).get('action_driven_animation') is not True
+            or (facebook.get('production_engine') or {}).get('version') != 2
+            or (facebook.get('production_engine') or {}).get('action_driven_animation') is not False
             or (facebook.get('production_engine') or {}).get('motion_direction_version') != 1
-            or (facebook.get('production_engine') or {}).get('parallax_layers') is not True
+            or (facebook.get('production_engine') or {}).get('generated_raster_keyframes') is not True
+            or (facebook.get('production_engine') or {}).get('default_production_version') != 2
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('engine') != 'cinematic_illustrated_film'
             or facebook.get('max_seconds') != 55
             or facebook.get('target_email') != 'fendysketsa@gmail.com'):
         raise RuntimeError('Facebook workspace or duration policy is stale')

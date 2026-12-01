@@ -185,7 +185,7 @@ def test_new_custom_topic_enters_directed_production_without_replacing_old_runs(
     worker,store,key,_=runner
     store.data['autopilot_runs'][key]['status']='dropped'
     result=worker.request_original('c'*32,custom_topic='berbagi buku dengan teman di sekolah')
-    assert result['production_version']==originals.production.VERSION
+    assert result['production_version']==originals.production.CURRENT_VERSION
     assert result['custom_topic']=='berbagi buku dengan teman di sekolah'
     assert 'production_version' not in store.data['autopilot_runs'][key]
 

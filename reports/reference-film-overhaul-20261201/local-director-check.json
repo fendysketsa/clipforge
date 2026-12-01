@@ -1,0 +1,7 @@
+{
+  "passed": false,
+  "provider": "local_ollama_cpu",
+  "error_type": "ValueError",
+  "message": "Director film belum menghasilkan rencana valid; slot ditahan.",
+  "upload_allowed": false
+}

@@ -1,0 +1,62 @@
+{
+  "checked_at": "2026-12-01T14:41:00.564032+07:00",
+  "backend_release": "c323c06ae760e35005b69eb33922455a1b598338b62a640e1c0efc03b286ab69",
+  "frontend_release": "b88622da07fd9b456d96d1587feb8039018b0932742e81da6b8ca5b69c5c9287",
+  "backend_started_at": "2026-12-01T14:36:09.012874+07:00",
+  "checks": {
+    "backend_source_matches": true,
+    "bot_source_matches": true,
+    "backend_startup_source_verified": true,
+    "bot_startup_source_verified": true,
+    "backend_health_fresh": true,
+    "backend_health_release_matches": true,
+    "frontend_source_matches": true,
+    "frontend_ui_verified": true,
+    "bot_frontend_release_matches": true,
+    "bot_python_running": true,
+    "cinematic_v2_active": true,
+    "facebook_scheduler_running": true
+  },
+  "all_runtime_checks_passed": true,
+  "frontend_referenced_assets": {
+    "count": 12,
+    "all_http_200": true
+  },
+  "renderer": {
+    "version": 2,
+    "engine": "cinematic_illustrated_film",
+    "visual_style": "cinematic_illustrated_realism",
+    "generated_raster_keyframes": true,
+    "motion_kind": "camera_over_still_artwork",
+    "character_animation": false,
+    "lip_sync": false,
+    "vector_fallback": false,
+    "measured_narration_timing": true,
+    "independent_render_qc": true,
+    "scene_cache": true,
+    "max_scene_repairs": 1,
+    "aspect_ratios": [
+      "9:16",
+      "16:9"
+    ]
+  },
+  "facebook_runtime_state": "waiting",
+  "queue_counts": {
+    "dropped": 5
+  },
+  "telegram_processes": [
+    {
+      "pid": 1174749,
+      "program": "python",
+      "process_name": "python"
+    }
+  ],
+  "gpu_memory_mib": "4096, 2150, 1619",
+  "demo_publication_allowed": false,
+  "independent_qc_required": true,
+  "post_rebuild_full_video_generation_exercised": false,
+  "direct_docker_inspection": "unavailable: socket permission denied; sudo requires password",
+  "operator_settings_changed_by_this_check": false,
+  "uploads_changed_by_this_check": false,
+  "bot_process_verification": "cmdline and process status; executable symlink access restricted"
+}
