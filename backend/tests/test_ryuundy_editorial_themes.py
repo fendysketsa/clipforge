@@ -43,6 +43,7 @@ TITLES = {
     "podcast_kisah_hidup": "Podcast kisah hidup indonesia obrolan jujur tentang pilihan dan pengalaman",
     "podcast_trend_terkini": "Podcast tren terkini indonesia obrolan topik hangat dan perbincangan",
     "hype_context": "Kenapa topik ini jadi perbincangan ramai dibicarakan orang indonesia minggu ini",
+    "humor_inspiration": "Momen lucu olahraga Indonesia dengan pelajaran hidup yang tuntas",
 }
 
 

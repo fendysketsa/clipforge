@@ -249,6 +249,19 @@ PROFILES = {
             "jadi perbincangan ramai di media sosial indonesia apa penyebabnya",
         ],
     },
+    "humor_inspiration": {
+        "label": "Komedi, Humor & Inspirasi Hidup",
+        "tone": "hangat, ringan, dan bernilai; komedi menjadi pintu cerita, bukan pengganti pelajaran; jangan mengaitkan komedi dengan klaim medis, hukum, atau janji solusi instan; akun humor harus tetap orisinal, tidak meniru komedian pihak ketiga, dan tidak mengklaim viralitas",
+        "short_role": "ambil satu momen lucu atau kejutan bernilai, lalu satu pelajaran atau hikmah singkat yang tuntas dalam 25–45 detik; punchline dan payoff wajib ada, bukan sekadar jeda",
+        "long_role": "susun konteks momen lucu atau pengalaman hidup, makna atau pelajaran, dan penerapan singkat tanpa memaksa pesan; jangan menggabungkan humor dengan klaim tak terbukti atau janji hasil instan",
+        "duration_filter": "any",
+        "queries": [
+            "komedi dan inspirasi hidup indonesia cerita lucu bernilai",
+            "momen lucu kehidupan nyata indonesia pelajaran hidup",
+            "humor hidup indonesia podcast cerita inspirasi",
+            "cerita lucu sport indonesia dengan pelajaran hidup",
+        ],
+    },
 }
 
 SIGNALS = {
@@ -270,6 +283,7 @@ SIGNALS = {
     "podcast_kisah_hidup": {"podcast", "kisah hidup", "pengalaman", "obrolan", "narasumber", "refleksi", "cerita hidup"},
     "podcast_trend_terkini": {"podcast", "tren terkini", "topik hangat", "topik viral", "perbincangan", "ramai dibicarakan", "wawancara"},
     "hype_context": {"kenapa ramai", "kenapa viral", "jadi perbincangan", "sedang hangat", "hype", "topik ramai", "dibicarakan orang", "pemicu ramai"},
+    "humor_inspiration": {"komedi", "humor", "lucu", "cerita lucu", "momen lucu", "punchline", "pelajaran hidup", "inspirasi", "humor hidup", "komedi hidup"},
 }
 
 FILM_STORY_EDITOR_BRIEF = (
@@ -302,6 +316,7 @@ HASHTAGS = {
     "podcast_kisah_hidup": ["KisahHidup", "ObrolanJujur", "PilihanHidup"],
     "podcast_trend_terkini": ["PodcastTrenTerkini", "ObrolanHangat", "TopikTerkini"],
     "hype_context": ["KonteksRamai", "TopikHype", "BukanJaminanViral"],
+    "humor_inspiration": ["CeritaHumor", "HikmahPraktis", "KomediHidup"],
 }
 
 
