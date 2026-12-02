@@ -1,0 +1,424 @@
+{
+  "version": 1,
+  "seed": "horror-two-minute-flat-20261202",
+  "kind": "reel",
+  "topic": "story",
+  "series": "topik",
+  "custom_topic": "Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+  "title": "Ketukan Lantai Kosong",
+  "stages": [
+    {
+      "title": "Pembuka",
+      "text": "Tiga ketukan pelan dari lantai kosong.",
+      "start": 0.0,
+      "end": 2.9721362229102164
+    },
+    {
+      "title": "Tokoh dan kebutuhan",
+      "text": "Maya duduk di sofa runtuh, mata menempel pada rak kaset di sudut ruang. Ayah telah meninggal seminggu lalu, dan pita terakhirnya masih belum diputar. Dia takut jika suara ayah akan mengucapkan kata perpisahan yang tak bisa dihindari.",
+      "start": 2.9721362229102164,
+      "end": 17.554179566563466
+    },
+    {
+      "title": "Gangguan pertama",
+      "text": "Ketukan itu kembali saat kaki Maya menyentuh tangga pertama, suara keras berulang dari ujung koridor atas. Dia melangkah perlahan, jantung berdebar, dan menyadari lantai atas seharusnya kosong tanpa seorang pun di sana. Papan lantai gemetar di bawah kakinya.",
+      "start": 17.554179566563466,
+      "end": 33.645510835913306
+    },
+    {
+      "title": "Tekanan meningkat",
+      "text": "Dia menempelkan pipi pada papan kayu yang dingin. Ketukan menjadi riung, seolah sesuatu memanggil namanya dari bawah lantai. Tiba-tiba, nada kaset berdering redup dari ruang bawah, irama yang sama dengan ketukan tadi. Maya terpaku, tidak yakin apakah itu suara nyata atau ingatan.",
+      "start": 33.645510835913306,
+      "end": 52.49999999999999
+    },
+    {
+      "title": "Petunjuk yang terlewat",
+      "text": "Dia teringat pola yang sama: tiga ketukan pelan, jeda, lalu dua ketukan cepat. Itu adalah isyarat ayah setiap kali pulang kerja dan memanggil Maya untuk makan malam bersama. Saat ini pola itu terdengar dari tempat yang seharusnya tidak ada siapa pun.",
+      "start": 52.49999999999999,
+      "end": 68.312693498452
+    },
+    {
+      "title": "Pilihan tokoh",
+      "text": "Tangan Maya gemetar saat dia turun tangga. Dia memasukkan kaset warna coklat ke pemutar di meja kayu, menutup mata, dan menekan tombol play. Suara karet kaset berdering sebelum suara ayah memenuhi ruang. Dada itu terasa berat, tetapi dia tidak membatalkan tombol.",
+      "start": 68.312693498452,
+      "end": 86.09907120743034
+    },
+    {
+      "title": "Pengungkapan",
+      "text": "Suara ayah keluar lembut, mengucapkan bahwa ia sudah memaafkan keterlambatan Maya dan mengajaknya untuk tenang. Ketukan di lantai atas berhenti seketika, diganti dengan suara napas ayah dalam rekaman yang hangat. Maya menangis sambil mengucapkan salam perpisahan yang selama ini ditahan.",
+      "start": 86.09907120743034,
+      "end": 103.11919504643963
+    },
+    {
+      "title": "Akibat dan gema pembuka",
+      "text": "Rumah menjadi sunyi, dan Maya memeluk kaset erat sambil tertawa melalui air mata. Ketukan tiga kali yang dulu menakutkan kini hanya kenangan kasih sayang ayah yang tak pernah pergi dari hatinya. Dia menempatkan kaset di rak, di samping pita-pita lainnya yang sudah selesai didengar disimpan.",
+      "start": 103.11919504643963,
+      "end": 119.979375
+    }
+  ],
+  "engagement": {
+    "version": 1,
+    "hook_seconds": 2.0,
+    "hook": "Cerita Orisinal: Maya mendengar ketukan dari lantai kosong; pola ketukannya…",
+    "open_loop": "Cerita Orisinal: Maya mendengar ketukan dari lantai kosong; pola ketukannya…",
+    "payoff_echo": true,
+    "discussion_prompt": "Dari “Cerita Orisinal: Maya mendengar ketukan dari lantai kosong; pola”, keputusan mana yang paling masuk akal menurutmu?",
+    "theme": "",
+    "edit": {
+      "front_load_hook": true,
+      "protect_payoff": true,
+      "natural_loop_without_repeated_footage": true,
+      "no_fake_urgency": true
+    },
+    "limits": {
+      "views_guaranteed": false,
+      "actual_retention_prediction": false,
+      "fabricated_news": false,
+      "engagement_bait": false
+    },
+    "rejection_reason": ""
+  },
+  "files": [],
+  "caption": "Cerita fiksi orisinal. Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+  "visual_type": "authored_cinematic_illustrations",
+  "third_party_footage": false,
+  "third_party_music": false,
+  "synthetic_voice": true,
+  "narration_provider": "edge_neural_id-ID-ArdiNeural",
+  "story": {
+    "version": 1,
+    "style": "cerita_orisinal",
+    "layout": "compare",
+    "topic_text": "Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+    "concept": "Cerita fiksi dengan tokoh, konflik, perubahan dan akhir yang utuh; genre berganti mengikuti riwayat.",
+    "panels": [
+      {
+        "label": "Kejadian",
+        "caption": "Satu kejadian memulai cerita.",
+        "icon": "people"
+      },
+      {
+        "label": "Perubahan",
+        "caption": "Pilihan tokoh membawa akibat yang jelas.",
+        "icon": "spark"
+      }
+    ],
+    "authored": true,
+    "original_storyboard": true,
+    "claims": "relatable_framing",
+    "cast": "host",
+    "scene": "everyday",
+    "visual_scene": {
+      "time_of_day": "day",
+      "setting": "neutral",
+      "mood": "calm",
+      "simulation": false,
+      "basis": "keyword_fallback"
+    },
+    "characters": [],
+    "breakdown": "",
+    "storyboard": [
+      {
+        "role": "hook",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "mechanism"
+      },
+      {
+        "role": "context",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      },
+      {
+        "role": "turn",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "warning"
+      },
+      {
+        "role": "payoff",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      }
+    ],
+    "visual_renderer": "cinematic_illustrated_film"
+  },
+  "render_engine": "cinematic_illustrated_film",
+  "plan_sha256": "41457e2f94c7773eae1c4d41828a2a5a1587321746880a3dbc80505cd69298b7",
+  "editorial": {
+    "version": 1,
+    "story_id": "ketukan-lantai",
+    "mode": "standalone",
+    "genre": "horror",
+    "premise": "Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+    "fiction": true,
+    "story_notes": {
+      "emotional_stake": "Maya menunda memutar pesan terakhir ayah karena takut mendengar salam perpisahan.",
+      "opening_clue": "Tiga ketukan pelan adalah isyarat yang ayah pakai setiap kali pulang ke rumah.",
+      "resolution": "Maya akhirnya memutar kaset dan mendengar bahwa ayah sudah memaafkannya; ia berani mengucapkan salam perpisahan. Ketukan selesai, bukan monster baru atau Part 2.",
+      "ending_echo": "Isyarat tiga ketukan yang menakutkan di pembuka berubah menjadi kenangan kasih sayang."
+    }
+  },
+  "storytelling": {
+    "version": 1,
+    "format": "original_story_120",
+    "target_seconds": 120,
+    "min_seconds": 110,
+    "max_seconds": 130,
+    "scene_count": 8,
+    "min_words": 290,
+    "max_words": 350,
+    "min_shots": 16,
+    "max_shots": 24
+  },
+  "output_aspect": "9:16",
+  "authoring": "cinematic_film_pending_render_qc",
+  "production": {
+    "meaning": "Memutuskan untuk mendengarkan pesan terakhir mengubah ketakutan menjadi penutupan yang damai.",
+    "art_bible": "Cinematic illustration, moody indoor lighting, soft amber lamp glow, deep blue shadows, dust particles in air, shallow depth of field, film grain, detailed textures.",
+    "location_bible": "Old two-story house, concrete stairway, narrow upstairs hallway, bare plaster walls, wooden floorboards, dusty cassette player on a wooden table, empty rooms with minimal furniture.",
+    "characters": [
+      {
+        "id": "CHAR_001",
+        "name": "Maya",
+        "appearance": "27 years old, tired eyes, shoulder-length black hair, wearing an oversized grey sweater and dark pants."
+      }
+    ],
+    "narrative": {
+      "dramatic_question": "Apakah Maya akan berani memutar kaset ayah setelah mendengar ketukan yang sama di lantai kosong?",
+      "opening_clue": "Tiga ketukan pelan di lantai kosong adalah isyarat khas ayah saat pulang.",
+      "reveal": "Rekaman ayah mengungkapkan bahwa ketukan tiga kali adalah isyarat pulangnya dan bahwa ia sudah memaafkan keterlambatan putrinya.",
+      "meaningful_payoff": "Maya memutar kaset, mendengar pengampunan ayah, dan mengucapkan salam perpisahan dengan tangisan.",
+      "ending_echo": "Ketukan tiga kali yang awalnya menakutkan berubah menjadi kenangan kasih sayang ayah."
+    },
+    "version": 2,
+    "engine": "cinematic_illustrated_film",
+    "topic": "Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+    "motion_kind": "camera_over_still_artwork",
+    "scenes": [
+      {
+        "scene_id": "SCENE_001",
+        "narration": "Tiga ketukan pelan dari lantai kosong.",
+        "initial_state": "Rumah sunyi, Maya sendirian di ruang tamu, kaset ayah belum diputar.",
+        "end_state": "Maya mendengar tiga ketukan pelan dari lantai atas dan menjadi kaku.",
+        "shots": [
+          {
+            "visible_moment": "Maya sits alone in a dim living room wearing an oversized grey sweater and dark pants, staring upward in stillness; a dusty cassette player rests on a wooden table under soft amber lamp glow with deep blue shadows and floating dust particles, wide shot.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "push_in",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close-up of Maya's tired eyes and tense jaw, one side of her face lit by amber light while the other falls into deep blue shadow, dust motes hanging in the air, close shot.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "hold",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_002",
+        "narration": "Maya duduk di sofa runtuh, mata menempel pada rak kaset di sudut ruang. Ayah telah meninggal seminggu lalu, dan pita terakhirnya masih belum diputar. Dia takut jika suara ayah akan mengucapkan kata perpisahan yang tak bisa dihindari.",
+        "initial_state": "Maya mendengar tiga ketukan pelan dari lantai atas dan menjadi kaku.",
+        "end_state": "Dia memutuskan untuk mencari sumber ketukan sebelum memutar kaset.",
+        "shots": [
+          {
+            "visible_moment": "Maya sits on a sagging sofa in an empty room, her gaze fixed on a corner cassette rack filled with tapes, wearing her grey sweater, minimal furniture around her, medium shot under moody indoor lighting.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "medium",
+            "camera": "pull_out",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Insert of Maya's hands gripping the worn fabric edge of the sofa, knuckles pale, grey sweater sleeves, dust particles illuminated by soft amber lamp glow, close detail shot.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "insert",
+            "camera": "hold",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_003",
+        "narration": "Ketukan itu kembali saat kaki Maya menyentuh tangga pertama, suara keras berulang dari ujung koridor atas. Dia melangkah perlahan, jantung berdebar, dan menyadari lantai atas seharusnya kosong tanpa seorang pun di sana. Papan lantai gemetar di bawah kakinya.",
+        "initial_state": "Dia memutuskan untuk mencari sumber ketukan sebelum memutar kaset.",
+        "end_state": "Dia mencapai lantai atas yang kosong dan melihat nada kaset masih mati di meja di bawah.",
+        "shots": [
+          {
+            "visible_moment": "Maya stands on the first concrete stair of a narrow stairway, looking up an empty upstairs hallway with bare plaster walls and wooden floorboards, amber light from below casting long shadows, wide shot.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "pan_right",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close-up of Maya's anxious face in the upstairs hallway, eyes wide and listening, wooden floorboards beneath her feet, deep blue shadows and soft amber rim light, close shot.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "hold",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_004",
+        "narration": "Dia menempelkan pipi pada papan kayu yang dingin. Ketukan menjadi riung, seolah sesuatu memanggil namanya dari bawah lantai. Tiba-tiba, nada kaset berdering redup dari ruang bawah, irama yang sama dengan ketukan tadi. Maya terpaku, tidak yakin apakah itu suara nyata atau ingatan.",
+        "initial_state": "Dia mencapai lantai atas yang kosong dan melihat nada kaset masih mati di meja di bawah.",
+        "end_state": "Ketukan berhenti tiba-tiba, lalu suara kaset berdering redup dari ruang bawah.",
+        "shots": [
+          {
+            "visible_moment": "Maya lies on her side pressing her cheek against cold wooden floorboards upstairs, eyes closed, dust swirling in amber light from the stairwell below, medium shot.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "medium",
+            "camera": "pull_out",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Insert of the dusty cassette player on a wooden table downstairs, tape reels turning slowly under warm amber lamp glow, Maya blurred in the background, close detail shot.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "insert",
+            "camera": "hold",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_005",
+        "narration": "Dia teringat pola yang sama: tiga ketukan pelan, jeda, lalu dua ketukan cepat. Itu adalah isyarat ayah setiap kali pulang kerja dan memanggil Maya untuk makan malam bersama. Saat ini pola itu terdengar dari tempat yang seharusnya tidak ada siapa pun.",
+        "initial_state": "Ketukan berhenti tiba-tiba, lalu suara kaset berdering redup dari ruang bawah.",
+        "end_state": "Maya ingat bahwa ayah selalu mengetuk tiga kali sebelum memanggilnya.",
+        "shots": [
+          {
+            "visible_moment": "Maya stands alone in a narrow upstairs hallway with bare plaster walls and wooden floorboards, facing a concrete stairway leading down, illuminated by soft amber lamp glow and deep blue shadows with dust particles floating in the air.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "hold",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close-up of Maya's tired eyes and shoulder-length black hair as she recalls her father's knock pattern, wearing an oversized grey sweater, with soft amber light on her face and deep blue shadows behind.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_006",
+        "narration": "Tangan Maya gemetar saat dia turun tangga. Dia memasukkan kaset warna coklat ke pemutar di meja kayu, menutup mata, dan menekan tombol play. Suara karet kaset berdering sebelum suara ayah memenuhi ruang. Dada itu terasa berat, tetapi dia tidak membatalkan tombol.",
+        "initial_state": "Maya ingat bahwa ayah selalu mengetuk tiga kali sebelum memanggilnya.",
+        "end_state": "Suara ayah nyaring dari pemutar, mengucapkan salam dan meminta maaf kepada Maya.",
+        "shots": [
+          {
+            "visible_moment": "Maya descends the concrete stairway in medium shot, her oversized grey sweater and dark pants visible, hand brushing the wall, moody indoor lighting with amber lamp glow and deep blue shadows.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "medium",
+            "camera": "pan_right",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Insert of Maya's hand placing a brown cassette into a dusty player on a wooden table and pressing play, warm amber light on skin and plastic, deep blue shadows in background.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "insert",
+            "camera": "hold",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_007",
+        "narration": "Suara ayah keluar lembut, mengucapkan bahwa ia sudah memaafkan keterlambatan Maya dan mengajaknya untuk tenang. Ketukan di lantai atas berhenti seketika, diganti dengan suara napas ayah dalam rekaman yang hangat. Maya menangis sambil mengucapkan salam perpisahan yang selama ini ditahan.",
+        "initial_state": "Suara ayah nyaring dari pemutar, mengucapkan salam dan meminta maaf kepada Maya.",
+        "end_state": "Maya menangis, mengucapkan salam perpisahan kepada ayah, dan ketukan di lantai tidak lagi terdengar.",
+        "shots": [
+          {
+            "visible_moment": "Maya sits beside the wooden table with the cassette player, eyes closed and tears on her cheeks, wearing an oversized grey sweater, as her father's voice plays softly in the empty room under amber lamp glow and deep blue shadows.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "medium",
+            "camera": "pull_out",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close-up of Maya's tearful face as she whispers goodbye, her tired eyes and shoulder-length black hair framed by soft amber light and deep blue shadows, shallow depth of field.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "hold",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_008",
+        "narration": "Rumah menjadi sunyi, dan Maya memeluk kaset erat sambil tertawa melalui air mata. Ketukan tiga kali yang dulu menakutkan kini hanya kenangan kasih sayang ayah yang tak pernah pergi dari hatinya. Dia menempatkan kaset di rak, di samping pita-pita lainnya yang sudah selesai didengar disimpan.",
+        "initial_state": "Maya menangis, mengucapkan salam perpisahan kepada ayah, dan ketukan di lantai tidak lagi terdengar.",
+        "end_state": "Ketukan tiga kali yang dulu menakutkan kini hanya kenangan kasih sayang di rumah yang sunyi.",
+        "shots": [
+          {
+            "visible_moment": "Maya stands alone in a wide empty room with wooden floorboards and bare plaster walls, hugging a brown cassette tightly to her chest while laughing through tears, shelves of tapes nearby under soft amber lamp glow and deep blue shadows.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "hold",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Insert of Maya's hands placing the brown cassette onto a wooden shelf beside other stored tapes, warm amber light on skin and plastic cases, deep blue shadows and film grain.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "insert",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      }
+    ]
+  },
+  "script_sha256": "79469cffe0ae27b557eae1ffdca757dfd23019f1b2fa693522d726c2ae9eb96c"
+}

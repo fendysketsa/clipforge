@@ -93,12 +93,12 @@ def bonus_plan(snapshot=None,uploads=(),current=None):
         if not start<=current.date()<=end:return {**result,'state':'outside_period'}
         required=bonus['required_reels'];minimum=bonus['minimum_duration_seconds']
         if type(required) is not int or not 1<=required<=10 or type(minimum) is not int or minimum<=0:return result
-        if minimum>55:return {**result,'state':'duration_not_supported'}
+        if minimum>130:return {**result,'state':'duration_not_supported'}
         confirmed=0
         for row in uploads:
             length=row.get('duration_seconds')
             if (row.get('kind','reel')=='reel' and row.get('upload_confirmed') is True and row.get('video_url')
-                    and type(length) in (int,float) and minimum<=length<=55
+                    and type(length) in (int,float) and minimum<=length<=130
                     and start<=local_now(datetime.fromisoformat(row['created_at'])).date()<=end):
                 confirmed+=1
         native=bonus.get('completed_reels')

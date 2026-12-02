@@ -102,7 +102,8 @@ def test_captions_are_stable_phrases_and_do_not_overlap(tmp_path,monkeypatch):
 
 def test_config_and_workspace_are_separate(client):
     result=client.get('/api/facebook/config').json()
-    assert result['max_seconds']==55 and result['target_email']=='fendysketsa@gmail.com'
+    assert result['max_seconds']==130 and result['target_seconds']==120 and result['target_email']=='fendysketsa@gmail.com'
+    assert result['manual_clip_max_seconds']==55 and result['story_max_seconds']==55
     assert result['niches'][0]['key']=='tech_daily'
     assert client.get('/api/facebook/jobs').json()==[]
 

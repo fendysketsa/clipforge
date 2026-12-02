@@ -15,6 +15,8 @@ import facebook_browser as browser
 import facebook_monetization as monetization
 import facebook_recovery as recovery
 import facebook_production as production
+import facebook_story_catalogue as fiction
+import facebook_storytelling as storytelling
 
 
 def now():return datetime.now(timezone.utc).isoformat()
@@ -43,9 +45,9 @@ class Runner:
             result.update(scheduler_running=bool(self.thread and self.thread.is_alive()),
                 production_engine=production.capabilities(),
                 series_catalog=originals.series_catalogue(),
-                topic_bank=[dict(row) for row in stories.DEFAULT_TOPICS],
+                topic_bank=fiction.catalogue(),
                 story_styles=[dict(key=key,label=value['label'],description=value['concept'])
-                              for key,value in stories.STYLES.items()],
+                              for key,value in stories.STYLES.items() if key != 'horor_lucu'],
                 heartbeat=data.data.get('autopilot_heartbeat'),message=data.data.get('autopilot_message'),
                 activity_error=data.data.get('activity_error'))
             return result
@@ -105,19 +107,21 @@ class Runner:
                         series='digital'
                 available=originals.topic_keys(series)
                 seed=key
+                picked=None
                 if series==stories.SERIES_KEY:
                     if custom_topic is None:
                         if topic is not None and topic not in available:
                             raise ValueError('Topik tidak tersedia pada bank otomatis.')
                         if topic is None:
-                            picked=production.choose_topic(seed,{r.get('custom_topic') for r in recent_rows},
-                                [r.get('style') for r in recent_rows if r.get('style')])
+                            picked=self.pick_story(seed, list(rows.values()))
                             custom_topic=picked['text'];style=style or picked['style']
                         else:
                             custom_topic=topic
                             style=style or next((r['style'] for r in stories.DEFAULT_TOPICS
                                                  if r['text']==custom_topic),None)
                     plan=stories.plan(seed,'reel',custom_topic,style=style)
+                    plan['editorial']=picked['editorial'] if picked else fiction.for_topic(custom_topic,list(rows.values()))
+                    plan['storytelling']=storytelling.profile('reel',plan['editorial'])
                     if not production.automatic_candidate(plan['custom_topic']):
                         raise ValueError('Topik memerlukan bukti sumber atau engine aksi lain.')
                     topic='story'
@@ -133,6 +137,8 @@ class Runner:
                     week_start=start,week_end=end,due=True,content_seed=seed,title=plan['title'],topic=topic,series=series,
                     production_version=production.CURRENT_VERSION if plan.get('story') else None,
                     custom_topic=plan.get('custom_topic'),style=(plan.get('story') or {}).get('style'),
+                    editorial=plan.get('editorial'),
+                    storytelling=plan.get('storytelling'),
                     status='reserved',job_id=uuid.uuid4().hex,created_at=now(),updated_at=now(),
                     progress_percent=0,message='Reel cerita topik baru dicatat; menunggu worker Facebook.'
                     if plan.get('story') else 'Reel animasi baru dicatat; menunggu worker Facebook.')
@@ -205,9 +211,44 @@ class Runner:
                 if any(row.get(key)!=value for key,value in values.items()):row.update(values);changed=True
             if changed:data.save()
 
+    def pick_story(self, seed, history):
+        try:return fiction.choose(seed, history)
+        except ValueError:return fiction.choose(seed, history, originals.director_config())
+
+    def retire_unwanted(self):
+        """Withdraw only unsubmitted plans; all remote identities remain intact."""
+        data=self.store();cancelled=[]
+        with data.lock:
+            for key,row in data.data.setdefault('autopilot_runs',{}).items():
+                if not fiction.retired(row) or row.get('editorial_retired') or row.get('status')=='completed':continue
+                upload=data.data['uploads'].get(row.get('upload_id'))
+                if (row.get('submission_started') or row.get('submission_accepted') or row.get('upload_confirmed')
+                        or row.get('video_url') or row.get('remote_story_url') or row.get('candidate_video_urls')
+                        or (row.get('upload_id') and not upload)):continue
+                if upload:
+                    if (upload.get('submission_started') is not False or upload.get('status')=='running'
+                            or upload.get('upload_confirmed') or upload.get('video_url')
+                            or upload.get('remote_story_url') or upload.get('candidate_video_urls')):continue
+                    upload.update(status='cancelled',recovery_status='skipped',finished_at=now(),
+                        message='Tema Pak RT dinonaktifkan operator sebelum Post; jangan dikirim ulang.')
+                row.update(status='cancelled',editorial_retired=True,updated_at=now(),
+                    message='Rencana Pak RT/pocong/ronda dihentikan; jadwal berikutnya memilih cerita baru.')
+                cancelled.append(row.get('job_id'))
+            if cancelled:data.save()
+        for job_id in cancelled:
+            if job_id:
+                self.api.cancelled_job_ids.add(job_id)
+                with self.api.jobs_lock:exists=job_id in self.api.jobs
+                if exists:self.api.set_job(job_id,status='cancelled',finished_at=now(),
+                    error='Rencana cerita lama dihentikan sesuai arahan operator.')
+        return len(cancelled)
+
     def process(self,key):
         api=self.api;data=self.store()
         with data.lock:row=dict(data.data['autopilot_runs'][key])
+        if fiction.retired(row):
+            self.retire_unwanted()
+            return
         job_id=row['job_id'];folder=api.OUTPUTS_DIR/'facebook_autopilot'/job_id
         clip_url=f'/outputs/facebook_autopilot/{job_id}/facebook_original.mp4'
         media=folder/'facebook_original.mp4'
@@ -225,7 +266,7 @@ class Runner:
                         facebook_autopilot_key=key,facebook_source_rights='owned',
                         confirm_source_rights=True,source_rights_evidence=
                         'Naskah dan animasi demonstrasi diproduksi asli di ClipForge; narasi neural memakai layanan proyek, tanpa footage atau musik pihak lain.',
-                        max_duration=55,auto_upload_youtube=False)
+                        max_duration=(row.get('storytelling') or {}).get('max_seconds',55),auto_upload_youtube=False)
                     api.jobs[job_id]=api.ClipJob(id=job_id,status='queued',request=request,
                         created_at=row['created_at'],updated_at=now(),source_title=row['title'],source_uploader='Produksi asli RYUUNDY')
                     api.save_jobs_unlocked()
@@ -242,14 +283,22 @@ class Runner:
                 source_plan=row.get('authored_plan')
                 if not source_plan:
                     with data.lock:previous=[r['script_sha256'] for r in data.data['autopilot_runs'].values() if r.get('script_sha256')]
-                    source_plan=originals.author(originals.plan(row['content_seed'],row['kind'],
+                    draft=originals.plan(row['content_seed'],row['kind'],
                         topic=row.get('topic'),series=row.get('series','digital'),
-                        custom_topic=row.get('custom_topic'),style=row.get('style')),
-                        previous,**({'production_version':row['production_version']} if row.get('production_version') else {}))
+                        custom_topic=row.get('custom_topic'),style=row.get('style'))
+                    if row.get('editorial'):draft['editorial']=row['editorial']
+                    if row.get('storytelling'):draft['storytelling']=row['storytelling']
+                    source_plan=originals.author(draft,
+                        previous,**({'production_version':row['production_version']} if row.get('production_version') else {}),
+                        **(dict(progress=progress) if row.get('storytelling') else {}))
+                    with data.lock:history=list(data.data['autopilot_runs'].values())
+                    fiction.validate_plan(source_plan,history)
                     self.update(key,authored_plan=source_plan,script_sha256=source_plan['script_sha256'],title=source_plan['title'])
                 if row.get('repair_attempted'):
                     source_plan['repair_attempted']=True
                     if not source_plan.get('production'):source_plan['caption_font_size']=58
+                with data.lock:history=list(data.data['autopilot_runs'].values())
+                fiction.validate_plan(source_plan,history)
                 media=originals.render(source_plan,folder,progress)
             sidecar=json.loads(media.with_suffix('.json').read_text())
             if job_id in api.cancelled_job_ids:raise InterruptedError('Produksi Facebook dibatalkan.')
@@ -425,6 +474,7 @@ class Runner:
         if not self.lock.acquire(blocking=False):return
         try:
             self.synchronize()
+            self.retire_unwanted()
             if not self.enabled():
                 if self.cleanup:self.cleanup()
                 self.note('Otomasi Facebook dijeda.');return
@@ -462,10 +512,10 @@ class Runner:
                 recent_rows=sorted(runs.values(),key=lambda r:r.get('created_at',''))[-7:]
                 series=policy.config(data.data.get('autopilot'))['series']
                 if series==stories.SERIES_KEY:
-                    picked=production.choose_topic(slot['content_seed'],
-                        {r.get('custom_topic') for r in recent_rows},
-                        [r.get('style') for r in recent_rows if r.get('style')])
+                    picked=self.pick_story(slot['content_seed'],list(runs.values()))
                     content=stories.plan(slot['content_seed'],slot['kind'],picked['text'],style=picked['style'])
+                    content['editorial']=picked['editorial']
+                    content['storytelling']=storytelling.profile(slot['kind'],content['editorial'])
                 else:
                     recent={r.get('topic') for r in recent_rows}
                     topic=creative.choose_topic(slot['content_seed'],originals.topic_keys(series),recent)
@@ -476,6 +526,8 @@ class Runner:
                          'production_version':production.CURRENT_VERSION if content.get('story') else None,
                          'custom_topic':content.get('custom_topic'),
                          'style':(content.get('story') or {}).get('style'),
+                         'editorial':content.get('editorial'),
+                         'storytelling':content.get('storytelling'),
                          'status':'reserved','job_id':uuid.uuid4().hex,
                          'created_at':now(),'updated_at':now(),'progress_percent':0,
                          'message':'Slot Facebook dicatat; menyiapkan cerita topik.' if content.get('story')
@@ -488,6 +540,7 @@ class Runner:
         while not self.stop.is_set():
             self.wakeup.clear()
             try:
+                self.retire_unwanted()
                 self.consume_requested()
                 self.tick()
             except Exception as exc:self.note('Otomasi menunggu pemulihan: '+originals.qc.safe_error_detail(exc))

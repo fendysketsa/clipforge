@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "seed": "facebook-variety-preview-20261202",
+  "kind": "reel",
+  "topic": "story",
+  "series": "topik",
+  "custom_topic": "Sari mengira penjaga toko mengusirnya menjelang tutup; penjaga justru mengantarnya ke penjahit yang masih bekerja",
+  "title": "Sari dan Penjaga Toko Kain",
+  "stages": [
+    {
+      "title": "Pertanyaan",
+      "text": "Sari merasa ditekan oleh penjaga toko saat tutup mendekat."
+    },
+    {
+      "title": "Konteks",
+      "text": "Penjaga tidak mengusir, melainkan menawarkan mengantar Sari ke penjahit yang masih menjahi di bengkel sebelah."
+    },
+    {
+      "title": "Bandingkan",
+      "text": "Di bengkel, penjahit tua masih fokus pada mesin jahit, jarum bergerak cepat, kain biru di bawah kaki kaca, Sari terkejut melihat cahaya kuning memenuhi ruang sempit."
+    },
+    {
+      "title": "Kesimpulan",
+      "text": "Sari merasa diterima, bukan ditolak, dan perbaikan kainnya selesai sebelum toko benar-benar tutup, sementara penjaga menunggu di luar dengan ramah, dia pulang dengan hati tenang dan kain yang rapi."
+    }
+  ],
+  "engagement": {
+    "version": 1,
+    "hook_seconds": 2.0,
+    "hook": "Cerita Moral: Sari mengira penjaga toko mengusirnya menjelang tutup; penjaga…",
+    "open_loop": "Apa yang bisa kita lakukan hari ini?",
+    "payoff_echo": true,
+    "discussion_prompt": "Bagian mana yang paling menggambarkan dinamika di sekolah atau kampus?",
+    "theme": "",
+    "edit": {
+      "front_load_hook": true,
+      "protect_payoff": true,
+      "natural_loop_without_repeated_footage": true,
+      "no_fake_urgency": true
+    },
+    "limits": {
+      "views_guaranteed": false,
+      "actual_retention_prediction": false,
+      "fabricated_news": false,
+      "engagement_bait": false
+    },
+    "rejection_reason": ""
+  },
+  "files": [],
+  "caption": "Cerita fiksi orisinal. Sari mengira penjaga toko mengusirnya menjelang tutup; penjaga justru mengantarnya ke penjahit yang masih bekerja",
+  "visual_type": "authored_cinematic_illustrations",
+  "third_party_footage": false,
+  "third_party_music": false,
+  "synthetic_voice": true,
+  "narration_provider": "edge_neural_id-ID-ArdiNeural",
+  "story": {
+    "version": 1,
+    "style": "moral_anak",
+    "layout": "compare",
+    "topic_text": "Sari mengira penjaga toko mengusirnya menjelang tutup; penjaga justru mengantarnya ke penjahit yang masih bekerja",
+    "concept": "Satu kebiasaan baik ditunjukkan lewat kejadian sederhana di sekolah atau di rumah.",
+    "panels": [
+      {
+        "label": "Keadaan",
+        "caption": "Situasi sederhana yang mudah dikenali.",
+        "icon": "people"
+      },
+      {
+        "label": "Pilihan baik",
+        "caption": "Satu langkah kecil yang bisa ditiru.",
+        "icon": "heart"
+      }
+    ],
+    "authored": true,
+    "original_storyboard": true,
+    "claims": "relatable_framing",
+    "cast": "host",
+    "scene": "everyday",
+    "visual_scene": {
+      "time_of_day": "day",
+      "setting": "neutral",
+      "mood": "calm",
+      "simulation": false,
+      "basis": "keyword_fallback"
+    },
+    "characters": [],
+    "breakdown": "",
+    "storyboard": [
+      {
+        "role": "hook",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "mechanism"
+      },
+      {
+        "role": "context",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      },
+      {
+        "role": "turn",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "warning"
+      },
+      {
+        "role": "payoff",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      }
+    ],
+    "visual_renderer": "cinematic_illustrated_film"
+  },
+  "render_engine": "cinematic_illustrated_film",
+  "plan_sha256": "bdc1bf6c6137c27e87400a114e485f9b21533d8b41bae328494db4eff7391908",
+  "editorial": {
+    "version": 1,
+    "story_id": "toko-tutup",
+    "mode": "standalone",
+    "genre": "empathy",
+    "premise": "Sari mengira penjaga toko mengusirnya menjelang tutup; penjaga justru mengantarnya ke penjahit yang masih bekerja",
+    "fiction": true
+  },
+  "output_aspect": "9:16",
+  "authoring": "cinematic_film_pending_render_qc",
+  "production": {
+    "version": 2,
+    "engine": "cinematic_illustrated_film",
+    "topic": "Sari mengira penjaga toko mengusirnya menjelang tutup; penjaga justru mengantarnya ke penjahit yang masih bekerja",
+    "motion_kind": "camera_over_still_artwork",
+    "meaning": "Kelembutan dan empati dapat mengubah kesalahpahaman menjadi koneksi yang hangat.",
+    "art_bible": "English: coherent cinematic illustrated realism, lighting and palette",
+    "location_bible": "English: recurring architecture, time of day, layout and materials",
+    "characters": [
+      {
+        "id": "CHAR_001",
+        "name": "Sari",
+        "appearance": "English: 28 years old, oval face, soft brown eyes, shoulder-length black wavy hair, dusty rose blouse, navy trousers, brown leather tote."
+      },
+      {
+        "id": "CHAR_002",
+        "name": "Budi",
+        "appearance": "English: 45 years old, square face, scar above left eyebrow, short graying hair, dark blue security uniform, white shirt underneath, black shoes."
+      },
+      {
+        "id": "CHAR_003",
+        "name": "Ibu Lina",
+        "appearance": "English: 52 years old, round face, thin spectacles, gray hair tied in a bun, cream kebaya, batik sarong."
+      }
+    ],
+    "scenes": [
+      {
+        "scene_id": "SCENE_001",
+        "narration": "Sari merasa ditekan oleh penjaga toko saat tutup mendekat.",
+        "initial_state": "Sari berdiri di tengah toko tekstil sore hari, rak kain warna-warni di sekitarnya, lampu menyala, pintu kaca menunjuk ke jalan yang gelap.",
+        "end_state": "Penjaga mendekat Sari di dekat pintu keluar, tas tangan di tangannya, Sari terlihat khawatir dan berdiri diam.",
+        "shots": [
+          {
+            "visible_moment": "Sari stands alone in a textile shop at dusk, bolts of colorful fabric on wooden shelves, warm overhead bulbs casting soft shadows, glass windows reflecting the darkening street.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "push_in",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close-up of Sari's anxious expression, dusty rose blouse, brown leather tote gripped tightly, blurred shop shelves behind her, dim evening light.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "pull_out",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_002",
+        "narration": "Penjaga tidak mengusir, melainkan menawarkan mengantar Sari ke penjahit yang masih menjahi di bengkel sebelah.",
+        "initial_state": "Penjaga mendekat Sari di dekat pintu keluar, tas tangan di tangannya, Sari terlihat khawatir dan berdiri diam.",
+        "end_state": "Sari dan penjaga berjalan di trotoar malam, lampu jalan menyala, bengkel penjahit terlihat di ujung jalan, udara sejuk.",
+        "shots": [
+          {
+            "visible_moment": "Wide shot of Sari and Budi walking along a tiled sidewalk at night, street lamps glowing orange, tailor shop sign visible in the distance, brick buildings on both sides.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "framing": "wide",
+            "camera": "pan_left",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Medium shot of Budi in dark blue uniform gesturing toward a lit workshop doorway, Sari listening with softened expression, evening sky deep blue above.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "framing": "medium",
+            "camera": "hold",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_003",
+        "narration": "Di bengkel, penjahit tua masih fokus pada mesin jahit, jarum bergerak cepat, kain biru di bawah kaki kaca, Sari terkejut melihat cahaya kuning memenuhi ruang sempit.",
+        "initial_state": "Sari dan penjaga berjalan di trotoar malam, lampu jalan menyala, bengkel penjahit terlihat di ujung jalan, udara sejuk.",
+        "end_state": "Penjahit tua mengangkat kepala dari mesin, tersenyum lembut, dan mengajak Sari duduk di kursi kayu di sampingnya.",
+        "shots": [
+          {
+            "visible_moment": "Wide shot of the tailor's workshop, Ibu Lina at a sewing machine under a yellow lamp, bolts of blue fabric on a table, wooden walls cluttered with thread spools.",
+            "characters": [
+              "CHAR_003"
+            ],
+            "framing": "wide",
+            "camera": "push_in",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Medium shot of Ibu Lina raising her head from the machine, thin spectacles glinting, gentle smile, cream kebaya and batik sarong, Sari standing nearby in dusty rose blouse.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_003"
+            ],
+            "framing": "medium",
+            "camera": "pull_out",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_004",
+        "narration": "Sari merasa diterima, bukan ditolak, dan perbaikan kainnya selesai sebelum toko benar-benar tutup, sementara penjaga menunggu di luar dengan ramah, dia pulang dengan hati tenang dan kain yang rapi.",
+        "initial_state": "Penjahit tua mengangkat kepala dari mesin, tersenyum lembut, dan mengajak Sari duduk di kursi kayu di sampingnya.",
+        "end_state": "Sari keluar dengan kain yang telah rapi, penjaga menunggu di bawah lampu jalan, malam tenang di sekitar toko.",
+        "shots": [
+          {
+            "visible_moment": "Close-up of Sari smiling with relief, holding a neatly folded blue cloth, warm workshop light on her face, soft focus background of sewing threads.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "pan_right",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Wide shot of the workshop exterior at night, Budi standing under a streetlamp watching Sari exit with the cloth, quiet street, brick wall, dim lantern light.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "framing": "wide",
+            "camera": "hold",
+            "weight": 1
+          }
+        ]
+      }
+    ]
+  },
+  "script_sha256": "7958cc4db0260b44397e73b110efbb11d2c380b2f5749854e843d413731faf10"
+}

@@ -26,6 +26,8 @@ import facebook_autopilot
 import facebook_creative as creative
 import facebook_motion as motion
 import facebook_cleanup
+import facebook_story_catalogue as fiction
+import facebook_storytelling as storytelling
 from source_download import redact as redact_diagnostic
 
 
@@ -151,6 +153,11 @@ def install(app, api):
 
     def qc(job, clip):
         issues = []
+        data=store()
+        with data.lock:
+            planned=data.data.get('autopilot_runs',{}).get(job.request.facebook_autopilot_key) or {}
+        if fiction.retired(planned) or fiction.retired(clip.title or job.source_title or ''):
+            issues.append('Tema Pak RT/pocong/ronda dinonaktifkan operator untuk publikasi berikutnya.')
         if job.request.target_platform != 'facebook':
             issues.append('Hanya render khusus Facebook yang dapat diunggah di ruang ini.')
         if job.status != 'completed':
@@ -164,14 +171,15 @@ def install(app, api):
         if path is None or not path.is_file() or not path.resolve().is_relative_to(api.OUTPUTS_DIR.resolve()):
             return {'decision': 'HOLD', 'issues': [*issues, 'File hasil tidak ditemukan.']}
         encoded_duration=None
+        sidecar=api.clip_sidecar_payload(clip)
+        source_plan=sidecar.get('original_demo') if job.request.facebook_autopilot_key else None
         try:
             probe = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_streams',
                 '-show_format', '-of', 'json', str(path)], timeout=20))
-            issues.extend(strategy.media_issues(probe))
-            encoded_duration=float(probe['format']['duration']) if not strategy.media_issues(probe) else None
+            issues.extend(strategy.media_issues(probe,storytelling_plan=source_plan))
+            encoded_duration=float(probe['format']['duration']) if not strategy.media_issues(probe,storytelling_plan=source_plan) else None
         except Exception:
             issues.append('Media encoded belum dapat diverifikasi.')
-        sidecar = api.clip_sidecar_payload(clip)
         facebook = sidecar.get('facebook') or {}
         if facebook.get('version') != strategy.VERSION:
             issues.append('Profil render Facebook belum terverifikasi.')
@@ -196,9 +204,12 @@ def install(app, api):
             issues.append('Caption Facebook belum tersedia.')
         if any(marker in caption.lower() for marker in ['http://', 'https://', 'www.', 'sumber:', 'source:', 'credit:']):
             issues.append('Caption publik masih mengandung sumber atau tautan.')
+        try:profile=storytelling.settings(source_plan or {})
+        except ValueError:profile=None  # media_issues already records the invalid-profile hold.
         return {'decision': 'HOLD' if issues else 'PASS_UPLOAD', 'issues': issues,
                 'caption': caption, 'sha256': api.file_sha256(path),
-                'checked_at': now(), 'duration_target': 30, 'max_seconds': 55,
+                'checked_at': now(), 'duration_target': profile['target_seconds'] if profile else 30,
+                'max_seconds': profile['max_seconds'] if profile else 55,
                 'encoded_duration_seconds': encoded_duration,
                 'monetization': monetization.clip_assessment(job)}
 
@@ -216,8 +227,12 @@ def install(app, api):
                 remaining = api.social_upload_cooldown_remaining()
                 if remaining:
                     time.sleep(min(600, remaining))
+                with data.lock:
+                    if data.data['uploads'][identifier]['status'] != 'queued':return
                 job, clip, _ = api.find_job_clip(row['job_id'], row['clip_url'])
                 audit = qc(job, clip)
+                if row.get('kind')=='story' and (audit.get('encoded_duration_seconds') or 0)>55:
+                    raise RuntimeError('Facebook Story memakai cerita pendek; Reel dua menit tidak dipotong otomatis.')
                 if audit['issues'] or audit.get('sha256') != row['sha256']:
                     raise RuntimeError('; '.join(audit['issues']) or 'File berubah sejak masuk antrean.')
                 data.update(identifier, status='running', started_at=now(), message='Memeriksa akun dan menyiapkan Reel.')
@@ -260,10 +275,12 @@ def install(app, api):
                 'story_catalogue_version': stories.VERSION,
                 'production_engine': originals.production.capabilities(),
                 'story_styles': [dict(key=key,label=value['label'],description=value['concept'])
-                                 for key,value in stories.STYLES.items()],
-                'topic_bank': [dict(row) for row in stories.DEFAULT_TOPICS],
+                                 for key,value in stories.STYLES.items() if key != 'horor_lucu'],
+                'topic_bank': fiction.catalogue(),
                 'target_email': browser.TARGET_EMAIL,
-                'target_seconds': 30, 'max_seconds': 55,
+                'target_seconds': 120, 'max_seconds': 130,
+                'original_storytelling': dict(storytelling.PROFILE,genres=list(storytelling.GENRES)),
+                'manual_clip_max_seconds':55,'story_max_seconds':55,
                 'shared_browser': api.social_browser_is_shared(),
                 'session': status, 'niches': [{'key': key, **value} for key, value in strategy.NICHES.items()],
                 'caption_style': 'Frasa putih stabil, dua baris; caption posting singkat dan kontekstual.',
@@ -395,6 +412,8 @@ def install(app, api):
                     return dict(row)
             job, clip, _ = api.find_job_clip(job_id,clip_url)
             audit = qc(job, clip)
+            if kind=='story' and (audit.get('encoded_duration_seconds') or 0)>55:
+                raise HTTPException(409,'Reel dua menit tidak dikirim sebagai Story pendek; pilih Reel.')
             if audit['issues']:
                 raise HTTPException(409, '; '.join(audit['issues']))
             # Both exact source and hash are durable idempotency identities.

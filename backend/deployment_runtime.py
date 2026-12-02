@@ -252,8 +252,13 @@ def backend_contract(base: str) -> dict:
             or (facebook.get('production_engine') or {}).get('motion_direction_version') != 1
             or (facebook.get('production_engine') or {}).get('generated_raster_keyframes') is not True
             or (facebook.get('production_engine') or {}).get('default_production_version') != 2
+            or (facebook.get('production_engine') or {}).get('story_variety_version') != 1
+            or (facebook.get('production_engine') or {}).get('full_history_topic_guard') is not True
+            or (facebook.get('production_engine') or {}).get('retired_pak_rt') is not True
+            or (facebook.get('production_engine') or {}).get('storytelling_version') != 1
+            or (facebook.get('production_engine') or {}).get('storytelling_target_seconds') != 120
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('engine') != 'cinematic_illustrated_film'
-            or facebook.get('max_seconds') != 55
+            or facebook.get('target_seconds') != 120 or facebook.get('max_seconds') != 130
             or facebook.get('target_email') != 'fendysketsa@gmail.com'):
         raise RuntimeError('Facebook workspace or duration policy is stale')
     facebook_worker=get_json(base + '/api/facebook/autopilot')
@@ -287,6 +292,8 @@ def backend_contract(base: str) -> dict:
             'rejected_upload_cleanup_version': attention['rejected_upload_cleanup_version'],
             'upload_attention_running': attention['worker_running'],
             'facebook_workspace_version': facebook['version'], 'cron_enabled': schedule.get('enabled'),
+            'facebook_story_variety_version': facebook['production_engine']['story_variety_version'],
+            'facebook_storytelling_target_seconds':facebook['production_engine']['storytelling_target_seconds'],
             'scheduler_running': schedule.get('scheduler_running'),
             'director_policy': 4, 'source_process_limit': 2, 'facebook_autopilot_version': 1,
             'long_strategy_version': 2, 'long_compilation_fallback_version': 1, 'long_theme_count': len(themes),

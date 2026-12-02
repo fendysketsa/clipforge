@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "seed": "horror-two-minute-preview-20261202",
+  "kind": "reel",
+  "topic": "story",
+  "series": "topik",
+  "custom_topic": "Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+  "title": "Ketukan dari Lantai Kosong",
+  "stages": [
+    {
+      "title": "Pembuka",
+      "text": "Ketukan datang dari lantai kosong di tengah malam ini."
+    },
+    {
+      "title": "Tokoh dan kebutuhan",
+      "text": "Maya, 24, tidak bisa tidur. Ia butuh keheningan untuk menyelesaikan skripsi besok pagi. Ketukan itu ulang, tiga jeda, lalu dua. Ia duduk di tepi kasur, menahan napas, menunggu apakah suara akan kembali dari bawah lantai kayu yang bergetar."
+    },
+    {
+      "title": "Gangguan pertama",
+      "text": "Ia merangkak ke lantai atas yang kosong. Ketukan berhenti saat kaki menyentuh kayu, lalu memulai lagi dari bawah papan terdekat. Telapak tangannya merasa getaran lembut. Tidak ada yang terlihat di celah, hanya debu dan bayangan yang panjang di bawah lampu tunggu."
+    },
+    {
+      "title": "Tekanan meningkat",
+      "text": "Ia mencatat pola di buku catatan: panjang, pendek, pendek, jeda. Itu cocok dengan kode yang pernah ayah ajak saat ia kecil. Ketukan kini lebih keras, tidak lagi permintaan, tetapi seruan. Papan lantai di bawah perutnya bergear sedikit ke kiri."
+    },
+    {
+      "title": "Petunjuk yang terlewat",
+      "text": "Di meja kerja ada foto ayah dalam bingkai kayu tua. Di samping foto ada pita kaset yang belum pernah diputar, dengan tulisan 'Untuk Maya, bila aku tidak ada.' Ia ingat ayah selalu mengetuk meja untuk berkata 'sayang' sebelum pergi."
+    },
+    {
+      "title": "Pilihan tokoh",
+      "text": "Maya menurunkan tangan dan meniru pola ketukan pada lantai. Ia menunggu. Tidak ada balasan. Ia mengetuk lagi, lebih keras, memaksa jawaban dari kegelapan di bawah papan. Heningnya terasa seperti tahan napas rumah itu sendiri. Angin di ruangan tiba-tiba mati, meski jendela terbuka lebar."
+    },
+    {
+      "title": "Pengungkapan",
+      "text": "Lantai menjawab. Suara ayah keluar dari celah, pecah dan jauh: 'Buka, Maya. Aku di sini.' Ia meremas ubin lantai, mencari semak yang tidak ada. Ketukan pindah ke dinding belakang, kemudian ke bawah kasur, sekarang menggunakan irama detak jantungnya sendiri."
+    },
+    {
+      "title": "Akibat dan gema pembuka",
+      "text": "Ia menutup celah dengan karpet dan duduk di atasnya. Ketukan berhenti. Pagi datang, dan ia pergi meninggalkan rumah. Di foto di meja, senyuman ayah kini arah ke bawah, menuju lantai. Di celah karpet, sebuah mata gelap berkedip, meniru ketukan pertama malam itu."
+    }
+  ],
+  "engagement": {
+    "version": 1,
+    "hook_seconds": 2.0,
+    "hook": "Cerita Orisinal: Maya mendengar ketukan dari lantai kosong; pola ketukannya…",
+    "open_loop": "Cerita Orisinal: Maya mendengar ketukan dari lantai kosong; pola ketukannya…",
+    "payoff_echo": true,
+    "discussion_prompt": "Dari “Cerita Orisinal: Maya mendengar ketukan dari lantai kosong; pola”, keputusan mana yang paling masuk akal menurutmu?",
+    "theme": "",
+    "edit": {
+      "front_load_hook": true,
+      "protect_payoff": true,
+      "natural_loop_without_repeated_footage": true,
+      "no_fake_urgency": true
+    },
+    "limits": {
+      "views_guaranteed": false,
+      "actual_retention_prediction": false,
+      "fabricated_news": false,
+      "engagement_bait": false
+    },
+    "rejection_reason": ""
+  },
+  "files": [],
+  "caption": "Cerita fiksi orisinal. Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+  "visual_type": "authored_cinematic_illustrations",
+  "third_party_footage": false,
+  "third_party_music": false,
+  "synthetic_voice": true,
+  "narration_provider": "edge_neural_id-ID-ArdiNeural",
+  "story": {
+    "version": 1,
+    "style": "cerita_orisinal",
+    "layout": "compare",
+    "topic_text": "Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+    "concept": "Cerita fiksi dengan tokoh, konflik, perubahan dan akhir yang utuh; genre berganti mengikuti riwayat.",
+    "panels": [
+      {
+        "label": "Kejadian",
+        "caption": "Satu kejadian memulai cerita.",
+        "icon": "people"
+      },
+      {
+        "label": "Perubahan",
+        "caption": "Pilihan tokoh membawa akibat yang jelas.",
+        "icon": "spark"
+      }
+    ],
+    "authored": true,
+    "original_storyboard": true,
+    "claims": "relatable_framing",
+    "cast": "host",
+    "scene": "everyday",
+    "visual_scene": {
+      "time_of_day": "day",
+      "setting": "neutral",
+      "mood": "calm",
+      "simulation": false,
+      "basis": "keyword_fallback"
+    },
+    "characters": [],
+    "breakdown": "",
+    "storyboard": [
+      {
+        "role": "hook",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "mechanism"
+      },
+      {
+        "role": "context",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      },
+      {
+        "role": "turn",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "warning"
+      },
+      {
+        "role": "payoff",
+        "time_of_day": "day",
+        "setting": "neutral",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      }
+    ],
+    "visual_renderer": "cinematic_illustrated_film"
+  },
+  "render_engine": "cinematic_illustrated_film",
+  "plan_sha256": "1d069b0264e470e8a2d90411a8fad5838addc0adb1826849e3a13da6adf58d8a",
+  "editorial": {
+    "version": 1,
+    "story_id": "ketukan-lantai",
+    "mode": "standalone",
+    "genre": "horror",
+    "premise": "Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+    "fiction": true
+  },
+  "storytelling": {
+    "version": 1,
+    "format": "original_story_120",
+    "target_seconds": 120,
+    "min_seconds": 110,
+    "max_seconds": 130,
+    "scene_count": 8,
+    "min_words": 290,
+    "max_words": 350,
+    "min_shots": 16,
+    "max_shots": 24
+  },
+  "output_aspect": "9:16",
+  "authoring": "cinematic_film_pending_render_qc",
+  "production": {
+    "version": 2,
+    "engine": "cinematic_illustrated_film",
+    "topic": "Maya mendengar ketukan dari lantai kosong; pola ketukannya cocok dengan pesan ayah yang belum sempat ia dengar",
+    "motion_kind": "camera_over_still_artwork",
+    "meaning": "Grief can make us answer a mimic wearing a loved one's voice.",
+    "art_bible": "English: coherent cinematic illustrated realism, lighting and palette. Muted teal and amber palette, soft film grain, volumetric dust, sharp chiaroscuro shadows, detailed wood grain and fabric textures.",
+    "location_bible": "English: recurring architecture, time of day, layout and materials. A two-story colonial-style house at night, upstairs empty bedroom with wide plank wooden floors, gaps between boards, a desk against the wall, a window open to darkness, morning light in the final scene, dusty and quiet.",
+    "characters": [
+      {
+        "id": "CHAR_001",
+        "name": "Maya",
+        "appearance": "English: 24 years old, slender build, round face, dark brown shoulder-length hair, wearing an oversized heather grey sweater and navy blue pants, barefoot."
+      },
+      {
+        "id": "CHAR_002",
+        "name": "Ayah",
+        "appearance": "English: 54 years old, square jaw, graying hair at temples, wearing a white button-down shirt and brown trousers, appears in a framed photograph."
+      }
+    ],
+    "scenes": [
+      {
+        "scene_id": "SCENE_001",
+        "narration": "Ketukan datang dari lantai kosong di tengah malam ini.",
+        "initial_state": "Rumah sepi pada malam ini.",
+        "end_state": "Maya mendengar ritme ketukan di bawah lantai; rumah sepi selain suara itu.",
+        "shots": [
+          {
+            "visible_moment": "Wide shot of an empty upstairs bedroom at night; Maya's bed is visible in the corner, moonlight falls across wide wooden floorboards, a narrow gap between two planks glows amber, dust floats in still air.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "push_in",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close shot of Maya lying in bed, eyes open, ear pressed toward the floor, wearing an oversized heather grey sweater, dark brown hair spread on the pillow.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_002",
+        "narration": "Maya, 24, tidak bisa tidur. Ia butuh keheningan untuk menyelesaikan skripsi besok pagi. Ketukan itu ulang, tiga jeda, lalu dua. Ia duduk di tepi kasur, menahan napas, menunggu apakah suara akan kembali dari bawah lantai kayu yang bergetar.",
+        "initial_state": "Maya mendengar ritme ketukan di bawah lantai; rumah sepi selain suara itu.",
+        "end_state": "Maya duduk di tepi kasur, menahan napas, menunggu ketukan kembali dari bawah lantai kayu yang bergetar.",
+        "shots": [
+          {
+            "visible_moment": "Medium shot of Maya sitting on the bed edge, bare feet touching the floor, notebook on her lap, nightstand lamp casting a small pool of light.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "medium",
+            "camera": "pan_right",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close shot of Maya's hand clutching the bedsheet, knuckles white, eyes wide in the dark as she listens.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_003",
+        "narration": "Ia merangkak ke lantai atas yang kosong. Ketukan berhenti saat kaki menyentuh kayu, lalu memulai lagi dari bawah papan terdekat. Telapak tangannya merasa getaran lembut. Tidak ada yang terlihat di celah, hanya debu dan bayangan yang panjang di bawah lampu tunggu.",
+        "initial_state": "Maya duduk di tepi kasur, menahan napas, menunggu ketukan kembali dari bawah lantai kayu yang bergetar.",
+        "end_state": "Maya merangkak di lantai atas kosong; ketukan berhenti di bawah kakinya, lalu memulai lagi dari bawah papan terdekat, hanya debu dan bayangan panjang terlihat di celah.",
+        "shots": [
+          {
+            "visible_moment": "Wide shot of Maya crawling across the empty upper floor toward a floorboard gap, her grey sweater and navy pants visible in the dim room.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "pull_out",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Insert close-up of Maya's fingertips pressing on a wooden floorboard, faint vibration visible, dust falling from the gap beneath.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "insert",
+            "camera": "hold",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_004",
+        "narration": "Ia mencatat pola di buku catatan: panjang, pendek, pendek, jeda. Itu cocok dengan kode yang pernah ayah ajak saat ia kecil. Ketukan kini lebih keras, tidak lagi permintaan, tetapi seruan. Papan lantai di bawah perutnya bergear sedikit ke kiri.",
+        "initial_state": "Maya merangkak di lantai atas kosong; ketukan berhenti di bawah kakinya, lalu memulai lagi dari bawah papan terdekat, hanya debu dan bayangan panjang terlihat di celah.",
+        "end_state": "Maya mencatat pola di buku catatan; cocok dengan kode ayah. Ketukan lebih keras, bukan permintaan tetapi seruan, dan papan di bawah perutnya bergear ke kiri.",
+        "shots": [
+          {
+            "visible_moment": "Medium shot of Maya kneeling on the floor, notebook open, pencil writing dots and dashes that match the knocking pattern.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "medium",
+            "camera": "pan_left",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close shot of the floorboard under Maya's knee shifting slightly left, a crack widening to reveal darkness underneath.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_005",
+        "narration": "Di meja kerja ada foto ayah dalam bingkai kayu tua. Di samping foto ada pita kaset yang belum pernah diputar, dengan tulisan 'Untuk Maya, bila aku tidak ada.' Ia ingat ayah selalu mengetuk meja untuk berkata 'sayang' sebelum pergi.",
+        "initial_state": "Maya mencatat pola di buku catatan; cocok dengan kode ayah. Ketukan lebih keras, bukan permintaan tetapi seruan, dan papan di bawah perutnya bergear ke kiri.",
+        "end_state": "Di meja ada foto ayah dalam bingkai kayu tua dan pita kaset tertulis 'Untuk Maya, bila aku tidak ada.' Ayah dulu mengetuk meja untuk mengatakan 'sayang'.",
+        "shots": [
+          {
+            "visible_moment": "Wide shot of a desk against the wall, an old wooden-framed photograph of her father standing beside an unplayed cassette tape, lamp shadow stretching across the floor.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "framing": "wide",
+            "camera": "push_in",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close shot of the photograph showing her father smiling with his hand on a table, next to the cassette label handwritten 'Untuk Maya, bila aku tidak ada.'",
+            "characters": [
+              "CHAR_002"
+            ],
+            "framing": "close",
+            "camera": "pull_out",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_006",
+        "narration": "Maya menurunkan tangan dan meniru pola ketukan pada lantai. Ia menunggu. Tidak ada balasan. Ia mengetuk lagi, lebih keras, memaksa jawaban dari kegelapan di bawah papan. Heningnya terasa seperti tahan napas rumah itu sendiri. Angin di ruangan tiba-tiba mati, meski jendela terbuka lebar.",
+        "initial_state": "Di meja ada foto ayah dalam bingkai kayu tua dan pita kaset tertulis 'Untuk Maya, bila aku tidak ada.' Ayah dulu mengetuk meja untuk mengatakan 'sayang'.",
+        "end_state": "Maya meniru pola ketukan pada lantai, tidak ada balasan, lalu mengetuk lebih keras. Hening seperti rumah menahan napas; angin mati meski jendela terbuka.",
+        "shots": [
+          {
+            "visible_moment": "Medium shot of Maya's hand tapping the floorboards in a repeated pattern, her body tense, curtains still at the open window behind her.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "medium",
+            "camera": "pan_right",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close shot of Maya's face in profile, ear pressed to the floor, expression shifting from hopeful to fearful, sweat on her temple.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_007",
+        "narration": "Lantai menjawab. Suara ayah keluar dari celah, pecah dan jauh: 'Buka, Maya. Aku di sini.' Ia meremas ubin lantai, mencari semak yang tidak ada. Ketukan pindah ke dinding belakang, kemudian ke bawah kasur, sekarang menggunakan irama detak jantungnya sendiri.",
+        "initial_state": "Maya meniru pola ketukan pada lantai, tidak ada balasan, lalu mengetuk lebih keras. Hening seperti rumah menahan napas; angin mati meski jendela terbuka.",
+        "end_state": "Lantai menjawab dengan suara ayah dari celah: 'Buka, Maya. Aku di sini.' Ia mencari semak yang tidak ada; ketukan pindah ke dinding dan bawah kasur, menggunakan irama detak jantungnya.",
+        "shots": [
+          {
+            "visible_moment": "Wide shot of Maya prying at floor tiles with her fingers, darkness gaping beneath the boards, the room dim and silent except for implied sound from below.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "pull_out",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close shot of Maya's chest rising fast, her heartbeat visible in her neck, knocking implied from the wall directly behind her.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_008",
+        "narration": "Ia menutup celah dengan karpet dan duduk di atasnya. Ketukan berhenti. Pagi datang, dan ia pergi meninggalkan rumah. Di foto di meja, senyuman ayah kini arah ke bawah, menuju lantai. Di celah karpet, sebuah mata gelap berkedip, meniru ketukan pertama malam itu.",
+        "initial_state": "Lantai menjawab dengan suara ayah dari celah: 'Buka, Maya. Aku di sini.' Ia mencari semak yang tidak ada; ketukan pindah ke dinding dan bawah kasur, menggunakan irama detak jantungnya.",
+        "end_state": "Maya menutup celah dengan karpet dan duduk di atasnya. Pagi datang, ia pergi. Di foto, senyuman ayah arah ke bawah. Di celah karpet, mata gelap berkedip meniru ketukan pertama.",
+        "shots": [
+          {
+            "visible_moment": "Wide shot of Maya sitting on a rug covering the floor crack, morning light through the window, the desk and photo visible in the background.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "hold",
+            "weight": 1
+          },
+          {
+            "visible_moment": "Close shot of a dark eye blinking in the rug gap, with the tilted photograph of her father in the background, his smile now pointing toward the floor.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "framing": "insert",
+            "camera": "push_in",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "narrative": {
+      "dramatic_question": "Apakah ketukan di bawah lantai benar-benar pesan terakhir ayah Maya, atau sesuatu yang menirunya?",
+      "opening_clue": "Pola ketukan dari lantai kosong cocok dengan kode yang pernah ayah ajak pada Maya saat kecil.",
+      "reveal": "Lantai menjawab dengan suara ayah yang pecah, tetapi ketukan kemudian pindah ke dinding dan bawah kasur menggunakan irama detak jantung Maya.",
+      "meaningful_payoff": "Maya menutup celah dengan karpet dan pergi, namun foto ayah miring ke bawah dan mata gelap berkedip di celah karpet, menunjukkan peniruan masih berlanjut.",
+      "ending_echo": "Mata gelap di celah karpet meniru ketukan pertama malam itu, menggema pembuka."
+    }
+  },
+  "script_sha256": "28aa057bbca8435bfca2d2f65b08abecfd309964784834e587d1975fd17aa7f2"
+}

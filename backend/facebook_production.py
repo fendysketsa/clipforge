@@ -10,6 +10,8 @@ import math
 import re
 
 import facebook_stories as stories
+import facebook_story_catalogue as fiction
+import facebook_storytelling as storytelling
 from llm import AIConfig, chat_completion, extract_json
 
 VERSION = 1
@@ -57,6 +59,10 @@ def capabilities():
     from facebook_film import capabilities as film_capabilities
     return dict(version=CURRENT_VERSION, engine='cinematic_illustrated_film', visual_style='cinematic_illustrated_realism',
                 automatic_topic_selection=True, semantic_storyboard=True,
+                story_variety_version=fiction.VERSION, full_history_topic_guard=True,
+                storytelling_version=storytelling.VERSION,storytelling_target_seconds=120,
+                storytelling_genres=list(storytelling.GENRES),
+                original_fiction=True, numbered_series=True, retired_pak_rt=True,
                 character_bible=True, action_driven_animation=False,
                 measured_narration_timing=True, independent_render_qc=True,
                 motion_direction_version=DIRECTION_VERSION, parallax_layers=False,
@@ -69,7 +75,7 @@ def capabilities():
 
 
 def automatic_candidate(topic):
-    return not (SOURCE_REQUIRED.search(topic) or ENGINE_REQUIRED.search(topic))
+    return not (SOURCE_REQUIRED.search(topic) or ENGINE_REQUIRED.search(topic) or fiction.retired(topic))
 
 
 def choose_topic(seed, recent=(), recent_styles=()):

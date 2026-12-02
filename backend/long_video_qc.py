@@ -270,6 +270,41 @@ def limited_frames(frames: list[dict]) -> list[dict]:
     return picked
 
 
+def review_story_frame_batches(evidence,frames,config):
+    """Review every two-minute story illustration while respecting provider image limits."""
+    import facebook_storytelling as storytelling
+    frames=list(frames)
+    width=MAX_REVIEW_IMAGES-2
+    groups=[frames[1:-1][i:i+width] for i in range(0,len(frames)-2,width)]
+    results=[]
+    for index,group in enumerate(groups):
+        batch=[frames[0],*group,frames[-1]]
+        detail={**evidence,'visual_review_batch':dict(index=index+1,total=len(groups),
+            timestamps=[f['timestamp_seconds'] for f in batch],full_narrative_context=True)}
+        results.append(vision_review(detail,batch,config=config))
+    if any(r.get('decision') not in {'PASS_UPLOAD','REPAIR_ONCE','DROP_SOURCE'}
+           or type(r.get('confidence')) not in (int,float) or not 0<=r['confidence']<=1 for r in results):
+        raise ValueError('QC satu bagian visual belum valid; tidak boleh menyimpulkan seluruh cerita lolos.')
+    combined={}
+    fields={'hard_gates':GATES,'ai_checks':CHECKS,
+            'production_checks':('topic','meaning','character_consistency','motion','scene_continuity','audio_visual_sync','visual_quality'),
+            'storytelling_checks':storytelling.QC_CHECKS}
+    for field,keys in fields.items():
+        if any(not isinstance(r.get(field),dict) or any(type(r[field].get(k)) is not bool for k in keys) for r in results):
+            raise ValueError('Pemeriksaan wajib hilang dari salah satu batch visual cerita.')
+        combined[field]={key:all(r[field][key] is True for r in results) for key in keys}
+    combined.update(decision='DROP_SOURCE' if any(r['decision']=='DROP_SOURCE' for r in results) else
+        'REPAIR_ONCE' if any(r['decision']=='REPAIR_ONCE' for r in results) else 'PASS_UPLOAD',
+        confidence=min(r['confidence'] for r in results),
+        evidence=[line for r in results for line in r.get('evidence',[])],
+        repair_instructions=list(dict.fromkeys(line for r in results for line in r.get('repair_instructions',[]))),
+        scene_repairs=list(dict.fromkeys(scene for r in results for scene in r.get('scene_repairs',[]))),
+        visual_review_batches=[dict(index=i+1,decision=r['decision'],confidence=r['confidence'],
+            timestamps=[frames[0]['timestamp_seconds'],*[f['timestamp_seconds'] for f in groups[i]],frames[-1]['timestamp_seconds']])
+            for i,r in enumerate(results)])
+    return combined
+
+
 def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = None) -> dict:
     config = config if config is not None else provider_config()
     base = config["base_url"].rstrip("/")
@@ -278,6 +313,8 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
         raise ConnectionError("Configure a vision-capable CLIPFORGE_QC_AI_BASE_URL and CLIPFORGE_QC_AI_MODEL")
     if urlparse(base).hostname not in {"localhost", "127.0.0.1", "::1", "host.docker.internal"} and not config["media_export_authorized"]:
         raise PermissionError("External media export requires explicit operator approval")
+    if evidence.get('storytelling') and len(frames)>MAX_REVIEW_IMAGES and not evidence.get('visual_review_batch'):
+        return review_story_frame_batches(evidence,frames,config)
     frames = limited_frames(frames)
     audio_samples = evidence.get("audio_samples", [])
     prompt_evidence = {k: v for k, v in evidence.items() if k != "audio_samples"}
@@ -358,10 +395,23 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
             'actions and object interactions actually occur, identity stays stable and scene end states '
             'lead to the next start. Camera zoom, idle swaying and text cards do not prove meaningful action. '
             'Only bounded visual camera/pose repairs are available; narration, character Bible and endpoint state cannot change. ')
+        scene_ids=[s.get('scene_id') for s in evidence['production_contract'].get('scenes',[])]
         prompt += (
             'Every production_check must be true for PASS_UPLOAD. For REPAIR_ONCE return scene_repairs '
-            'as a nonempty list of exact SCENE_001..SCENE_004 IDs. '
+            'as a nonempty list of exact scene IDs from '+json.dumps(scene_ids)+'. '
             'When those bounds cannot fix the problem return DROP_SOURCE. No invented quality scores.')
+    if evidence.get('storytelling'):
+        prompt+=('\nThis is a complete original horror or comedy story targeting two minutes. '
+            'Return storytelling_checks booleans {hook_clarity,story_complete,earned_reveal,meaningful_payoff,'
+            'rewatch_clue,genre_fit,natural_pacing}. Require a coherent conflict, character choice, earned reveal '
+            'and meaningful complete ending. Check that an opening clue receives an understandable payoff; '
+            'reject empty filler, unearned twists, generic moral lectures or an ending cut off just to demand Part 2. '
+            'Horror may use atmospheric fictional ambiguity; do not require it to become comedy or factual evidence. '
+            'Humor should arise from character and situation, without humiliating protected groups. '
+            'Do not claim viewers will return or predict views. All checks must be true for PASS_UPLOAD. '
+            'When visual_review_batch is present, judge visual quality and identity only at the supplied timestamps; '
+            'every remaining illustration is reviewed in other batches, and approval is combined only if all batches pass. '
+            'The complete narrative and audio context remain available in every batch.')
     content = [{"type": "text", "text": prompt}]
     for frame in frames:
         content.extend([

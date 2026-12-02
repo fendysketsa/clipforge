@@ -637,8 +637,9 @@ class ClipJobRequest(BaseModel):
     def _apply_channel_recovery_profile(self) -> "ClipJobRequest":
         if self.target_platform == "facebook":
             self.clip_mode = "short"
-            self.min_duration = 25
-            self.max_duration = min(55, max(26, self.max_duration))
+            narrative=bool(self.facebook_autopilot_key and self.max_duration>55)
+            self.min_duration = 110 if narrative else 25
+            self.max_duration = min(130 if narrative else 55, max(26, self.max_duration))
             self.top = min(3, self.top or 1)
             self.auto_upload_youtube = False
             self.slow_motion_no_voice = False

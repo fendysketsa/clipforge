@@ -29,6 +29,7 @@ import facebook_education as education
 import facebook_stories as stories
 import facebook_production as production
 import facebook_film as film
+import facebook_storytelling as storytelling
 from audio_mix import normalize_narration
 import long_video_qc as qc
 from llm import AIConfig,chat_completion,extract_json
@@ -205,7 +206,7 @@ def script_identity(plan):
     return hashlib.sha256(re.sub(r'\W+',' ',text).strip().encode()).hexdigest()
 
 
-def author(source_plan,previous=(),*,production_version=None):
+def author(source_plan,previous=(),*,production_version=None,progress=None):
     """Author new narration grounded in the executable demonstration, then QC it.
 
     The finite source catalog is not an endless carousel of identical scripts.
@@ -217,7 +218,7 @@ def author(source_plan,previous=(),*,production_version=None):
             raise ValueError('Versi engine produksi Facebook tidak didukung.')
         try:
             if production_version == film.VERSION:
-                return film.author(source_plan, previous, director_config())
+                return film.author(source_plan, previous, director_config(),**(dict(progress=progress) if progress else {}))
             return production.author(source_plan,previous,director_config())
         except HTTPError as exc:
             if exc.code==422:
@@ -312,7 +313,8 @@ def audio_windows(length):
     return rows
 
 
-def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%'):
+def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
+          min_seconds=26,max_seconds=55,target_seconds=None):
     from deployment_runtime import write_json
     rows=[];audio=[];cursor=0.0
     for i,stage in enumerate(stages):
@@ -328,7 +330,7 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%'):
         except (OSError, ValueError):
             pass
         if not reuse:
-            progress(12+i*7,'voice',f'Membuat narasi asli {i+1}/{len(stages)}')
+            progress(12+i*28/len(stages),'voice',f'Membuat narasi asli {i+1}/{len(stages)}')
             subprocess.run([sys.executable,'-m','edge_tts','--voice',voice_name,'--rate='+rate,
                 '--text',stage['text'],'--write-media',str(path),'--write-subtitles',str(subtitle)],
                 check=True,capture_output=True,timeout=150)
@@ -344,9 +346,10 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%'):
             cue.start+=cursor;cue.end=min(cursor+length,cue.end+cursor);rows.append(cue)
         stage.update(start=cursor,end=cursor+length)
         cursor+=length;audio.append(decoded)
-    tempo=max(.85,cursor/28) if cursor<26 else 1.0
-    if not 26<=cursor/tempo<=55:
-        raise ValueError(f'Narasi {cursor:.1f} detik di luar 26–55 detik; tidak dipotong paksa.')
+    tempo=(storytelling.measured_tempo(cursor) if target_seconds==120 else
+           max(.85,cursor/28) if cursor<26 else 1.0)
+    if not min_seconds<=cursor/tempo<=max_seconds:
+        raise ValueError(f'Narasi {cursor:.1f} detik di luar {min_seconds}–{max_seconds} detik; tidak dipotong paksa.')
     listing=folder/'voices.txt'
     listing.write_text(''.join(f"file '{p.name}'\n" for p in audio))
     combined=folder/'narration.wav'
@@ -358,7 +361,12 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%'):
         for row in rows:row.start/=tempo;row.end/=tempo
         for stage in stages:stage['start']/=tempo;stage['end']/=tempo
     measured=duration(combined)
-    if not 26<=measured<=55:raise ValueError('Durasi narasi encoded belum memenuhi profil Facebook.')
+    if not min_seconds<=measured<=max_seconds:raise ValueError('Durasi narasi encoded belum memenuhi profil Facebook.')
+    if target_seconds is not None:
+        # atempo can differ by a few samples from its arithmetic duration.
+        # The final scene and captions must close on decoded audio, not 120.0.
+        stages[-1]['end']=measured
+        for cue in rows:cue.end=min(cue.end,measured)
     return combined,rows,measured
 
 
@@ -700,7 +708,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             film.verify_evidence(media.parent,sidecar.get('renderer'))
         gates['rights']=plan.get('third_party_footage') is False and plan.get('third_party_music') is False
         probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(media)],timeout=30))
-        if strategy.media_issues(probe):raise ValueError('Format atau durasi FB tidak valid.')
+        if strategy.media_issues(probe,storytelling_plan=plan):raise ValueError('Format atau durasi FB tidak valid.')
         subprocess.run(['ffmpeg','-v','error','-xerror','-threads','1','-i',str(media),'-f','null','-'],capture_output=True,check=True,timeout=180)
         gates['media_integrity']=True
         if plan.get('story'):
@@ -739,7 +747,10 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         cues=parse_srt(subtitles)
         # A semantic/visual audit is also mandatory. This is a measured format
         # suitability floor, not an invented viral/monetization prediction.
-        context['score_floor_met']=bool(cues and len(plan['stages'])==4 and 26<=length<=55)
+        profile=storytelling.settings(plan)
+        minimum,maximum=storytelling.bounds(plan)
+        context['score_floor_met']=bool(cues and len(plan['stages'])==(profile['scene_count'] if profile else 4)
+                                       and minimum<=length<=maximum)
         frames=[]
         timestamps={.5,1.8,length/2,length-.8,*[s['start']+.5 for s in plan['stages']],
                     *(sidecar.get('render_quality_qc') or {}).get('frame_timestamps_seconds',[])}
@@ -767,6 +778,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         evidence=dict(target_platform='facebook',original_demo=True,job=context,plan=plan,
             production_contract=plan.get('production'),
             media={'duration_seconds':length},output_subtitles=subtitles,audio_samples=samples,
+            storytelling=profile,
             sound_design=design,
             education=plan.get('education'),
             story=plan.get('story'),
@@ -790,9 +802,16 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
                 raise ValueError('Izin unggah bertentangan dengan pemeriksaan hasil produksi.')
             scene_repairs=result.get('scene_repairs',[])
             if result.get('decision')=='REPAIR_ONCE' and (not isinstance(scene_repairs,list) or not scene_repairs
-                    or not all(s in {f'SCENE_{i+1:03}' for i in range(4)} for s in scene_repairs)):
+                    or not all(s in {scene['scene_id'] for scene in plan['production']['scenes']} for s in scene_repairs)):
                 raise ValueError('QC perbaikan belum menunjuk adegan yang valid.')
             production_evidence=dict(production_checks=checks,scene_repairs=scene_repairs)
+            if profile:
+                narrative=result.get('storytelling_checks')
+                if not isinstance(narrative,dict) or any(type(narrative.get(k)) is not bool for k in storytelling.QC_CHECKS):
+                    raise ValueError('QC belum memeriksa alur, pengungkapan, makna dan petunjuk tonton ulang.')
+                if result.get('decision')=='PASS_UPLOAD' and not all(narrative.values()):
+                    raise ValueError('Cerita dua menit belum lolos pemeriksaan naratif.')
+                production_evidence.update(storytelling_checks=narrative,visual_review_batches=result.get('visual_review_batches'))
         decision=qc.validate_ai_result(result,context,gates,['Full media decode and generated source identity verified.'])
         if decision['decision']=='PASS_UPLOAD' and decision['confidence']<AUTO_CONFIDENCE_MIN:
             return dict(status='pending',message='Keyakinan QC belum mencapai ambang FB Pro 0.90.',audit=None)
@@ -844,6 +863,19 @@ def automatic_pass(media: Path,job_id: str,clip_url: str) -> bool:
         if plan.get('production'):
             production.validate(plan['production'],plan)
             if any((saved.get('production_checks') or {}).get(k) is not True for k in production.QC_CHECKS):return False
+            if storytelling.settings(plan):
+                if any((saved.get('storytelling_checks') or {}).get(k) is not True for k in storytelling.QC_CHECKS):return False
+                batches=saved.get('visual_review_batches')
+                if not isinstance(batches,list) or not batches or any(
+                        b.get('decision')!='PASS_UPLOAD' or type(b.get('confidence')) not in (int,float)
+                        or not AUTO_CONFIDENCE_MIN<=b['confidence']<=1
+                        or not isinstance(b.get('timestamps'),list) or not b['timestamps']
+                        or len(b['timestamps'])>qc.MAX_REVIEW_IMAGES for b in batches):return False
+                seen={round(t,3) for b in batches for t in b['timestamps']}
+                assets=(sidecar.get('renderer') or {}).get('assets') or []
+                length=float(sidecar['output_duration_seconds'])
+                expected={round((a['start_frame']+a['end_frame'])/(2*film.FPS),3) for a in assets}|{.5,round(length-.8,3)}
+                if not assets or seen!=expected or seen!={round(t,3) for t in saved.get('frame_timestamps_seconds',[])}:return False
         if (sidecar.get('original_demo') or {}).get('render_engine')==motlab.ENGINE:
             motlab.verify_evidence(media.parent,sidecar.get('renderer'))
         elif plan.get('render_engine') == film.ENGINE:

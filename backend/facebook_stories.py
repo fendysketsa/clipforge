@@ -47,6 +47,12 @@ def _enum(value, allowed, default):
 ICONS = ('clock', 'chat', 'spark', 'alert', 'check', 'lightbulb', 'list', 'hand', 'star', 'heart', 'book', 'phone', 'people', 'question')
 
 STYLES = {
+    'cerita_orisinal': dict(
+        label='Cerita Orisinal', layout='compare', title_prefix='Cerita Orisinal',
+        concept='Cerita fiksi dengan tokoh, konflik, perubahan dan akhir yang utuh; genre berganti mengikuti riwayat.',
+        hashtags=('#CeritaOrisinal', '#CeritaPendek'), accent='#168F85', accent_soft='#E4EFE5',
+        panels=(dict(label='Kejadian', caption='Satu kejadian memulai cerita.', icon='people'),
+                dict(label='Perubahan', caption='Pilihan tokoh membawa akibat yang jelas.', icon='spark'))),
     'dulu_sekarang': dict(
         label='Dulu vs Sekarang', layout='compare', title_prefix='Dulu vs Sekarang',
         concept='Membandingkan kebiasaan lama dan cara sekarang tanpa menghakimi.',
@@ -318,13 +324,11 @@ DEFAULT_TOPICS = (
     dict(text='berbelanja dan menerima kembalian dari kasir dengan jujur', style='moral_anak'),
     dict(text='bermain kartu sambil bergiliran dengan teman', style='moral_anak'),
     dict(text='merapikan mainan bersama teman setelah selesai bermain', style='moral_anak'),
-    dict(text='pocong minta koin ke pak RT saat ronda malam', style='horor_lucu'),
-    dict(text='tim ronda mengira pocong itu tetangga yang pulang terlambat', style='horor_lucu'),
-    dict(text='pak RT menyalakan senter, pocong ikut berbaris ronda', style='horor_lucu'),
-    dict(text='pocong lupa mengikat kainnya di depan pos ronda', style='horor_lucu'),
-    dict(text='ronda malam jadi lebih ramai setelah pocong ikut ngobrol', style='horor_lucu'),
-    dict(text='pak RT menawarkan teh hangat ke pocong yang kedinginan', style='horor_lucu'),
 )
+# Old horror plans retain their renderer for remote evidence; new choices use
+# original fiction without the retired recurring cast.
+from facebook_story_catalogue import catalogue as _fiction_catalogue
+DEFAULT_TOPICS += tuple(dict(text=r['text'], style=r['style']) for r in _fiction_catalogue())
 _BANK_TEXT = {row['text'].casefold() for row in DEFAULT_TOPICS}
 
 
@@ -363,7 +367,8 @@ def resolve_style(topic: str, style=None, seed: str = '') -> str:
             best_key, best_score = key, score
     if best_key:
         return best_key
-    return STYLE_KEYS[_hash(seed + ':' + topic + ':style') % len(STYLE_KEYS)]
+    automatic_styles=tuple(key for key in STYLE_KEYS if key != 'horor_lucu')
+    return automatic_styles[_hash(seed + ':' + topic + ':style') % len(automatic_styles)]
 
 
 def display_topic(topic: str, style: str) -> str:
@@ -399,6 +404,14 @@ def _safe_title(prefix: str, topic: str) -> str:
 
 def _fallback_narration(style: str, topic: str) -> list[str]:
     rows = {
+        'cerita_orisinal': [
+            'Satu kejadian kecil mengubah rencana mereka hari itu.',
+            'Premis cerita ini adalah ' + topic + '.',
+            'Tokoh utama menghadapi keadaan yang tidak ia duga. Ia harus memilih tindakan yang masuk akal, '
+            'sementara orang di dekatnya memiliki kebutuhan dan harapan yang berbeda.',
+            'Cerita orisinal akan ditulis lengkap oleh director sebelum produksi gambar dan suara. '
+            'Ini kerangka fiksi untuk perencanaan, belum merupakan naskah yang mendapat izin publikasi.',
+        ],
         'dulu_sekarang': [
             'Dulu dan sekarang, apa yang benar-benar berubah?',
             f'Kita bahas {topic}. Pengalaman setiap orang bisa berbeda.',

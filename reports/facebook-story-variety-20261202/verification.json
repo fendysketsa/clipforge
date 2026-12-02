@@ -1,0 +1,160 @@
+{
+  "checked_at": "2026-12-02T13:06:13.975692+00:00",
+  "scope": "Facebook original Reel and Story content selection",
+  "operator_instruction": {
+    "retire_future_pak_rt": true,
+    "preserve_already_published_posts": true
+  },
+  "catalogue": {
+    "standalone_premises": 32,
+    "mini_series": 2,
+    "total_briefs": 38,
+    "genres": [
+      "adventure",
+      "animal",
+      "comedy",
+      "empathy",
+      "family",
+      "friendship",
+      "mystery",
+      "worklife"
+    ],
+    "exhausted_bank_action": "configured director authors a new premise; never silently reuse an old premise"
+  },
+  "source_capabilities": {
+    "version": 2,
+    "engine": "cinematic_illustrated_film",
+    "visual_style": "cinematic_illustrated_realism",
+    "automatic_topic_selection": true,
+    "semantic_storyboard": true,
+    "story_variety_version": 1,
+    "full_history_topic_guard": true,
+    "original_fiction": true,
+    "numbered_series": true,
+    "retired_pak_rt": true,
+    "character_bible": true,
+    "action_driven_animation": false,
+    "measured_narration_timing": true,
+    "independent_render_qc": true,
+    "motion_direction_version": 1,
+    "parallax_layers": false,
+    "scene_cache": true,
+    "max_scene_repairs": 1,
+    "categories": [
+      "moral_story",
+      "education",
+      "motivation",
+      "comedy",
+      "horror",
+      "drama",
+      "religion",
+      "technology",
+      "documentary",
+      "history",
+      "tutorial",
+      "promotion",
+      "public_information",
+      "children",
+      "cinematic"
+    ],
+    "optional_background_provider": "cloudflare_flux",
+    "full_3d": false,
+    "generated_raster_keyframes": true,
+    "lip_sync": false,
+    "unsupported_topic_action": "choose_another_before_production",
+    "legacy_renderer": {
+      "engine": "motlab",
+      "contract_version": 1,
+      "parallax_layers": true
+    },
+    "default_production_version": 2,
+    "default_story_engine": {
+      "version": 2,
+      "engine": "cinematic_illustrated_film",
+      "visual_style": "cinematic_illustrated_realism",
+      "generated_raster_keyframes": true,
+      "motion_kind": "camera_over_still_artwork",
+      "character_animation": false,
+      "lip_sync": false,
+      "vector_fallback": false,
+      "measured_narration_timing": true,
+      "independent_render_qc": true,
+      "scene_cache": true,
+      "max_scene_repairs": 1,
+      "aspect_ratios": [
+        "9:16",
+        "16:9"
+      ]
+    }
+  },
+  "validation": {
+    "tests_passed": 172,
+    "diff_check": "passed",
+    "real_model_script_preview": "authored-preview.json",
+    "preview_rendered": false,
+    "preview_uploaded": false
+  },
+  "live": {
+    "scheduler_running": true,
+    "settings": {
+      "enabled": true,
+      "weekly_posts": 13,
+      "weekly_stories": 14,
+      "timezone": "Asia/Jakarta",
+      "reel_times": [
+        "11:30",
+        "18:30"
+      ],
+      "story_time": "15:00",
+      "extra_story_enabled": true,
+      "extra_story_time": "21:30",
+      "series": "topik",
+      "version": 1
+    },
+    "story_variety_version": null,
+    "retired_theme_runs": [
+      {
+        "key": "2026-12-02:reel:1",
+        "title": "Pocong Minta Koin pada Ronda Malam",
+        "status": "completed",
+        "job_id": "0b616a84596843d69d5806950d71f686",
+        "upload_id": "4868ef82d99848cc8c7635feba96a4ba",
+        "upload_confirmed": true,
+        "video_url": "https://www.facebook.com/reel/1776282213466208/"
+      },
+      {
+        "key": "2026-12-01:story:0",
+        "title": "Pak RT dan Pocong Kedinginan",
+        "status": "dropped",
+        "job_id": "bd37aef1b4e24ec18bb5eda4dab17af2",
+        "upload_id": "e09ff130d26b4cc0bb6816dd5e262f15",
+        "upload_confirmed": false,
+        "video_url": null
+      }
+    ]
+  },
+  "activation": {
+    "activated": false,
+    "reason": "sudo requires a terminal password; mandatory cache prune could not run; no rebuild performed",
+    "remaining_buildx_disk_usage": "unavailable: sudo password required",
+    "commands": [
+      "sudo docker builder prune -f",
+      "sudo docker-compose --env-file .env up -d --build --force-recreate backend frontend telegram-bot",
+      "sudo docker buildx du"
+    ]
+  },
+  "external_upload_actions": 0,
+  "external_delete_actions": 0,
+  "sha256": {
+    "backend/facebook_story_catalogue.py": "6cfb606b1ccc5315406808b5c14b777cab0b23f4d514c407fb3555985a660117",
+    "backend/facebook_runner.py": "308d7894848ea115ffbec94f0b28977766f13c0921f176862b04b7033b703d87",
+    "backend/facebook_production.py": "988a97b9eb8d3140f0d289f2eca2464e65d20325b25a9a2a1fbda702e6377f42",
+    "backend/facebook_stories.py": "b5d976e1ce0edceca81f03448efacce2b77aa0472e738df5f0899e5fb10510fe",
+    "backend/facebook_film.py": "3ff20d9f7d4aba9a6cd598cd65cb55513db675cf8a075bfa750a088806bcd16e",
+    "backend/facebook_api.py": "850864974e01e5b29ebe00802c7ae9f12642f885dfff7425759d64d7257cd88f",
+    "backend/deployment_runtime.py": "792eed51793f3c089db5a490393a32d3f95ebc81fe9b46960c8732e33412829e",
+    "backend/tests/test_facebook_story_variety.py": "c078af4cdd15273e64c8d5461ec559c426a2e4fb7eb998db2b98dc84ff5c4e65",
+    "backend/tests/test_facebook_horror_comedy.py": "467435666787b8d134ca77a16c9b91ac86e1d93855b297cfcec8118982aa16cd",
+    "backend/tests/test_compose_deployment.py": "b6f8c5f7904264df8b8ed311a8088fd6a58c82834b6d9fc2454a1f494348b869"
+  }
+}

@@ -12,7 +12,8 @@ import facebook_originals as originals
 import facebook_stories as stories
 
 
-HORROR = [row for row in stories.DEFAULT_TOPICS if row['style'] == 'horor_lucu']
+# Historical plans remain readable, but this cast is no longer selectable.
+HORROR = [dict(text='pocong minta koin ke pak RT saat ronda malam', style='horor_lucu')]
 
 
 def test_horror_comedy_style_is_a_registered_first_class_style():
@@ -23,11 +24,9 @@ def test_horror_comedy_style_is_a_registered_first_class_style():
     assert '#HororLucu' in spec['hashtags'] and '#RondaMalam' in spec['hashtags']
 
 
-def test_horror_topics_cover_pocong_pak_rt_and_the_night_watch():
-    assert len(HORROR) >= 5
-    joined = ' '.join(row['text'] for row in HORROR)
-    for word in ('pocong', 'pak RT', 'ronda', 'senter'):
-        assert word in joined
+def test_retired_horror_cast_is_removed_from_future_topic_bank():
+    import facebook_story_catalogue as fiction
+    assert not any(fiction.retired(row['text']) for row in stories.DEFAULT_TOPICS)
     assert all(row['text'] == stories.normalize_topic(row['text']) for row in HORROR)
     assert all(stories.resolve_style(row['text'], row['style']) == 'horor_lucu' for row in HORROR)
     assert all(stories.infer_scene(row['text']) == 'pocong_ronda' for row in HORROR)

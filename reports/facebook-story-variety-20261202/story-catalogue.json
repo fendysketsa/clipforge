@@ -1,0 +1,488 @@
+[
+  {
+    "text": "Di halte, Nino salah membawa payung pajangan; Mira mengubahnya menjadi penanda antrean agar pemiliknya menemukan",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "payung-terbalik",
+      "mode": "standalone",
+      "genre": "comedy",
+      "premise": "Di halte, Nino salah membawa payung pajangan; Mira mengubahnya menjadi penanda antrean agar pemiliknya menemukan",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Rani menemukan surat kecil dalam kotak roti ayah; tulisan itu mengungkap ucapan terima kasih yang belum pernah diucapkan",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "surat-roti",
+      "mode": "standalone",
+      "genre": "family",
+      "premise": "Rani menemukan surat kecil dalam kotak roti ayah; tulisan itu mengungkap ucapan terima kasih yang belum pernah diucapkan",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Lila mengikuti jejak tepung di dapur dan menemukan adiknya diam-diam menyiapkan kue ulang tahun untuk ibu",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "jejak-tepung",
+      "mode": "standalone",
+      "genre": "mystery",
+      "premise": "Lila mengikuti jejak tepung di dapur dan menemukan adiknya diam-diam menyiapkan kue ulang tahun untuk ibu",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Dua semut berebut daun terakhir; setelah melihat teman terjebak, mereka memakai daun itu sebagai jembatan",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "jembatan-daun",
+      "mode": "standalone",
+      "genre": "animal",
+      "premise": "Dua semut berebut daun terakhir; setelah melihat teman terjebak, mereka memakai daun itu sebagai jembatan",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Bima membawa koper kosong ke stasiun demi menjemput nenek; koper itu menjadi tempat menyimpan kenangan perjalanan mereka",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "koper-kosong",
+      "mode": "standalone",
+      "genre": "adventure",
+      "premise": "Bima membawa koper kosong ke stasiun demi menjemput nenek; koper itu menjadi tempat menyimpan kenangan perjalanan mereka",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Sari mengira penjaga toko mengusirnya menjelang tutup; penjaga justru mengantarnya ke penjahit yang masih bekerja",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "toko-tutup",
+      "mode": "standalone",
+      "genre": "empathy",
+      "premise": "Sari mengira penjaga toko mengusirnya menjelang tutup; penjaga justru mengantarnya ke penjahit yang masih bekerja",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Saat presentasi kantor kehilangan suara, Tia mengganti penjelasan dengan benda nyata dan rekan pemalu justru ikut membantu",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "presentasi-bisu",
+      "mode": "standalone",
+      "genre": "worklife",
+      "premise": "Saat presentasi kantor kehilangan suara, Tia mengganti penjelasan dengan benda nyata dan rekan pemalu justru ikut membantu",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Doni selalu menyisakan kursi di perpustakaan; teman barunya baru tahu kursi itu disiapkan untuk siapa pun yang sendirian",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "kursi-kosong",
+      "mode": "standalone",
+      "genre": "friendship",
+      "premise": "Doni selalu menyisakan kursi di perpustakaan; teman barunya baru tahu kursi itu disiapkan untuk siapa pun yang sendirian",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Raka tiba di acara keluarga dengan dua sepatu berbeda; adiknya ikut memakai pasangan sisanya agar kakak tidak malu sendiri",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "sepatu-beda",
+      "mode": "standalone",
+      "genre": "comedy",
+      "premise": "Raka tiba di acara keluarga dengan dua sepatu berbeda; adiknya ikut memakai pasangan sisanya agar kakak tidak malu sendiri",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Layangan Ayu tersangkut di halaman tertutup; ia meminta izin dan bertemu pembuat layangan tua yang mengajarinya simpul baru",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "layangan-senja",
+      "mode": "standalone",
+      "genre": "adventure",
+      "premise": "Layangan Ayu tersangkut di halaman tertutup; ia meminta izin dan bertemu pembuat layangan tua yang mengajarinya simpul baru",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Pot tanaman Mila selalu bergeser tiap pagi; ia menemukan kucing memindahkannya demi tidur di satu petak sinar matahari",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "tanaman-pindah",
+      "mode": "standalone",
+      "genre": "mystery",
+      "premise": "Pot tanaman Mila selalu bergeser tiap pagi; ia menemukan kucing memindahkannya demi tidur di satu petak sinar matahari",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Arloji tua kakek berhenti menjelang kunjungan cucu; mereka menggambar jam kertas dan memakai waktunya untuk bermain bersama",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "jam-dinding",
+      "mode": "standalone",
+      "genre": "family",
+      "premise": "Arloji tua kakek berhenti menjelang kunjungan cucu; mereka menggambar jam kertas dan memakai waktunya untuk bermain bersama",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Kura-kura menolak ikut lomba cepat lalu membuat jalur bergambar; hewan lain meminta bantuannya menemukan jalan pulang",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "balapan-kura",
+      "mode": "standalone",
+      "genre": "animal",
+      "premise": "Kura-kura menolak ikut lomba cepat lalu membuat jalur bergambar; hewan lain meminta bantuannya menemukan jalan pulang",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Nala mengemas pesanan dengan pita berbeda dan hampir dimarahi; pelanggan justru menyadari pita itu cocok untuk dua penerima",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "pesanan-salah",
+      "mode": "standalone",
+      "genre": "worklife",
+      "premise": "Nala mengemas pesanan dengan pita berbeda dan hampir dimarahi; pelanggan justru menyadari pita itu cocok untuk dua penerima",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Fotografer muda selalu meminta tukang sapu menepi; saat mencetak foto ia sadar orang itu yang menjaga lokasi tetap indah",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "foto-belakang",
+      "mode": "standalone",
+      "genre": "empathy",
+      "premise": "Fotografer muda selalu meminta tukang sapu menepi; saat mencetak foto ia sadar orang itu yang menjaga lokasi tetap indah",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Peta piknik kertas basah terkena hujan; dua saudara mengikuti bunyi pasar dan aroma roti untuk menemukan tempat berteduh",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "peta-hujan",
+      "mode": "standalone",
+      "genre": "adventure",
+      "premise": "Peta piknik kertas basah terkena hujan; dua saudara mengikuti bunyi pasar dan aroma roti untuk menemukan tempat berteduh",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Fajar malu membawa hadiah kecil ke perpisahan; temannya membuka hadiah itu dan menemukan tiket pertama perjalanan mereka",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "hadiah-saku",
+      "mode": "standalone",
+      "genre": "friendship",
+      "premise": "Fajar malu membawa hadiah kecil ke perpisahan; temannya membuka hadiah itu dan menemukan tiket pertama perjalanan mereka",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Dua kakak adik berebut kardus besar untuk bermain; ibu meminta pintu di kedua sisi sehingga keduanya membuat rumah bersama",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "kardus-istana",
+      "mode": "standalone",
+      "genre": "family",
+      "premise": "Dua kakak adik berebut kardus besar untuk bermain; ibu meminta pintu di kedua sisi sehingga keduanya membuat rumah bersama",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Dita mencari sumber bel kecil yang terus berbunyi; sumbernya burung peliharaan yang belajar meniru dari dekat jendela",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "lonceng-palsu",
+      "mode": "standalone",
+      "genre": "comedy",
+      "premise": "Dita mencari sumber bel kecil yang terus berbunyi; sumbernya burung peliharaan yang belajar meniru dari dekat jendela",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Penjual kue menyimpan satu potong dan dituduh pilih kasih; ia membelahnya untuk dua petugas yang belum sempat sarapan",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "kue-terakhir",
+      "mode": "standalone",
+      "genre": "empathy",
+      "premise": "Penjual kue menyimpan satu potong dan dituduh pilih kasih; ia membelahnya untuk dua petugas yang belum sempat sarapan",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Bayangan aneh membuat Arga menghindari taman; saat pagi ia menemukan patung layang-layang buatan sahabat lamanya",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "bayangan-taman",
+      "mode": "standalone",
+      "genre": "mystery",
+      "premise": "Bayangan aneh membuat Arga menghindari taman; saat pagi ia menemukan patung layang-layang buatan sahabat lamanya",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Pekerja baru menyembunyikan rancangan gagal; rekannya memakai kertas itu untuk model kecil yang menjelaskan ide lebih jelas",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "kertas-lipat",
+      "mode": "standalone",
+      "genre": "worklife",
+      "premise": "Pekerja baru menyembunyikan rancangan gagal; rekannya memakai kertas itu untuk model kecil yang menjelaskan ide lebih jelas",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Burung kecil meminjam ranting sarang tetangga saat angin; setelah reda ia mengembalikan ranting bersama daun peneduh",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "sarang-pinjam",
+      "mode": "standalone",
+      "genre": "animal",
+      "premise": "Burung kecil meminjam ranting sarang tetangga saat angin; setelah reda ia mengembalikan ranting bersama daun peneduh",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Kereta mainan kehilangan satu roda sebelum pameran; dua teman membuat stasiun tempat pengunjung menggerakkannya bergantian",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "kereta-mainan",
+      "mode": "standalone",
+      "genre": "friendship",
+      "premise": "Kereta mainan kehilangan satu roda sebelum pameran; dua teman membuat stasiun tempat pengunjung menggerakkannya bergantian",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Nenek datang saat latihan tari sudah selesai; cucunya menata satu kursi dan mengulang tarian khusus untuk penonton tunggalnya",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "kursi-penonton",
+      "mode": "standalone",
+      "genre": "family",
+      "premise": "Nenek datang saat latihan tari sudah selesai; cucunya menata satu kursi dan mengulang tarian khusus untuk penonton tunggalnya",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Lampu etalase menyala sesudah toko tutup; pemilik menemukan pegawainya menyiapkan pajangan untuk hari pertama toko sebelah",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "lampu-etalase",
+      "mode": "standalone",
+      "genre": "mystery",
+      "premise": "Lampu etalase menyala sesudah toko tutup; pemilik menemukan pegawainya menyiapkan pajangan untuk hari pertama toko sebelah",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Dua anak kehilangan arah di kebun bunga milik keluarga; bendera kecil yang mereka pasang saat datang menuntun kembali",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "bendera-kecil",
+      "mode": "standalone",
+      "genre": "adventure",
+      "premise": "Dua anak kehilangan arah di kebun bunga milik keluarga; bendera kecil yang mereka pasang saat datang menuntun kembali",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Adi membawa sendok terlalu panjang ke piknik; benda yang ditertawakan itu membantu mengambil makanan dari tengah meja",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "sendok-panjang",
+      "mode": "standalone",
+      "genre": "comedy",
+      "premise": "Adi membawa sendok terlalu panjang ke piknik; benda yang ditertawakan itu membantu mengambil makanan dari tengah meja",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Berang-berang mengumpulkan batu cantik sendiri; saat bendungan bocor ia memilih menyerahkan koleksinya untuk menutup celah",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "batu-berwarna",
+      "mode": "standalone",
+      "genre": "animal",
+      "premise": "Berang-berang mengumpulkan batu cantik sendiri; saat bendungan bocor ia memilih menyerahkan koleksinya untuk menutup celah",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Seorang penumpang menutup tirai bus dan disangka egois; ia membukanya sedikit agar anak di sebelah bisa menggambar tanpa silau",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "jendela-bus",
+      "mode": "standalone",
+      "genre": "empathy",
+      "premise": "Seorang penumpang menutup tirai bus dan disangka egois; ia membukanya sedikit agar anak di sebelah bisa menggambar tanpa silau",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Tim kecil gagal memenangkan lomba kantor; mereka membuat piala kardus untuk rekan yang membantu semua peserta berlatih",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "piala-kardus",
+      "mode": "standalone",
+      "genre": "worklife",
+      "premise": "Tim kecil gagal memenangkan lomba kantor; mereka membuat piala kardus untuk rekan yang membantu semua peserta berlatih",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Naya meminjamkan buku gambar yang halaman akhirnya kosong; sahabatnya mengisi akhir cerita sebelum mengembalikannya",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "buku-tanpa-akhir",
+      "mode": "standalone",
+      "genre": "friendship",
+      "premise": "Naya meminjamkan buku gambar yang halaman akhirnya kosong; sahabatnya mengisi akhir cerita sebelum mengembalikannya",
+      "fiction": true
+    }
+  },
+  {
+    "text": "Bengkel Laras episode 1: Laras menemukan kursi patah di depan bengkelnya; label di bawah dudukan menunjukkan kursi itu milik guru lamanya",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "bengkel-laras:1",
+      "mode": "series",
+      "genre": "worklife",
+      "premise": "Laras menemukan kursi patah di depan bengkelnya; label di bawah dudukan menunjukkan kursi itu milik guru lamanya",
+      "fiction": true,
+      "series_id": "bengkel-laras",
+      "series_title": "Bengkel Laras",
+      "episode": 1,
+      "episode_count": 3,
+      "cast": "Laras, perajin muda berambut ikal dengan apron hijau; Damar, tetangga berjaket cokelat"
+    }
+  },
+  {
+    "text": "Bengkel Laras episode 2: Sesudah menemukan pemilik kursi, Laras mencari ukiran yang hilang; Damar membawa foto lama untuk menyalin pola",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "bengkel-laras:2",
+      "mode": "series",
+      "genre": "worklife",
+      "premise": "Sesudah menemukan pemilik kursi, Laras mencari ukiran yang hilang; Damar membawa foto lama untuk menyalin pola aslinya",
+      "fiction": true,
+      "series_id": "bengkel-laras",
+      "series_title": "Bengkel Laras",
+      "episode": 2,
+      "episode_count": 3,
+      "cast": "Laras, perajin muda berambut ikal dengan apron hijau; Damar, tetangga berjaket cokelat"
+    }
+  },
+  {
+    "text": "Bengkel Laras episode 3: Dengan kursi dan ukiran selesai, Laras mengundang gurunya; sang guru memilih duduk sambil mengajari anak sekitar",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "bengkel-laras:3",
+      "mode": "series",
+      "genre": "worklife",
+      "premise": "Dengan kursi dan ukiran selesai, Laras mengundang gurunya; sang guru memilih duduk sambil mengajari anak sekitar merawat kayu",
+      "fiction": true,
+      "series_id": "bengkel-laras",
+      "series_title": "Bengkel Laras",
+      "episode": 3,
+      "episode_count": 3,
+      "cast": "Laras, perajin muda berambut ikal dengan apron hijau; Damar, tetangga berjaket cokelat"
+    }
+  },
+  {
+    "text": "Koper Nara episode 1: Nara dan Ina menemukan peta bergambar dalam koper nenek; tanda pertama membawa mereka ke kios foto keluarga",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "koper-nara:1",
+      "mode": "series",
+      "genre": "adventure",
+      "premise": "Nara dan Ina menemukan peta bergambar dalam koper nenek; tanda pertama membawa mereka ke kios foto keluarga",
+      "fiction": true,
+      "series_id": "koper-nara",
+      "series_title": "Koper Nara",
+      "episode": 1,
+      "episode_count": 3,
+      "cast": "Nara, pemuda berambut pendek dengan jaket kuning; Ina, kakaknya berbaju biru dan tas kain putih"
+    }
+  },
+  {
+    "text": "Koper Nara episode 2: Setelah memperoleh foto dari kios, Nara dan Ina mengenali bangku taman di latarnya dan menemukan pesan di kotak",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "koper-nara:2",
+      "mode": "series",
+      "genre": "adventure",
+      "premise": "Setelah memperoleh foto dari kios, Nara dan Ina mengenali bangku taman di latarnya dan menemukan pesan di kotak kenangan",
+      "fiction": true,
+      "series_id": "koper-nara",
+      "series_title": "Koper Nara",
+      "episode": 2,
+      "episode_count": 3,
+      "cast": "Nara, pemuda berambut pendek dengan jaket kuning; Ina, kakaknya berbaju biru dan tas kain putih"
+    }
+  },
+  {
+    "text": "Koper Nara episode 3: Pesan dari bangku taman membawa Nara dan Ina ke rumah nenek; mereka menata ulang foto perjalanan sebagai hadiah",
+    "style": "cerita_orisinal",
+    "editorial": {
+      "version": 1,
+      "story_id": "koper-nara:3",
+      "mode": "series",
+      "genre": "adventure",
+      "premise": "Pesan dari bangku taman membawa Nara dan Ina ke rumah nenek; mereka menata ulang foto perjalanan sebagai hadiah bersama",
+      "fiction": true,
+      "series_id": "koper-nara",
+      "series_title": "Koper Nara",
+      "episode": 3,
+      "episode_count": 3,
+      "cast": "Nara, pemuda berambut pendek dengan jaket kuning; Ina, kakaknya berbaju biru dan tas kain putih"
+    }
+  }
+]

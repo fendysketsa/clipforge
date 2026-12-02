@@ -140,14 +140,21 @@ def phrase_cues(segments: list, offset: float, duration: float) -> list[tuple[fl
     return cues
 
 
-def media_issues(probe: dict) -> list[str]:
+def media_issues(probe: dict, *, storytelling_plan=None) -> list[str]:
     issues = []
     try:
         duration = float(probe.get('format', {}).get('duration', 0))
     except (TypeError, ValueError):
         duration = 0
-    if not math.isfinite(duration) or not 20 <= duration <= MAX_SECONDS:
-        issues.append('Durasi encoded harus 20–55 detik; target 30 detik.')
+    import facebook_storytelling as storytelling
+    try:
+        profile=storytelling.settings(storytelling_plan or {})
+    except ValueError:
+        profile=None
+        issues.append('Profil cerita dua menit tidak valid.')
+    minimum,maximum=(profile['min_seconds'],profile['max_seconds']) if profile else (20,MAX_SECONDS)
+    if not math.isfinite(duration) or not minimum <= duration <= maximum:
+        issues.append(f'Durasi encoded harus {minimum}–{maximum} detik.')
     streams = probe.get('streams') or []
     video = next((row for row in streams if row.get('codec_type') == 'video'), {})
     if (video.get('width'), video.get('height')) != (1080, 1920):

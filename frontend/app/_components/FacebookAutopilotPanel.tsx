@@ -96,9 +96,9 @@ export function FacebookAutopilotPanel() {
       <button type="button" className="uiButton" disabled={busy||!data||!selected||selectedSeries===(data.config.series||'topik')} onClick={()=>void saveSeries()}>Gunakan tema untuk jadwal</button>
     </div>
     <div className="fbTopicComposer">
-      <header><span className="fbTopicIcon"><PenLine size={16}/></span><div><strong>Topik bebas</strong><small>Ketik topik apa saja. Gaya cerita dipilih otomatis supaya hasil tidak monoton.</small></div></header>
+      <header><span className="fbTopicIcon"><PenLine size={16}/></span><div><strong>Cerita horor atau humor</strong><small>Reel sekitar dua menit dengan alur utuh dan akhir bermakna. Cerita berganti; kelanjutan diberi nomor episode.</small></div></header>
       <textarea aria-label="Topik video bebas" value={customTopic} maxLength={140} rows={2}
-        placeholder="Contoh: beda zaman cara guru menangani murid lupa PR"
+        placeholder="Contoh: ketukan dari kamar kosong ternyata membawa pesan yang belum tersampaikan"
         onChange={event=>setCustomTopic(event.target.value)}/>
       <div className="fbFormPair">
         <label>Gaya cerita<select aria-label="Gaya cerita" value={storyStyle} disabled={busy} onChange={event=>setStoryStyle(event.target.value)}>
