@@ -16,7 +16,8 @@ ROOT=Path(__file__).resolve().parents[2]
 def project(tmp_path):
     root=tmp_path/'image';root.mkdir()
     for name in ('api.py','telegram_bot.py','cron_long_strategy.py','ryuundy_editorial_themes.py','ryuundy_reference_catalog.py','cron_editorial.py',
-                 'requirements.txt','docker-entrypoint.sh','Dockerfile'):
+                 'requirements.txt','requirements-gpu.txt','requirements-free-animation.txt',
+                 'docker-entrypoint.sh','Dockerfile'):
         (root/name).write_text('# deployment fixture\n')
     (root/'remotion/src').mkdir(parents=True)
     (root/'remotion/src/index.jsx').write_text('export const value=1;')
@@ -50,6 +51,13 @@ def test_source_race_stops_boot_but_mutable_checkpoints_are_ignored(project,tmp_
     (source/'api.py').write_text('new_code=True')
     with pytest.raises(RuntimeError,match='Source changed'):
         deploy.verify_manifest(project,source)
+
+
+@pytest.mark.parametrize('name', ['requirements-gpu.txt', 'requirements-free-animation.txt'])
+def test_dependency_change_requires_rebuild(project, name):
+    (project / name).write_text('changed dependency\n')
+    with pytest.raises(RuntimeError, match='Image source differs'):
+        deploy.verify_manifest(project)
 
 
 def test_invalid_python_fails_during_build_before_recreation(project):
@@ -203,6 +211,10 @@ def test_compose_command_includes_all_readiness_gates_and_shared_bot_image(tmp_p
     assert result.returncode==0,result.stderr
     services=json.loads(result.stdout)['services']
     backend,frontend,bot=(services[name] for name in ('backend','frontend','telegram-bot'))
+    for service, mode in ((backend, 'min'), (frontend, 'max')):
+        cache = service['build']
+        assert cache['cache_from'][0].startswith('type=local,src=./.build-cache/')
+        assert f'mode={mode},reset=true' in cache['cache_to'][0]
     assert bot['image']==backend['image'] and 'build' not in bot
     assert frontend['depends_on']['backend']['condition']=='service_healthy'
     assert bot['depends_on']['backend']['condition']=='service_healthy'

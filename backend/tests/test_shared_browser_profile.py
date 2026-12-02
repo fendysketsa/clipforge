@@ -117,7 +117,7 @@ def test_container_launcher_never_starts_shared_profile(tmp_path):
     assert not profile.exists()
 
 
-def test_shared_launcher_does_not_restore_facebook_or_tiktok_tabs():
+def test_shared_launcher_does_not_restore_facebook_or_tiktok_tabs(tmp_path):
     import os
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from pathlib import Path
@@ -138,7 +138,15 @@ def test_shared_launcher_does_not_restore_facebook_or_tiktok_tabs():
             self.send_response(200)
             self.end_headers()
 
-    script = Path(api.__file__).resolve().parent.parent / "scripts/open-youtube-login-chrome.sh"
+    # Exercise the actual launcher in an empty project. The operator's .env
+    # can specify a channel URL and must not influence a default-URL test.
+    import shutil
+    scripts = Path(api.__file__).resolve().parent.parent / 'scripts'
+    isolated = tmp_path / 'project/scripts'
+    isolated.mkdir(parents=True)
+    for name in ('open-youtube-login-chrome.sh', 'load-dotenv.sh'):
+        shutil.copy2(scripts / name, isolated / name)
+    script = isolated / 'open-youtube-login-chrome.sh'
     with ThreadingHTTPServer(("127.0.0.1", 0), DevTools) as server:
         thread = threading.Thread(target=server.serve_forever)
         thread.start()

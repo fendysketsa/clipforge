@@ -208,6 +208,30 @@ def test_packaged_evidence_is_portable_and_does_not_release_visual_hold(monkeypa
         production.acceptance_gate(production.HERE/'assets/acceptance/manifest.json')
 
 
+def test_git_export_contains_required_acceptance_artifacts(tmp_path, monkeypatch):
+    import shutil
+    import subprocess
+    from cinematic import production
+    root = production.HERE.parent.parent
+    # Include pending non-ignored additions, as a new commit will. A broad media
+    # ignore must never silently leave required fixtures only on the build host.
+    candidates = set(subprocess.check_output(
+        ['git', 'ls-files', '--cached', '--others', '--exclude-standard'],
+        cwd=root, text=True).splitlines())
+    package = tmp_path / 'cinematic'
+    required = [*production.VISUAL_FILES, 'assets/acceptance/manifest.json',
+                *(f'assets/acceptance/{name}.mp4' for name in 'ABCDEF')]
+    for relative in required:
+        assert f'backend/cinematic/{relative}' in candidates, relative
+        destination = package / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(production.HERE / relative, destination)
+    monkeypatch.setattr(production, 'HERE', package)
+    assert production.verify_packaged_evidence()['passed'] is True
+    with pytest.raises(RuntimeError, match='art and motion review'):
+        production.acceptance_gate(package / 'assets/acceptance/manifest.json')
+
+
 def test_existing_operator_acceptance_hold_has_priority_over_bundled_evidence(tmp_path,monkeypatch):
     from cinematic import production
     package=tmp_path/'cinematic';package.mkdir()

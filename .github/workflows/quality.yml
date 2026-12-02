@@ -4,29 +4,72 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      PIP_DEFAULT_TIMEOUT: '120'
+      PIP_RETRIES: '5'
+      # Native libraries must leave headroom for FFmpeg on the small CI runner.
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Restore Python downloads
+        id: pip-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-3.12-${{ hashFiles('backend/requirements.txt') }}
+          restore-keys: ${{ runner.os }}-pip-3.12-
       - name: Install media and typography dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg fontconfig fonts-dejavu-core fonts-liberation fonts-noto-core espeak-ng
       - name: Install
-        run: python -m pip install -r backend/requirements.txt
+        run: |
+          python -m pip install --upgrade pip==26.3
+          python -m pip install --resume-retries 5 -r backend/requirements.txt
+          python -m pip check
+      # Save after installation, even when a later test fails. This avoids
+      # downloading the same wheels on every attempt to fix a failing test.
+      - name: Save Python downloads
+        if: steps.pip-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ steps.pip-cache.outputs.cache-primary-key }}
       - name: Verify media and artwork dependencies
         working-directory: backend
         run: |
           ffmpeg -version
           ffprobe -version
           python -c "from youtube_community_content import verify_artwork; verify_artwork()"
+          python -c "from cinematic.production import verify_packaged_evidence; verify_packaged_evidence()"
       - name: Tests
         working-directory: backend
-        run: python -m pytest tests -q
+        run: python -m pytest tests -q --durations=15 --junitxml=../reports/quality-backend.xml
+      - name: Retain backend test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-backend-results
+          path: reports/quality-backend.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   frontend:
     runs-on: ubuntu-latest

@@ -1,0 +1,148 @@
+{
+  "checked_at": "2026-12-02T21:34:35.245401+07:00",
+  "source_before_patch": "7d98bb6",
+  "github": {
+    "run_id": 46289608134,
+    "job_id": 141429967883,
+    "url": "https://github.com/fendysketsa/clipforge/actions/runs/46289608134",
+    "commit": "80685b7e83794efa962396b905087c9421a1b1fa",
+    "failed_step": "Tests",
+    "image_build_job": false,
+    "results": {
+      "failed": 30,
+      "passed": 3695,
+      "skipped": 16,
+      "errors": 21
+    },
+    "cuda_downloads_mb": 1387.4,
+    "failures": [
+      "FAILED tests/test_cron_audio_reactions.py::test_sustained_melodic_vocal_evidence_gets_silent_music_notes",
+      "FAILED tests/test_cron_short_presentation.py::test_encoded_context_and_detail_remain_synchronized[False]",
+      "FAILED tests/test_cron_short_presentation.py::test_encoded_context_and_detail_remain_synchronized[True]",
+      "FAILED tests/test_cron_short_presentation.py::test_focus_is_measured_from_real_source_frames_and_file_is_unchanged",
+      "FAILED tests/test_cron_short_presentation.py::test_cron_export_includes_measured_layout_readable_caption_and_no_unrelated_outro",
+      "FAILED tests/test_evidence_director.py::test_real_ffmpeg_compiles_panels_with_literal_untrusted_text[False]",
+      "FAILED tests/test_evidence_director.py::test_real_ffmpeg_compiles_panels_with_literal_untrusted_text[True]",
+      "FAILED tests/test_evidence_revision.py::test_real_revision_keeps_clock_and_review_hold_with_authored_sound",
+      "FAILED tests/test_evidence_revision.py::test_reserved_bar_rejects_source_content_instead_of_covering_a_face",
+      "FAILED tests/test_evidence_revision.py::test_explicit_editorial_header_replacement_does_not_allow_covering_source_pictures",
+      "FAILED tests/test_long_video_qc.py::test_valid_compilation_still_undergoes_full_independent_media_review",
+      "FAILED tests/test_loop_long_export.py::test_loop_file_keeps_exact_hours_and_records_honest_limits",
+      "FAILED tests/test_loop_long_export.py::test_oversized_loop_is_explicitly_blocked_from_browser_upload",
+      "FAILED tests/test_portrait_framing.py::test_actual_render_keeps_both_people_and_simultaneous_time[False]",
+      "FAILED tests/test_portrait_framing.py::test_actual_render_keeps_both_people_and_simultaneous_time[True]",
+      "FAILED tests/test_portrait_framing.py::test_export_uses_one_source_even_when_legacy_companions_are_supplied[False]",
+      "FAILED tests/test_portrait_framing.py::test_export_uses_one_source_even_when_legacy_companions_are_supplied[True]",
+      "FAILED tests/test_ryuundy_editorial_themes.py::test_requested_topic_reaches_search_and_both_formats[minecraft_story]",
+      "FAILED tests/test_ryuundy_editorial_themes.py::test_source_discovery_rejects_unrelated_theme[minecraft_story]",
+      "FAILED tests/test_visual_style_integration.py::test_editorial_brief_carries_a_compact_prompt_hint",
+      "FAILED tests/test_youtube_community.py::test_each_original_poster_has_its_own_thumbnail_and_fits_mobile[3]",
+      "FAILED tests/test_youtube_community.py::test_each_original_poster_has_its_own_thumbnail_and_fits_mobile[4]",
+      "FAILED tests/test_youtube_community.py::test_each_original_poster_has_its_own_thumbnail_and_fits_mobile[5]",
+      "FAILED tests/test_youtube_community.py::test_each_original_poster_has_its_own_thumbnail_and_fits_mobile[6]",
+      "FAILED tests/test_youtube_community.py::test_each_original_poster_has_its_own_thumbnail_and_fits_mobile[7]",
+      "FAILED tests/test_youtube_community.py::test_each_original_poster_has_its_own_thumbnail_and_fits_mobile[8]",
+      "FAILED tests/test_youtube_community.py::test_each_original_poster_has_its_own_thumbnail_and_fits_mobile[9]",
+      "FAILED tests/test_youtube_community.py::test_each_original_poster_has_its_own_thumbnail_and_fits_mobile[10]",
+      "FAILED tests/test_youtube_community.py::test_each_original_poster_has_its_own_thumbnail_and_fits_mobile[11]",
+      "FAILED tests/test_youtube_community.py::test_build_and_startup_require_all_approved_visuals_and_fonts",
+      "ERROR tests/test_long_video_qc.py::test_real_media_audit_uses_opening_ending_and_thumbnail",
+      "ERROR tests/test_long_video_qc.py::test_cron_long_cannot_reuse_media_without_its_story_evidence",
+      "ERROR tests/test_long_video_qc.py::test_compilation_label_cannot_hide_truncated_encoded_media",
+      "ERROR tests/test_long_video_qc.py::test_hard_failure_never_calls_ai[rights]",
+      "ERROR tests/test_long_video_qc.py::test_hard_failure_never_calls_ai[claim]",
+      "ERROR tests/test_long_video_qc.py::test_hard_failure_never_calls_ai[source]",
+      "ERROR tests/test_long_video_qc.py::test_hard_failure_never_calls_ai[context]",
+      "ERROR tests/test_long_video_qc.py::test_hard_failure_never_calls_ai[render]",
+      "ERROR tests/test_long_video_qc.py::test_hard_failure_never_calls_ai[hash]",
+      "ERROR tests/test_long_video_qc.py::test_documented_operator_permission_does_not_require_license_metadata",
+      "ERROR tests/test_long_video_qc.py::test_missing_transcript_is_drop",
+      "ERROR tests/test_long_video_qc.py::test_ai_outage_holds_without_guessing",
+      "ERROR tests/test_long_video_qc.py::test_provider_safety_refusal_is_terminal_and_not_retried_as_outage",
+      "ERROR tests/test_long_video_qc.py::test_provider_diagnostics_preserve_request_id_without_credentials[422]",
+      "ERROR tests/test_long_video_qc.py::test_provider_diagnostics_preserve_request_id_without_credentials[503]",
+      "ERROR tests/test_long_video_qc.py::test_audio_caption_mismatch_is_a_source_failure_not_an_outage_retry",
+      "ERROR tests/test_long_video_qc.py::test_failed_ai_contract_reports_stage_and_redacts_credentials",
+      "ERROR tests/test_long_video_qc.py::test_unavailable_local_recognizer_keeps_hold_instead_of_rejecting_source",
+      "ERROR tests/test_long_video_qc.py::test_fingerprint_invalidates_on_subtitle_or_claim_change",
+      "ERROR tests/test_shorts_thumbnail.py::test_real_pack_has_distinct_readable_variants_and_preserves_mp4",
+      "ERROR tests/test_shorts_thumbnail.py::test_staging_cannot_replace_a_thumbnail_after_transfer_starts"
+    ],
+    "current_remote_master_before_patch": "7d98bb6faf39cd6c7901cbdd0158571ff94c4c3b"
+  },
+  "implemented": {
+    "persistent_oci_layer_cache": {
+      "backend": ".build-cache/backend (mode=min, reset=true)",
+      "frontend": ".build-cache/frontend (mode=max, reset=true)",
+      "survives_docker_builder_prune": true,
+      "extra_compressed_disk_copy": true,
+      "actual_export_import_not_run": true
+    },
+    "ci_cpu_requirements": true,
+    "production_gpu_requirements_preserved": true,
+    "download_resume_and_cache": true,
+    "pip_check_at_build": true,
+    "dependency_manifest_coverage": "requirements*.txt",
+    "runtime_models_and_settings": "existing data mount unchanged",
+    "quality_reports_retained": true,
+    "drama_translation_policy_no_longer_truncated": true,
+    "launcher_test_ignores_operator_dotenv": true,
+    "required_ignored_asset_fix": {
+      "paths": [
+        "backend/cinematic/assets/acceptance/A.mp4",
+        "backend/cinematic/assets/acceptance/B.mp4",
+        "backend/cinematic/assets/acceptance/C.mp4",
+        "backend/cinematic/assets/acceptance/D.mp4",
+        "backend/cinematic/assets/acceptance/E.mp4",
+        "backend/cinematic/assets/acceptance/F.mp4"
+      ],
+      "total_bytes": 2119902,
+      "narrow_gitignore_exception": true,
+      "ci_preflight_checks_evidence": true,
+      "visual_publication_hold_preserved": true
+    }
+  },
+  "validation": {
+    "compose_5_5_and_staged_5_7_parse": "passed",
+    "bake_print": "passed",
+    "focused_clean_environment": "108 passed",
+    "clean_python_3_12_cpu_install": "71 distributions, no NVIDIA wheels; pip check passed",
+    "full_clean_suite": {
+      "passed": 4020,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 584.304,
+      "log": "/tmp/clipforge-quality-final/pytest.log"
+    },
+    "skipped_offline_voice_retested": "passed with official espeak-ng extracted under /tmp",
+    "cinematic_packaging_suite": "32 passed; real copied Git-export candidates verify SHA256; visual hold preserved",
+    "source_compile": "117 Python sources passed",
+    "community_artwork_and_fonts": "passed",
+    "git_diff_check": "passed",
+    "runtime_git_export_audit": {
+      "manifest_files": 152,
+      "missing_files": [],
+      "expected_backend_release_id": "ad7e579663531fe2dd4fd21c939233a1bdf0a60109066f18f39a6817641099f9"
+    }
+  },
+  "limits": {
+    "docker_host_tools": "still require sudo password to install staged versions",
+    "stale_mount": "/tmp/containerd-mount1795292620 remains mounted",
+    "container_rebuild": "not performed",
+    "remote_github_rerun": "not performed",
+    "actual_rebuild_speed": "not measured",
+    "cold_build": "still downloads changed or missing dependencies"
+  },
+  "references": [
+    "https://docs.docker.com/build/cache/backends/local/",
+    "https://docs.docker.com/reference/compose-file/build/",
+    "https://pip.pypa.io/en/stable/cli/pip/"
+  ],
+  "observed_existing_runtime": {
+    "backend_health": "ok",
+    "frontend_ui_verified": true,
+    "frontend_release_id": "d04057061b3a5d9e58160156e2fe0ecb45c47ea4b43c8eb67f9329c8635fee09",
+    "new_source_activated": false
+  }
+}

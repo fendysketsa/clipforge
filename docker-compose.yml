@@ -1,12 +1,18 @@
-# Set COMPOSE_PARALLEL_LIMIT=1 in .env (see examples). Backend and frontend
-# build together here; on this host parallel BuildKit exports have locked the
-# same containerd layer ref during "exporting to image". Sequential builds
-# keep the standard `up -d --build --force-recreate` command reliable.
+# Set COMPOSE_PARALLEL_LIMIT=1 in .env. For Bake this requires Compose >=5.7.0
+# AND Buildx >=0.38.0; Compose 5.5.0 does not forward the limit. On this host
+# overlapping exports have produced busy temporary mounts and locked writers.
+# The standard deployment command remains unchanged after updating host tools.
 services:
   backend:
     image: clipforge-backend:latest
     build:
       context: ./backend
+      # An OCI cache outside Docker's disposable builder cache survives the
+      # required builder prune. Keep one generation, without accumulating blobs.
+      cache_from:
+        - type=local,src=./.build-cache/backend
+      cache_to:
+        - type=local,dest=./.build-cache/backend,mode=min,reset=true
     container_name: fendy-clipper-backend
     network_mode: host
     # YouTube Studio is a memory-heavy Chromium app. The Docker default
@@ -519,6 +525,11 @@ services:
   frontend:
     build:
       context: ./frontend
+      cache_from:
+        - type=local,src=./.build-cache/frontend
+      cache_to:
+        # Include the npm/builder stages: the small final image lacks node_modules.
+        - type=local,dest=./.build-cache/frontend,mode=max,reset=true
       args:
         NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8010}
     container_name: fendy-clipper-frontend

@@ -23,7 +23,7 @@ MANIFEST = 'deployment-manifest.json'
 
 
 def source_files(root: Path) -> list[Path]:
-    files = [*root.glob('*.py'), root / 'requirements.txt', root / 'requirements-free-animation.txt', root / 'docker-entrypoint.sh', root / 'Dockerfile']
+    files = [*root.glob('*.py'), *root.glob('requirements*.txt'), root / 'docker-entrypoint.sh', root / 'Dockerfile']
     files.extend((root / 'cinematic').glob('*.py'))
     files.extend((root / 'cinematic' / 'assets').rglob('*'))
     remotion = root / 'remotion'

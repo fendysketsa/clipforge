@@ -100,7 +100,11 @@ def test_whisper_runtime_prefers_cuda_and_keeps_cpu_fallback(monkeypatch):
 
 def test_requirements_keep_pyav_below_removed_metadata_errors_api():
     requirements = (Path(__file__).parents[1] / "requirements.txt").read_text(encoding="utf-8")
+    gpu = (Path(__file__).parents[1] / "requirements-gpu.txt").read_text(encoding="utf-8")
 
     assert "av>=11,<19" in requirements
-    assert "nvidia-cublas-cu12" in requirements
-    assert "nvidia-cudnn-cu12" in requirements
+    assert "-r requirements.txt" in gpu
+    assert "nvidia-cublas-cu12>=" in gpu
+    assert "nvidia-cudnn-cu12>=" in gpu
+    assert "nvidia-cublas-cu12>=" not in requirements
+    assert "nvidia-cudnn-cu12>=" not in requirements

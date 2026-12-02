@@ -52,6 +52,8 @@ def test_both_drama_lanes_enter_rotation_and_preserve_pairing(monkeypatch,lane):
             assert ('Konsep khusus Long' if long_form else 'satu momen, satu makna') in direction
             assert 'fiksi/dramatisasi' in direction
             assert 'jangan menebak terjemahan' in direction
+            assert api.DRAMA_EDITOR_BRIEF in direction
+            assert len(direction) <= 4000
             assert (req.cron_long_role if long_form else req.cron_short_role) in direction
 
 

@@ -1,0 +1,67 @@
+{
+  "checked_at": "2026-12-02T14:08:42.715063+00:00",
+  "installed": {
+    "compose": "5.5.0",
+    "buildx": "0.36.1",
+    "parallel_limit": 1,
+    "bake_job_limit_honored": false
+  },
+  "observed_failure": {
+    "time_wib": "2026-12-02 20:26:41",
+    "stage": "export layers",
+    "temporary_mount": "/tmp/containerd-mount1795292620",
+    "error": "device or resource busy; failed to unmount; writer locked"
+  },
+  "last_observed_build": {
+    "time_wib": "2026-12-02 21:03:08",
+    "result": "context canceled",
+    "new_runtime_activated": false
+  },
+  "findings": {
+    "temporary_mount_still_present": true,
+    "active_builds_observed": false,
+    "available_disk_gib": 187,
+    "available_memory_gib": 2.9,
+    "kernel_oom_kill_evidence_found": false
+  },
+  "prerequisite": {
+    "compose": "5.7.0",
+    "buildx": "0.38.0",
+    "reason": "Compose forwards parallel limit as Bake --jobs only in newer toolchain"
+  },
+  "prepared_tools": {
+    "docker-compose": {
+      "path": "/tmp/clipforge-build-tools-jrcqaprr/docker-compose",
+      "sha256": "7758048ad38e580f22559603312874fec8bb638d021a9e64182385fc17cc12a2",
+      "size_bytes": 34125466,
+      "version": "Docker Compose version v5.7.0",
+      "official_url": "https://github.com/docker/compose/releases/download/v5.7.0/docker-compose-linux-x86_64",
+      "rollback_path": "/tmp/clipforge-build-tools-jrcqaprr/rollback/docker-compose",
+      "installed_sha256": "c57ab918abd5b05ca7e7d0f275875dd1330a695074f309dc9eab1b49efafcd4b"
+    },
+    "docker-buildx": {
+      "path": "/tmp/clipforge-build-tools-jrcqaprr/docker-buildx",
+      "sha256": "4fe4cc38adf48169132749b6ca22a990928db0118e3407584ee553723115d287",
+      "size_bytes": 68350114,
+      "version": "github.com/docker/buildx v0.38.0 0dbe87f36ed472fe36b6796c3f70b4210a731fc5",
+      "official_url": "https://github.com/docker/buildx/releases/download/v0.38.0/buildx-v0.38.0.linux-amd64",
+      "rollback_path": "/tmp/clipforge-build-tools-jrcqaprr/rollback/docker-buildx",
+      "installed_sha256": "a8aba78b2f36a061aaf1c060fc0197a1b02c1780591f8b764ab43065173d969e"
+    }
+  },
+  "validation": {
+    "official_sha256_checks": "passed",
+    "new_compose_project_parse": "passed",
+    "new_buildx_jobs_option": "present",
+    "backups_saved": true,
+    "git_diff_check": "passed"
+  },
+  "installed_or_daemon_restarted": false,
+  "blocker": "sudo requires a terminal password",
+  "standard_deployment_command": "sudo docker-compose --env-file .env up -d --build --force-recreate backend frontend telegram-bot",
+  "references": [
+    "https://github.com/docker/compose/pull/14352",
+    "https://docs.docker.com/reference/cli/docker/compose/",
+    "https://github.com/docker/buildx/releases/tag/v0.38.0"
+  ]
+}

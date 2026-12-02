@@ -21485,6 +21485,14 @@ def auto_viral_format_perspective(
         )
     if request.cron_theme_key == NEWS_HOT_THEME:
         return " ".join(parts)[:4000]
+    # Source/translation constraints must survive the 4000-character boundary.
+    # General reference and art-direction hints can otherwise crowd them out.
+    if request.cron_theme_key in DRAMA_THEME_PROFILES:
+        parts.append(DRAMA_EDITOR_BRIEF)
+    if request.cron_theme_key == "film_story_lesson":
+        parts.append(FILM_STORY_EDITOR_BRIEF)
+    if request.cron_theme_key == "measured_trend_lesson":
+        parts.append(MEASURED_TREND_EDITOR_BRIEF)
     reference_brief = ryuundy_reference_catalog.editorial_brief(request.cron_theme_key)
     if reference_brief:
         parts.append(reference_brief)
@@ -21492,12 +21500,6 @@ def auto_viral_format_perspective(
         parts.append(cron_long_strategy.LONG_EDITOR_BRIEF)
     elif request.cron_theme_key:
         parts.append(RYUUNDY_REFERENCE_EDITOR_BRIEF)
-    if request.cron_theme_key in DRAMA_THEME_PROFILES:
-        parts.append(DRAMA_EDITOR_BRIEF)
-    if request.cron_theme_key == "film_story_lesson":
-        parts.append(FILM_STORY_EDITOR_BRIEF)
-    if request.cron_theme_key == "measured_trend_lesson":
-        parts.append(MEASURED_TREND_EDITOR_BRIEF)
     if not long_form and request.cron_theme_key in {"gaming_story", "quirky_animation", "moral_animation_story", "islamic_animation_kids", "islamic_animation_general", *DRAMA_THEME_PROFILES}:
         parts.append(ryuundy_growth_learning.CHARACTER_EDITOR_BRIEF)
     if request.cron_short_role or request.cron_long_role:

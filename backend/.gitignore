@@ -18,6 +18,10 @@ jobs.json.tmp
 *.temp
 *.tmp
 
+# Six small, hash-bound mechanical acceptance fixtures are required by image
+# build/startup. Keep them portable; ordinary generated videos remain ignored.
+!cinematic/assets/acceptance/[A-F].mp4
+
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

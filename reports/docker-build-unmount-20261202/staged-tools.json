@@ -1,0 +1,20 @@
+{
+  "docker-compose": {
+    "path": "/tmp/clipforge-build-tools-jrcqaprr/docker-compose",
+    "sha256": "7758048ad38e580f22559603312874fec8bb638d021a9e64182385fc17cc12a2",
+    "size_bytes": 34125466,
+    "version": "Docker Compose version v5.7.0",
+    "official_url": "https://github.com/docker/compose/releases/download/v5.7.0/docker-compose-linux-x86_64",
+    "rollback_path": "/tmp/clipforge-build-tools-jrcqaprr/rollback/docker-compose",
+    "installed_sha256": "c57ab918abd5b05ca7e7d0f275875dd1330a695074f309dc9eab1b49efafcd4b"
+  },
+  "docker-buildx": {
+    "path": "/tmp/clipforge-build-tools-jrcqaprr/docker-buildx",
+    "sha256": "4fe4cc38adf48169132749b6ca22a990928db0118e3407584ee553723115d287",
+    "size_bytes": 68350114,
+    "version": "github.com/docker/buildx v0.38.0 0dbe87f36ed472fe36b6796c3f70b4210a731fc5",
+    "official_url": "https://github.com/docker/buildx/releases/download/v0.38.0/buildx-v0.38.0.linux-amd64",
+    "rollback_path": "/tmp/clipforge-build-tools-jrcqaprr/rollback/docker-buildx",
+    "installed_sha256": "a8aba78b2f36a061aaf1c060fc0197a1b02c1780591f8b764ab43065173d969e"
+  }
+}

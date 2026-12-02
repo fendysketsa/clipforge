@@ -17,6 +17,44 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+The production Dockerfile installs `requirements-gpu.txt` (which includes the
+base requirements) and the isolated animation environment automatically. The
+quality workflow uses the CPU requirements, FFmpeg, fonts and espeak; it does
+not download CUDA libraries merely to run tests.
+
+## Rebuild and dependency cache
+
+The standard deployment remains:
+
+```bash
+sudo docker builder prune -f
+sudo docker-compose --env-file .env up -d --build --force-recreate backend frontend telegram-bot
+sudo docker buildx du
+```
+
+Use Compose >=5.7.0 and Buildx >=0.38.0 so `COMPOSE_PARALLEL_LIMIT=1` also
+serializes Bake targets. Compose imports/exports a local OCI cache under
+`.build-cache/`, outside both application build contexts and the disposable
+builder cache. `reset=true` retains the latest cache generation and removes
+unreferenced old blobs. Backend caches final-image layers; frontend also caches
+the npm/build stages. This stores an additional compressed copy of dependencies
+on disk; `docker buildx du` does not include that directory. Check its size with
+`sudo du -sh .build-cache` when assessing total build storage.
+
+The first build, a missing cache, or a changed dependency still requires network
+downloads. Later source-only builds reuse dependency layers, including after the
+required prune. A missing-cache warning on the first build is expected. Pip uses
+a shared download cache and bounded download retries within builds; prune can
+remove that download cache, while the exported OCI layers remain available.
+
+All features and source/assets are checked inside the normal image build and
+startup. The backend and bot share one image. Model checkpoints, settings,
+upload identities and publication holds stay in the existing `backend/data`
+volume; regenerating a story does not rebuild the image or delete those files.
+Build cache is disposable and must never contain operator credentials or be
+committed. Deployment is complete only after the running services pass their
+health and release checks.
+
 ## CLI
 
 ```powershell

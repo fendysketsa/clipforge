@@ -79,15 +79,24 @@ RUN curl -fsSLo /tmp/blender.tar.xz \
     && rm /tmp/blender.tar.xz \
     && blender --version
 
-COPY requirements.txt .
-RUN python -m pip install --upgrade pip \
-    && python -m pip install -r requirements.txt
+COPY requirements.txt requirements-gpu.txt ./
+# Keep downloads outside image layers. Resume transiently interrupted wheels;
+# never ignore a failed installation or skip the image's readiness checks.
+RUN --mount=type=cache,id=clipforge-pip,target=/root/.cache/pip,sharing=locked \
+    unset PIP_NO_CACHE_DIR \
+    && python -m pip install --timeout 120 --retries 5 --upgrade pip==26.3 \
+    && python -m pip install --timeout 120 --retries 5 --resume-retries 5 -r requirements-gpu.txt \
+    && python -m pip check
 
 # Free local neural tools are isolated from CTranslate2 and backend dependencies.
 # Public checkpoints are cached on /app/data by normal first use, with no paid API.
 COPY requirements-free-animation.txt /tmp/requirements-free-animation.txt
-RUN python -m venv /opt/free-animation \
-    && /opt/free-animation/bin/pip install -r /tmp/requirements-free-animation.txt
+RUN --mount=type=cache,id=clipforge-pip,target=/root/.cache/pip,sharing=locked \
+    unset PIP_NO_CACHE_DIR \
+    && python -m venv /opt/free-animation \
+    && /opt/free-animation/bin/pip install --timeout 120 --retries 5 --upgrade pip==26.3 \
+    && /opt/free-animation/bin/pip install --timeout 120 --retries 5 --resume-retries 5 -r /tmp/requirements-free-animation.txt \
+    && /opt/free-animation/bin/pip check
 ENV FREE_ANIMATION_PYTHON=/opt/free-animation/bin/python
 
 RUN python -m playwright install --with-deps chromium \

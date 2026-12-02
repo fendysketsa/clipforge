@@ -6,6 +6,7 @@ deployment-manifest.json
 public/deployment.json
 node_modules
 .env
+.env.*
 bun.lock
 *.log
 .gitignore
