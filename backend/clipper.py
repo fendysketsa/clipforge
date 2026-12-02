@@ -8897,17 +8897,32 @@ def candidate_is_editorially_safe(candidate: ClipCandidate) -> bool:
     return bool(editorial_safety_profile(packaging_text)["safe_for_selection"])
 
 
+def candidate_satisfies_narrative_arc_contract(candidate: ClipCandidate) -> bool:
+    """A rendered Short must never be blocked by the upload arc preflight.
+
+    ``narrative_arc_score == 0`` keeps backward compatibility for legacy or
+    manually-created candidates that carry no timing audit. Every
+    transcript-derived Short has a score and must be complete: the upload
+    preflight rejects an incomplete arc, so rendering one would only produce a
+    card the operator can review but can never upload.
+    """
+    return candidate.narrative_arc_score == 0 or candidate.narrative_arc_complete
+
+
 def select_candidates(
     candidates: list[ClipCandidate],
     limit: int,
     *,
     minimum_score: int = 1,
     allow_manual_review_quality: bool = False,
+    allow_incomplete_narrative_arc: bool = False,
 ) -> list[ClipCandidate]:
-    # FYP, retention, and five-beat scores are quality predictions rather than
-    # platform-safety rules. The automatic path keeps them mandatory. A
-    # clearly-labelled manual-review fallback may relax those two predictions,
-    # but never the key-point, sentence-boundary, context, or editorial gates.
+    # FYP and retention are quality predictions rather than platform-safety
+    # rules. The automatic path keeps them mandatory. A clearly-labelled
+    # manual-review fallback may relax the retention prediction, but never the
+    # five-beat arc, key-point, sentence-boundary, context, or editorial gates:
+    # an incomplete arc is a hard upload block, so a reviewed clip that cannot
+    # be uploaded is not an acceptable fallback.
     candidates = [
         item
         for item in candidates
@@ -8921,12 +8936,12 @@ def select_candidates(
             or item.retention_score >= 58
             or allow_manual_review_quality
         )
-        # Zero keeps backward compatibility for manually-created candidates.
-        # Transcript-derived Shorts carry the audit and must satisfy all beats.
+        # Only the structural-repair pool may inspect an incomplete arc so it
+        # can be completed before the final gate. Rendered output never gets
+        # this exemption.
         and (
-            item.narrative_arc_score == 0
-            or item.narrative_arc_complete
-            or allow_manual_review_quality
+            candidate_satisfies_narrative_arc_contract(item)
+            or allow_incomplete_narrative_arc
         )
         and item.religious_context_safe
     ]
@@ -8990,11 +9005,17 @@ def select_and_repair_short_candidates(
         SHORT_REPAIR_POOL_MIN_SIZE,
         limit * SHORT_REPAIR_POOL_MULTIPLIER,
     )
+    # The repair pool deliberately includes candidates whose only failed
+    # prediction is the five-beat arc: trimming the lead-in or extending the
+    # ending can complete the arc on the real source. The final selection below
+    # keeps the arc gate strict, so a clip that stays incomplete is dropped
+    # instead of being rendered into an un-uploadable card.
     repair_candidates = select_candidates(
         candidates,
         repair_limit,
         minimum_score=1,
-        allow_manual_review_quality=allow_manual_review_quality,
+        allow_manual_review_quality=True,
+        allow_incomplete_narrative_arc=True,
     )
     if not repair_candidates:
         # Repairable structure used to be rejected before the repair ran.
@@ -9039,9 +9060,10 @@ def select_short_export_candidates(
     """Prefer the FYP target, but preserve safe clips for manual review.
 
     The internal FYP estimate is useful for ranking and automatic batch upload.
-    The automatic path still requires retention and a complete five-beat arc.
-    The explicit review path may relax those quality predictions while keeping
-    the key-point, sentence-boundary, religious-context, and editorial checks.
+    The automatic path still requires the retention floor and a complete
+    five-beat arc. The explicit review path may relax the FYP/retention
+    predictions while keeping the arc, key-point, sentence-boundary,
+    religious-context, and editorial checks.
     """
     if allow_manual_review_quality:
         fallback_limit = min(max(1, limit), SHORT_REVIEW_FALLBACK_LIMIT)
@@ -10120,8 +10142,23 @@ def apply_codex_structural_edit(
         max_safe_end = min(max_safe_end, hard_end)
 
     needs_minimum_duration = clip.end - clip.start < min_safe_duration
+    # A trimmed lead-in changes the timeline, so re-audit the beats that will
+    # actually be exported. When the only missing beats are the resolution, an
+    # extension onto the next complete payoff sentence can make the Short
+    # uploadable instead of dropping it.
+    current_segments = segments_for_clip(transcript, clip)
+    current_arc = short_narrative_arc_profile(current_segments, clip.duration)
+    missing_beats = {
+        str(beat) for beat in (current_arc.get("missing_beats") or [])
+    }
+    arc_needs_resolution = bool(
+        int(current_arc.get("arc_score") or 0) > 0
+        and missing_beats.intersection({"answer", "strong_end"})
+    )
     if (
-        original_plan.ending_boost or needs_minimum_duration
+        original_plan.ending_boost
+        or needs_minimum_duration
+        or arc_needs_resolution
     ) and max_safe_end > original_end + 0.25:
         current_text = " ".join(segment.text for segment in current_segments).rstrip()
         needs_sentence_close = not current_text.endswith((".", "!", "?"))
@@ -22272,10 +22309,30 @@ def main() -> int:
             args.top,
             allow_manual_review_quality=manual_review_quality_fallback,
         )
+        # Hard contract with the upload preflight: never render a Short whose
+        # five-beat arc is incomplete, because that card can be reviewed but
+        # never uploaded. The selector already enforces this; the final filter
+        # keeps the guarantee if a future path bypasses it.
+        incomplete_arc = [
+            candidate
+            for candidate in candidates
+            if not candidate_satisfies_narrative_arc_contract(candidate)
+        ]
+        if incomplete_arc:
+            candidates = [
+                candidate
+                for candidate in candidates
+                if candidate_satisfies_narrative_arc_contract(candidate)
+            ]
+            console.print(
+                "[yellow]Final arc gate:[/yellow] "
+                f"{len(incomplete_arc)} kandidat dibatalkan karena lima-beat "
+                "belum lengkap; klip yang tidak bisa lolos QC upload tidak dirender."
+            )
         if not candidates:
             console.print(
-                "[red]Tidak ada kandidat yang tetap lolos gate struktur, retensi, "
-                "konteks, dan keamanan editorial setelah audit final.[/red]"
+                "[red]Tidak ada kandidat yang tetap lolos gate alur lima-beat, "
+                "struktur, retensi, konteks, dan keamanan editorial setelah audit final.[/red]"
             )
             return 1
         if review_fallback:
@@ -22285,12 +22342,13 @@ def main() -> int:
                         [
                             *candidate.applied_edits,
                             "Kandidat aman dipertahankan untuk review manual; "
-                            "prediksi retensi atau pola lima-beat masih di bawah target auto-upload.",
+                            "prediksi FYP/retensi masih di bawah target auto-upload, "
+                            "sedangkan alur lima-beat sudah lengkap.",
                         ]
                     )
                 )
             console.print(
-                "[yellow]Quality gate otomatis (FYP, retensi, atau pola lima-beat) belum lengkap. "
+                "[yellow]Quality gate otomatis (FYP atau retensi) belum lengkap. "
                 f"{len(candidates)} kandidat paling aman "
                 "tetap dirender untuk review manual; auto-upload batch YouTube tetap ditahan.[/yellow]"
             )

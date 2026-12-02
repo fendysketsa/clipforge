@@ -305,8 +305,8 @@ def test_manual_review_fallback_accepts_safe_quality_only_failure():
         "Pertanyaan, konteks, jawaban, dan penutup sudah aman untuk direview.",
     )
     candidate.retention_score = 42
-    candidate.narrative_arc_score = 40
-    candidate.narrative_arc_complete = False
+    candidate.narrative_arc_score = 90
+    candidate.narrative_arc_complete = True
 
     assert select_candidates([candidate], 1) == []
     assert select_candidates(
@@ -323,6 +323,45 @@ def test_manual_review_fallback_accepts_safe_quality_only_failure():
 
     assert selected == [candidate]
     assert review_fallback is True
+
+
+def test_manual_review_fallback_never_renders_incomplete_narrative_arc():
+    candidate = make_candidate(
+        0,
+        0,
+        91,
+        "Potongan ini punya hook dan jawaban, tetapi penutupnya belum tuntas.",
+    )
+    candidate.retention_score = 74
+    candidate.narrative_arc_score = 62
+    candidate.narrative_arc_complete = False
+
+    # Neither the automatic gate nor the manual-review fallback may emit a
+    # Short that the upload preflight would always reject.
+    assert select_candidates([candidate], 1) == []
+    assert select_candidates(
+        [candidate],
+        1,
+        allow_manual_review_quality=True,
+    ) == []
+    selected, review_fallback = select_short_export_candidates(
+        [candidate],
+        1,
+        allow_manual_review_quality=True,
+    )
+    assert selected == []
+    assert review_fallback is False
+
+    # The repair pool may inspect it, but the final gate still drops it when
+    # the transcript cannot complete the missing beats.
+    assert select_and_repair_short_candidates(
+        [candidate],
+        [TranscriptSegment(0, 60, candidate.text)],
+        limit=1,
+        min_duration=25,
+        max_duration=45,
+        allow_manual_review_quality=True,
+    ) == []
 
 
 def test_manual_review_fallback_still_rejects_structurally_unsafe_candidate():

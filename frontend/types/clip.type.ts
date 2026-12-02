@@ -277,7 +277,7 @@ export type ClipJob = {
   telemetry?: JobTelemetry | null;
   request: {
     target_platform?: "standard" | "facebook";
-    facebook_niche?: "tech_daily" | "digital_simple";
+    facebook_niche?: "tech_daily" | "digital_simple" | "life_story";
     facebook_autopilot_key?: string;
     publication_review_required?: boolean;
     scheduled_original_story?: boolean;

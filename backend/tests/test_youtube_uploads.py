@@ -50,6 +50,7 @@ from api import (
     repair_job_clip_context,
     reviewed_quality_only_short_for_private_upload,
     scheduled_short_playlist,
+    scheduled_short_source_duplicate_issue,
     scheduled_score_floor_short_for_automatic_upload,
     short_has_selectable_cover_frame,
     retire_targeted_repair_source,
@@ -1157,6 +1158,64 @@ def test_recent_publications_deduplicates_local_upload_and_youtube_activity(monk
     publications = youtube_recent_publication_times()
 
     assert publications == [datetime(2026, 8, 29, 1, 4, tzinfo=timezone.utc)]
+
+
+def test_scheduled_short_source_duplicate_guard_blocks_second_job(monkeypatch):
+    import api
+
+    source = "https://www.youtube.com/watch?v=abcDEF12345"
+    request = make_monetization_ready_url_request(
+        url=source,
+        clip_mode="short",
+        scheduled_public_source_credit=True,
+    )
+    first = ClipJob(
+        id="job-duplicate-first",
+        status="completed",
+        request=request,
+        source_url=source,
+        created_at="2026-01-01T00:00:00+00:00",
+        updated_at="2026-01-01T00:00:00+00:00",
+    )
+    second = ClipJob(
+        id="job-duplicate-second",
+        status="completed",
+        request=request,
+        source_url=source,
+        created_at="2026-01-02T00:00:00+00:00",
+        updated_at="2026-01-02T00:00:00+00:00",
+    )
+    manual_second = ClipJob(
+        id="job-duplicate-manual",
+        status="completed",
+        request=request.model_copy(
+            update={"scheduled_public_source_credit": False}
+        ),
+        source_url=source,
+        created_at="2026-01-03T00:00:00+00:00",
+        updated_at="2026-01-03T00:00:00+00:00",
+    )
+    monkeypatch.setattr(
+        api,
+        "youtube_publication_inventory",
+        lambda **_kwargs: [
+            {
+                "long": False,
+                "source": source,
+                "job_id": first.id,
+                "status": "completed",
+            }
+        ],
+    )
+
+    assert scheduled_short_source_duplicate_issue(first) is None
+    assert (
+        "sudah memiliki video publik/terjadwal"
+        in (scheduled_short_source_duplicate_issue(second) or "")
+    )
+    # A deliberate manual second angle on one source is not the same as a
+    # scheduled re-upload of an already-published Short.
+    assert scheduled_short_source_duplicate_issue(manual_second) is None
 
 
 def test_automatic_upload_batch_skips_failed_preflight_instead_of_aborting(monkeypatch):

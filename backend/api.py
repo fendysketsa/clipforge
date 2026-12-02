@@ -516,7 +516,7 @@ def youtube_public_min_gap_hours() -> float:
 
 class ClipJobRequest(BaseModel):
     target_platform: Literal["standard", "facebook"] = "standard"
-    facebook_niche: Literal["tech_daily", "digital_simple"] = "tech_daily"
+    facebook_niche: Literal["tech_daily", "digital_simple", "life_story"] = "tech_daily"
     facebook_source_rights: Literal["", "owned", "permission_no_credit"] = ""
     facebook_autopilot_key: str = ""
     scheduled_original_story: bool = False
@@ -9622,6 +9622,35 @@ def paired_short_reference(job) -> str:
     return f"Versi lengkap dari Short yang sudah tayang: {rows[-1].video_url}"
 
 
+def scheduled_short_source_duplicate_issue(job: ClipJob) -> str | None:
+    """Refuse a second scheduled Short from an already-published source.
+
+    The publication inventory is durable after a job card is deleted, so
+    deleting a duplicate card can never re-open the same source for another
+    public Short. Only scheduler-owned public Shorts use this source-wide
+    guard; a deliberate manual second angle on one source stays allowed.
+    """
+    if not (
+        job.request.scheduled_public_source_credit
+        and job.request.clip_mode == "short"
+    ):
+        return None
+    source = normalize_youtube_video_url(job.source_url or job.request.url)
+    if not source:
+        return None
+    if any(
+        not row["long"]
+        and row["source"] == source
+        and row["job_id"] != job.id
+        for row in youtube_publication_inventory()
+    ):
+        return (
+            "Sumber Short ini sudah memiliki video publik/terjadwal; "
+            "pilih sumber berbeda agar tidak mengulang konten."
+        )
+    return None
+
+
 def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> YouTubeUploadJob:
     if not request.dry_run:
         ensure_no_archived_upload_resubmission("youtube", job_id, request.clip_url, "")
@@ -9769,11 +9798,10 @@ def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> 
         issue = youtube_short_schedule_issue(publish_at, source_url=job.source_url or job.request.url)
         if issue:
             raise HTTPException(status_code=409, detail=issue)
-    if job.request.scheduled_public_source_credit and job.request.clip_mode == "short" and not request.dry_run:
-        source = normalize_youtube_video_url(job.source_url or job.request.url)
-        if source and any(not row["long"] and row["source"] == source and row["job_id"] != job.id
-                          for row in youtube_publication_inventory()):
-            raise HTTPException(status_code=409, detail="Sumber Short ini sudah memiliki video publik/terjadwal; pilih sumber berbeda agar tidak mengulang konten.")
+    if not request.dry_run:
+        duplicate_issue = scheduled_short_source_duplicate_issue(job)
+        if duplicate_issue:
+            raise HTTPException(status_code=409, detail=duplicate_issue)
     cron_private_buffer = False
     if daily_cron_plan_enabled() and job.request.scheduled_public_source_credit and not request.dry_run:
         # The daily plan owns capacity. Old future schedules and old Private

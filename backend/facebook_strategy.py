@@ -32,6 +32,18 @@ NICHES = {
                     'notifikasi', 'pengaturan', 'ponsel', 'hp', 'komputer'],
         'hashtags': ['TipsDigital', 'TipsSehariHari'],
     },
+    'life_story': {
+        'label': 'Kisah Inspirasi & Hikmah Hidup',
+        'brief': 'Satu kisah nyata atau perjalanan hidup bermakna: konteks, konflik, dan pelajaran atau hikmah yang '
+                 'bermanfaat. Fokus pada cerita bernilai, bukan motivasi generik; hindari klaim medis atau janji '
+                 'hasil instan.',
+        'queries': [
+            'cerita inspirasi hidup indonesia terbaru kisah nyata',
+            'kisah perjalanan hidup bermakna podcast inspirasi indonesia',
+        ],
+        'signals': ['kisah', 'inspirasi', 'hidup', 'perjalanan', 'cerita', 'hikmah', 'bangkit', 'kehidupan'],
+        'hashtags': ['CeritaHidup', 'HikmahPraktis'],
+    },
 }
 
 

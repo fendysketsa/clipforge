@@ -32,7 +32,7 @@ from source_download import redact as redact_diagnostic
 class FacebookJobInput(BaseModel):
     url: str = Field(default='', max_length=2000)
     source_file: str = Field(default='', max_length=255)
-    niche: Literal['tech_daily', 'digital_simple'] = 'tech_daily'
+    niche: Literal['tech_daily', 'digital_simple', 'life_story'] = 'tech_daily'
     max_duration: int = Field(default=38, ge=26, le=55)
     top: int = Field(default=1, ge=1, le=3)
     rights: Literal['owned', 'permission_no_credit']

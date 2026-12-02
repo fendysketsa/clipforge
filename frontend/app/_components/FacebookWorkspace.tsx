@@ -15,7 +15,7 @@ export function FacebookWorkspace() {
   const [uploads, setUploads] = useState<FacebookUpload[]>([]);
   const [session, setSession] = useState<FacebookSession>({});
   const [error, setError] = useState('');
-  const [niche, setNiche] = useState('tech_daily');
+  const [niche, setNiche] = useState('life_story');
   const [sourceMode, setSourceMode] = useState('file');
   const [url, setUrl] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -84,7 +84,7 @@ export function FacebookWorkspace() {
       <form className="fbComposer" id="facebook-composer" onSubmit={create}>
         <header><Clapperboard size={19}/><h2>Produksi khusus Facebook</h2></header>
         <label>Niche<select value={niche} onChange={event => setNiche(event.target.value)}>
-          {(config?.niches || [{key:'tech_daily', label:'Tips teknologi & trik HP sehari-hari'}]).map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+          {(config?.niches || [{key:'tech_daily', label:'Tips teknologi & trik HP sehari-hari'}, {key:'digital_simple', label:'Digital sehari-hari untuk keluarga'}, {key:'life_story', label:'Kisah Inspirasi & Hikmah Hidup'}]).map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
         <p className="fbHint">{selected?.brief || 'Pilih satu masalah sehari-hari dengan langkah dan hasil yang jelas di video.'}</p>
         <label>Video yang akan dipotong<select value={sourceMode} onChange={event => setSourceMode(event.target.value)}><option value="file">Video dari perangkat</option><option value="url">URL YouTube milik sendiri / berizin</option></select></label>
         {sourceMode === 'file' ? <label className="fbFile"><Upload size={18}/><span>{file?.name || 'Pilih video panjang'}</span><input type="file" accept="video/*" onChange={event => setFile(event.target.files?.[0] || null)}/></label> :
