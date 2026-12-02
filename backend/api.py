@@ -8498,6 +8498,43 @@ def tiktok_target_handle() -> str:
     return re.sub(r"[^a-zA-Z0-9._]", "", value.strip().lstrip("@")) or DEFAULT_TIKTOK_TARGET_HANDLE
 
 
+def tiktok_account_key(handle: str) -> str:
+    value = handle.casefold().lstrip('@')
+    previous = os.environ.get('TIKTOK_PREVIOUS_TARGET_HANDLE', '').casefold().lstrip('@')
+    return tiktok_target_handle().casefold() if previous and value == previous else value
+
+
+def migrate_tiktok_target_rename_once() -> int:
+    previous = os.environ.get('TIKTOK_PREVIOUS_TARGET_HANDLE', '')
+    if not previous:
+        return 0
+    with tiktok_upload_creation_lock, tiktok_uploads_lock:
+        rows = list(tiktok_uploads.values())
+        replacements = {}
+        for row in rows:
+            updates = automatic_retry.tiktok_target_rename_updates(row.model_dump(), previous, tiktok_target_handle())
+            if not updates:
+                continue
+            if any(other.id != row.id and not other.dry_run
+                    and tiktok_account_key(other.target_handle) == tiktok_account_key(row.target_handle)
+                    and ((other.source_job_id == row.source_job_id and other.clip_url == row.clip_url)
+                         or (row.clip_sha256 and other.clip_sha256 == row.clip_sha256))
+                    and (other.status in {'queued', 'running'} or other.upload_confirmed or other.profile_url
+                         or automatic_retry.tiktok_submission_possible(other.logs,
+                             started=other.submission_started, accepted=other.submission_accepted)) for other in rows):
+                continue
+            replacements[row.id] = row.model_copy(update=updates)
+        if replacements:
+            originals = {key: tiktok_uploads[key] for key in replacements}
+            tiktok_uploads.update(replacements)
+            try:
+                save_tiktok_uploads_unlocked()
+            except Exception:
+                tiktok_uploads.update(originals)
+                raise
+        return len(replacements)
+
+
 def tiktok_auth_state_exists() -> bool:
     if not TIKTOK_PLAYWRIGHT_STATE.is_file():
         return False
@@ -8625,7 +8662,7 @@ def reusable_tiktok_upload(job_id: str, clip_url: str, fingerprint: str) -> TikT
     for upload in uploads:
         exact = upload.source_job_id == job_id and upload.clip_url == clip_url
         same_file = bool(fingerprint and upload.clip_sha256 == fingerprint)
-        same_account = upload.target_handle.casefold().lstrip('@') == tiktok_target_handle().casefold().lstrip('@')
+        same_account = tiktok_account_key(upload.target_handle) == tiktok_account_key(tiktok_target_handle())
         if (exact or same_file) and same_account and not upload.dry_run:
             matching.append(upload)
     # A new caption, privacy value, job ID or manual click must never erase
@@ -8723,7 +8760,7 @@ def create_tiktok_upload_record(
         with tiktok_uploads_lock:
             terminal = sorted((item for item in tiktok_uploads.values()
                 if not item.dry_run and item.status in {'failed','cancelled'}
-                and item.target_handle.casefold().lstrip('@') == tiktok_target_handle().casefold().lstrip('@')
+                and tiktok_account_key(item.target_handle) == tiktok_account_key(tiktok_target_handle())
                 and (item.source_job_id==job_id and item.clip_url==clip.url
                      or item.clip_sha256==fingerprint)),key=lambda item:item.created_at,reverse=True)
         if terminal:
@@ -14765,6 +14802,7 @@ def queue_retryable_tiktok_uploads_once(now: datetime | None = None, *, source_j
     """Claim one due retry of an existing approved file, preserving caption and visibility."""
     if not env_bool('TIKTOK_AUTOMATIC_RETRY_ENABLED',True) or tiktok_login_is_active():
         return 0
+    migrate_tiktok_target_rename_once()
     current=now or datetime.now(timezone.utc)
     with tiktok_upload_creation_lock:
         with tiktok_uploads_lock:rows=list(tiktok_uploads.values())
@@ -14787,7 +14825,7 @@ def queue_retryable_tiktok_uploads_once(now: datetime | None = None, *, source_j
                     or upload.target_handle.casefold().lstrip('@')!=tiktok_target_handle().casefold().lstrip('@')):
                 continue
             siblings=[item for item in rows if item.id!=upload.id and not item.dry_run
-                and item.target_handle.casefold().lstrip('@')==upload.target_handle.casefold().lstrip('@') and
+                and tiktok_account_key(item.target_handle)==tiktok_account_key(upload.target_handle) and
                 ((item.source_job_id==upload.source_job_id and item.clip_url==upload.clip_url)
                  or (upload.clip_sha256 and item.clip_sha256==upload.clip_sha256))]
             if any(item.status in {'queued','running'} or item.upload_confirmed or item.profile_url or automatic_retry.tiktok_submission_possible(item.logs,
@@ -27956,6 +27994,7 @@ def resume_tiktok_privacy_draft(upload_id: str, *, repair_banner: bool = False,
 @app.post('/api/tiktok/uploads/{upload_id}/retry', response_model=TikTokUploadJob)
 def retry_failed_tiktok_short(upload_id: str) -> TikTokUploadJob:
     """Resume an existing approved Short only before any possible Post."""
+    migrate_tiktok_target_rename_once()
     with tiktok_uploads_lock:
         upload = tiktok_uploads.get(upload_id)
     if upload is None:
@@ -27965,9 +28004,15 @@ def retry_failed_tiktok_short(upload_id: str) -> TikTokUploadJob:
     reason = automatic_retry.tiktok_retry_reason(upload.error, upload.logs,
         started=upload.submission_started, accepted=upload.submission_accepted) or automatic_retry.tiktok_verified_session_recovery_reason(
         upload.error, upload.logs, started=upload.submission_started, accepted=upload.submission_accepted)
-    if (upload.status != 'failed' or upload.dry_run or upload.profile_url or not reason
-            or upload.resume_existing_draft_only or automatic_retry.retry_count(upload) >= automatic_retry.MAX_RETRIES):
+    if upload.profile_url or automatic_retry.tiktok_submission_possible(upload.logs,
+            started=upload.submission_started, accepted=upload.submission_accepted):
         raise HTTPException(status_code=409, detail='Percobaan ini perlu verifikasi posting; retry transfer tidak diizinkan.')
+    if automatic_retry.tiktok_account_mismatch(upload.error) and not reason:
+        raise HTTPException(status_code=409, detail=upload.error)
+    if automatic_retry.retry_count(upload) >= automatic_retry.MAX_RETRIES:
+        raise HTTPException(status_code=409, detail='Batas tiga retry TikTok tercapai; periksa penyebab kegagalan terakhir.')
+    if upload.status != 'failed' or upload.dry_run or not reason or upload.resume_existing_draft_only:
+        raise HTTPException(status_code=409, detail='Kegagalan ini belum memenuhi pemulihan otomatis; periksa detail upload terakhir.')
     job, clip, _ = find_job_clip(upload.source_job_id, upload.clip_url)
     if job.request.clip_mode != 'short':
         raise HTTPException(status_code=409, detail='Pemulihan ini hanya untuk Short, bukan Long.')

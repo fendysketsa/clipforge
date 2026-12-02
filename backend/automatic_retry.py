@@ -36,11 +36,44 @@ def tiktok_submission_possible(logs, *, started=False, accepted=False):
         or 'tombol post diklik' in str(line).casefold() for line in logs)
 
 
+def tiktok_account_mismatch(error):
+    return re.fullmatch(
+        r'Akun browser aktif @([A-Za-z0-9._]+) bukan akun target @([A-Za-z0-9._]+)'
+        r'(?: \([^\n()]+\))?\. Upload dihentikan sebelum file dipilih\.', str(error or ''))
+
+
+def tiktok_rename_before_file(error, logs):
+    mismatch = tiktok_account_mismatch(error)
+    return bool(mismatch and not any(str(line).startswith((
+        'Video dipilih:', 'DRAFT_FILE_RECOVERED:', 'CDP_FILE_TRANSFER_', 'DRAFT_RESUME_ONLY:'
+    )) for line in logs))
+
+
+def tiktok_target_rename_updates(row, previous, target):
+    """Only an operator-configured rename may repair a proven pre-file attempt."""
+    previous, target = previous.casefold().lstrip('@'), target.casefold().lstrip('@')
+    mismatch = tiktok_account_mismatch(row.get('error'))
+    logs = row.get('logs') or []
+    if (not previous or not target or previous == target
+            or row.get('target_handle', '').casefold().lstrip('@') != previous
+            or row.get('status') != 'failed' or row.get('dry_run') or row.get('attention_archived_at')
+            or row.get('profile_url') or row.get('upload_confirmed') or row.get('resume_existing_draft_only')
+            or tiktok_submission_possible(logs, started=row.get('submission_started'), accepted=row.get('submission_accepted'))
+            or not tiktok_rename_before_file(row.get('error'), logs)
+            or (mismatch[1].casefold(), mismatch[2].casefold()) != (target, previous)):
+        return {}
+    return dict(target_handle=target, logs=[*logs, f'TARGET_HANDLE_RENAMED:@{previous}->@{target}'][-160:])
+
+
 def tiktok_retry_reason(error, logs, *, started=False, accepted=False):
     if tiktok_submission_possible(logs,started=started,accepted=accepted):
         return ''
     if error == TIKTOK_BROWSER_UNAVAILABLE:
         return 'browser_connection_before_post'
+    mismatch = tiktok_account_mismatch(error)
+    if (tiktok_rename_before_file(error, logs) and
+            f'TARGET_HANDLE_RENAMED:@{mismatch[2].casefold()}->@{mismatch[1].casefold()}' in logs):
+        return 'account_renamed_before_file'
     message=str(error or '').casefold()
     if any(word in message for word in ('captcha','wrong_account','akun browser bukan','content safety',
             'copyright','hak cipta','content id','community guideline','pelanggaran','batas harian',

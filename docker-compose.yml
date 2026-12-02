@@ -55,6 +55,8 @@ services:
       TIKTOK_CHROMIUM_USER_DATA_DIR: ${TIKTOK_CHROMIUM_USER_DATA_DIR:-/app/data/tiktok-chrome-profile}
       TIKTOK_CHROMIUM_PROFILE_DIRECTORY: ${TIKTOK_CHROMIUM_PROFILE_DIRECTORY:-Default}
       TIKTOK_TARGET_HANDLE: ${TIKTOK_TARGET_HANDLE:-titikbalikislami}
+      # Explicit same-account rename; never infer an alias from a browser login.
+      TIKTOK_PREVIOUS_TARGET_HANDLE: ${TIKTOK_PREVIOUS_TARGET_HANDLE:-}
       TIKTOK_TARGET_EMAIL: ${TIKTOK_TARGET_EMAIL:-fendycn88@gmail.com}
       TIKTOK_LOGIN_METHOD: ${TIKTOK_LOGIN_METHOD:-google}
       TIKTOK_HEADLESS: ${TIKTOK_HEADLESS:-true}

@@ -1,0 +1,63 @@
+{
+  "checked_at": "2026-12-02T11:25:52.532165+00:00",
+  "user_confirmed_same_account_rename": true,
+  "live_account_validation": "TARGET_ACCOUNT_CONFIRMED:@titikbaliq",
+  "tests_passed": 125,
+  "live_backend_target": "titikbalikislami",
+  "configured_target": "titikbaliq",
+  "configured_previous_target": "titikbalikislami",
+  "eligible_pre_file_attempts": [
+    {
+      "id": "4ba0bebc2f1e4111bea31d3b865a9cda",
+      "source_job_id": "c3508425f94d4dcc9f73f2c2cd5bb0e9",
+      "status": "failed",
+      "old_target": "titikbalikislami",
+      "new_target": "titikbaliq",
+      "visibility": "only_you",
+      "file_sha256_verified": true,
+      "submission_started": false,
+      "submission_accepted": false
+    },
+    {
+      "id": "ee8a8feeea4d49ca9ef135681ab4be5b",
+      "source_job_id": "5dcb6de587fd49a78f9132a523ee915d",
+      "status": "failed",
+      "old_target": "titikbalikislami",
+      "new_target": "titikbaliq",
+      "visibility": "only_you",
+      "file_sha256_verified": true,
+      "submission_started": false,
+      "submission_accepted": false
+    },
+    {
+      "id": "1cffa97d2b35407ba83c7f1c24d61bf8",
+      "source_job_id": "a943a5cb40a04ccbae2a3ddeea43e6ca",
+      "status": "failed",
+      "old_target": "titikbalikislami",
+      "new_target": "titikbaliq",
+      "visibility": "only_you",
+      "file_sha256_verified": true,
+      "submission_started": false,
+      "submission_accepted": false
+    },
+    {
+      "id": "be4852ed930849cc9def55f6f25c22e9",
+      "source_job_id": "2ab862083b4c47e99eb5df84342de6b2",
+      "status": "failed",
+      "old_target": "titikbalikislami",
+      "new_target": "titikbaliq",
+      "visibility": "only_you",
+      "file_sha256_verified": true,
+      "submission_started": false,
+      "submission_accepted": false
+    }
+  ],
+  "activation": {
+    "activated": false,
+    "blocker": "sudo requires a terminal password; cache prune could not run, no rebuild or service recreation performed",
+    "buildx_disk_usage": "unavailable: sudo password required",
+    "command": "sudo docker-compose --env-file .env up -d --build --force-recreate backend frontend telegram-bot"
+  },
+  "external_upload_actions": 0,
+  "remote_identity_and_private_settings_preserved": true
+}
