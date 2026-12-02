@@ -48,6 +48,17 @@ export const requestAIOfficeCheck = async (): Promise<{ accepted: boolean; messa
   return response.json();
 };
 
+export const setAIOfficeEnabled = async (enabled: boolean): Promise<{ enabled: boolean; message?: string }> => {
+  const response = await fetch(`${CLIENT_API_BASE}/api/ai-office/enabled`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(await responseErrorMessage(response, "Kantor AI belum dapat diubah"));
+  return response.json();
+};
+
 export const retryAIOfficeReview = async (jobId: string): Promise<{ status: string; message: string }> => {
   const response = await fetch(`${CLIENT_API_BASE}/api/ai-office/review/${encodeURIComponent(jobId)}/retry`,
     { method: "POST", signal: AbortSignal.timeout(20_000) });

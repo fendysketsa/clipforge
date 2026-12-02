@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Crosshair, ExternalLink, LocateFixed, Maximize2, MessageCircle, Minimize2, Minus, Plus, Radio, RotateCcw, RotateCw, Sun, Moon, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Crosshair, ExternalLink, LocateFixed, Maximize2, MessageCircle, Minimize2, Minus, Plus, Power, PowerOff, Radio, RotateCcw, RotateCw, Sun, Moon, Users } from "lucide-react";
 import { officeActivityStatus, officeAgentWork, officeEmotion, officeRepairAction, officeWorkLabel, officeSpeech, type AIOfficeSnapshot } from "../../lib/aiOffice";
 import { OFFICE_PEOPLE, type OfficeActivity, type OfficeWorkCue } from "../../lib/officeChoreography";
 import type { createOfficeScene, OfficeProjection } from "../../lib/createOfficeScene";
+import { useOfficeRuntime } from "./OfficeRuntimeProvider";
+import { setAIOfficeEnabled } from "../../lib/apiClient";
 
 const areaLabels = ["Ruang rapat", "Produksi & QC", "Distribusi & pemulihan", "Studio sosial & aset", "Lounge", "Coffee bar"];
 const areaIds = ["meeting", "creative", "media", "assets", "lounge", "pantry"];
@@ -52,6 +54,15 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
     setFailure(null);
     setContextLost(false);
     setAttempt(value => value + 1);
+  };
+  const { enabled, setEnabled } = useOfficeRuntime();
+  const toggleOffice = async () => {
+    const next = !enabled;
+    setEnabled(next);
+    try {
+      const result = await setAIOfficeEnabled(next);
+      if (result && typeof result.enabled === "boolean") setEnabled(result.enabled);
+    } catch { /* kegagalan backend tidak menarik kembali keadaan lokal */ }
   };
   const saved = () => { try { return JSON.parse(localStorage.getItem('office3d-view') || '{}') as Record<string, unknown>; } catch { return {}; } };
   const initial = saved();
@@ -163,7 +174,7 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
       scene.current?.render(elapsed.current, current.night, current.states, current.workCues);
     };
     render();
-    if (!animate || !inView) return;
+    if (!animate || !enabled || !inView) return;
     let frame = 0, previous = performance.now();
     const tick = (time: number) => {
       if (time - previous >= 32) {
@@ -174,7 +185,7 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [ready, contextLost, animate, inView]);
+  }, [ready, contextLost, animate, enabled, inView]);
   useEffect(() => { if (ready) scene.current?.zoom(zoom); }, [ready, zoom]);
   useEffect(() => {
     const current = latest.current;
@@ -197,7 +208,7 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
     <div className="officeDioramaBar"><div><span className="officeDioramaMark"><Users size={14} /></span><strong>RYUUNDY HQ <span>/ LANTAI 01</span></strong></div>
       <div className="officeDioramaBarActions"><span className={`officeConnection${!status.fresh ? " is-stale" : ""}`}><i />{!status.fresh ? "Data terakhir" : "Antrean langsung"}</span>
         <a className="officeFullPageLink" href="/office" title="Buka halaman penuh Kantor AI"><ExternalLink size={13} />Halaman penuh</a></div></div>
-    <div ref={stage} className="office3dFloor officeDioramaStage" data-ready={ready} data-animated={animate && inView} data-fullscreen={fullscreen} aria-label="AI Office 3D: ruangan kantor, karyawan berjalan, dan bubble percakapan">
+    <div ref={stage} className="office3dFloor officeDioramaStage" data-ready={ready} data-animated={animate && enabled && inView} data-fullscreen={fullscreen} aria-label="AI Office 3D: ruangan kantor, karyawan berjalan, dan bubble percakapan">
       <div ref={host} className="officeCanvas" aria-hidden="true" />
       {!ready && !failure ? <div className="officeSceneLoading" role="status"><Users size={28} /><strong>Membuka pintu studio…</strong><span>Menyiapkan ruangan & tim Anda</span></div> : null}
       {!ready && failure ? <div className="officeSceneFallback">
@@ -263,7 +274,8 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
             <span className="officePersonName"><i />{emotion.emoticon} {person.name}<small>{person.role} · {emotion.label}</small></span>
           </button>;
         })}</div> : null}
-      <div className="officeSceneTools" aria-label="Kontrol tampilan kantor"><button type="button" aria-label="Putar sudut pandang ke kiri" onClick={() => scene.current?.rotate(-Math.PI / 8)}><RotateCcw size={14} /></button>
+      <div className="officeSceneTools" aria-label="Kontrol tampilan kantor"><button type="button" aria-pressed={enabled} aria-label={enabled ? "Matikan kantor AI 3D" : "Nyalakan kantor AI 3D"} title={enabled ? "Matikan kantor AI 3D" : "Nyalakan kantor AI 3D"} onClick={() => void toggleOffice()}>{enabled ? <PowerOff size={15} /> : <Power size={15} />}</button>
+        <button type="button" aria-label="Putar sudut pandang ke kiri" onClick={() => scene.current?.rotate(-Math.PI / 8)}><RotateCcw size={14} /></button>
         <button type="button" aria-label="Putar sudut pandang ke kanan" onClick={() => scene.current?.rotate(Math.PI / 8)}><RotateCw size={14} /></button>
         <button type="button" aria-label="Kembalikan sudut pandang dan pembesaran" onClick={() => { scene.current?.resetView(); setZoom(1); }}><RotateCcw size={13} /></button>
         <span />

@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { officeActivityStatus, officeAgentWork, officeWorkLabel, type AIOfficeSnapshot } from "../../lib/aiOffice";
 import { Office3DFloor } from "./OfficeLivingFloor";
+import { useOfficeRuntime } from "./OfficeRuntimeProvider";
 
 export function OfficeStudioFloor({ snapshot, now, refreshFailed, selected, onSelect }: {
   snapshot: AIOfficeSnapshot; now: number; refreshFailed: boolean; selected: string; onSelect: (value: string) => void;
 }) {
+  const { enabled } = useOfficeRuntime();
   const [paused, setPaused] = useState(false), [visible, setVisible] = useState(true), [reduced, setReduced] = useState(false);
   const [motionRequested, setMotionRequested] = useState(false);
   useEffect(() => {
@@ -16,7 +18,7 @@ export function OfficeStudioFloor({ snapshot, now, refreshFailed, selected, onSe
     return () => { document.removeEventListener("visibilitychange", update); media.removeEventListener("change", update); };
   }, []);
   const motionPaused = paused || reduced && !motionRequested;
-  const animate = officeActivityStatus(snapshot,now,refreshFailed).fresh && visible && !motionPaused;
+  const animate = officeActivityStatus(snapshot,now,refreshFailed).fresh && visible && !motionPaused && enabled;
   return <section className="officeFloor" aria-label="Kantor AI 3D" data-motion={animate ? "live" : "paused"}>
     <header className="officeSectionHead"><h3>Aktivitas studio</h3><button type="button" className="officeQuietButton" aria-pressed={motionPaused} title="Jeda tampilan; pekerjaan server tetap berjalan." onClick={() => {
       if (motionPaused) { setMotionRequested(true); setPaused(false); }

@@ -1,0 +1,29 @@
+{
+  "checked_at": "2026-12-02T09:58:32.526432+00:00",
+  "verification": "live_read_only",
+  "post_url": "https://www.youtube.com/post/UgkxCjY87Yuq44XlkM7IVWqtMbsdAygj01Md",
+  "target_channel_id": "UCAOZF9Qzj6DYoXKtLnP4UUQ",
+  "liked": true,
+  "comment_id": "UgxVrkggkoeutVaMhKR4AaABAg",
+  "comment_text": "Belajar dari Umar bin Khattab tentang berbagi manfaat.\n\nManfaat apa yang ingin kita bagikan agar terus berguna bagi orang lain?",
+  "pinned": true,
+  "settings": {
+    "enabled": true,
+    "interval_days": 1,
+    "post_time": "09:00",
+    "timezone": "Asia/Jakarta",
+    "auto_engagement": true
+  },
+  "scheduler_running": true,
+  "next_due_at": "2026-12-03T09:00:00+07:00",
+  "new_external_actions": 0,
+  "source_changes_required": false,
+  "activation": "Existing feature verified active in running backend and live YouTube post",
+  "screenshot_available": false,
+  "screenshot_note": "Optional screenshot timed out after DOM verification completed; exact post, owner comment ID, pinned badge and pressed like were verified live.",
+  "tests": {
+    "suite": "Community scheduler and engagement regression tests",
+    "result": "interrupted",
+    "note": "Broader local test run stopped after live verification; no source code changes were required. No full-suite pass is claimed."
+  }
+}

@@ -208,6 +208,19 @@ def test_disabled_manager_cannot_dispatch_or_resume_itself(office):
     assert service.snapshot()['state'] == 'disabled'
 
 
+def test_operator_master_switch_overrides_the_environment(office):
+    service, api = office
+    api.flags['AI_OFFICE_ENABLED'] = True
+    assert service.enabled() is True
+    service.set_enabled(False)
+    assert service.enabled() is False
+    assert service.snapshot()['enabled'] is False
+    assert service.snapshot()['state'] == 'disabled'
+    service.set_enabled(True)
+    assert service.enabled() is True
+    assert service.snapshot()['enabled'] is True
+
+
 def test_verified_and_dry_run_records_cannot_manufacture_upload_work(office):
     service, api = office
     api.youtube_uploads['verified'] = upload(status='completed', confirmed=True)

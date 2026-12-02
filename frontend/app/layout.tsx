@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AudioNoticeToaster } from "./_components/AudioNoticeToaster";
+import { OfficeRuntimeProvider } from "./_components/OfficeRuntimeProvider";
 import "./globals.css";
 import { THEME_BOOTSTRAP } from "../lib/studioTheme";
 
@@ -20,7 +21,9 @@ export default function RootLayout({
     <html lang="id" data-theme="dark" suppressHydrationWarning>
       <head><script id="studio-theme-init" dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} /></head>
       <body className="studioApp">
-        {children}
+        <OfficeRuntimeProvider>
+          {children}
+        </OfficeRuntimeProvider>
         <AudioNoticeToaster />
       </body>
     </html>

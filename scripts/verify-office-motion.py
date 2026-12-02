@@ -90,6 +90,9 @@ def main():
                 print(json.dumps(diagnostic), flush=True)
                 raise
             floor.scroll_into_view_if_needed()
+            # The AI office master switch now defaults to OFF; the regression
+            # turns it on before asserting the realtime motion.
+            page.get_by_role('button', name='Nyalakan kantor AI 3D').click()
             if workspace:
                 assert page.locator('.officeFloor').get_attribute('data-motion') == 'paused'
                 page.get_by_role('button', name='Aktifkan gerak', exact=True).click()

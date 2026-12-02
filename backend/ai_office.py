@@ -103,6 +103,7 @@ class OfficeService:
     def __init__(self, api):
         self.api = api
         self.path = api.JOBS_PATH.parent / 'ai_office.json'
+        self.control_path = api.JOBS_PATH.parent / 'ai_office_control.json'
         self.lock = threading.RLock()
         self.execution = threading.Lock()
         self.start_lock = threading.Lock()
@@ -119,20 +120,54 @@ class OfficeService:
         self.error = None
         self.force_requested = False
         self.dirty = False
+        self.enabled_override: bool | None = None
         self.strategy = dict(ai_office_director.DEFAULT_STRATEGY)
         self.directives = []
         self.directive_at = None
 
-    def enabled(self):
-        return self.api.env_bool('AI_OFFICE_ENABLED', True)
+    def enabled(self) -> bool:
+        """Operator master switch wins; the environment stays the initial default."""
+        if self.enabled_override is not None:
+            return self.enabled_override
+        return self.api.env_bool('AI_OFFICE_ENABLED', False)
+
+    def set_enabled(self, enabled: bool) -> None:
+        """Master on/off for the AI Office; persisted beside the office journal."""
+        self.enabled_override = bool(enabled)
+        self._save_enabled_override()
+        self.wakeup.set()
+        if enabled and not alive(self.thread):
+            self.start()
+
+    def _save_enabled_override(self) -> None:
+        self.control_path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor, staged = tempfile.mkstemp(prefix='.ai-office-enabled-', dir=self.control_path.parent)
+        temporary = staged
+        try:
+            with os.fdopen(descriptor, 'w') as stream:
+                json.dump(dict(version=VERSION, enabled=self.enabled_override, updated_at=stamp()), stream, ensure_ascii=False)
+            os.replace(temporary, self.control_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
 
     def _learning_root(self):
         return self.api.JOBS_PATH.parent.parent
+
+    def _load_enabled_override(self) -> bool | None:
+        try:
+            if not self.control_path.exists():
+                return None
+            persisted = json.loads(self.control_path.read_text(encoding='utf-8'))
+            return persisted.get('enabled') if isinstance(persisted, dict) else None
+        except (OSError, json.JSONDecodeError, ValueError):
+            return None
 
     def _load(self):
         with self.lock:
             if self.loaded:
                 return
+            self.enabled_override = self._load_enabled_override()
             data = {'version': VERSION, 'tasks': [], 'assignments': {}}
             if self.path.exists():
                 if self.path.stat().st_size > 256_000:
@@ -642,6 +677,20 @@ def install(app, api):
     @app.get('/api/ai-office')
     def get_office():
         return service.snapshot()
+
+    @app.get('/api/ai-office/enabled')
+    def get_office_enabled():
+        return dict(enabled=service.enabled())
+
+    @app.post('/api/ai-office/enabled')
+    def set_office_enabled(payload: dict):
+        """Operator master switch for the AI Office; worker settings are untouched."""
+        enabled = payload.get('enabled') if isinstance(payload, dict) else None
+        if not isinstance(enabled, bool):
+            from fastapi import HTTPException
+            raise HTTPException(422, 'Field "enabled" harus boolean.')
+        service.set_enabled(enabled)
+        return dict(enabled=enabled, message='Kantor AI dijeda.' if not enabled else 'Kantor AI diaktifkan.')
 
     @app.post('/api/ai-office/run')
     def check_office():
