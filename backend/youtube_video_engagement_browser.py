@@ -4,14 +4,14 @@ from __future__ import annotations
 from contextlib import contextmanager
 import os
 import re
-import time
-from youtube_community_browser import author_matches, studio_active_channel_id
+
 from youtube_community_engagement_browser import (
-    create_comment, find_comment, pin_comment, preserve_other_pin, require_complete_comments, wait_comment,
+    create_comment, pin_comment, wait_comment,
 )
-from youtube_uploader import safe_goto
+from youtube_uploader import safe_goto, studio_active_channel_id
 
 COMMENT_ID = re.compile(r'Ug[A-Za-z0-9_-]{10,200}')
+TARGET_CHANNEL_ID = 'UCAOZF9Qzj6DYoXKtLnP4UUQ'
 
 
 @contextmanager
@@ -32,7 +32,7 @@ def connection_for_video(video_id: str):
             safe_goto(page, f'https://www.youtube.com/watch?v={video_id}')
             page.wait_for_function(
                 "() => !!(window.ytcfg?.get?.('CHANNEL_ID') || window.ytcfg?.data_?.CHANNEL_ID)", timeout=15000)
-            if studio_active_channel_id(page) != 'UCAOZF9Qzj6DYoXKtLnP4UUQ':
+            if studio_active_channel_id(page) != TARGET_CHANNEL_ID:
                 raise RuntimeError('Channel aktif berbeda dari @ryuundy88; komentar Short ditahan.')
             yield page
         finally:
@@ -42,7 +42,6 @@ def connection_for_video(video_id: str):
 
 def publish(video_id: str, *, comment_text: str, checkpoint) -> dict:
     """Post one first comment and pin it on the uploaded Short."""
-    from youtube_community import TARGET_ID
     if not COMMENT_ID.fullmatch(video_id or ''):
         raise ValueError('Identitas video YouTube tidak valid; komentar Short ditahan.')
     with connection_for_video(video_id) as page:
@@ -54,6 +53,7 @@ def publish(video_id: str, *, comment_text: str, checkpoint) -> dict:
             'comment_submission_started': False, 'comment_confirmed': False,
             'pin_submission_started': False, 'pinned': False}}
         found = create_comment(page, box, row, checkpoint)
+        pin_comment(page, row, found, checkpoint)
         confirmed = wait_comment(page, comment_text, found[1]['id'], pinned=True)
         if not found[1]['pinned']:
             raise RuntimeError('Sematan komentar Short belum terkonfirmasi; bukti dibaca ulang.')

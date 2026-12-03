@@ -12935,8 +12935,15 @@ def run_youtube_upload(upload_id: str) -> None:
                 if delete_after:
                     schedule_completed_upload_cleanup(upload_id)
                 short_comment_proof = None
+                short_comment_error = None
                 if upload_confirmed_for_attempt and not upload.dry_run:
-                    short_comment_proof = youtube_short_auto_comment_pin(upload)
+                    try:
+                        short_comment_proof = youtube_short_auto_comment_pin(upload)
+                    except Exception as comment_exc:
+                        # The upload itself is already verified and completed; a
+                        # failed comment/pin must not retroactively fail the Short.
+                        short_comment_error = f"Komentar/pin Short gagal: {comment_exc}"
+                        logs.append(short_comment_error)
                 if short_comment_proof is not None:
                     logs.append(
                         f"YouTube Shorts komentar pertama + pin selesai: comment_id={short_comment_proof.get('comment_id', '')} pinned={short_comment_proof.get('pinned')}"
