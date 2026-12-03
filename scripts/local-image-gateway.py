@@ -8,13 +8,18 @@ import base64
 import http.client
 import json
 import os
+import re
 import subprocess
 import tempfile
 import threading
 import time
 import urllib.request
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
+from gpu_lease import generation_gpu
 
 
 IMAGE_LOCK = threading.Lock()
@@ -126,6 +131,17 @@ class GatewayHandler(BaseHTTPRequestHandler):
                     "unrequested human, human face, human silhouette, human body part, hand, arm, stock presenter, "
                     "unrelated character"
                 )
+            elif "film shot composition:" in lowered_prompt or "single uninterrupted scene" in lowered_prompt:
+                # Story framing already specifies wide/medium/close. A generic
+                # medium-portrait suffix can seed a second oversized head.
+                prompt_guard = (
+                    " SINGLE SCENE QUALITY: respect the requested camera framing, subject count and action. "
+                    "Keep normal anatomy and scale within one continuous location and perspective."
+                )
+                negative_guard = (
+                    "floating head, detached head, oversized superimposed face, portrait inset, "
+                    "character reference sheet, collage, split screen, duplicated character"
+                )
             else:
                 prompt_guard = (
                     " STRICT PORTRAIT QUALITY: show only explicitly requested people. Keep the principal person large, "
@@ -144,29 +160,95 @@ class GatewayHandler(BaseHTTPRequestHandler):
             negative = str(parsed.get("negative_prompt") or "").strip(" ,")
             if negative_guard.split(",", 1)[0].casefold() not in negative.casefold():
                 parsed["negative_prompt"] = f"{negative}, {negative_guard}".strip(" ,")
+            # Native sd.cpp controls override the top-level fields. Keep the
+            # same composition guard inside that block, preserving the seed.
+            import re
+            native=re.search(r'<sd_cpp_extra_args>(.*?)</sd_cpp_extra_args>',prompt,re.S)
+            if native:
+                controls=json.loads(native.group(1))
+                native_prompt=str(controls.get('prompt') or prompt[:native.start()]).strip()
+                if prompt_guard.strip() not in native_prompt:
+                    controls['prompt']=native_prompt+prompt_guard
+                negative=str(controls.get('negative_prompt') or '').strip(' ,')
+                if negative_guard.split(',',1)[0].casefold() not in negative.casefold():
+                    controls['negative_prompt']=(negative+', '+negative_guard).strip(' ,')
+                parsed['prompt']=prompt[:native.start()]+ '<sd_cpp_extra_args>'+json.dumps(controls,separators=(',',':'))+'</sd_cpp_extra_args>'
             return json.dumps(parsed, separators=(",", ":")).encode("utf-8")
         except Exception as exc:
             print(f"[local-image-gateway] Prompt guard dilewati: {exc}", flush=True)
             return body
 
     def do_GET(self) -> None:  # noqa: N802
+        if self.path.rstrip('/')=='/clipforge/video':
+            from facebook_3d_motion import gateway_readiness
+            payload=json.dumps(gateway_readiness()).encode()
+            self.send_response(200);self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
+            return
+        if self.path=='/clipforge/gpu-lease':
+            payload=json.dumps(dict(version=1,shared_generation_gpu=True)).encode()
+            self.send_response(200);self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
+            return
         self._forward()
 
     def do_POST(self) -> None:  # noqa: N802
         request_path = self.path.rstrip("/")
+        if request_path=='/clipforge/video':
+            self._video()
+            return
         if request_path.endswith(("/images/generations", "/images/edits")):
-            with IMAGE_LOCK:
-                try:
+            try:
+                with IMAGE_LOCK, generation_gpu(timeout=2400):
                     release_ollama()
-                except Exception as exc:
-                    self._json_error(503, f"Gagal menyiapkan VRAM GPU: {exc}")
-                    return
-                self._forward(
-                    enhance_images=True,
-                    strengthen_request=request_path.endswith("/images/generations"),
-                )
+                    self._forward(
+                        enhance_images=True,
+                        strengthen_request=request_path.endswith("/images/generations"),
+                    )
+            except Exception as exc:
+                self._json_error(503, f"Gagal menyiapkan VRAM GPU: {exc}")
             return
         self._forward()
+
+    def _video(self):
+        from facebook_3d_motion import native_animate, VERSION
+        from PIL import Image
+        try:
+            length=int(self.headers.get('Content-Length','0'))
+            if not 0<length<=8*1024*1024:
+                self.close_connection=True
+                self._json_error(413,'Permintaan video terlalu besar atau kosong.')
+                return
+            body=json.loads(self.rfile.read(length))
+            if (body.get('version')!=VERSION or type(body.get('pilot')) is not bool
+                    or not isinstance(body.get('prompt'),str) or not 20<=len(body['prompt'])<=1600
+                    or any(c in body['prompt'] for c in '\x00\r\n')):
+                raise ValueError('Kontrak video lokal tidak valid.')
+            image=base64.b64decode(body['image_b64'],validate=True)
+            with tempfile.TemporaryDirectory(prefix='clipforge-3d-') as folder:
+                folder=Path(folder);source=folder/'source.png';output=folder/'motion.mp4'
+                source.write_bytes(image)
+                with Image.open(source) as frame:
+                    if min(frame.size)<128 or max(frame.size)>1024:
+                        raise ValueError('Ukuran gambar referensi video tidak valid.')
+                    frame.verify()
+                try:
+                    receipt=native_animate(source,output,body['prompt'],body['seconds'],body['seed'],
+                        pilot=body['pilot'],release_ollama=release_ollama)
+                finally:
+                    log=output.with_suffix('.render.log')
+                    if log.is_file():
+                        from facebook_3d_motion import model_dir
+                        (model_dir().parent/'last-render.log').write_text(log.read_text(errors='replace')[-256000:])
+                receipt.pop('resources',None)
+                payload=json.dumps(dict(receipt=receipt,
+                    video_b64=base64.b64encode(output.read_bytes()).decode())).encode()
+            self.send_response(200);self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
+        except (ValueError,KeyError,TypeError) as exc:
+            self._json_error(400,str(exc))
+        except Exception as exc:
+            self._json_error(503,'Generator video lokal menahan pekerjaan: '+str(exc))
 
     @classmethod
     def _enhance_generation_payload(cls, payload: bytes) -> bytes:
@@ -242,6 +324,14 @@ class GatewayHandler(BaseHTTPRequestHandler):
     ) -> None:
         length = int(self.headers.get("Content-Length", "0") or 0)
         body = self.rfile.read(length) if length else None
+        if (self.path.rstrip('/').endswith('/images/edits') and body
+                and 'multipart/form-data' in self.headers.get('Content-Type','').lower()
+                and re.search(rb'(?im)^Content-Disposition:[^\r\n]*;\s*name=(?:"mask"|mask)(?:;|\r?$)',body)):
+            # This gateway runs plain Z-Image Turbo, not an inpainting/Omni
+            # checkpoint. Native masked edits have been observed to segfault;
+            # fail before dispatch so normal image generation remains usable.
+            self._json_error(422,'Model gambar lokal ini belum mendukung edit bermask; gambar asli tidak diubah.')
+            return
         if strengthen_request:
             body = self._strengthen_generation_request(body)
         headers = {

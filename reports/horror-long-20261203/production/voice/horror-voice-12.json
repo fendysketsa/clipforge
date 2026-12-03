@@ -1,0 +1,300 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Mereka memutuskan meninggalkan gedung. Kursi kayu yang tadi berada di ujung lorong kini menunggu di dekat pintu keluar. Mira tidak pernah mendengar benda itu bergerak. Ia meminta Saka terus menatap kursi tersebut sementara ia membuka gerendel. Namun setiap kali kilat memadamkan pandangan mereka sesaat, jarak antara kursi dan kaki Saka menjadi lebih pendek.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_12.voice.trim.wav",
+  "sha256": "2d045704b27db05959f71b66b3d3839a9ad742a7404aea45a16f7b635006f282",
+  "seconds": 22.09,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Mereka",
+        "start": 0.1,
+        "end": 0.5651
+      },
+      {
+        "text": "memutuskan",
+        "start": 0.5651,
+        "end": 1.340267
+      },
+      {
+        "text": "meninggalkan",
+        "start": 1.340267,
+        "end": 2.270467
+      },
+      {
+        "text": "gedung.",
+        "start": 2.270467,
+        "end": 2.735567
+      },
+      {
+        "text": "Kursi",
+        "start": 2.735567,
+        "end": 3.12315
+      },
+      {
+        "text": "kayu",
+        "start": 3.12315,
+        "end": 3.433217
+      },
+      {
+        "text": "yang",
+        "start": 3.433217,
+        "end": 3.743283
+      },
+      {
+        "text": "tadi",
+        "start": 3.743283,
+        "end": 4.05335
+      },
+      {
+        "text": "berada",
+        "start": 4.05335,
+        "end": 4.51845
+      },
+      {
+        "text": "di",
+        "start": 4.51845,
+        "end": 4.673483
+      },
+      {
+        "text": "ujung",
+        "start": 4.673483,
+        "end": 5.061067
+      },
+      {
+        "text": "lorong",
+        "start": 5.061067,
+        "end": 5.526167
+      },
+      {
+        "text": "kini",
+        "start": 5.526167,
+        "end": 5.836233
+      },
+      {
+        "text": "menunggu",
+        "start": 5.836233,
+        "end": 6.456367
+      },
+      {
+        "text": "di",
+        "start": 6.456367,
+        "end": 6.6114
+      },
+      {
+        "text": "dekat",
+        "start": 6.6114,
+        "end": 6.998983
+      },
+      {
+        "text": "pintu",
+        "start": 6.998983,
+        "end": 7.386567
+      },
+      {
+        "text": "keluar.",
+        "start": 7.386567,
+        "end": 7.851667
+      },
+      {
+        "text": "Mira",
+        "start": 7.851667,
+        "end": 8.161733
+      },
+      {
+        "text": "tidak",
+        "start": 8.161733,
+        "end": 8.549317
+      },
+      {
+        "text": "pernah",
+        "start": 8.549317,
+        "end": 9.014417
+      },
+      {
+        "text": "mendengar",
+        "start": 9.014417,
+        "end": 9.712067
+      },
+      {
+        "text": "benda",
+        "start": 9.712067,
+        "end": 10.09965
+      },
+      {
+        "text": "itu",
+        "start": 10.09965,
+        "end": 10.3322
+      },
+      {
+        "text": "bergerak.",
+        "start": 10.3322,
+        "end": 10.952333
+      },
+      {
+        "text": "Ia",
+        "start": 10.952333,
+        "end": 11.107367
+      },
+      {
+        "text": "meminta",
+        "start": 11.107367,
+        "end": 11.649983
+      },
+      {
+        "text": "Saka",
+        "start": 11.649983,
+        "end": 11.96005
+      },
+      {
+        "text": "terus",
+        "start": 11.96005,
+        "end": 12.347633
+      },
+      {
+        "text": "menatap",
+        "start": 12.347633,
+        "end": 12.89025
+      },
+      {
+        "text": "kursi",
+        "start": 12.89025,
+        "end": 13.277833
+      },
+      {
+        "text": "tersebut",
+        "start": 13.277833,
+        "end": 13.897967
+      },
+      {
+        "text": "sementara",
+        "start": 13.897967,
+        "end": 14.595617
+      },
+      {
+        "text": "ia",
+        "start": 14.595617,
+        "end": 14.75065
+      },
+      {
+        "text": "membuka",
+        "start": 14.75065,
+        "end": 15.293267
+      },
+      {
+        "text": "gerendel.",
+        "start": 15.293267,
+        "end": 15.9134
+      },
+      {
+        "text": "Namun",
+        "start": 15.9134,
+        "end": 16.300983
+      },
+      {
+        "text": "setiap",
+        "start": 16.300983,
+        "end": 16.766083
+      },
+      {
+        "text": "kali",
+        "start": 16.766083,
+        "end": 17.07615
+      },
+      {
+        "text": "kilat",
+        "start": 17.07615,
+        "end": 17.463733
+      },
+      {
+        "text": "memadamkan",
+        "start": 17.463733,
+        "end": 18.2389
+      },
+      {
+        "text": "pandangan",
+        "start": 18.2389,
+        "end": 18.93655
+      },
+      {
+        "text": "mereka",
+        "start": 18.93655,
+        "end": 19.40165
+      },
+      {
+        "text": "sesaat,",
+        "start": 19.40165,
+        "end": 19.86675
+      },
+      {
+        "text": "jarak",
+        "start": 19.86675,
+        "end": 20.254333
+      },
+      {
+        "text": "antara",
+        "start": 20.254333,
+        "end": 20.719433
+      },
+      {
+        "text": "kursi",
+        "start": 20.719433,
+        "end": 21.107017
+      },
+      {
+        "text": "dan",
+        "start": 21.107017,
+        "end": 21.339567
+      },
+      {
+        "text": "kaki",
+        "start": 21.339567,
+        "end": 21.649633
+      },
+      {
+        "text": "Saka",
+        "start": 21.649633,
+        "end": 21.9597
+      },
+      {
+        "text": "menjadi",
+        "start": 21.9597,
+        "end": 22.502317
+      },
+      {
+        "text": "lebih",
+        "start": 22.502317,
+        "end": 22.8899
+      },
+      {
+        "text": "pendek.",
+        "start": 22.8899,
+        "end": 23.355
+      }
+    ]
+  }
+}

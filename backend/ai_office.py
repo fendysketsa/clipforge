@@ -456,11 +456,13 @@ class OfficeService:
                 self._save()
 
     def run_once(self, *, force=False):
-        if not self.enabled() or not self.execution.acquire(blocking=False):
+        if not self.execution.acquire(blocking=False):
             return 0
         changed = 0
         try:
             self._load()
+            if not self.enabled():
+                return 0
             with self.lock:
                 if self.dirty:
                     self._save()
@@ -635,6 +637,7 @@ class OfficeService:
                                       redacted_model_channel=True))
 
     def request_check(self):
+        self._load()
         if not self.enabled():
             return False
         with self.lock:
@@ -653,6 +656,9 @@ class OfficeService:
             self.wakeup.wait(INTERVAL)
 
     def start(self):
+        # Persisted operator choices take precedence over the environment on
+        # the first startup check, before snapshot/run_once has loaded them.
+        self._load()
         if not self.enabled():
             return
         ai_office_learning.ensure_seed(self._learning_root())

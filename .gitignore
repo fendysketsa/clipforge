@@ -51,6 +51,7 @@ reports/cinematic-v4-*/acceptance-final/
 
 # Generated report captures and test output stay local by default.
 reports/**/*.mp4
+reports/**/*.avi
 reports/**/*.mov
 reports/**/*.webm
 reports/**/*.mkv

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "motion_kind": "image_conditioned_3d_video",
+  "style_policy": "preserve_original_3d_artwork",
+  "billing": "local_only_no_paid_api",
+  "model": "wan2.1-vace-1.3b-q4_k_m",
+  "model_cache_persistent": true,
+  "model_download_bytes": 4780795030,
+  "native_runtime_installed": true,
+  "model_files_present": true,
+  "graphics_finishing_version": 1,
+  "graphics_runtime_installed": true,
+  "artistic_acceptance": "requires_real_render_and_independent_review",
+  "motion_verified": true,
+  "paid_fallback": false,
+  "still_fallback": false,
+  "ready": true
+}

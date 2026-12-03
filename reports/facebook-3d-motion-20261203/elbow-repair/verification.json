@@ -1,0 +1,73 @@
+{
+  "image_repair": {
+    "source": "/www/wwwroot/clipper/clipforge/backend/outputs/facebook_autopilot/c254793d470645409dd769862dddb94f/film_project/SHOT_006.png",
+    "source_sha256": "c88458906ff4213f6231b82411362a991974be4824de870bcb6d452b008bc0d7",
+    "method": "local_region_healing_and_texture_blending",
+    "mask_polygon": [
+      [
+        443,
+        2790
+      ],
+      [
+        460,
+        2790
+      ],
+      [
+        492,
+        2840
+      ],
+      [
+        517,
+        2914
+      ],
+      [
+        503,
+        2931
+      ],
+      [
+        480,
+        2890
+      ],
+      [
+        454,
+        2846
+      ],
+      [
+        431,
+        2804
+      ]
+    ],
+    "original_preserved": true,
+    "output": "/www/wwwroot/clipper/clipforge/reports/facebook-3d-motion-20261203/elbow-repair/child-elbow-clean.png",
+    "output_sha256": "7b1498178aa75b638d73e3fc8b9a955386bc9a06eebc70442da4306cd6a6db0a",
+    "changed_pixels": 6930,
+    "outside_repair_region_changed_pixels": 0,
+    "output_dimensions": [
+      2304,
+      4096
+    ],
+    "quality": "visually_checked_clean_connected_elbow"
+  },
+  "local_motion": {
+    "status": "visually_checked",
+    "seconds": 1.0,
+    "width": 320,
+    "height": 576,
+    "wall_seconds": 565.65,
+    "publication_allowed": false,
+    "artifact": "child-elbow-motion.mp4"
+  },
+  "targeted_tests": {
+    "passed": 70
+  },
+  "image_gateway": {
+    "active": true,
+    "verified_motion_ready": true,
+    "unsupported_mask_safely_rejected": true
+  },
+  "backend_deployment": {
+    "performed": false,
+    "reason": "sudo requires interactive password",
+    "current_health_http": null
+  }
+}

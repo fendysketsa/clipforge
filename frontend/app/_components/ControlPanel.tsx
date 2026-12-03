@@ -33,6 +33,7 @@ import type {
 type ControlPanelProps = {
   clipMode: ClipMode;
   presentationMode?: boolean;
+  fixedStoryDuration?: boolean;
   storyAspectRatio?: "9:16" | "16:9";
   cropMode: CropMode;
   isBusy: boolean;
@@ -108,6 +109,7 @@ function ToggleCard({ checked, description, disabled, icon, label, onChange }: {
 export function ControlPanel({
   storyAspectRatio = "9:16",
   presentationMode = false,
+  fixedStoryDuration = false,
   clipMode,
   cropMode,
   isBusy,
@@ -255,7 +257,7 @@ export function ControlPanel({
             <section className="polishSection">
               <header><span>02</span><div><strong>{presentationMode ? "Durasi mengikuti penjelasan" : "Target panjang cerita"}</strong><small>{presentationMode ? "Adegan mengikuti durasi narasi, maksimal lima menit." : isStory ? "AI menyesuaikan jumlah adegan dan kepadatan dubbing." : "Lebih panjang hanya jika materi memang cukup kuat."}</small></div></header>
               {!presentationMode ? <div className="longDurationGrid" role="group" aria-label="Pilih panjang Long Highlight">
-                {[300, 480, 600].map((seconds) => (
+                {(fixedStoryDuration ? [600] : [300, 480, 600]).map((seconds) => (
                   <button className={compilationTargetSeconds === seconds ? "active" : ""} type="button" key={seconds} disabled={disabled} onClick={() => onCompilationTargetSecondsChange(seconds)}>
                     <Film size={16} /><span><strong>{seconds / 60} menit</strong><small>{seconds === 300 ? "Padat" : seconds === 480 ? "Seimbang" : "Mendalam"}</small></span>
                     {compilationTargetSeconds === seconds ? <Check size={15} /> : null}

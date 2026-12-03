@@ -1,0 +1,275 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Radio Saka mendesis. Suara Dian bertanya apakah adiknya sudah sampai. Kebiasaan lama mengalahkan peringatan Mira, dan Saka menjawab singkat. Sebuah garis memanjang pada semen di kiri mereka. Debu jatuh tanpa suara, memperlihatkan pintu kayu yang tadi tidak ada. Mira menandai lantai dengan kapur. Satu jawaban, satu pintu kembali.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_05.voice.trim.wav",
+  "sha256": "62ceef694540b494aee0e9837de71e6ef5efb35fdc4534913af8145c4817564b",
+  "seconds": 25.39,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Radio",
+        "start": 0.1,
+        "end": 0.586355
+      },
+      {
+        "text": "Saka",
+        "start": 0.586355,
+        "end": 0.97544
+      },
+      {
+        "text": "mendesis.",
+        "start": 0.97544,
+        "end": 1.753608
+      },
+      {
+        "text": "Suara",
+        "start": 1.753608,
+        "end": 2.239963
+      },
+      {
+        "text": "Dian",
+        "start": 2.239963,
+        "end": 2.629048
+      },
+      {
+        "text": "bertanya",
+        "start": 2.629048,
+        "end": 3.407216
+      },
+      {
+        "text": "apakah",
+        "start": 3.407216,
+        "end": 3.990842
+      },
+      {
+        "text": "adiknya",
+        "start": 3.990842,
+        "end": 4.67174
+      },
+      {
+        "text": "sudah",
+        "start": 4.67174,
+        "end": 5.158095
+      },
+      {
+        "text": "sampai.",
+        "start": 5.158095,
+        "end": 5.741722
+      },
+      {
+        "text": "Kebiasaan",
+        "start": 5.741722,
+        "end": 6.617161
+      },
+      {
+        "text": "lama",
+        "start": 6.617161,
+        "end": 7.006245
+      },
+      {
+        "text": "mengalahkan",
+        "start": 7.006245,
+        "end": 8.076227
+      },
+      {
+        "text": "peringatan",
+        "start": 8.076227,
+        "end": 9.048938
+      },
+      {
+        "text": "Mira,",
+        "start": 9.048938,
+        "end": 9.438022
+      },
+      {
+        "text": "dan",
+        "start": 9.438022,
+        "end": 9.729835
+      },
+      {
+        "text": "Saka",
+        "start": 9.729835,
+        "end": 10.118919
+      },
+      {
+        "text": "menjawab",
+        "start": 10.118919,
+        "end": 10.897088
+      },
+      {
+        "text": "singkat.",
+        "start": 10.897088,
+        "end": 11.577985
+      },
+      {
+        "text": "Sebuah",
+        "start": 11.577985,
+        "end": 12.161612
+      },
+      {
+        "text": "garis",
+        "start": 12.161612,
+        "end": 12.647967
+      },
+      {
+        "text": "memanjang",
+        "start": 12.647967,
+        "end": 13.523407
+      },
+      {
+        "text": "pada",
+        "start": 13.523407,
+        "end": 13.912491
+      },
+      {
+        "text": "semen",
+        "start": 13.912491,
+        "end": 14.398846
+      },
+      {
+        "text": "di",
+        "start": 14.398846,
+        "end": 14.593388
+      },
+      {
+        "text": "kiri",
+        "start": 14.593388,
+        "end": 14.982473
+      },
+      {
+        "text": "mereka.",
+        "start": 14.982473,
+        "end": 15.566099
+      },
+      {
+        "text": "Debu",
+        "start": 15.566099,
+        "end": 15.955183
+      },
+      {
+        "text": "jatuh",
+        "start": 15.955183,
+        "end": 16.441538
+      },
+      {
+        "text": "tanpa",
+        "start": 16.441538,
+        "end": 16.927894
+      },
+      {
+        "text": "suara,",
+        "start": 16.927894,
+        "end": 17.414249
+      },
+      {
+        "text": "memperlihatkan",
+        "start": 17.414249,
+        "end": 18.776044
+      },
+      {
+        "text": "pintu",
+        "start": 18.776044,
+        "end": 19.262399
+      },
+      {
+        "text": "kayu",
+        "start": 19.262399,
+        "end": 19.651484
+      },
+      {
+        "text": "yang",
+        "start": 19.651484,
+        "end": 20.040568
+      },
+      {
+        "text": "tadi",
+        "start": 20.040568,
+        "end": 20.429652
+      },
+      {
+        "text": "tidak",
+        "start": 20.429652,
+        "end": 20.916007
+      },
+      {
+        "text": "ada.",
+        "start": 20.916007,
+        "end": 21.207821
+      },
+      {
+        "text": "Mira",
+        "start": 21.207821,
+        "end": 21.596905
+      },
+      {
+        "text": "menandai",
+        "start": 21.596905,
+        "end": 22.375073
+      },
+      {
+        "text": "lantai",
+        "start": 22.375073,
+        "end": 22.9587
+      },
+      {
+        "text": "dengan",
+        "start": 22.9587,
+        "end": 23.542326
+      },
+      {
+        "text": "kapur.",
+        "start": 23.542326,
+        "end": 24.028681
+      },
+      {
+        "text": "Satu",
+        "start": 24.028681,
+        "end": 24.417766
+      },
+      {
+        "text": "jawaban,",
+        "start": 24.417766,
+        "end": 25.098663
+      },
+      {
+        "text": "satu",
+        "start": 25.098663,
+        "end": 25.487747
+      },
+      {
+        "text": "pintu",
+        "start": 25.487747,
+        "end": 25.974103
+      },
+      {
+        "text": "kembali.",
+        "start": 25.974103,
+        "end": 26.655
+      }
+    ]
+  }
+}

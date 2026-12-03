@@ -32,6 +32,7 @@ def source_files(root: Path) -> list[Path]:
     files.extend((remotion / 'src').rglob('*'))
     files.extend((root / 'assets' / 'branding').rglob('*'))
     files.extend((root / 'assets' / 'youtube-community').rglob('*'))
+    files.extend((root / 'assets' / 'visual-quality').rglob('*'))
     for name in ('package.json', 'package-lock.json', 'render.mjs', 'scene.mjs', 'facebook-scene.mjs', 'education-scene.mjs', 'story-scene.mjs'):
         files.append(root / 'motlab' / name)
     return sorted(path for path in files if path.is_file())
@@ -248,7 +249,7 @@ def backend_contract(base: str) -> dict:
             or facebook.get('autonomous_recovery_version') != 1
             or facebook.get('education_catalogue_version') != 1
             or (facebook.get('production_engine') or {}).get('version') != 2
-            or (facebook.get('production_engine') or {}).get('action_driven_animation') is not False
+            or (facebook.get('production_engine') or {}).get('action_driven_animation') is not True
             or (facebook.get('production_engine') or {}).get('motion_direction_version') != 1
             or (facebook.get('production_engine') or {}).get('generated_raster_keyframes') is not True
             or (facebook.get('production_engine') or {}).get('default_production_version') != 2
@@ -258,6 +259,10 @@ def backend_contract(base: str) -> dict:
             or (facebook.get('production_engine') or {}).get('storytelling_version') != 1
             or (facebook.get('production_engine') or {}).get('storytelling_target_seconds') != 120
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('engine') != 'cinematic_illustrated_film'
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_kind') != 'image_conditioned_3d_video'
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_version') != 1
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('visual_preflight_version') != 1
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('graphics_finishing_version') != 1
             or facebook.get('target_seconds') != 120 or facebook.get('max_seconds') != 130
             or facebook.get('target_email') != 'fendysketsa@gmail.com'):
         raise RuntimeError('Facebook workspace or duration policy is stale')
@@ -286,6 +291,11 @@ def backend_contract(base: str) -> dict:
             or editorial.get('monthly_refresh') is not True
             or editorial.get('manual_requests_modified') is not False):
         raise RuntimeError('Cron seasonal/monthly editorial policy is stale')
+    horror=get_json(base+'/api/long-animate/horror')
+    if (horror.get('version')!=1 or horror.get('target_seconds')!=600 or horror.get('aspect')!='16:9'
+            or any(horror.get(key) is not True for key in ('checkpointed_segments','local_visual_preflight','publication_review_required'))
+            or horror.get('paid_fallback') is not False or horror.get('still_fallback') is not False):
+        raise RuntimeError('Local ten-minute horror cinema policy is stale')
     return {**expected, 'optimization_version': optimization['version'],
             'ai_office_version': office['version'], 'ai_office_running': office.get('worker_running'),
             'source_download_version': source_download['version'], 'upload_attention_version': attention['version'],
@@ -294,10 +304,14 @@ def backend_contract(base: str) -> dict:
             'facebook_workspace_version': facebook['version'], 'cron_enabled': schedule.get('enabled'),
             'facebook_story_variety_version': facebook['production_engine']['story_variety_version'],
             'facebook_storytelling_target_seconds':facebook['production_engine']['storytelling_target_seconds'],
+            'facebook_motion_kind':facebook['production_engine']['default_story_engine']['motion_kind'],
+            'facebook_visual_preflight_version':facebook['production_engine']['default_story_engine']['visual_preflight_version'],
+            'facebook_graphics_finishing_version':facebook['production_engine']['default_story_engine']['graphics_finishing_version'],
             'scheduler_running': schedule.get('scheduler_running'),
             'director_policy': 4, 'source_process_limit': 2, 'facebook_autopilot_version': 1,
             'long_strategy_version': 2, 'long_compilation_fallback_version': 1, 'long_theme_count': len(themes),
-            'motlab_version':'0.3.0', 'generated_video_engine':rendering.get('default_engine')}
+            'motlab_version':'0.3.0', 'generated_video_engine':rendering.get('default_engine'),
+            'horror_cinema_version':horror['version']}
 
 
 def report_path(role: str) -> Path:

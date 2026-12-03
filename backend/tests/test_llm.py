@@ -15,6 +15,27 @@ from llm import (
 )
 
 
+@pytest.fixture(autouse=True)
+def isolated_gpu_queue(tmp_path,monkeypatch):
+    import gpu_lease
+    monkeypatch.setattr(gpu_lease,'LOCK_PATH',tmp_path/'gpu.lock')
+
+
+def test_busy_local_gpu_never_starts_cli_or_remote_fallback(monkeypatch):
+    from contextlib import contextmanager
+    from gpu_lease import GenerationBusyError
+    @contextmanager
+    def busy(**kwargs):
+        raise GenerationBusyError('render active')
+        yield
+    monkeypatch.setattr(llm,'generation_gpu',busy)
+    monkeypatch.setattr(llm.shutil,'which',lambda name:'/usr/bin/ollama')
+    monkeypatch.setattr(llm,'_freellmapi_fallback_config',lambda:pytest.fail('busy GPU is not a provider outage'))
+    monkeypatch.setattr(llm,'_ollama_cli_chat_completion',lambda *a,**k:pytest.fail('competing CLI'))
+    with pytest.raises(GenerationBusyError):
+        chat_completion(AIConfig(enabled=True,base_url='http://localhost:11434/v1',model='local'),[])
+
+
 def test_extract_json_plain():
     assert extract_json('{"a": 1}') == {"a": 1}
 

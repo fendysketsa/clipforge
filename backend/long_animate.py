@@ -27,6 +27,7 @@ from urllib.parse import urlencode, urlparse
 import cv2
 import imageio_ffmpeg
 import numpy as np
+import horror_cinema
 
 from llm import AIConfig, chat_completion, extract_json
 from islamic_text import islamic_indonesian_tts_text, repair_islamic_asr_text
@@ -2267,6 +2268,9 @@ def expand_story_outline(
     outline: the LLM may add connective fictional beats, but it must preserve the
     supplied characters, setting, conflict, and ending constraints.
     """
+    horror = horror_cinema.selected(outline)
+    if horror:horror_cinema.local_planner(ai_config)
+    complete=horror_cinema.complete if horror else chat_completion
     factual_source = bool(re.match(r"(?i)^\s*/film-artikel\b", outline))
     outline_body = re.sub(r"(?i)^\s*/film-artikel\b\s*", "", outline, count=1)
     clean_outline = re.sub(r"\s+", " ", outline_body).strip()
@@ -2281,11 +2285,11 @@ def expand_story_outline(
             "Generator Cerita membutuhkan AI aktif untuk mengembangkan jalan cerita menjadi naskah produksi."
         )
 
-    duration = target_duration or _target_duration_seconds()
-    desired_scenes = max(6, min(MAX_STORY_SCENES, round(duration / 20)))
+    duration = 600 if horror else target_duration or _target_duration_seconds()
+    desired_scenes = 24 if horror else max(6, min(MAX_STORY_SCENES, round(duration / 20)))
     target_words = max(180, min(1500, round(duration * 2.05)))
     min_words = max(150, round(target_words * 0.72))
-    prompt = (
+    prompt = (horror_cinema.outline_direction() if horror else '') + (
         (
             "MODE ARTIKEL FAKTUAL: Artikel di bawah adalah sumber fakta. Buat film naratif dengan ilustrasi "
             "yang menjelaskan isi, tanpa menciptakan tokoh, dialog, peristiwa, kutipan, kesimpulan pasti, "
@@ -2342,7 +2346,7 @@ def expand_story_outline(
         "konsisten, aman diproduksi, dan padat beat. Keluarkan JSON valid saja."
     )
     try:
-        raw_response = chat_completion(
+        raw_response = complete(
             ai_config,
             [
                 {"role": "system", "content": system_prompt},
@@ -2383,7 +2387,7 @@ def expand_story_outline(
             f"RESPONS YANG HARUS DIPERBAIKI:\n{raw_response[:18000]}"
         )
         try:
-            repaired_response = chat_completion(
+            repaired_response = complete(
                 ai_config,
                 [
                     {"role": "system", "content": system_prompt},
@@ -2546,6 +2550,7 @@ def expand_story_outline(
             )
         )
     production_script = "\n\n".join(blocks).strip()
+    if horror:production_script=horror_cinema.mark(production_script)
     return production_script, {
         "expanded": True,
         "source": "user_factual_article" if factual_source else "user_story_outline",
@@ -3065,12 +3070,12 @@ def plan_storyboard_shots(storyboard: AnimateStoryboard) -> list[AnimateShot]:
             else scene.shot_prompts or _visible_shot_moments(scene.narration)
         )
         direct_text_video = _video_provider() == "hypit"
-        bounded_video = direct_text_video or _video_provider() == 'free_hybrid'
+        bounded_video = direct_text_video or _video_provider() in {'free_hybrid','wan_local'}
         if bounded_video:
             # A scene is an editorial unit, not one model request. Include the
             # outgoing handle when sizing requests so a long scene cannot turn
             # into a short generated performance followed by a frozen tail.
-            request_limit = (_hypit_max_request_seconds() if direct_text_video else 5.) - _transition_seconds()
+            request_limit = (_hypit_max_request_seconds() if direct_text_video else 8. if _video_provider()=='wan_local' else 5.) - _transition_seconds()
             request_count = max(1, math.ceil(scene.duration / max(1.0, request_limit)))
             raw_prompts = raw_prompts[:request_count]
             while len(raw_prompts) < request_count:
@@ -3164,6 +3169,14 @@ def plan_storyboard_shots(storyboard: AnimateStoryboard) -> list[AnimateShot]:
     if transition > 0:
         for shot in shots[:-1]:
             shot.duration += transition
+    if horror_cinema.active():
+        cursor=0.;previous_frame=0
+        for index,shot in enumerate(shots):
+            handle=transition if index<len(shots)-1 else 0
+            cursor+=shot.duration-handle
+            end=round(cursor*30)
+            shot.duration=(end-previous_frame)/30+handle
+            previous_frame=end
     return shots
 
 
@@ -3255,6 +3268,10 @@ def _is_sd_cpp_endpoint(base: str, model: str = "") -> bool:
 
 def require_real_image_provider() -> None:
     """Fail before TTS/rendering when only procedural placeholder art is available."""
+    if horror_cinema.active():
+        from facebook_film import require_provider
+        require_provider()
+        return
     base, model, key = _image_endpoint()
     if not base:
         if _env_bool("LONG_ANIMATE_ALLOW_PROCEDURAL_IMAGES", False):
@@ -5211,6 +5228,7 @@ def concatenate_voice_track(paths: list[Path], scene_dir: Path, target_duration:
 
 
 def _video_provider() -> str:
+    if horror_cinema.active():return 'wan_local'
     provider = os.environ.get("LONG_ANIMATE_VIDEO_PROVIDER", "local_free").strip().casefold()
     aliases = {
         "": "local_free",
@@ -5233,7 +5251,7 @@ def _video_provider() -> str:
 def require_motion_video_provider() -> None:
     """Validate the explicitly selected motion path."""
     provider = _video_provider()
-    if provider not in {"off", "local_free", "hypit", "free_hybrid"}:
+    if provider not in {"off", "local_free", "hypit", "free_hybrid", "wan_local"}:
         raise LongAnimateVideoError(
             f"LONG_ANIMATE_VIDEO_PROVIDER={provider!r} tidak diizinkan. "
             "Gunakan 'hypit' untuk text-to-video langsung yang dikonfigurasi pengguna, 'local_free' untuk "
@@ -5249,6 +5267,10 @@ def require_motion_video_provider() -> None:
         ready = capabilities()
         if not ready['neural_ready']:
             raise LongAnimateVideoError(ready.get('reason', 'Local free neural animation is not ready'))
+    if provider=='wan_local':
+        from facebook_3d_motion import require_provider
+        from facebook_visual_quality import ensure_model
+        require_provider();ensure_model()
     if provider == "hypit":
         _require_hypit_runtime_profile()
 
@@ -5662,9 +5684,13 @@ def _wikimedia_motion_video(
     return None
 
 
-def generate_motion_video(shot: AnimateShot, image_path: Path | None, scene_dir: Path) -> Path | None:
+def generate_motion_video(shot: AnimateShot, image_path: Path | None, scene_dir: Path, *, progress=None) -> Path | None:
     """Generate direct video or use the explicitly selected compatibility path."""
     provider = _video_provider()
+    if provider=='wan_local':
+        if image_path is None or not image_path.is_file():
+            raise LongAnimateVideoError('Animasi horor lokal memerlukan gambar utuh yang sudah diperiksa.')
+        return horror_cinema.render_motion(shot,image_path,scene_dir,progress=progress)
     if provider == 'free_hybrid':
         from free_animation import run
         if image_path is None or not image_path.is_file():
@@ -5725,6 +5751,13 @@ def render_motion_shot_video(shot: AnimateShot, video_path: Path, scene_dir: Pat
         "eq=contrast=1.02:saturation=1.035",
         "unsharp=5:5:0.20:5:5:0.0",
     ]
+    if horror_cinema.active():
+        from facebook_graphics import probe
+        info=probe(video_path)
+        if (int(info['nb_read_frames'])!=round(shot.duration*30)
+                or (info['width'],info['height'])!=(output_width,output_height)):
+            raise LongAnimateVideoError('Gerak horor tidak menutup timeline; tidak ditambal dengan freeze frame.')
+        vf_parts=[item for item in vf_parts if not item.startswith('tpad=')]
     if display_text:
         vf_parts.extend(
             [
@@ -6113,12 +6146,14 @@ def _slug(value: str) -> str:
 def animate_work_directory(output_root: Path, script: str) -> Generator[tuple[Path, Path, Path], None, None]:
     """Keep partial render assets by default so a failed long job remains diagnosable."""
     work_dir = output_root / _slug(script.splitlines()[0] if script.splitlines() else "long-animate")
+    if horror_cinema.selected(script):
+        work_dir=work_dir.with_name(work_dir.name+'-'+hashlib.sha256(script.encode()).hexdigest()[:12])
     clips_dir = work_dir / "clips"
     scene_dir = work_dir / "animate_scenes"
     clips_dir.mkdir(parents=True, exist_ok=True)
     scene_dir.mkdir(parents=True, exist_ok=True)
 
-    cleanup_on_error = _env_bool("LONG_ANIMATE_CLEANUP_ON_ERROR", False)
+    cleanup_on_error = _env_bool("LONG_ANIMATE_CLEANUP_ON_ERROR", False) and not horror_cinema.selected(script)
 
     try:
         yield work_dir, clips_dir, scene_dir
@@ -6136,8 +6171,12 @@ def animate_work_directory(output_root: Path, script: str) -> Generator[tuple[Pa
 def _synthesize_and_trim_scene(
     scene: AnimateScene,
     scene_dir: Path,
+    cache_horror: bool = False,
 ) -> tuple[AnimateScene, Path, float]:
     """Worker function untuk parallel TTS synthesis dan trimming."""
+    if cache_horror:
+        cached=horror_cinema.cached_voice(scene,scene_dir)
+        if cached:return cached
     voice_path, scene.voice_provider = synthesize_narration(scene, scene_dir)
     if (
         scene.narration.strip()
@@ -6151,11 +6190,25 @@ def _synthesize_and_trim_scene(
         )
     trimmed = trim_voice_silence(scene, voice_path, scene_dir)
     voice_duration = _media_duration(trimmed) if scene.narration.strip() else 0.0
+    if cache_horror:horror_cinema.save_voice(scene,scene_dir,trimmed,voice_duration)
     _logger.debug(f"✓ TTS scene {scene.index}: {voice_duration:.2f}s")
     return scene, trimmed, voice_duration
 
 
 def render_long_animate(
+    script: str, output_root: Path, ai_config: AIConfig, *, video_quality: str = 'high',
+    required_hashtags: list[str] | None = None, burn_subtitles: bool = True,
+    subtitle_style: str | None = None, progress: ProgressCallback | None = None,
+) -> tuple[Path, dict[str, object]]:
+    selected=horror_cinema.selected(script)
+    with horror_cinema.context(selected), output_aspect_ratio('16:9' if selected else _output_geometry()[0]):
+        if selected:horror_cinema.local_planner(ai_config)
+        return _render_long_animate(script,output_root,ai_config,video_quality=video_quality,
+            required_hashtags=required_hashtags,burn_subtitles=burn_subtitles,
+            subtitle_style=subtitle_style,progress=progress)
+
+
+def _render_long_animate(
     script: str,
     output_root: Path,
     ai_config: AIConfig,
@@ -6170,7 +6223,7 @@ def render_long_animate(
     logger = _logger
     metrics = RenderMetrics()
     start_time = time.time()
-    requested_target_duration = prompt_requested_duration_seconds(
+    requested_target_duration = 600.0 if horror_cinema.active() else prompt_requested_duration_seconds(
         script,
         _target_duration_seconds(),
     )
@@ -6194,11 +6247,11 @@ def render_long_animate(
 
     with animate_work_directory(output_root, script) as (work_dir, clips_dir, scene_dir):
         progress(8, "selection", "Mengembangkan jalan cerita menjadi beat drama dan naskah dubbing")
-        production_script, outline_expansion = expand_story_outline(
-            script,
-            ai_config,
-            target_duration=requested_target_duration,
-        )
+        if horror_cinema.active():
+            production_script,outline_expansion=horror_cinema.prepared_script(script,work_dir,ai_config,expand_story_outline)
+        else:
+            production_script, outline_expansion = expand_story_outline(
+                script,ai_config,target_duration=requested_target_duration)
         (work_dir / "story_outline.txt").write_text(script.strip() + "\n", encoding="utf-8")
         (work_dir / "production_script.txt").write_text(
             production_script.strip() + "\n",
@@ -6211,6 +6264,7 @@ def render_long_animate(
         progress(18, "selection", "Menyusun prompt text-to-video yang selaras dengan setiap scene")
         sb_start = time.time()
         storyboard = build_storyboard(production_script, ai_config)
+        if horror_cinema.active():storyboard=horror_cinema.direct(storyboard)
         if direct_text_video:
             storyboard = _coalesce_short_direct_plan(
                 storyboard,
@@ -6247,7 +6301,8 @@ def render_long_animate(
 
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             futures = {
-                executor.submit(_synthesize_and_trim_scene, scene, scene_dir): idx
+                executor.submit(_synthesize_and_trim_scene, scene, scene_dir,
+                    **(dict(cache_horror=True) if horror_cinema.active() else {})): idx
                 for idx, scene in enumerate(storyboard.scenes)
             }
             for future in as_completed(futures):
@@ -6259,7 +6314,7 @@ def render_long_animate(
         metrics.tts_time = time.time() - tts_start
         logger.info(f"✓ TTS complete: {len(storyboard.scenes)} scenes in {metrics.tts_time:.1f}s ({max_workers} workers)")
 
-        target_duration = (
+        target_duration = horror_cinema.measured_timing(measured_voice_durations) if horror_cinema.active() else (
             requested_target_duration
             if direct_text_video and requested_target_duration <= 30
             else _effective_timeline_duration(
@@ -6353,11 +6408,11 @@ def render_long_animate(
                 approved_keyframe = _resolve_storyboard_keyframe(shot.keyframe_file)
                 img_attempt_start = time.time()
                 if approved_keyframe is not None:
-                    shutil.copy2(approved_keyframe, image_path)
+                    if not horror_cinema.active():shutil.copy2(approved_keyframe, image_path)
                     shot.image_provider = "approved_storyboard_keyframe"
                     shot.qa_attempts = 1
                     shot.qa_score = 1.0
-                else:
+                elif not horror_cinema.active():
                     shot.image_provider = generate_shot_image_with_qa(
                         shot,
                         image_path,
@@ -6365,6 +6420,10 @@ def render_long_animate(
                         style_reference=style_reference,
                         character_reference=character_reference,
                     )
+                if horror_cinema.active():
+                    shot.image_provider=horror_cinema.checked_image(shot,image_path,storyboard.art_bible,
+                        reference=character_reference or style_reference,approved_source=approved_keyframe,
+                        progress=lambda message:progress(32+round((shot_index-1)/len(shots)*48),'visual_qc',message))
                 if style_reference is None:
                     style_reference = image_path
                 if character_reference is None and (
@@ -6377,11 +6436,13 @@ def render_long_animate(
                 retries_used = shot.qa_attempts - 1
                 metrics.image_retry_count += retries_used
                 logger.info(f"✓ Shot {shot_index}/{len(shots)}: {elapsed:.1f}s ({retries_used} retries, {shot.image_provider})")
-                if approved_keyframe is not None:
+                if approved_keyframe is not None and not horror_cinema.active():
                     shot.motion_provider = "approved_keyframe_scene_cinema"
                     motion_source = None
                 else:
-                    motion_source = generate_motion_video(shot, image_path, scene_dir)
+                    motion_source = generate_motion_video(shot, image_path, scene_dir,
+                        **(dict(progress=lambda message:progress(32+round((shot_index-1)/len(shots)*48),'visual_qc',message))
+                           if horror_cinema.active() else {}))
             metrics.motion_gen_time += time.time() - motion_start
             remotion_assets.append(motion_source or image_path)
             if render_engine == "ffmpeg":
@@ -6484,6 +6545,8 @@ def render_long_animate(
             "eq=contrast=1.02:saturation=1.04",
             f"tpad=stop_mode=clone:stop_duration=2,trim=duration={target_duration:.3f},setpts=PTS-STARTPTS",
         ]
+        if horror_cinema.active():
+            vf_parts=["eq=contrast=1.02:saturation=1.00",f'trim=duration={target_duration:.3f},setpts=PTS-STARTPTS']
         if ffmpeg_subtitles and any(scene.narration.strip() for scene in storyboard.scenes):
             vf_parts.append(
                 f"subtitles='{srt_path.name}':original_size={output_width}x{output_height}:"
@@ -6506,6 +6569,8 @@ def render_long_animate(
             shots,
             transition_seconds=transition_seconds,
         )
+        if horror_cinema.active():
+            story_music,story_sound_cues=horror_cinema.soundscape(storyboard,shots,scene_dir,duration,transition_seconds)
         audio_inputs: list[str] = []
         next_audio_input = 2
         music_input_index: int | None = None
@@ -6688,7 +6753,8 @@ def render_long_animate(
         direct_video_shot_count = sum(
             shot.motion_provider.startswith("hypit:") for shot in shots
         )
-        has_subject_motion = free_stock_shot_count > 0 or direct_video_shot_count > 0
+        local_neural_shot_count=sum(shot.motion_provider=='local_wan_vace_horror_3d' for shot in shots)
+        has_subject_motion = free_stock_shot_count > 0 or direct_video_shot_count > 0 or bool(shots and local_neural_shot_count==len(shots))
         if camera_only_shot_count:
             timing_weaknesses.append(
                 f"{camera_only_shot_count}/{len(shots)} shot memakai gambar diam dengan gerak kamera pan/zoom; "
@@ -6826,6 +6892,7 @@ def render_long_animate(
         ),
         "mode": "long_animate",
         "production_model": "codex_story_drama_director_v1",
+        "horror_cinema": horror_cinema.capabilities() if horror_cinema.active() else None,
         "output_format": "portrait_short" if output_aspect == "9:16" else "landscape_compilation",
         "aspect_ratio": output_aspect,
         "output_resolution": f"{output_width}x{output_height}",

@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "motion_kind": "image_conditioned_3d_video",
+  "models": [
+    {
+      "name": "wan2-1-vace-Q4_K_M.gguf",
+      "sha256": "bc94cbae81d55ae891843babcdd2fea4e57953e38758211d38e5b52b7c0e5792",
+      "revision": "68f6de7c1102efd4e6d27170b4c77d70308eb8f7"
+    },
+    {
+      "name": "umt5-xxl-encoder-Q3_K_M.gguf",
+      "sha256": "b7e2ca4c493c9d51fa951005e8ceba2f4b6b6877cfb4c36a8955c6cd68a1dba7",
+      "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+    },
+    {
+      "name": "wan_2.1_vae.safetensors",
+      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+      "revision": "d6258323e18f14c60d37899da97ca555f3118259"
+    }
+  ],
+  "source_sha256": "9e7295671c783824c2b602fb112eaf8bc42c9e007ded2646c3850fa75c0f1ba4",
+  "output_sha256": "b2cc1c5df2e7662eff2f91482e9c7c9d4bb0c9952107264b9675bf57c4e336df",
+  "prompt": "The same adult radio technician in the same continuous dim teal corridor slowly turns his head toward the distant closed door, his eyes widening with restrained fear. His attached right hand keeps the same radio steady at chest height. Subtle breathing in his shoulders, coherent hands and body. Stable 3D appearance and textures, one continuous medium-wide shot. No change of location, no new person, no floating portrait, no speaking or text.",
+  "width": 1920,
+  "height": 1080,
+  "seconds": 1.0,
+  "wall_seconds": 474.8,
+  "pilot_only": false,
+  "seed": 84201,
+  "style_conversion": false,
+  "publication_allowed": false,
+  "independent_qc_required": true,
+  "finishing": {
+    "version": 1,
+    "engine": "local_realesrgan_x4plus",
+    "models": {
+      "realesrgan-ncnn-vulkan": "22c2296a39b40cc43ac92615c827ab6d4b60b7142e8cee59f718e3f8e2cdbda9",
+      "realesrgan-x4plus.bin": "713ee713b0353afaa27976f0563a64a5043bd70b9bd8936c2e26e25ebcdbcddf",
+      "realesrgan-x4plus.param": "35330ececcea33b6c397a72548e788d5d53becee4734c50b7fada36e89f10a86"
+    },
+    "source_sha256": "b069b4490c5cf3c08529abcf160265ef53006320f07b72a32430304cecf6ead6",
+    "output_sha256": "b2cc1c5df2e7662eff2f91482e9c7c9d4bb0c9952107264b9675bf57c4e336df",
+    "frames": 30,
+    "width": 1920,
+    "height": 1080,
+    "filter": "hqdn3d=0.5:0.4:0.8:0.6,scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,unsharp=5:5:0.15:5:5:0,setsar=1,fps=30",
+    "independent_visual_qc_required": true,
+    "publication_allowed": false
+  },
+  "original_image_sha256": "c8a65469e12da21c7af2a514c927e3e3ae9bba29b05dbf3e190368398f4df4b5",
+  "pipeline_sha256": "31e5aee5e6924520b4af827c7af7cabbb9c88c25dc04f2ec8dc1eb89d067b12f",
+  "requested_prompt": "The same adult radio technician in the same continuous dim teal corridor slowly turns his head toward the distant closed door, his eyes widening with restrained fear. His attached right hand keeps the same radio steady at chest height. Subtle breathing in his shoulders, coherent hands and body. Stable 3D appearance and textures, one continuous medium-wide shot. No change of location, no new person, no floating portrait, no speaking or text.",
+  "requested_seed": 84201,
+  "visual_repairs": 0
+}

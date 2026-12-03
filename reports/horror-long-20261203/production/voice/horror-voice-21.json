@@ -1,0 +1,310 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Di balik pintu ketujuh tidak ada kakaknya. Hanya kursi kosong yang menghadap sebuah mikrofon, menunggu seseorang duduk. Saka menarik tuas pemutus dengan seluruh berat tubuhnya. Pintu keenam terbuka sedikit. Mira meraih lengannya, dan mereka menarik satu sama lain menjauhi meja. Dari radio terdengar napas panjang, seolah sebuah mulut besar sedang mencoba mengingat cara menjadi manusia.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_21.voice.trim.wav",
+  "sha256": "b19d62d0d2cb3a81276cffa54acdde470e5b3eada47d1d848068ffedc5d1d963",
+  "seconds": 25.74,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Di",
+        "start": 0.1,
+        "end": 0.265778
+      },
+      {
+        "text": "balik",
+        "start": 0.265778,
+        "end": 0.680222
+      },
+      {
+        "text": "pintu",
+        "start": 0.680222,
+        "end": 1.094667
+      },
+      {
+        "text": "ketujuh",
+        "start": 1.094667,
+        "end": 1.674889
+      },
+      {
+        "text": "tidak",
+        "start": 1.674889,
+        "end": 2.089333
+      },
+      {
+        "text": "ada",
+        "start": 2.089333,
+        "end": 2.338
+      },
+      {
+        "text": "kakaknya.",
+        "start": 2.338,
+        "end": 3.001111
+      },
+      {
+        "text": "Hanya",
+        "start": 3.001111,
+        "end": 3.415556
+      },
+      {
+        "text": "kursi",
+        "start": 3.415556,
+        "end": 3.83
+      },
+      {
+        "text": "kosong",
+        "start": 3.83,
+        "end": 4.327333
+      },
+      {
+        "text": "yang",
+        "start": 4.327333,
+        "end": 4.658889
+      },
+      {
+        "text": "menghadap",
+        "start": 4.658889,
+        "end": 5.404889
+      },
+      {
+        "text": "sebuah",
+        "start": 5.404889,
+        "end": 5.902222
+      },
+      {
+        "text": "mikrofon,",
+        "start": 5.902222,
+        "end": 6.565333
+      },
+      {
+        "text": "menunggu",
+        "start": 6.565333,
+        "end": 7.228444
+      },
+      {
+        "text": "seseorang",
+        "start": 7.228444,
+        "end": 7.974444
+      },
+      {
+        "text": "duduk.",
+        "start": 7.974444,
+        "end": 8.388889
+      },
+      {
+        "text": "Saka",
+        "start": 8.388889,
+        "end": 8.720444
+      },
+      {
+        "text": "menarik",
+        "start": 8.720444,
+        "end": 9.300667
+      },
+      {
+        "text": "tuas",
+        "start": 9.300667,
+        "end": 9.632222
+      },
+      {
+        "text": "pemutus",
+        "start": 9.632222,
+        "end": 10.212444
+      },
+      {
+        "text": "dengan",
+        "start": 10.212444,
+        "end": 10.709778
+      },
+      {
+        "text": "seluruh",
+        "start": 10.709778,
+        "end": 11.29
+      },
+      {
+        "text": "berat",
+        "start": 11.29,
+        "end": 11.704444
+      },
+      {
+        "text": "tubuhnya.",
+        "start": 11.704444,
+        "end": 12.367556
+      },
+      {
+        "text": "Pintu",
+        "start": 12.367556,
+        "end": 12.782
+      },
+      {
+        "text": "keenam",
+        "start": 12.782,
+        "end": 13.279333
+      },
+      {
+        "text": "terbuka",
+        "start": 13.279333,
+        "end": 13.859556
+      },
+      {
+        "text": "sedikit.",
+        "start": 13.859556,
+        "end": 14.439778
+      },
+      {
+        "text": "Mira",
+        "start": 14.439778,
+        "end": 14.771333
+      },
+      {
+        "text": "meraih",
+        "start": 14.771333,
+        "end": 15.268667
+      },
+      {
+        "text": "lengannya,",
+        "start": 15.268667,
+        "end": 16.014667
+      },
+      {
+        "text": "dan",
+        "start": 16.014667,
+        "end": 16.263333
+      },
+      {
+        "text": "mereka",
+        "start": 16.263333,
+        "end": 16.760667
+      },
+      {
+        "text": "menarik",
+        "start": 16.760667,
+        "end": 17.340889
+      },
+      {
+        "text": "satu",
+        "start": 17.340889,
+        "end": 17.672444
+      },
+      {
+        "text": "sama",
+        "start": 17.672444,
+        "end": 18.004
+      },
+      {
+        "text": "lain",
+        "start": 18.004,
+        "end": 18.335556
+      },
+      {
+        "text": "menjauhi",
+        "start": 18.335556,
+        "end": 18.998667
+      },
+      {
+        "text": "meja.",
+        "start": 18.998667,
+        "end": 19.330222
+      },
+      {
+        "text": "Dari",
+        "start": 19.330222,
+        "end": 19.661778
+      },
+      {
+        "text": "radio",
+        "start": 19.661778,
+        "end": 20.076222
+      },
+      {
+        "text": "terdengar",
+        "start": 20.076222,
+        "end": 20.822222
+      },
+      {
+        "text": "napas",
+        "start": 20.822222,
+        "end": 21.236667
+      },
+      {
+        "text": "panjang,",
+        "start": 21.236667,
+        "end": 21.816889
+      },
+      {
+        "text": "seolah",
+        "start": 21.816889,
+        "end": 22.314222
+      },
+      {
+        "text": "sebuah",
+        "start": 22.314222,
+        "end": 22.811556
+      },
+      {
+        "text": "mulut",
+        "start": 22.811556,
+        "end": 23.226
+      },
+      {
+        "text": "besar",
+        "start": 23.226,
+        "end": 23.640444
+      },
+      {
+        "text": "sedang",
+        "start": 23.640444,
+        "end": 24.137778
+      },
+      {
+        "text": "mencoba",
+        "start": 24.137778,
+        "end": 24.718
+      },
+      {
+        "text": "mengingat",
+        "start": 24.718,
+        "end": 25.464
+      },
+      {
+        "text": "cara",
+        "start": 25.464,
+        "end": 25.795556
+      },
+      {
+        "text": "menjadi",
+        "start": 25.795556,
+        "end": 26.375778
+      },
+      {
+        "text": "manusia.",
+        "start": 26.375778,
+        "end": 26.956
+      }
+    ]
+  }
+}

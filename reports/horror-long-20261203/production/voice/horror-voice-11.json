@@ -1,0 +1,310 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Kaca jendela memantulkan lorong yang berbeda. Di dalam pantulan, pintu-pintu sudah terbuka, dan sebuah bayangan tinggi berdiri di antara Saka dan Mira. Ketika keduanya menoleh, lorong di belakang mereka kosong. Saka mengangkat radio dan bertanya apakah bayangan itu kakaknya. Suara Dian mengiyakan, terlalu cepat. Pintu keempat muncul. Dalam kaca, bayangan itu kini tampak lebih dekat.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_11.voice.trim.wav",
+  "sha256": "4def549def3d11b85ec2e475fd488ac828ad40e76020ed947b03039ba893a0bb",
+  "seconds": 27.96,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Kaca",
+        "start": 0.1,
+        "end": 0.466327
+      },
+      {
+        "text": "jendela",
+        "start": 0.466327,
+        "end": 1.107399
+      },
+      {
+        "text": "memantulkan",
+        "start": 1.107399,
+        "end": 2.114799
+      },
+      {
+        "text": "lorong",
+        "start": 2.114799,
+        "end": 2.664289
+      },
+      {
+        "text": "yang",
+        "start": 2.664289,
+        "end": 3.030616
+      },
+      {
+        "text": "berbeda.",
+        "start": 3.030616,
+        "end": 3.671689
+      },
+      {
+        "text": "Di",
+        "start": 3.671689,
+        "end": 3.854852
+      },
+      {
+        "text": "dalam",
+        "start": 3.854852,
+        "end": 4.312761
+      },
+      {
+        "text": "pantulan,",
+        "start": 4.312761,
+        "end": 5.045415
+      },
+      {
+        "text": "pintu-pintu",
+        "start": 5.045415,
+        "end": 5.961233
+      },
+      {
+        "text": "sudah",
+        "start": 5.961233,
+        "end": 6.419142
+      },
+      {
+        "text": "terbuka,",
+        "start": 6.419142,
+        "end": 7.060214
+      },
+      {
+        "text": "dan",
+        "start": 7.060214,
+        "end": 7.334959
+      },
+      {
+        "text": "sebuah",
+        "start": 7.334959,
+        "end": 7.88445
+      },
+      {
+        "text": "bayangan",
+        "start": 7.88445,
+        "end": 8.617104
+      },
+      {
+        "text": "tinggi",
+        "start": 8.617104,
+        "end": 9.166594
+      },
+      {
+        "text": "berdiri",
+        "start": 9.166594,
+        "end": 9.807667
+      },
+      {
+        "text": "di",
+        "start": 9.807667,
+        "end": 9.99083
+      },
+      {
+        "text": "antara",
+        "start": 9.99083,
+        "end": 10.540321
+      },
+      {
+        "text": "Saka",
+        "start": 10.540321,
+        "end": 10.906648
+      },
+      {
+        "text": "dan",
+        "start": 10.906648,
+        "end": 11.181393
+      },
+      {
+        "text": "Mira.",
+        "start": 11.181393,
+        "end": 11.54772
+      },
+      {
+        "text": "Ketika",
+        "start": 11.54772,
+        "end": 12.097211
+      },
+      {
+        "text": "keduanya",
+        "start": 12.097211,
+        "end": 12.829865
+      },
+      {
+        "text": "menoleh,",
+        "start": 12.829865,
+        "end": 13.470937
+      },
+      {
+        "text": "lorong",
+        "start": 13.470937,
+        "end": 14.020428
+      },
+      {
+        "text": "di",
+        "start": 14.020428,
+        "end": 14.203591
+      },
+      {
+        "text": "belakang",
+        "start": 14.203591,
+        "end": 14.936245
+      },
+      {
+        "text": "mereka",
+        "start": 14.936245,
+        "end": 15.485736
+      },
+      {
+        "text": "kosong.",
+        "start": 15.485736,
+        "end": 16.035226
+      },
+      {
+        "text": "Saka",
+        "start": 16.035226,
+        "end": 16.401553
+      },
+      {
+        "text": "mengangkat",
+        "start": 16.401553,
+        "end": 17.317371
+      },
+      {
+        "text": "radio",
+        "start": 17.317371,
+        "end": 17.77528
+      },
+      {
+        "text": "dan",
+        "start": 17.77528,
+        "end": 18.050025
+      },
+      {
+        "text": "bertanya",
+        "start": 18.050025,
+        "end": 18.782679
+      },
+      {
+        "text": "apakah",
+        "start": 18.782679,
+        "end": 19.33217
+      },
+      {
+        "text": "bayangan",
+        "start": 19.33217,
+        "end": 20.064824
+      },
+      {
+        "text": "itu",
+        "start": 20.064824,
+        "end": 20.339569
+      },
+      {
+        "text": "kakaknya.",
+        "start": 20.339569,
+        "end": 21.072223
+      },
+      {
+        "text": "Suara",
+        "start": 21.072223,
+        "end": 21.530132
+      },
+      {
+        "text": "Dian",
+        "start": 21.530132,
+        "end": 21.896459
+      },
+      {
+        "text": "mengiyakan,",
+        "start": 21.896459,
+        "end": 22.812277
+      },
+      {
+        "text": "terlalu",
+        "start": 22.812277,
+        "end": 23.453349
+      },
+      {
+        "text": "cepat.",
+        "start": 23.453349,
+        "end": 23.911258
+      },
+      {
+        "text": "Pintu",
+        "start": 23.911258,
+        "end": 24.369167
+      },
+      {
+        "text": "keempat",
+        "start": 24.369167,
+        "end": 25.010239
+      },
+      {
+        "text": "muncul.",
+        "start": 25.010239,
+        "end": 25.55973
+      },
+      {
+        "text": "Dalam",
+        "start": 25.55973,
+        "end": 26.017638
+      },
+      {
+        "text": "kaca,",
+        "start": 26.017638,
+        "end": 26.383965
+      },
+      {
+        "text": "bayangan",
+        "start": 26.383965,
+        "end": 27.116619
+      },
+      {
+        "text": "itu",
+        "start": 27.116619,
+        "end": 27.391365
+      },
+      {
+        "text": "kini",
+        "start": 27.391365,
+        "end": 27.757692
+      },
+      {
+        "text": "tampak",
+        "start": 27.757692,
+        "end": 28.307182
+      },
+      {
+        "text": "lebih",
+        "start": 28.307182,
+        "end": 28.765091
+      },
+      {
+        "text": "dekat.",
+        "start": 28.765091,
+        "end": 29.223
+      }
+    ]
+  }
+}

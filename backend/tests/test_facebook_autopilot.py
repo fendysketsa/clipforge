@@ -159,6 +159,24 @@ def test_worker_does_not_mark_human_review_complete_or_upload_pending_qc(runner,
     assert store.data['autopilot_runs'][key]['rendered_at']
 
 
+@pytest.mark.parametrize('unavailable',[True,False])
+def test_visual_gate_outage_waits_and_exhausted_repair_cannot_upload(runner,monkeypatch,unavailable):
+    from facebook_visual_quality import VisualInspectionUnavailable,VisualQualityRejected
+    worker,store,key,queued=runner
+    def blocked(*a,**k):
+        if unavailable:raise VisualInspectionUnavailable('vision waits')
+        raise VisualQualityRejected(dict(defects=['Joint remains disconnected.']))
+    monkeypatch.setattr(originals,'render',blocked)
+    monkeypatch.setattr(originals,'audit',lambda *a,**k:pytest.fail('unreviewed frames reached final QC'))
+    worker.process(key)
+    row=store.data['autopilot_runs'][key]
+    assert not queued and not api.jobs['autojob'].clips
+    assert row['status']==('qc_wait' if unavailable else 'dropped')
+    if unavailable:
+        assert api.jobs['autojob'].status=='queued' and api.jobs['autojob'].error is None
+        assert row['next_qc_at']
+
+
 def test_exact_generated_pass_reaches_facebook_only_without_manual_click(runner,monkeypatch):
     worker,store,key,queued=runner
     monkeypatch.setattr(originals,'audit',lambda *args,**kwargs:{'status':'reviewed','audit':{'decision':'PASS_UPLOAD'}})

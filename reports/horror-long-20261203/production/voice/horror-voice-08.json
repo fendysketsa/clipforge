@@ -1,0 +1,305 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Saka akhirnya mengaku mengapa ia datang. Pada malam kebakaran, Dian menelepon dan meminta bantuan. Mereka baru saja bertengkar. Saka membiarkan telepon berdering karena ingin kakaknya meminta maaf lebih dahulu. Sejak itu, bunyi panggilan tak terjawab selalu terdengar dalam mimpinya. Ia tidak mencari bukti tentang hantu. Ia mencari kesempatan untuk tidak mengulang pilihan yang sama.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_08.voice.trim.wav",
+  "sha256": "dab04b55399ea12a465edd38dde10b6371b76687bcc7a27d2428132428f01e01",
+  "seconds": 26.34,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Saka",
+        "start": 0.1,
+        "end": 0.441354
+      },
+      {
+        "text": "akhirnya",
+        "start": 0.441354,
+        "end": 1.124062
+      },
+      {
+        "text": "mengaku",
+        "start": 1.124062,
+        "end": 1.721432
+      },
+      {
+        "text": "mengapa",
+        "start": 1.721432,
+        "end": 2.318801
+      },
+      {
+        "text": "ia",
+        "start": 2.318801,
+        "end": 2.489478
+      },
+      {
+        "text": "datang.",
+        "start": 2.489478,
+        "end": 3.001509
+      },
+      {
+        "text": "Pada",
+        "start": 3.001509,
+        "end": 3.342863
+      },
+      {
+        "text": "malam",
+        "start": 3.342863,
+        "end": 3.769556
+      },
+      {
+        "text": "kebakaran,",
+        "start": 3.769556,
+        "end": 4.537602
+      },
+      {
+        "text": "Dian",
+        "start": 4.537602,
+        "end": 4.878957
+      },
+      {
+        "text": "menelepon",
+        "start": 4.878957,
+        "end": 5.647003
+      },
+      {
+        "text": "dan",
+        "start": 5.647003,
+        "end": 5.903019
+      },
+      {
+        "text": "meminta",
+        "start": 5.903019,
+        "end": 6.500388
+      },
+      {
+        "text": "bantuan.",
+        "start": 6.500388,
+        "end": 7.097758
+      },
+      {
+        "text": "Mereka",
+        "start": 7.097758,
+        "end": 7.609789
+      },
+      {
+        "text": "baru",
+        "start": 7.609789,
+        "end": 7.951143
+      },
+      {
+        "text": "saja",
+        "start": 7.951143,
+        "end": 8.292497
+      },
+      {
+        "text": "bertengkar.",
+        "start": 8.292497,
+        "end": 9.145882
+      },
+      {
+        "text": "Saka",
+        "start": 9.145882,
+        "end": 9.487236
+      },
+      {
+        "text": "membiarkan",
+        "start": 9.487236,
+        "end": 10.340621
+      },
+      {
+        "text": "telepon",
+        "start": 10.340621,
+        "end": 10.937991
+      },
+      {
+        "text": "berdering",
+        "start": 10.937991,
+        "end": 11.706037
+      },
+      {
+        "text": "karena",
+        "start": 11.706037,
+        "end": 12.218068
+      },
+      {
+        "text": "ingin",
+        "start": 12.218068,
+        "end": 12.644761
+      },
+      {
+        "text": "kakaknya",
+        "start": 12.644761,
+        "end": 13.327469
+      },
+      {
+        "text": "meminta",
+        "start": 13.327469,
+        "end": 13.924839
+      },
+      {
+        "text": "maaf",
+        "start": 13.924839,
+        "end": 14.266193
+      },
+      {
+        "text": "lebih",
+        "start": 14.266193,
+        "end": 14.692885
+      },
+      {
+        "text": "dahulu.",
+        "start": 14.692885,
+        "end": 15.204916
+      },
+      {
+        "text": "Sejak",
+        "start": 15.204916,
+        "end": 15.631609
+      },
+      {
+        "text": "itu,",
+        "start": 15.631609,
+        "end": 15.887624
+      },
+      {
+        "text": "bunyi",
+        "start": 15.887624,
+        "end": 16.314317
+      },
+      {
+        "text": "panggilan",
+        "start": 16.314317,
+        "end": 17.082363
+      },
+      {
+        "text": "tak",
+        "start": 17.082363,
+        "end": 17.338379
+      },
+      {
+        "text": "terjawab",
+        "start": 17.338379,
+        "end": 18.021087
+      },
+      {
+        "text": "selalu",
+        "start": 18.021087,
+        "end": 18.533118
+      },
+      {
+        "text": "terdengar",
+        "start": 18.533118,
+        "end": 19.301165
+      },
+      {
+        "text": "dalam",
+        "start": 19.301165,
+        "end": 19.727857
+      },
+      {
+        "text": "mimpinya.",
+        "start": 19.727857,
+        "end": 20.410565
+      },
+      {
+        "text": "Ia",
+        "start": 20.410565,
+        "end": 20.581242
+      },
+      {
+        "text": "tidak",
+        "start": 20.581242,
+        "end": 21.007935
+      },
+      {
+        "text": "mencari",
+        "start": 21.007935,
+        "end": 21.605304
+      },
+      {
+        "text": "bukti",
+        "start": 21.605304,
+        "end": 22.031997
+      },
+      {
+        "text": "tentang",
+        "start": 22.031997,
+        "end": 22.629366
+      },
+      {
+        "text": "hantu.",
+        "start": 22.629366,
+        "end": 23.056059
+      },
+      {
+        "text": "Ia",
+        "start": 23.056059,
+        "end": 23.226736
+      },
+      {
+        "text": "mencari",
+        "start": 23.226736,
+        "end": 23.824106
+      },
+      {
+        "text": "kesempatan",
+        "start": 23.824106,
+        "end": 24.677491
+      },
+      {
+        "text": "untuk",
+        "start": 24.677491,
+        "end": 25.104183
+      },
+      {
+        "text": "tidak",
+        "start": 25.104183,
+        "end": 25.530876
+      },
+      {
+        "text": "mengulang",
+        "start": 25.530876,
+        "end": 26.298922
+      },
+      {
+        "text": "pilihan",
+        "start": 26.298922,
+        "end": 26.896292
+      },
+      {
+        "text": "yang",
+        "start": 26.896292,
+        "end": 27.237646
+      },
+      {
+        "text": "sama.",
+        "start": 27.237646,
+        "end": 27.579
+      }
+    ]
+  }
+}

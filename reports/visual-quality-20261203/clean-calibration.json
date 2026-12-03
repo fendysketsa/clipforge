@@ -1,0 +1,21 @@
+{
+  "decision": "PASS",
+  "confidence": 0.9,
+  "checks": {
+    "structure": true,
+    "connections": true,
+    "clean_edges": true,
+    "surface_quality": true,
+    "sharpness": true,
+    "composition": true,
+    "identity": true,
+    "temporal_coherence": true
+  },
+  "defects": [
+    "The image is a 3D render of a schoolboy in a classroom, with a consistent and coherent structure. The connections between the boy's body, arms, and desk are natural and properly integrated. The edges are clean and there are no detached or floating parts. The surface quality is high, with detailed textures on the boy's skin, hair, and clothing. The sharpness is consistent across the image, and the "
+  ],
+  "evidence": [
+    "The boy's posture and the way his arms rest on the desk are consistent with a natural, stable 3D model. The lighting and shadows are realistic, and the textures on the wooden desk and the boy's clothing are well-defined. The background elements, such as the window and the chalkboard, are properly integrated into the scene. The overall composition is balanced and the subject is clearly identifiable as a schoolboy."
+  ],
+  "accepted": false
+}

@@ -1,0 +1,285 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Dari balik pintu pertama terdengar batuk yang sangat dikenal Saka. Dian memang selalu batuk sebelum tertawa. Saka mendekat dan bertanya apakah kakaknya berada di sana. Mira terlambat menahannya. Di belakang mereka muncul pintu kedua. Batuk itu mendadak berhenti, digantikan suara kursi diseret dari dalam ruangan yang tidak tercantum pada denah.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_07.voice.trim.wav",
+  "sha256": "ae62ff51c80dcadb8af7bafde2ab26da95f05d7e9b708ac6a65eff9b026bd851",
+  "seconds": 22.82,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Dari",
+        "start": 0.1,
+        "end": 0.431654
+      },
+      {
+        "text": "balik",
+        "start": 0.431654,
+        "end": 0.846221
+      },
+      {
+        "text": "pintu",
+        "start": 0.846221,
+        "end": 1.260789
+      },
+      {
+        "text": "pertama",
+        "start": 1.260789,
+        "end": 1.841183
+      },
+      {
+        "text": "terdengar",
+        "start": 1.841183,
+        "end": 2.587405
+      },
+      {
+        "text": "batuk",
+        "start": 2.587405,
+        "end": 3.001972
+      },
+      {
+        "text": "yang",
+        "start": 3.001972,
+        "end": 3.333626
+      },
+      {
+        "text": "sangat",
+        "start": 3.333626,
+        "end": 3.831107
+      },
+      {
+        "text": "dikenal",
+        "start": 3.831107,
+        "end": 4.411502
+      },
+      {
+        "text": "Saka.",
+        "start": 4.411502,
+        "end": 4.743156
+      },
+      {
+        "text": "Dian",
+        "start": 4.743156,
+        "end": 5.07481
+      },
+      {
+        "text": "memang",
+        "start": 5.07481,
+        "end": 5.572291
+      },
+      {
+        "text": "selalu",
+        "start": 5.572291,
+        "end": 6.069772
+      },
+      {
+        "text": "batuk",
+        "start": 6.069772,
+        "end": 6.484339
+      },
+      {
+        "text": "sebelum",
+        "start": 6.484339,
+        "end": 7.064734
+      },
+      {
+        "text": "tertawa.",
+        "start": 7.064734,
+        "end": 7.645128
+      },
+      {
+        "text": "Saka",
+        "start": 7.645128,
+        "end": 7.976782
+      },
+      {
+        "text": "mendekat",
+        "start": 7.976782,
+        "end": 8.64009
+      },
+      {
+        "text": "dan",
+        "start": 8.64009,
+        "end": 8.88883
+      },
+      {
+        "text": "bertanya",
+        "start": 8.88883,
+        "end": 9.552138
+      },
+      {
+        "text": "apakah",
+        "start": 9.552138,
+        "end": 10.049619
+      },
+      {
+        "text": "kakaknya",
+        "start": 10.049619,
+        "end": 10.712927
+      },
+      {
+        "text": "berada",
+        "start": 10.712927,
+        "end": 11.210408
+      },
+      {
+        "text": "di",
+        "start": 11.210408,
+        "end": 11.376235
+      },
+      {
+        "text": "sana.",
+        "start": 11.376235,
+        "end": 11.707889
+      },
+      {
+        "text": "Mira",
+        "start": 11.707889,
+        "end": 12.039543
+      },
+      {
+        "text": "terlambat",
+        "start": 12.039543,
+        "end": 12.785765
+      },
+      {
+        "text": "menahannya.",
+        "start": 12.785765,
+        "end": 13.6149
+      },
+      {
+        "text": "Di",
+        "start": 13.6149,
+        "end": 13.780727
+      },
+      {
+        "text": "belakang",
+        "start": 13.780727,
+        "end": 14.444035
+      },
+      {
+        "text": "mereka",
+        "start": 14.444035,
+        "end": 14.941516
+      },
+      {
+        "text": "muncul",
+        "start": 14.941516,
+        "end": 15.438997
+      },
+      {
+        "text": "pintu",
+        "start": 15.438997,
+        "end": 15.853564
+      },
+      {
+        "text": "kedua.",
+        "start": 15.853564,
+        "end": 16.268131
+      },
+      {
+        "text": "Batuk",
+        "start": 16.268131,
+        "end": 16.682699
+      },
+      {
+        "text": "itu",
+        "start": 16.682699,
+        "end": 16.931439
+      },
+      {
+        "text": "mendadak",
+        "start": 16.931439,
+        "end": 17.594747
+      },
+      {
+        "text": "berhenti,",
+        "start": 17.594747,
+        "end": 18.258055
+      },
+      {
+        "text": "digantikan",
+        "start": 18.258055,
+        "end": 19.08719
+      },
+      {
+        "text": "suara",
+        "start": 19.08719,
+        "end": 19.501758
+      },
+      {
+        "text": "kursi",
+        "start": 19.501758,
+        "end": 19.916325
+      },
+      {
+        "text": "diseret",
+        "start": 19.916325,
+        "end": 20.49672
+      },
+      {
+        "text": "dari",
+        "start": 20.49672,
+        "end": 20.828374
+      },
+      {
+        "text": "dalam",
+        "start": 20.828374,
+        "end": 21.242941
+      },
+      {
+        "text": "ruangan",
+        "start": 21.242941,
+        "end": 21.823336
+      },
+      {
+        "text": "yang",
+        "start": 21.823336,
+        "end": 22.15499
+      },
+      {
+        "text": "tidak",
+        "start": 22.15499,
+        "end": 22.569557
+      },
+      {
+        "text": "tercantum",
+        "start": 22.569557,
+        "end": 23.315779
+      },
+      {
+        "text": "pada",
+        "start": 23.315779,
+        "end": 23.647433
+      },
+      {
+        "text": "denah.",
+        "start": 23.647433,
+        "end": 24.062
+      }
+    ]
+  }
+}

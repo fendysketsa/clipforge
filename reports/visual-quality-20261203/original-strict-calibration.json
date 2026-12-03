@@ -1,0 +1,31 @@
+{
+  "decision": "REPAIR",
+  "confidence": 0.99,
+  "checks": {
+    "structure": true,
+    "connections": false,
+    "clean_edges": true,
+    "surface_quality": true,
+    "sharpness": true,
+    "composition": true,
+    "identity": true,
+    "temporal_coherence": true
+  },
+  "defects": [
+    "Confirmed cutout-shaped joint seam; regenerate a smooth connected surface."
+  ],
+  "evidence": [
+    "Matches rejected reference more closely than the corrected reference."
+  ],
+  "signature": {
+    "type": "confirmed_cutout_seam",
+    "score": 0.9822579026222229,
+    "clean_score": 0.8932834267616272,
+    "box": [
+      0.17881944444444445,
+      0.6708984375,
+      0.0625,
+      0.05078125
+    ]
+  }
+}

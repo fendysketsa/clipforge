@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "motion_kind": "image_conditioned_3d_video",
+  "models": [
+    {
+      "name": "wan2-1-vace-Q4_K_M.gguf",
+      "sha256": "bc94cbae81d55ae891843babcdd2fea4e57953e38758211d38e5b52b7c0e5792",
+      "revision": "68f6de7c1102efd4e6d27170b4c77d70308eb8f7"
+    },
+    {
+      "name": "umt5-xxl-encoder-Q3_K_M.gguf",
+      "sha256": "b7e2ca4c493c9d51fa951005e8ceba2f4b6b6877cfb4c36a8955c6cd68a1dba7",
+      "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+    },
+    {
+      "name": "wan_2.1_vae.safetensors",
+      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+      "revision": "d6258323e18f14c60d37899da97ca555f3118259"
+    }
+  ],
+  "source_sha256": "7b1498178aa75b638d73e3fc8b9a955386bc9a06eebc70442da4306cd6a6db0a",
+  "output_sha256": "54e588881d8665b52cf2d4b957931a4f500ad9a01fd013b7814d3b0cd4af88d6",
+  "prompt": "Stylized 3D animated film, the same boy in the same blue school shirt at the same wooden classroom desk. He slowly raises his chin, gives a small natural nod and smiles softly. His hands stay relaxed together on the desk, with smoothly connected elbows. Keep his face, black hair, blue shirt, background pupils, lighting and 3D materials exactly consistent. Fixed camera, one continuous shot.",
+  "width": 320,
+  "height": 576,
+  "seconds": 1.0,
+  "wall_seconds": 565.65,
+  "resources": {
+    "available_ram_bytes": 7845650432,
+    "free_swap_bytes": 15310393344,
+    "free_vram_bytes": 3919577088,
+    "vram_budget_gib": 2.6,
+    "memory_limit_bytes": 6442450944,
+    "swap_limit_bytes": 3221225472
+  },
+  "pilot_only": false,
+  "seed": 74124,
+  "style_conversion": false,
+  "publication_allowed": false,
+  "independent_qc_required": true
+}

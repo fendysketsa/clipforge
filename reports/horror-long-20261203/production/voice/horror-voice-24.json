@@ -1,0 +1,305 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Seminggu kemudian, Mira menutup laci arsip setelah memastikan pita itu tidak berada dekat perangkat apa pun. Saat ia berbalik, dari ruang penyimpanan terdengar tiga ketukan. Ia berhenti, mengingat tangan Saka yang gemetar di bawah meja siar. Mira mematikan lampu dan melangkah keluar tanpa menjawab. Kamera tertinggal pada kursi kosong. Perlahan, kursi itu menghadap pintu.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_24.voice.trim.wav",
+  "sha256": "57ceb0869dfe62f4d8ffbc0e2399f51795892ae263c3036e8b526d7522cd81b7",
+  "seconds": 25.81,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Seminggu",
+        "start": 0.1,
+        "end": 0.794761
+      },
+      {
+        "text": "kemudian,",
+        "start": 0.794761,
+        "end": 1.489523
+      },
+      {
+        "text": "Mira",
+        "start": 1.489523,
+        "end": 1.836903
+      },
+      {
+        "text": "menutup",
+        "start": 1.836903,
+        "end": 2.444819
+      },
+      {
+        "text": "laci",
+        "start": 2.444819,
+        "end": 2.7922
+      },
+      {
+        "text": "arsip",
+        "start": 2.7922,
+        "end": 3.226426
+      },
+      {
+        "text": "setelah",
+        "start": 3.226426,
+        "end": 3.834342
+      },
+      {
+        "text": "memastikan",
+        "start": 3.834342,
+        "end": 4.702794
+      },
+      {
+        "text": "pita",
+        "start": 4.702794,
+        "end": 5.050174
+      },
+      {
+        "text": "itu",
+        "start": 5.050174,
+        "end": 5.31071
+      },
+      {
+        "text": "tidak",
+        "start": 5.31071,
+        "end": 5.744935
+      },
+      {
+        "text": "berada",
+        "start": 5.744935,
+        "end": 6.266006
+      },
+      {
+        "text": "dekat",
+        "start": 6.266006,
+        "end": 6.700232
+      },
+      {
+        "text": "perangkat",
+        "start": 6.700232,
+        "end": 7.481839
+      },
+      {
+        "text": "apa",
+        "start": 7.481839,
+        "end": 7.742374
+      },
+      {
+        "text": "pun.",
+        "start": 7.742374,
+        "end": 8.00291
+      },
+      {
+        "text": "Saat",
+        "start": 8.00291,
+        "end": 8.35029
+      },
+      {
+        "text": "ia",
+        "start": 8.35029,
+        "end": 8.523981
+      },
+      {
+        "text": "berbalik,",
+        "start": 8.523981,
+        "end": 9.218742
+      },
+      {
+        "text": "dari",
+        "start": 9.218742,
+        "end": 9.566123
+      },
+      {
+        "text": "ruang",
+        "start": 9.566123,
+        "end": 10.000348
+      },
+      {
+        "text": "penyimpanan",
+        "start": 10.000348,
+        "end": 10.955645
+      },
+      {
+        "text": "terdengar",
+        "start": 10.955645,
+        "end": 11.737252
+      },
+      {
+        "text": "tiga",
+        "start": 11.737252,
+        "end": 12.084632
+      },
+      {
+        "text": "ketukan.",
+        "start": 12.084632,
+        "end": 12.692548
+      },
+      {
+        "text": "Ia",
+        "start": 12.692548,
+        "end": 12.866239
+      },
+      {
+        "text": "berhenti,",
+        "start": 12.866239,
+        "end": 13.561
+      },
+      {
+        "text": "mengingat",
+        "start": 13.561,
+        "end": 14.342606
+      },
+      {
+        "text": "tangan",
+        "start": 14.342606,
+        "end": 14.863677
+      },
+      {
+        "text": "Saka",
+        "start": 14.863677,
+        "end": 15.211058
+      },
+      {
+        "text": "yang",
+        "start": 15.211058,
+        "end": 15.558439
+      },
+      {
+        "text": "gemetar",
+        "start": 15.558439,
+        "end": 16.166355
+      },
+      {
+        "text": "di",
+        "start": 16.166355,
+        "end": 16.340045
+      },
+      {
+        "text": "bawah",
+        "start": 16.340045,
+        "end": 16.774271
+      },
+      {
+        "text": "meja",
+        "start": 16.774271,
+        "end": 17.121652
+      },
+      {
+        "text": "siar.",
+        "start": 17.121652,
+        "end": 17.469032
+      },
+      {
+        "text": "Mira",
+        "start": 17.469032,
+        "end": 17.816413
+      },
+      {
+        "text": "mematikan",
+        "start": 17.816413,
+        "end": 18.598019
+      },
+      {
+        "text": "lampu",
+        "start": 18.598019,
+        "end": 19.032245
+      },
+      {
+        "text": "dan",
+        "start": 19.032245,
+        "end": 19.292781
+      },
+      {
+        "text": "melangkah",
+        "start": 19.292781,
+        "end": 20.074387
+      },
+      {
+        "text": "keluar",
+        "start": 20.074387,
+        "end": 20.595458
+      },
+      {
+        "text": "tanpa",
+        "start": 20.595458,
+        "end": 21.029684
+      },
+      {
+        "text": "menjawab.",
+        "start": 21.029684,
+        "end": 21.724445
+      },
+      {
+        "text": "Kamera",
+        "start": 21.724445,
+        "end": 22.245516
+      },
+      {
+        "text": "tertinggal",
+        "start": 22.245516,
+        "end": 23.113968
+      },
+      {
+        "text": "pada",
+        "start": 23.113968,
+        "end": 23.461348
+      },
+      {
+        "text": "kursi",
+        "start": 23.461348,
+        "end": 23.895574
+      },
+      {
+        "text": "kosong.",
+        "start": 23.895574,
+        "end": 24.416645
+      },
+      {
+        "text": "Perlahan,",
+        "start": 24.416645,
+        "end": 25.111406
+      },
+      {
+        "text": "kursi",
+        "start": 25.111406,
+        "end": 25.545632
+      },
+      {
+        "text": "itu",
+        "start": 25.545632,
+        "end": 25.806168
+      },
+      {
+        "text": "menghadap",
+        "start": 25.806168,
+        "end": 26.587774
+      },
+      {
+        "text": "pintu.",
+        "start": 26.587774,
+        "end": 27.022
+      }
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "key": {
+    "context": "The same adult radio technician in the same continuous dim teal corridor slowly turns his head toward the distant closed door, his eyes widening with restrained fear. His attached right hand keeps the same radio steady at chest height. Subtle breathing in his shoulders, coherent hands and body. Stable 3D appearance and textures, one continuous medium-wide shot. No change of location, no new person, no floating portrait, no speaking or text.",
+    "contract": {
+      "finishing_version": 1,
+      "models": [
+        {
+          "name": "wan2-1-vace-Q4_K_M.gguf",
+          "remote": "wan2-1-vace-Q4_K_M.gguf",
+          "repo": "moonbox-dev/Wan2.1-VACE-1.3B-GGUF",
+          "revision": "68f6de7c1102efd4e6d27170b4c77d70308eb8f7",
+          "sha256": "bc94cbae81d55ae891843babcdd2fea4e57953e38758211d38e5b52b7c0e5792",
+          "size": 1471882016
+        },
+        {
+          "name": "umt5-xxl-encoder-Q3_K_M.gguf",
+          "remote": "umt5-xxl-encoder-Q3_K_M.gguf",
+          "repo": "city96/umt5-xxl-encoder-gguf",
+          "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+          "sha256": "b7e2ca4c493c9d51fa951005e8ceba2f4b6b6877cfb4c36a8955c6cd68a1dba7",
+          "size": 3055097696
+        },
+        {
+          "name": "wan_2.1_vae.safetensors",
+          "remote": "split_files/vae/wan_2.1_vae.safetensors",
+          "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+          "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+          "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+          "size": 253815318
+        }
+      ],
+      "pipeline_sha256": "31e5aee5e6924520b4af827c7af7cabbb9c88c25dc04f2ec8dc1eb89d067b12f",
+      "seconds": 1.0
+    },
+    "moving": true,
+    "prompt": "The same adult radio technician in the same continuous dim teal corridor slowly turns his head toward the distant closed door, his eyes widening with restrained fear. His attached right hand keeps the same radio steady at chest height. Subtle breathing in his shoulders, coherent hands and body. Stable 3D appearance and textures, one continuous medium-wide shot. No change of location, no new person, no floating portrait, no speaking or text.",
+    "reference_sha256": "c8a65469e12da21c7af2a514c927e3e3ae9bba29b05dbf3e190368398f4df4b5",
+    "seed": 84201,
+    "version": 1
+  },
+  "repairs": 0,
+  "pending": false,
+  "actual_prompt": "The same adult radio technician in the same continuous dim teal corridor slowly turns his head toward the distant closed door, his eyes widening with restrained fear. His attached right hand keeps the same radio steady at chest height. Subtle breathing in his shoulders, coherent hands and body. Stable 3D appearance and textures, one continuous medium-wide shot. No change of location, no new person, no floating portrait, no speaking or text.",
+  "actual_seed": 84201,
+  "sha256": "b2cc1c5df2e7662eff2f91482e9c7c9d4bb0c9952107264b9675bf57c4e336df",
+  "receipt_sha256": "72549a540495bb0babed77aa718936a51958ca1b0f9141c6d27dd9757621bbe0"
+}

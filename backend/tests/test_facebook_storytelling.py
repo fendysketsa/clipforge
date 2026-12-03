@@ -95,6 +95,10 @@ def test_two_minute_author_locks_narrative_before_two_small_visual_batches(long_
     for start in (0,4):
         visual.append(dict(scenes=[dict(scene_id=s['scene_id'],shots=deepcopy(s['shots']))
                                   for s in raw['production']['scenes'][start:start+4]]))
+    for batch in visual:
+        for scene in batch['scenes']:
+            for shot in scene['shots']:
+                shot['motion_prompt']='The same 3D character gently turns and gestures, fixed camera and unchanged clothing.'
     for scene in raw['production']['scenes']:scene.pop('shots')
     responses=iter([raw,*visual]);calls=[]
     def complete(*args,**kwargs):
@@ -105,6 +109,7 @@ def test_two_minute_author_locks_narrative_before_two_small_visual_batches(long_
     assert len(calls)==3 and len(result['production']['scenes'])==8
     assert all(len(json.loads(call[1][1]['content'])['scenes'])==4 for call in calls[1:])
     film.validate(result['production'],result)
+    assert film.motion3d.active(result)
 
 
 @pytest.mark.parametrize('seconds',[30,80,150,300,float('nan')])
@@ -185,3 +190,25 @@ def test_every_long_story_frame_is_reviewed_under_provider_image_limit(monkeypat
         assert len(images)<=qc.MAX_REVIEW_IMAGES
         seen.update(images)
     assert seen=={f['data_url'] for f in frames}
+
+
+def test_motion_review_keeps_temporal_pairs_under_image_limit(monkeypatch):
+    config=dict(base_url='http://localhost/v1',model='configured',api_key='',media_export_authorized=False)
+    frames=[dict(timestamp_seconds=i,data_url=f'data:image/jpeg;base64,motion{i}') for i in range(50)]
+    batches=[]
+    def response(request,**_):
+        body=json.loads(request.data)
+        content=body['messages'][0]['content']
+        assert 'actual character or meaningful object motion' in content[0]['text']
+        images={item['image_url']['url'] for item in content if item['type']=='image_url'}
+        assert len(images)<=qc.MAX_REVIEW_IMAGES
+        batches.append(images)
+        review=complete_review();review.pop('storytelling_checks')
+        return io.BytesIO(json.dumps(dict(choices=[dict(message=dict(content=json.dumps(review)))])).encode())
+    monkeypatch.setattr(qc.urllib.request,'urlopen',response)
+    result=qc.vision_review(dict(target_platform='facebook',original_demo=True,
+        production_contract=dict(engine=film.ENGINE,motion_kind=film.motion3d.MOTION,scenes=[])),frames,config=config)
+    assert result['production_checks']['motion'] is True
+    assert set().union(*batches)=={f['data_url'] for f in frames}
+    assert all(any({frames[i]['data_url'],frames[i+1]['data_url']}<=batch for batch in batches)
+               for i in range(len(frames)-1))

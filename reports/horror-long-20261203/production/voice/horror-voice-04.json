@@ -1,0 +1,300 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Stasiun itu berdiri di ujung jalan berbukit, jauh dari rumah penduduk. Hujan membuat tiang antenanya tampak seperti tulang hitam. Di dalam, lorong bekas ruang siar sudah ditutup dinding semen. Mira menunjukkan bekas tujuh kusen yang samar. Semua pintu di bagian itu telah dibongkar sesudah kebakaran. Tidak ada ruangan yang semestinya dapat dimasuki lagi.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_04.voice.trim.wav",
+  "sha256": "fdb6c4a44e9d517525f72ac9edf58aba31b6f38274a5d628b4c417c9e1866056",
+  "seconds": 24.3,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Stasiun",
+        "start": 0.1,
+        "end": 0.703993
+      },
+      {
+        "text": "itu",
+        "start": 0.703993,
+        "end": 0.962847
+      },
+      {
+        "text": "berdiri",
+        "start": 0.962847,
+        "end": 1.566841
+      },
+      {
+        "text": "di",
+        "start": 1.566841,
+        "end": 1.73941
+      },
+      {
+        "text": "ujung",
+        "start": 1.73941,
+        "end": 2.170834
+      },
+      {
+        "text": "jalan",
+        "start": 2.170834,
+        "end": 2.602258
+      },
+      {
+        "text": "berbukit,",
+        "start": 2.602258,
+        "end": 3.292536
+      },
+      {
+        "text": "jauh",
+        "start": 3.292536,
+        "end": 3.637675
+      },
+      {
+        "text": "dari",
+        "start": 3.637675,
+        "end": 3.982814
+      },
+      {
+        "text": "rumah",
+        "start": 3.982814,
+        "end": 4.414237
+      },
+      {
+        "text": "penduduk.",
+        "start": 4.414237,
+        "end": 5.104515
+      },
+      {
+        "text": "Hujan",
+        "start": 5.104515,
+        "end": 5.535939
+      },
+      {
+        "text": "membuat",
+        "start": 5.535939,
+        "end": 6.139932
+      },
+      {
+        "text": "tiang",
+        "start": 6.139932,
+        "end": 6.571356
+      },
+      {
+        "text": "antenanya",
+        "start": 6.571356,
+        "end": 7.347919
+      },
+      {
+        "text": "tampak",
+        "start": 7.347919,
+        "end": 7.865627
+      },
+      {
+        "text": "seperti",
+        "start": 7.865627,
+        "end": 8.46962
+      },
+      {
+        "text": "tulang",
+        "start": 8.46962,
+        "end": 8.987329
+      },
+      {
+        "text": "hitam.",
+        "start": 8.987329,
+        "end": 9.418753
+      },
+      {
+        "text": "Di",
+        "start": 9.418753,
+        "end": 9.591322
+      },
+      {
+        "text": "dalam,",
+        "start": 9.591322,
+        "end": 10.022746
+      },
+      {
+        "text": "lorong",
+        "start": 10.022746,
+        "end": 10.540454
+      },
+      {
+        "text": "bekas",
+        "start": 10.540454,
+        "end": 10.971878
+      },
+      {
+        "text": "ruang",
+        "start": 10.971878,
+        "end": 11.403302
+      },
+      {
+        "text": "siar",
+        "start": 11.403302,
+        "end": 11.748441
+      },
+      {
+        "text": "sudah",
+        "start": 11.748441,
+        "end": 12.179864
+      },
+      {
+        "text": "ditutup",
+        "start": 12.179864,
+        "end": 12.783858
+      },
+      {
+        "text": "dinding",
+        "start": 12.783858,
+        "end": 13.387851
+      },
+      {
+        "text": "semen.",
+        "start": 13.387851,
+        "end": 13.819275
+      },
+      {
+        "text": "Mira",
+        "start": 13.819275,
+        "end": 14.164414
+      },
+      {
+        "text": "menunjukkan",
+        "start": 14.164414,
+        "end": 15.113546
+      },
+      {
+        "text": "bekas",
+        "start": 15.113546,
+        "end": 15.544969
+      },
+      {
+        "text": "tujuh",
+        "start": 15.544969,
+        "end": 15.976393
+      },
+      {
+        "text": "kusen",
+        "start": 15.976393,
+        "end": 16.407817
+      },
+      {
+        "text": "yang",
+        "start": 16.407817,
+        "end": 16.752956
+      },
+      {
+        "text": "samar.",
+        "start": 16.752956,
+        "end": 17.18438
+      },
+      {
+        "text": "Semua",
+        "start": 17.18438,
+        "end": 17.615803
+      },
+      {
+        "text": "pintu",
+        "start": 17.615803,
+        "end": 18.047227
+      },
+      {
+        "text": "di",
+        "start": 18.047227,
+        "end": 18.219797
+      },
+      {
+        "text": "bagian",
+        "start": 18.219797,
+        "end": 18.737505
+      },
+      {
+        "text": "itu",
+        "start": 18.737505,
+        "end": 18.996359
+      },
+      {
+        "text": "telah",
+        "start": 18.996359,
+        "end": 19.427783
+      },
+      {
+        "text": "dibongkar",
+        "start": 19.427783,
+        "end": 20.204346
+      },
+      {
+        "text": "sesudah",
+        "start": 20.204346,
+        "end": 20.808339
+      },
+      {
+        "text": "kebakaran.",
+        "start": 20.808339,
+        "end": 21.584902
+      },
+      {
+        "text": "Tidak",
+        "start": 21.584902,
+        "end": 22.016325
+      },
+      {
+        "text": "ada",
+        "start": 22.016325,
+        "end": 22.27518
+      },
+      {
+        "text": "ruangan",
+        "start": 22.27518,
+        "end": 22.879173
+      },
+      {
+        "text": "yang",
+        "start": 22.879173,
+        "end": 23.224312
+      },
+      {
+        "text": "semestinya",
+        "start": 23.224312,
+        "end": 24.087159
+      },
+      {
+        "text": "dapat",
+        "start": 24.087159,
+        "end": 24.518583
+      },
+      {
+        "text": "dimasuki",
+        "start": 24.518583,
+        "end": 25.208861
+      },
+      {
+        "text": "lagi.",
+        "start": 25.208861,
+        "end": 25.554
+      }
+    ]
+  }
+}

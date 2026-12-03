@@ -1,0 +1,121 @@
+{
+  "checked_at": "2026-12-02T23:44:14.293690+07:00",
+  "deployment_verified": true,
+  "backend_release_id": "e0a8bf998c6c981fba6358ccce1e4733751efda16e99e03c751ba7592db16168",
+  "backend_bot_releases_match": true,
+  "backend_and_bot_source_verified": true,
+  "backend_readiness": {
+    "verified": true,
+    "checked_at": 1796229849.081166,
+    "release_id": "e0a8bf998c6c981fba6358ccce1e4733751efda16e99e03c751ba7592db16168",
+    "duplicate_guard_version": 2,
+    "cron_draft_policy": "discard",
+    "optimization_version": 1,
+    "ai_office_version": 1,
+    "ai_office_running": true,
+    "source_download_version": 1,
+    "upload_attention_version": 1,
+    "rejected_upload_cleanup_version": 1,
+    "upload_attention_running": true,
+    "facebook_workspace_version": 1,
+    "cron_enabled": true,
+    "facebook_story_variety_version": 1,
+    "facebook_storytelling_target_seconds": 120,
+    "scheduler_running": true,
+    "director_policy": 4,
+    "source_process_limit": 2,
+    "facebook_autopilot_version": 1,
+    "long_strategy_version": 2,
+    "long_compilation_fallback_version": 1,
+    "long_theme_count": 41,
+    "motlab_version": "0.3.0",
+    "generated_video_engine": "motlab"
+  },
+  "backend_health_report_age_seconds": 5.2,
+  "frontend": {
+    "schema": 1,
+    "build_id": "UpopqcivjqtDCWj6FNyOa",
+    "release_id": "584dbceaf4b23f74ff4698539ad5092f0533d812931a4fb6c8f9e8867adfc87b",
+    "ui_verified": true
+  },
+  "frontend_http_status": 200,
+  "frontend_assets": [
+    {
+      "path": "/_next/static/chunks/0_ol6j7mabemf.js",
+      "status": 200,
+      "bytes": 196304
+    },
+    {
+      "path": "/_next/static/chunks/0a69b--027u8s.js",
+      "status": 200,
+      "bytes": 47192
+    },
+    {
+      "path": "/_next/static/chunks/0cz1d0mv5g_q7.js",
+      "status": 200,
+      "bytes": 112594
+    },
+    {
+      "path": "/_next/static/chunks/0ea2x-_5xil30.css",
+      "status": 200,
+      "bytes": 150770
+    },
+    {
+      "path": "/_next/static/chunks/1cxe7yfa6_uqi.js",
+      "status": 200,
+      "bytes": 22091
+    },
+    {
+      "path": "/_next/static/chunks/1ts-fe6s43m37.js",
+      "status": 200,
+      "bytes": 57909
+    },
+    {
+      "path": "/_next/static/chunks/2b01bak7xi863.css",
+      "status": 200,
+      "bytes": 99345
+    },
+    {
+      "path": "/_next/static/chunks/2dkwbucy53mvp.css",
+      "status": 200,
+      "bytes": 32176
+    },
+    {
+      "path": "/_next/static/chunks/2h6bpcawt6ax8.js",
+      "status": 200,
+      "bytes": 97053
+    },
+    {
+      "path": "/_next/static/chunks/2nykiepra7i1k.js",
+      "status": 200,
+      "bytes": 227537
+    },
+    {
+      "path": "/_next/static/chunks/3grswp5xly-d-.js",
+      "status": 200,
+      "bytes": 15739
+    },
+    {
+      "path": "/_next/static/chunks/turbopack-3l69l2zhvux5t.js",
+      "status": 200,
+      "bytes": 10547
+    }
+  ],
+  "telegram_bot_process": {
+    "pid": 2044715,
+    "cmdline": [
+      "python",
+      "telegram_bot.py"
+    ],
+    "namespace_pid": 7,
+    "verified_running": true
+  },
+  "new_startup_patch_activated": true,
+  "tiktok_target_handle": "titikbaliq",
+  "community_engagement_version": 1,
+  "cache_local_oci": {
+    "backend": "6.8G",
+    "frontend": "420M"
+  },
+  "docker_cli_status_and_buildx_du": "Not readable from this session; sudo password required. Verification uses matching runtime reports, fresh backend health, live API, frontend source/release/assets and bot process."
+}

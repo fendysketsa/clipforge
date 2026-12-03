@@ -1,0 +1,305 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Radio itu mengulang persis kalimat terakhir Dian, lengkap dengan bunyi hujan di belakangnya. Saka kehilangan kendali dan berbisik bahwa ia menyesal. Jawaban ketiga membuat pintu lain muncul dekat ruang arsip. Kali ini udara di lorong menjadi hangat dan berbau kabel terbakar. Mira menyadari bahwa tempat itu sedang menyusun kembali malam yang paling ditakuti Saka.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_09.voice.trim.wav",
+  "sha256": "d4b28f62756e3b40f79e7c11626dbe385fac0be11fd8bbe02ea5e932ff6e2b49",
+  "seconds": 22.76,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Radio",
+        "start": 0.1,
+        "end": 0.491443
+      },
+      {
+        "text": "itu",
+        "start": 0.491443,
+        "end": 0.726308
+      },
+      {
+        "text": "mengulang",
+        "start": 0.726308,
+        "end": 1.430905
+      },
+      {
+        "text": "persis",
+        "start": 1.430905,
+        "end": 1.900636
+      },
+      {
+        "text": "kalimat",
+        "start": 1.900636,
+        "end": 2.448656
+      },
+      {
+        "text": "terakhir",
+        "start": 2.448656,
+        "end": 3.074964
+      },
+      {
+        "text": "Dian,",
+        "start": 3.074964,
+        "end": 3.388118
+      },
+      {
+        "text": "lengkap",
+        "start": 3.388118,
+        "end": 3.936138
+      },
+      {
+        "text": "dengan",
+        "start": 3.936138,
+        "end": 4.405869
+      },
+      {
+        "text": "bunyi",
+        "start": 4.405869,
+        "end": 4.797311
+      },
+      {
+        "text": "hujan",
+        "start": 4.797311,
+        "end": 5.188754
+      },
+      {
+        "text": "di",
+        "start": 5.188754,
+        "end": 5.345331
+      },
+      {
+        "text": "belakangnya.",
+        "start": 5.345331,
+        "end": 6.206505
+      },
+      {
+        "text": "Saka",
+        "start": 6.206505,
+        "end": 6.519659
+      },
+      {
+        "text": "kehilangan",
+        "start": 6.519659,
+        "end": 7.302544
+      },
+      {
+        "text": "kendali",
+        "start": 7.302544,
+        "end": 7.850564
+      },
+      {
+        "text": "dan",
+        "start": 7.850564,
+        "end": 8.08543
+      },
+      {
+        "text": "berbisik",
+        "start": 8.08543,
+        "end": 8.711738
+      },
+      {
+        "text": "bahwa",
+        "start": 8.711738,
+        "end": 9.10318
+      },
+      {
+        "text": "ia",
+        "start": 9.10318,
+        "end": 9.259757
+      },
+      {
+        "text": "menyesal.",
+        "start": 9.259757,
+        "end": 9.886066
+      },
+      {
+        "text": "Jawaban",
+        "start": 9.886066,
+        "end": 10.434085
+      },
+      {
+        "text": "ketiga",
+        "start": 10.434085,
+        "end": 10.903816
+      },
+      {
+        "text": "membuat",
+        "start": 10.903816,
+        "end": 11.451836
+      },
+      {
+        "text": "pintu",
+        "start": 11.451836,
+        "end": 11.843279
+      },
+      {
+        "text": "lain",
+        "start": 11.843279,
+        "end": 12.156433
+      },
+      {
+        "text": "muncul",
+        "start": 12.156433,
+        "end": 12.626164
+      },
+      {
+        "text": "dekat",
+        "start": 12.626164,
+        "end": 13.017607
+      },
+      {
+        "text": "ruang",
+        "start": 13.017607,
+        "end": 13.409049
+      },
+      {
+        "text": "arsip.",
+        "start": 13.409049,
+        "end": 13.800492
+      },
+      {
+        "text": "Kali",
+        "start": 13.800492,
+        "end": 14.113646
+      },
+      {
+        "text": "ini",
+        "start": 14.113646,
+        "end": 14.348511
+      },
+      {
+        "text": "udara",
+        "start": 14.348511,
+        "end": 14.739954
+      },
+      {
+        "text": "di",
+        "start": 14.739954,
+        "end": 14.896531
+      },
+      {
+        "text": "lorong",
+        "start": 14.896531,
+        "end": 15.366262
+      },
+      {
+        "text": "menjadi",
+        "start": 15.366262,
+        "end": 15.914282
+      },
+      {
+        "text": "hangat",
+        "start": 15.914282,
+        "end": 16.384013
+      },
+      {
+        "text": "dan",
+        "start": 16.384013,
+        "end": 16.618879
+      },
+      {
+        "text": "berbau",
+        "start": 16.618879,
+        "end": 17.08861
+      },
+      {
+        "text": "kabel",
+        "start": 17.08861,
+        "end": 17.480052
+      },
+      {
+        "text": "terbakar.",
+        "start": 17.480052,
+        "end": 18.106361
+      },
+      {
+        "text": "Mira",
+        "start": 18.106361,
+        "end": 18.419515
+      },
+      {
+        "text": "menyadari",
+        "start": 18.419515,
+        "end": 19.124111
+      },
+      {
+        "text": "bahwa",
+        "start": 19.124111,
+        "end": 19.515554
+      },
+      {
+        "text": "tempat",
+        "start": 19.515554,
+        "end": 19.985285
+      },
+      {
+        "text": "itu",
+        "start": 19.985285,
+        "end": 20.220151
+      },
+      {
+        "text": "sedang",
+        "start": 20.220151,
+        "end": 20.689882
+      },
+      {
+        "text": "menyusun",
+        "start": 20.689882,
+        "end": 21.31619
+      },
+      {
+        "text": "kembali",
+        "start": 21.31619,
+        "end": 21.86421
+      },
+      {
+        "text": "malam",
+        "start": 21.86421,
+        "end": 22.255652
+      },
+      {
+        "text": "yang",
+        "start": 22.255652,
+        "end": 22.568807
+      },
+      {
+        "text": "paling",
+        "start": 22.568807,
+        "end": 23.038538
+      },
+      {
+        "text": "ditakuti",
+        "start": 23.038538,
+        "end": 23.664846
+      },
+      {
+        "text": "Saka.",
+        "start": 23.664846,
+        "end": 23.978
+      }
+    ]
+  }
+}

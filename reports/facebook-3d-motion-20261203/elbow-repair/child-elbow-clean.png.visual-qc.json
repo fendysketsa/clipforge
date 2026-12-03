@@ -1,0 +1,474 @@
+{
+  "identity": {
+    "version": 1,
+    "policy_sha256": "575dfa850ec4b86a1878a6201a195085c3194de7a007fdee0228f2c60f801067",
+    "media_sha256": "7b1498178aa75b638d73e3fc8b9a955386bc9a06eebc70442da4306cd6a6db0a",
+    "context": "Stylized 3D schoolboy with black hair and a blue shirt, seated at a wooden classroom desk with arms resting on it. Natural worn wooden furniture and blurred background pupils are intentional.",
+    "moving": false,
+    "reference_sha256": null,
+    "model_digest": "84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+    "signature_assets": {
+      "rejected-joint.png": "01531c750953507d78ab8077488edcd65b22fd2ac3a4cb1cee69d7ee17479381",
+      "clean-joint.png": "c7d630161e36b71b6bc2f7cdddf581b353b7d4be8f6af3144ac76681e842442c"
+    }
+  },
+  "result": {
+    "decision": "REPAIR",
+    "confidence": 0.98,
+    "checks": {
+      "structure": true,
+      "connections": false,
+      "clean_edges": true,
+      "surface_quality": true,
+      "sharpness": true,
+      "composition": true,
+      "identity": true,
+      "temporal_coherence": true
+    },
+    "defects": [
+      "Hair strands exhibit unnatural, rigid feather-like geometry with sharp edges and inconsistent thicknesses that contradict the stylized cartoon rendering style."
+    ],
+    "evidence": [
+      "Hair strands exhibit unnatural, rigid feather-like geometry with sharp edges and inconsistent thicknesses that contradict the stylized cartoon rendering style."
+    ],
+    "accepted": false
+  },
+  "temporal": null,
+  "detail_reviews": [
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Hands and arms show natural skin texture with smooth transitions to fabric; no sharp edges or detached fragments."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Clothing fabric shows natural soft folds and subtle surface texture with no sharp edges or detached fragments; skin transitions smoothly to collar and shirt seam without diagonal g"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.987421875,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Arm and sleeve show natural fabric folds with smooth transitions to skin; no sharp edges or detached pieces."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Hands and shirt show natural skin/fabric folds with coherent surface transitions; no sharp edges or detached fragments."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows smooth, continuous surfaces with natural fabric folds and realistic wood grain; no sharp edges or detached fragments are present."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Clothing folds and fabric texture are continuous with no sharp edges or detached fragments; skin surfaces show natural shading without diagonal slits or mechanical seams."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Hand and arm rest naturally on desk surface with smooth continuous skin/fabric surfaces; wood grain, wear marks, and metal leg seams are coherent material details without sharp cut"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9764148888888889,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Close-up shows smooth continuous surfaces with natural skin and fabric shading; no sharp cutouts or broken seams detected."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a natural worn wooden desk surface with coherent grain and scratches; the metal frame has intentional mechanical seams without floating parts or sharp cutout wed"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Hand resting naturally on desk surface with smooth skin and consistent wood grain texture; no sharp edges or detached fragments."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9764148888888889,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Close-up shows smooth continuous surfaces with natural shading and intentional fabric folds; no sharp edges or detached geometry."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9764148888888889,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Close-up shows smooth continuous surfaces with natural skin and fabric shading; no sharp edges or detached geometry."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Hair strands and facial features exhibit natural organic flow with no sharp cutouts or broken seams; skin and fabric surfaces are continuous without floating parts or mismatched UV"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Hair strands and ear exhibit natural softness with no sharp cutouts or broken seams; skin and fabric surfaces are continuous without fragments."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "Hair strands and facial features exhibit natural softness with no sharp cutouts or broken seams; skin and fabric show coherent, intentional stylized folds without detached scraps."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "REPAIR",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": false,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [
+          "Hair strands exhibit unnatural, rigid feather-like geometry with sharp edges and inconsistent thicknesses that contradict the stylized cartoon rendering style."
+        ],
+        "evidence": [
+          "Hair strands exhibit unnatural, rigid feather-like geometry with sharp edges and inconsistent thicknesses that contradict the stylized cartoon rendering style."
+        ],
+        "accepted": false
+      }
+    }
+  ],
+  "publication_allowed": false
+}

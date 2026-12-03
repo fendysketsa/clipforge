@@ -1,0 +1,526 @@
+{
+  "identity": {
+    "version": 1,
+    "policy_sha256": "bbc208a4d70a630790a04c1f41cf80c0cdf5f8b70893b0bddcd661e710b756b6",
+    "media_sha256": "c8a65469e12da21c7af2a514c927e3e3ae9bba29b05dbf3e190368398f4df4b5",
+    "context": "Original mature stylized 3D horror animated film, grounded proportions and expressive acting; cinematic widescreen composition, motivated practical lighting, deep teal moonlit shadows, restrained warm tungsten highlights, readable faces and silhouette detail, tactile weathered surfaces, coherent connected geometry, subtle volumetric haze. No comic panels, collage, floating portraits, excessive darkness, gore or text inside artwork. One single continuous wide film shot. An adult Indonesian radio technician aged 32, short black hair, brown work jacket and dark trousers, stands in the left third of an abandoned radio-station corridor at night. He holds a small old handheld radio in his right hand at chest height, with natural connected fingers and wrist. His other arm rests naturally at his side. Medium-wide three-quarter view showing his waist and the corridor, never an inset portrait. A weak amber utility lamp outlines his tense face. Cold teal moonlight falls through windows on the right, showing rows of continuous plaster walls and closed wooden doors fading into depth. A cable runs neatly along the wall; subtle haze. The technician listens over his shoulder with worried eyes. The corridor is dim but all forms remain readable. One adult only, no extra faces, no writing or subtitles, no floating parts.",
+    "moving": false,
+    "reference_sha256": null,
+    "model_digest": "84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+    "signature_assets": {
+      "rejected-joint.png": "01531c750953507d78ab8077488edcd65b22fd2ac3a4cb1cee69d7ee17479381",
+      "clean-joint.png": "c7d630161e36b71b6bc2f7cdddf581b353b7d4be8f6af3144ac76681e842442c"
+    }
+  },
+  "result": {
+    "decision": "PASS",
+    "confidence": 0.97,
+    "checks": {
+      "structure": true,
+      "connections": true,
+      "clean_edges": true,
+      "surface_quality": true,
+      "sharpness": true,
+      "composition": true,
+      "identity": true,
+      "temporal_coherence": true
+    },
+    "defects": [],
+    "evidence": [
+      "whole image: coherent 3D character and environment with consistent lighting, materials, and perspective; no detached parts or floating elements. Top left detail: lamp fixture attached to wall with c\u7535\u7ebf",
+      "top right detail: windows show continuous framing without seams or tile lines; moon visible through glass.",
+      "bottom left detail: jacket seams align naturally with body posture; hand position matches holding radio at chest height, fingers connected properly and wrist articulated correctly. Bottom right detail"
+    ],
+    "accepted": true
+  },
+  "temporal": null,
+  "detail_reviews": [
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous, coherent brown jacket with natural fabric folds and button seams; no detached fragments or sharp cutout edges are visible."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up maintains coherent connected geometry with no detached fragments or broken seams; fabric folds and natural shading are continuous, hair is attached to the head without"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous wall surface with natural paint wear and a neatly routed cable; the jacket's seams, buttons, and fabric folds are coherent without any detached or\u65ad\u88c2"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous wall surface with coherent wood paneling and window sills; no detached fragments, broken seams, or unexplained spikes are visible."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows no detached fragments or broken seams; the jacket's fabric folds and button details are continuous with natural shading, and the wall texture is coherent without"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows continuous, coherent window frames and door edges with natural wood grain texture; no detached fragments or sharp cutout seams are visible."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows the character's jacket and hand with natural fabric folds, continuous seams, no detached fragments or sharp cutout edges; background depth-of-field blur is clean"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.97,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up maintains coherent connected geometry with no detached fragments or broken seams; hair, skin, fabric folds and radio grip are naturally continuous without sharp cutout"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous wall surface with natural paint texture and cable attachment; the jacket's seams, fabric folds, and hand are connected without detached fragments or"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous surface of wet floor with natural reflections and subtle texture variation; no detached fragments, sharp cutouts, or broken seams are visible."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.97,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up maintains coherent connected geometry with no detached fragments or broken seams; the radio's casing and fabric jacket show natural shading, folds, and intentional cre"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.97,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows continuous window frames and panes with coherent wood grain texture; no detached fragments or broken seams are visible."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up maintains coherent connected geometry with no detached fragments or broken seams; hair, skin, and fabric show natural stylized folds without sharp diagonal slits or un"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "No detached fragments or broken seams; hair, skin and fabric maintain continuous surfaces with natural shading and folds as intended."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows no detached fragments or broken seams; the wood grain and window frames are continuous with coherent material detail, and all surfaces align naturally within the"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up maintains coherent geometry and material continuity: hair clumps are attached with natural flow; jacket seams align seamlessly with fabric folds; skin, clothing, and\u624b\u6301"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows no detached fragments or broken seams; the lamp's glass and metal housing are intact, the character\u2019s hair is smoothly rendered with natural strand flow, fabric\u8936"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows no detached fragments or broken geometry; the window frames and door edges align seamlessly with adjacent surfaces, maintaining consistent material texture and\u5149\u5f71"
+        ],
+        "accepted": true
+      }
+    }
+  ],
+  "publication_allowed": false
+}

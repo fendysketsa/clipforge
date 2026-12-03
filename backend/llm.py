@@ -6,10 +6,12 @@ import re
 import shutil
 import subprocess
 import urllib.request
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlparse
+from gpu_lease import GenerationBusyError, generation_gpu
 
 
 @dataclass
@@ -165,9 +167,13 @@ def _completion_request(
             request.add_header("X-FreeLLM-Task-Type", "chat")
 
         try:
-            with urllib.request.urlopen(request, timeout=config.timeout) as response:
+            local_gpu = (urlparse(base_url).hostname in {'localhost','127.0.0.1','::1','host.docker.internal'}
+                         and urlparse(base_url).port == 11434)
+            with (generation_gpu(timeout=2400) if local_gpu else nullcontext()), urllib.request.urlopen(request, timeout=config.timeout) as response:
                 raw = response.read().decode("utf-8")
             return _content_from_response(raw)
+        except GenerationBusyError:
+            raise
         except HTTPError as exc:
             if not _http_error_is_retryable(exc):
                 raise
@@ -194,6 +200,8 @@ def chat_completion(
             json_mode=json_mode,
             temperature=temperature,
         )
+    except GenerationBusyError:
+        raise
     except HTTPError as exc:
         # Invalid credentials, unsupported models, and oversized/context errors
         # are deterministic. Retrying the same payload through another provider
@@ -207,11 +215,10 @@ def chat_completion(
     if _is_ollama_base_url(config.base_url):
         if shutil.which("ollama"):
             try:
-                return _ollama_cli_chat_completion(
-                    config,
-                    messages,
-                    json_mode=json_mode,
-                )
+                with generation_gpu(timeout=2400):
+                    return _ollama_cli_chat_completion(config,messages,json_mode=json_mode)
+            except GenerationBusyError:
+                raise
             except Exception as exc:
                 last_error = exc
 

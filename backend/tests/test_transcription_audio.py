@@ -42,6 +42,20 @@ def test_load_transcription_audio_rejects_noncanonical_wav(tmp_path):
         load_transcription_audio(audio_path)
 
 
+def test_cuda_transcription_joins_the_shared_gpu_queue(monkeypatch,tmp_path):
+    import gpu_lease
+    monkeypatch.setattr(gpu_lease,'LOCK_PATH',tmp_path/'gpu.lock')
+    monkeypatch.setattr(clipper,'transcript_cache_matches',lambda *a:False)
+    monkeypatch.setattr(clipper,'whisper_runtime_candidates',lambda:[('cuda','float16')])
+    def inside(*args):
+        with pytest.raises(gpu_lease.GenerationBusyError):
+            with gpu_lease.generation_gpu(timeout=0):pytest.fail('CUDA lease missing')
+        return []
+    monkeypatch.setattr(clipper,'_transcribe_uncached',inside)
+    assert transcribe(tmp_path/'audio.wav',tmp_path/'transcript.json','model','id')==[]
+    with gpu_lease.generation_gpu(timeout=0):pass
+
+
 def test_transcribe_passes_waveform_instead_of_path_to_faster_whisper(monkeypatch, tmp_path):
     audio_path = tmp_path / "audio.wav"
     transcript_path = tmp_path / "transcript.json"

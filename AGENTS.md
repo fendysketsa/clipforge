@@ -10,13 +10,21 @@ Before rebuilding, clean leftover build cache:
 
 ```bash
 sudo docker builder prune -f
+sudo docker buildx prune --all -f
 ```
 
-After rebuilding, report the remaining buildx disk usage:
+After rebuilding, remove dangling images and report the remaining buildx disk usage:
 
 ```bash
+sudo docker image prune -f
 sudo docker buildx du
 ```
+
+Do not run `docker system prune --volumes` or delete `backend/data`,
+`backend/outputs`, or `backend/uploads`: browser profiles (remote upload
+identity), publication holds, operator settings, and local model caches live
+there and must survive a rebuild. Only build cache and dangling images are
+safe to reclaim by default.
 
 Integrate feature installation, source verification and readiness checks into
 the normal Dockerfiles, Compose configuration and service startup. Do not

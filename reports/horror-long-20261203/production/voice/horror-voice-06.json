@@ -1,0 +1,270 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Di ruang arsip, Mira memutar bagian pita yang tersembunyi di balik rekaman utama. Kali ini suara seorang operator tua terdengar memperingatkan pendengarnya: jangan menjawab panggilan dari lorong, dan jangan percaya suara yang tahu penyesalanmu. Benda itu tidak mencari orang hilang. Ia mencari seseorang yang bersedia membukakan jalan.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_06.voice.trim.wav",
+  "sha256": "c3983dbd9d526d24aed5dff906413f2d5f1a2525c94e3c335b1390a8848f2072",
+  "seconds": 20.32,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Di",
+        "start": 0.1,
+        "end": 0.252099
+      },
+      {
+        "text": "ruang",
+        "start": 0.252099,
+        "end": 0.632348
+      },
+      {
+        "text": "arsip,",
+        "start": 0.632348,
+        "end": 1.012596
+      },
+      {
+        "text": "Mira",
+        "start": 1.012596,
+        "end": 1.316794
+      },
+      {
+        "text": "memutar",
+        "start": 1.316794,
+        "end": 1.849142
+      },
+      {
+        "text": "bagian",
+        "start": 1.849142,
+        "end": 2.30544
+      },
+      {
+        "text": "pita",
+        "start": 2.30544,
+        "end": 2.609638
+      },
+      {
+        "text": "yang",
+        "start": 2.609638,
+        "end": 2.913837
+      },
+      {
+        "text": "tersembunyi",
+        "start": 2.913837,
+        "end": 3.750383
+      },
+      {
+        "text": "di",
+        "start": 3.750383,
+        "end": 3.902482
+      },
+      {
+        "text": "balik",
+        "start": 3.902482,
+        "end": 4.28273
+      },
+      {
+        "text": "rekaman",
+        "start": 4.28273,
+        "end": 4.815078
+      },
+      {
+        "text": "utama.",
+        "start": 4.815078,
+        "end": 5.195326
+      },
+      {
+        "text": "Kali",
+        "start": 5.195326,
+        "end": 5.499525
+      },
+      {
+        "text": "ini",
+        "start": 5.499525,
+        "end": 5.727674
+      },
+      {
+        "text": "suara",
+        "start": 5.727674,
+        "end": 6.107922
+      },
+      {
+        "text": "seorang",
+        "start": 6.107922,
+        "end": 6.64027
+      },
+      {
+        "text": "operator",
+        "start": 6.64027,
+        "end": 7.248667
+      },
+      {
+        "text": "tua",
+        "start": 7.248667,
+        "end": 7.476816
+      },
+      {
+        "text": "terdengar",
+        "start": 7.476816,
+        "end": 8.161262
+      },
+      {
+        "text": "memperingatkan",
+        "start": 8.161262,
+        "end": 9.225957
+      },
+      {
+        "text": "pendengarnya:",
+        "start": 9.225957,
+        "end": 10.138553
+      },
+      {
+        "text": "jangan",
+        "start": 10.138553,
+        "end": 10.594851
+      },
+      {
+        "text": "menjawab",
+        "start": 10.594851,
+        "end": 11.203248
+      },
+      {
+        "text": "panggilan",
+        "start": 11.203248,
+        "end": 11.887695
+      },
+      {
+        "text": "dari",
+        "start": 11.887695,
+        "end": 12.191894
+      },
+      {
+        "text": "lorong,",
+        "start": 12.191894,
+        "end": 12.648191
+      },
+      {
+        "text": "dan",
+        "start": 12.648191,
+        "end": 12.87634
+      },
+      {
+        "text": "jangan",
+        "start": 12.87634,
+        "end": 13.332638
+      },
+      {
+        "text": "percaya",
+        "start": 13.332638,
+        "end": 13.864986
+      },
+      {
+        "text": "suara",
+        "start": 13.864986,
+        "end": 14.245234
+      },
+      {
+        "text": "yang",
+        "start": 14.245234,
+        "end": 14.549433
+      },
+      {
+        "text": "tahu",
+        "start": 14.549433,
+        "end": 14.853631
+      },
+      {
+        "text": "penyesalanmu.",
+        "start": 14.853631,
+        "end": 15.766227
+      },
+      {
+        "text": "Benda",
+        "start": 15.766227,
+        "end": 16.146475
+      },
+      {
+        "text": "itu",
+        "start": 16.146475,
+        "end": 16.374624
+      },
+      {
+        "text": "tidak",
+        "start": 16.374624,
+        "end": 16.754872
+      },
+      {
+        "text": "mencari",
+        "start": 16.754872,
+        "end": 17.28722
+      },
+      {
+        "text": "orang",
+        "start": 17.28722,
+        "end": 17.667468
+      },
+      {
+        "text": "hilang.",
+        "start": 17.667468,
+        "end": 18.123766
+      },
+      {
+        "text": "Ia",
+        "start": 18.123766,
+        "end": 18.275865
+      },
+      {
+        "text": "mencari",
+        "start": 18.275865,
+        "end": 18.808213
+      },
+      {
+        "text": "seseorang",
+        "start": 18.808213,
+        "end": 19.49266
+      },
+      {
+        "text": "yang",
+        "start": 19.49266,
+        "end": 19.796858
+      },
+      {
+        "text": "bersedia",
+        "start": 19.796858,
+        "end": 20.405255
+      },
+      {
+        "text": "membukakan",
+        "start": 20.405255,
+        "end": 21.165752
+      },
+      {
+        "text": "jalan.",
+        "start": 21.165752,
+        "end": 21.546
+      }
+    ]
+  }
+}

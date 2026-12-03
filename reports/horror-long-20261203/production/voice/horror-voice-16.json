@@ -1,0 +1,300 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Saka hampir menendang pintu itu, tetapi ketukan Mira berhenti tiga kali, lalu dimulai lagi. Irama yang sama ada pada pita. Ia kembali ke perekam dan memutar gulungan dengan jarinya, pelan, melawan arah mesin. Di balik suara kakaknya ia mendengar bunyi sakelar. Pesan asli ternyata tidak memintanya datang. Pesan itu memberitahu cara memutus pemancar.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_16.voice.trim.wav",
+  "sha256": "87dcafe5e6371dcd8d2a3da2507d7fa99f976388986045366ccaf3da2f94eeee",
+  "seconds": 24.73,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Saka",
+        "start": 0.1,
+        "end": 0.459
+      },
+      {
+        "text": "hampir",
+        "start": 0.459,
+        "end": 0.9975
+      },
+      {
+        "text": "menendang",
+        "start": 0.9975,
+        "end": 1.80525
+      },
+      {
+        "text": "pintu",
+        "start": 1.80525,
+        "end": 2.254
+      },
+      {
+        "text": "itu,",
+        "start": 2.254,
+        "end": 2.52325
+      },
+      {
+        "text": "tetapi",
+        "start": 2.52325,
+        "end": 3.06175
+      },
+      {
+        "text": "ketukan",
+        "start": 3.06175,
+        "end": 3.69
+      },
+      {
+        "text": "Mira",
+        "start": 3.69,
+        "end": 4.049
+      },
+      {
+        "text": "berhenti",
+        "start": 4.049,
+        "end": 4.767
+      },
+      {
+        "text": "tiga",
+        "start": 4.767,
+        "end": 5.126
+      },
+      {
+        "text": "kali,",
+        "start": 5.126,
+        "end": 5.485
+      },
+      {
+        "text": "lalu",
+        "start": 5.485,
+        "end": 5.844
+      },
+      {
+        "text": "dimulai",
+        "start": 5.844,
+        "end": 6.47225
+      },
+      {
+        "text": "lagi.",
+        "start": 6.47225,
+        "end": 6.83125
+      },
+      {
+        "text": "Irama",
+        "start": 6.83125,
+        "end": 7.28
+      },
+      {
+        "text": "yang",
+        "start": 7.28,
+        "end": 7.639
+      },
+      {
+        "text": "sama",
+        "start": 7.639,
+        "end": 7.998
+      },
+      {
+        "text": "ada",
+        "start": 7.998,
+        "end": 8.26725
+      },
+      {
+        "text": "pada",
+        "start": 8.26725,
+        "end": 8.62625
+      },
+      {
+        "text": "pita.",
+        "start": 8.62625,
+        "end": 8.98525
+      },
+      {
+        "text": "Ia",
+        "start": 8.98525,
+        "end": 9.16475
+      },
+      {
+        "text": "kembali",
+        "start": 9.16475,
+        "end": 9.793
+      },
+      {
+        "text": "ke",
+        "start": 9.793,
+        "end": 9.9725
+      },
+      {
+        "text": "perekam",
+        "start": 9.9725,
+        "end": 10.60075
+      },
+      {
+        "text": "dan",
+        "start": 10.60075,
+        "end": 10.87
+      },
+      {
+        "text": "memutar",
+        "start": 10.87,
+        "end": 11.49825
+      },
+      {
+        "text": "gulungan",
+        "start": 11.49825,
+        "end": 12.21625
+      },
+      {
+        "text": "dengan",
+        "start": 12.21625,
+        "end": 12.75475
+      },
+      {
+        "text": "jarinya,",
+        "start": 12.75475,
+        "end": 13.383
+      },
+      {
+        "text": "pelan,",
+        "start": 13.383,
+        "end": 13.83175
+      },
+      {
+        "text": "melawan",
+        "start": 13.83175,
+        "end": 14.46
+      },
+      {
+        "text": "arah",
+        "start": 14.46,
+        "end": 14.819
+      },
+      {
+        "text": "mesin.",
+        "start": 14.819,
+        "end": 15.26775
+      },
+      {
+        "text": "Di",
+        "start": 15.26775,
+        "end": 15.44725
+      },
+      {
+        "text": "balik",
+        "start": 15.44725,
+        "end": 15.896
+      },
+      {
+        "text": "suara",
+        "start": 15.896,
+        "end": 16.34475
+      },
+      {
+        "text": "kakaknya",
+        "start": 16.34475,
+        "end": 17.06275
+      },
+      {
+        "text": "ia",
+        "start": 17.06275,
+        "end": 17.24225
+      },
+      {
+        "text": "mendengar",
+        "start": 17.24225,
+        "end": 18.05
+      },
+      {
+        "text": "bunyi",
+        "start": 18.05,
+        "end": 18.49875
+      },
+      {
+        "text": "sakelar.",
+        "start": 18.49875,
+        "end": 19.127
+      },
+      {
+        "text": "Pesan",
+        "start": 19.127,
+        "end": 19.57575
+      },
+      {
+        "text": "asli",
+        "start": 19.57575,
+        "end": 19.93475
+      },
+      {
+        "text": "ternyata",
+        "start": 19.93475,
+        "end": 20.65275
+      },
+      {
+        "text": "tidak",
+        "start": 20.65275,
+        "end": 21.1015
+      },
+      {
+        "text": "memintanya",
+        "start": 21.1015,
+        "end": 21.999
+      },
+      {
+        "text": "datang.",
+        "start": 21.999,
+        "end": 22.5375
+      },
+      {
+        "text": "Pesan",
+        "start": 22.5375,
+        "end": 22.98625
+      },
+      {
+        "text": "itu",
+        "start": 22.98625,
+        "end": 23.2555
+      },
+      {
+        "text": "memberitahu",
+        "start": 23.2555,
+        "end": 24.24275
+      },
+      {
+        "text": "cara",
+        "start": 24.24275,
+        "end": 24.60175
+      },
+      {
+        "text": "memutus",
+        "start": 24.60175,
+        "end": 25.23
+      },
+      {
+        "text": "pemancar.",
+        "start": 25.23,
+        "end": 25.948
+      }
+    ]
+  }
+}

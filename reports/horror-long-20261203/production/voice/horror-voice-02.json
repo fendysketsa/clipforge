@@ -1,0 +1,280 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Tiga jam sebelumnya, Saka menemukan sebuah paket di depan apartemennya. Isinya perekam pita milik Dian, kakaknya, yang meninggal dalam kebakaran stasiun pemancar delapan tahun silam. Pada pita itu terdengar tiga ketukan, lalu pesan yang mustahil: lampu ruang siar masih menyala, dan Dian menunggu adiknya datang menjemput sebelum pukul tiga.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_02.voice.trim.wav",
+  "sha256": "75665773ffca6172b904e4686b480d73f3e0ecb78c19ef3589a30d353fa07c9f",
+  "seconds": 21.38,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Tiga",
+        "start": 0.1,
+        "end": 0.416831
+      },
+      {
+        "text": "jam",
+        "start": 0.416831,
+        "end": 0.654454
+      },
+      {
+        "text": "sebelumnya,",
+        "start": 0.654454,
+        "end": 1.446532
+      },
+      {
+        "text": "Saka",
+        "start": 1.446532,
+        "end": 1.763363
+      },
+      {
+        "text": "menemukan",
+        "start": 1.763363,
+        "end": 2.476232
+      },
+      {
+        "text": "sebuah",
+        "start": 2.476232,
+        "end": 2.951479
+      },
+      {
+        "text": "paket",
+        "start": 2.951479,
+        "end": 3.347518
+      },
+      {
+        "text": "di",
+        "start": 3.347518,
+        "end": 3.505933
+      },
+      {
+        "text": "depan",
+        "start": 3.505933,
+        "end": 3.901972
+      },
+      {
+        "text": "apartemennya.",
+        "start": 3.901972,
+        "end": 4.852465
+      },
+      {
+        "text": "Isinya",
+        "start": 4.852465,
+        "end": 5.327711
+      },
+      {
+        "text": "perekam",
+        "start": 5.327711,
+        "end": 5.882165
+      },
+      {
+        "text": "pita",
+        "start": 5.882165,
+        "end": 6.198996
+      },
+      {
+        "text": "milik",
+        "start": 6.198996,
+        "end": 6.595035
+      },
+      {
+        "text": "Dian,",
+        "start": 6.595035,
+        "end": 6.911866
+      },
+      {
+        "text": "kakaknya,",
+        "start": 6.911866,
+        "end": 7.545528
+      },
+      {
+        "text": "yang",
+        "start": 7.545528,
+        "end": 7.862359
+      },
+      {
+        "text": "meninggal",
+        "start": 7.862359,
+        "end": 8.575229
+      },
+      {
+        "text": "dalam",
+        "start": 8.575229,
+        "end": 8.971268
+      },
+      {
+        "text": "kebakaran",
+        "start": 8.971268,
+        "end": 9.684137
+      },
+      {
+        "text": "stasiun",
+        "start": 9.684137,
+        "end": 10.238592
+      },
+      {
+        "text": "pemancar",
+        "start": 10.238592,
+        "end": 10.872254
+      },
+      {
+        "text": "delapan",
+        "start": 10.872254,
+        "end": 11.426708
+      },
+      {
+        "text": "tahun",
+        "start": 11.426708,
+        "end": 11.822746
+      },
+      {
+        "text": "silam.",
+        "start": 11.822746,
+        "end": 12.218785
+      },
+      {
+        "text": "Pada",
+        "start": 12.218785,
+        "end": 12.535616
+      },
+      {
+        "text": "pita",
+        "start": 12.535616,
+        "end": 12.852447
+      },
+      {
+        "text": "itu",
+        "start": 12.852447,
+        "end": 13.09007
+      },
+      {
+        "text": "terdengar",
+        "start": 13.09007,
+        "end": 13.80294
+      },
+      {
+        "text": "tiga",
+        "start": 13.80294,
+        "end": 14.119771
+      },
+      {
+        "text": "ketukan,",
+        "start": 14.119771,
+        "end": 14.674225
+      },
+      {
+        "text": "lalu",
+        "start": 14.674225,
+        "end": 14.991056
+      },
+      {
+        "text": "pesan",
+        "start": 14.991056,
+        "end": 15.387095
+      },
+      {
+        "text": "yang",
+        "start": 15.387095,
+        "end": 15.703926
+      },
+      {
+        "text": "mustahil:",
+        "start": 15.703926,
+        "end": 16.337588
+      },
+      {
+        "text": "lampu",
+        "start": 16.337588,
+        "end": 16.733627
+      },
+      {
+        "text": "ruang",
+        "start": 16.733627,
+        "end": 17.129665
+      },
+      {
+        "text": "siar",
+        "start": 17.129665,
+        "end": 17.446496
+      },
+      {
+        "text": "masih",
+        "start": 17.446496,
+        "end": 17.842535
+      },
+      {
+        "text": "menyala,",
+        "start": 17.842535,
+        "end": 18.396989
+      },
+      {
+        "text": "dan",
+        "start": 18.396989,
+        "end": 18.634613
+      },
+      {
+        "text": "Dian",
+        "start": 18.634613,
+        "end": 18.951444
+      },
+      {
+        "text": "menunggu",
+        "start": 18.951444,
+        "end": 19.585106
+      },
+      {
+        "text": "adiknya",
+        "start": 19.585106,
+        "end": 20.13956
+      },
+      {
+        "text": "datang",
+        "start": 20.13956,
+        "end": 20.614806
+      },
+      {
+        "text": "menjemput",
+        "start": 20.614806,
+        "end": 21.327676
+      },
+      {
+        "text": "sebelum",
+        "start": 21.327676,
+        "end": 21.88213
+      },
+      {
+        "text": "pukul",
+        "start": 21.88213,
+        "end": 22.278169
+      },
+      {
+        "text": "tiga.",
+        "start": 22.278169,
+        "end": 22.595
+      }
+    ]
+  }
+}

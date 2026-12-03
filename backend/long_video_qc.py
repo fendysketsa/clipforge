@@ -275,7 +275,11 @@ def review_story_frame_batches(evidence,frames,config):
     import facebook_storytelling as storytelling
     frames=list(frames)
     width=MAX_REVIEW_IMAGES-2
-    groups=[frames[1:-1][i:i+width] for i in range(0,len(frames)-2,width)]
+    moving=(evidence.get('production_contract') or {}).get('motion_kind')=='image_conditioned_3d_video'
+    # One-frame overlap keeps an early/late shot pair together even when it
+    # crosses a batch boundary. Global opening/ending anchors remain in each.
+    stride=width-1 if moving else width
+    groups=[frames[1:-1][i:i+width] for i in range(0,len(frames)-2,stride)]
     results=[]
     for index,group in enumerate(groups):
         batch=[frames[0],*group,frames[-1]]
@@ -287,8 +291,8 @@ def review_story_frame_batches(evidence,frames,config):
         raise ValueError('QC satu bagian visual belum valid; tidak boleh menyimpulkan seluruh cerita lolos.')
     combined={}
     fields={'hard_gates':GATES,'ai_checks':CHECKS,
-            'production_checks':('topic','meaning','character_consistency','motion','scene_continuity','audio_visual_sync','visual_quality'),
-            'storytelling_checks':storytelling.QC_CHECKS}
+            'production_checks':('topic','meaning','character_consistency','motion','scene_continuity','audio_visual_sync','visual_quality')}
+    if evidence.get('storytelling'):fields['storytelling_checks']=storytelling.QC_CHECKS
     for field,keys in fields.items():
         if any(not isinstance(r.get(field),dict) or any(type(r[field].get(k)) is not bool for k in keys) for r in results):
             raise ValueError('Pemeriksaan wajib hilang dari salah satu batch visual cerita.')
@@ -313,7 +317,8 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
         raise ConnectionError("Configure a vision-capable CLIPFORGE_QC_AI_BASE_URL and CLIPFORGE_QC_AI_MODEL")
     if urlparse(base).hostname not in {"localhost", "127.0.0.1", "::1", "host.docker.internal"} and not config["media_export_authorized"]:
         raise PermissionError("External media export requires explicit operator approval")
-    if evidence.get('storytelling') and len(frames)>MAX_REVIEW_IMAGES and not evidence.get('visual_review_batch'):
+    moving=(evidence.get('production_contract') or {}).get('motion_kind')=='image_conditioned_3d_video'
+    if (evidence.get('storytelling') or moving) and len(frames)>MAX_REVIEW_IMAGES and not evidence.get('visual_review_batch'):
         return review_story_frame_batches(evidence,frames,config)
     frames = limited_frames(frames)
     audio_samples = evidence.get("audio_samples", [])
@@ -321,7 +326,7 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
     facebook_original = evidence.get('target_platform') == 'facebook' and evidence.get('original_demo') is True
     facebook_production = facebook_original and bool(evidence.get('production_contract'))
     format_instruction = (
-        'This is an original Indonesian 2D cartoon. Evaluate the category and narrative structure '
+        'This is an original Indonesian film in the medium declared by production_contract. Evaluate its category and narrative structure '
         'declared in production_contract. For stories require a coherent event and resolution; '
         'for education require a visual explanation; for tutorials require preparation, action and result. '
         'Do not impose moral conflict on informative content or demand photographic/3D footage. '
@@ -381,7 +386,18 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
         prompt += ('\nFor this Facebook production also return production_checks with explicit booleans '
             '{topic,meaning,character_consistency,motion,scene_continuity,audio_visual_sync,visual_quality}. '
             'Judge actual supplied output frames and audio, never prompts alone. ')
-        if illustrated:
+        if illustrated and moving:
+            prompt+=('The declared medium is image-conditioned stylized 3D animation. Paired early and late '
+                'frames cover every generated video segment, including joins within shots. Require actual character or meaningful object motion, the original '
+                '3D appearance, connected anatomy, consistent faces/clothing/materials and one coherent setting. '
+                'Do not accept camera motion or a static slide as evidence of body movement. '
+                'Reject floating heads, portrait insets, collages, duplicated faces, identity drift, morphing '
+                'limbs, split elbows, detached skin scraps, cutout seams at arm joints, jagged sleeves, '
+                'temporal instability or missing actions. Independent temporal uncertainty must fail motion. '
+                'Segments within one shot must retain coherent framing and action across joins. '
+                'No lip sync is claimed. A visual repair may change only visible_moment, framing and camera; '
+                'narration, cast, motion_prompt and scene states stay locked. ')
+        elif illustrated:
             prompt += ('The declared medium is cinematic narrated STILL ILLUSTRATIONS with camera movement; '
                 'it does not claim body animation or lip sync. Judge motion as smooth camera presentation '
                 'without jitter, and judge story action by the illustrated key moments and their order. '
@@ -390,6 +406,9 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
                 'unrelated portraits, identity changes, misleading actions or a repeated image for every beat. '
                 'Never infer character animation from a camera zoom. For REPAIR_ONCE only visible_moment, '
                 'framing and camera can change in identified scenes; narration, cast Bible and state stay fixed. ')
+            prompt += ('Reject floating or superimposed heads, portrait insets, collage, repeated faces and heads '
+                       'without a naturally connected neck and body, even when the image is otherwise detailed. '
+                       'Also reject split elbows, detached skin scraps, cutout seams at arm joints and jagged sleeve edges. ')
         else:
             prompt += ('Verify the declared '
             'actions and object interactions actually occur, identity stays stable and scene end states '

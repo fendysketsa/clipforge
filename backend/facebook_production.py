@@ -63,7 +63,7 @@ def capabilities():
                 storytelling_version=storytelling.VERSION,storytelling_target_seconds=120,
                 storytelling_genres=list(storytelling.GENRES),
                 original_fiction=True, numbered_series=True, retired_pak_rt=True,
-                character_bible=True, action_driven_animation=False,
+                character_bible=True, action_driven_animation=True,
                 measured_narration_timing=True, independent_render_qc=True,
                 motion_direction_version=DIRECTION_VERSION, parallax_layers=False,
                 scene_cache=True, max_scene_repairs=1, categories=list(CATEGORIES),

@@ -208,6 +208,40 @@ def test_disabled_manager_cannot_dispatch_or_resume_itself(office):
     assert service.snapshot()['state'] == 'disabled'
 
 
+@pytest.mark.parametrize('environment,saved', [(False, True), (True, False)])
+@pytest.mark.parametrize('entrypoint', ['start', 'request_check', 'run_once'])
+def test_cold_coordinator_honors_saved_switch_before_environment(
+        office, monkeypatch, environment, saved, entrypoint):
+    service, api = office
+    api.flags['AI_OFFICE_ENABLED'] = environment
+    api.cron_enabled = True
+    service.control_path.write_text(json.dumps({'version': 1, 'enabled': saved}))
+    before = service.control_path.read_bytes()
+    entered = threading.Event()
+    if entrypoint != 'run_once':
+        def observed_tick(**kwargs):
+            entered.set()
+            return 0
+        monkeypatch.setattr(service, 'run_once', observed_tick)
+    try:
+        result = getattr(service, entrypoint)()
+        if entrypoint == 'run_once':
+            assert bool(api.calls) is saved
+        else:
+            if entrypoint == 'request_check':
+                assert result is saved
+            if saved:
+                assert entered.wait(1)
+                assert service.thread.is_alive()
+            else:
+                assert service.thread is None
+        assert service.enabled() is saved
+        assert api.flags['AI_OFFICE_ENABLED'] is environment
+        assert service.control_path.read_bytes() == before
+    finally:
+        service.shutdown()
+
+
 def test_operator_master_switch_overrides_the_environment(office):
     service, api = office
     api.flags['AI_OFFICE_ENABLED'] = True

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "motion_kind": "image_conditioned_3d_video",
+  "model_sha256": "bc94cbae81d55ae891843babcdd2fea4e57953e38758211d38e5b52b7c0e5792",
+  "artifact": "/www/wwwroot/clipper/clipforge/backend/data/local-video/validation/child-elbow-motion-v1.mp4",
+  "artifact_sha256": "54e588881d8665b52cf2d4b957931a4f500ad9a01fd013b7814d3b0cd4af88d6",
+  "source_sha256": "7b1498178aa75b638d73e3fc8b9a955386bc9a06eebc70442da4306cd6a6db0a",
+  "style_preserved": true,
+  "body_motion_verified": true,
+  "elbow_connected_verified": true,
+  "publication_allowed": false,
+  "review": "Actual 0.00, 0.25, 0.50, 0.75-second frames inspected. Head, eyes, mouth and hands change naturally; 3D style and connected elbow stay coherent. Future outputs still require independent full-story QC."
+}

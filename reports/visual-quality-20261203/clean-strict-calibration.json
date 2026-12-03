@@ -1,0 +1,21 @@
+{
+  "decision": "REPAIR",
+  "confidence": 0.68,
+  "checks": {
+    "structure": true,
+    "connections": false,
+    "clean_edges": true,
+    "surface_quality": true,
+    "sharpness": true,
+    "composition": true,
+    "identity": true,
+    "temporal_coherence": true
+  },
+  "defects": [
+    "The image contains a close-up of a wooden desk with visible wear and tear on the surface; however, there is an ambiguous or possibly unintended cutout-shaped wedge in the upper mid"
+  ],
+  "evidence": [
+    "The image contains a close-up of a wooden desk with visible wear and tear on the surface; however, there is an ambiguous or possibly unintended cutout-shaped wedge in the upper mid"
+  ],
+  "accepted": false
+}

@@ -1,0 +1,315 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Lampu servis padam. Sesuatu menarik senter dari tangan Mira, dan tubuhnya menghilang di balik pintu yang baru muncul. Saka memanggil namanya. Dari radio terdengar suara Mira meminta agar ia tidak mendekat. Saka menjawab bahwa ia akan menjemputnya. Cahaya kembali menyala. Di hadapannya kini berdiri pintu keenam, sementara suara Mira yang asli memukul dinding dari sisi lain.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_15.voice.trim.wav",
+  "sha256": "80722d8256669d84d6b90212278b79e820853c1334477a741395a4fdbccefab9",
+  "seconds": 26.47,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Lampu",
+        "start": 0.1,
+        "end": 0.543778
+      },
+      {
+        "text": "servis",
+        "start": 0.543778,
+        "end": 1.076312
+      },
+      {
+        "text": "padam.",
+        "start": 1.076312,
+        "end": 1.52009
+      },
+      {
+        "text": "Sesuatu",
+        "start": 1.52009,
+        "end": 2.141379
+      },
+      {
+        "text": "menarik",
+        "start": 2.141379,
+        "end": 2.762669
+      },
+      {
+        "text": "senter",
+        "start": 2.762669,
+        "end": 3.295203
+      },
+      {
+        "text": "dari",
+        "start": 3.295203,
+        "end": 3.650225
+      },
+      {
+        "text": "tangan",
+        "start": 3.650225,
+        "end": 4.182759
+      },
+      {
+        "text": "Mira,",
+        "start": 4.182759,
+        "end": 4.537781
+      },
+      {
+        "text": "dan",
+        "start": 4.537781,
+        "end": 4.804048
+      },
+      {
+        "text": "tubuhnya",
+        "start": 4.804048,
+        "end": 5.514093
+      },
+      {
+        "text": "menghilang",
+        "start": 5.514093,
+        "end": 6.40165
+      },
+      {
+        "text": "di",
+        "start": 6.40165,
+        "end": 6.579161
+      },
+      {
+        "text": "balik",
+        "start": 6.579161,
+        "end": 7.022939
+      },
+      {
+        "text": "pintu",
+        "start": 7.022939,
+        "end": 7.466717
+      },
+      {
+        "text": "yang",
+        "start": 7.466717,
+        "end": 7.82174
+      },
+      {
+        "text": "baru",
+        "start": 7.82174,
+        "end": 8.176762
+      },
+      {
+        "text": "muncul.",
+        "start": 8.176762,
+        "end": 8.709296
+      },
+      {
+        "text": "Saka",
+        "start": 8.709296,
+        "end": 9.064318
+      },
+      {
+        "text": "memanggil",
+        "start": 9.064318,
+        "end": 9.863119
+      },
+      {
+        "text": "namanya.",
+        "start": 9.863119,
+        "end": 10.484408
+      },
+      {
+        "text": "Dari",
+        "start": 10.484408,
+        "end": 10.839431
+      },
+      {
+        "text": "radio",
+        "start": 10.839431,
+        "end": 11.283209
+      },
+      {
+        "text": "terdengar",
+        "start": 11.283209,
+        "end": 12.08201
+      },
+      {
+        "text": "suara",
+        "start": 12.08201,
+        "end": 12.525788
+      },
+      {
+        "text": "Mira",
+        "start": 12.525788,
+        "end": 12.88081
+      },
+      {
+        "text": "meminta",
+        "start": 12.88081,
+        "end": 13.5021
+      },
+      {
+        "text": "agar",
+        "start": 13.5021,
+        "end": 13.857122
+      },
+      {
+        "text": "ia",
+        "start": 13.857122,
+        "end": 14.034633
+      },
+      {
+        "text": "tidak",
+        "start": 14.034633,
+        "end": 14.478412
+      },
+      {
+        "text": "mendekat.",
+        "start": 14.478412,
+        "end": 15.188457
+      },
+      {
+        "text": "Saka",
+        "start": 15.188457,
+        "end": 15.543479
+      },
+      {
+        "text": "menjawab",
+        "start": 15.543479,
+        "end": 16.253524
+      },
+      {
+        "text": "bahwa",
+        "start": 16.253524,
+        "end": 16.697302
+      },
+      {
+        "text": "ia",
+        "start": 16.697302,
+        "end": 16.874814
+      },
+      {
+        "text": "akan",
+        "start": 16.874814,
+        "end": 17.229836
+      },
+      {
+        "text": "menjemputnya.",
+        "start": 17.229836,
+        "end": 18.294904
+      },
+      {
+        "text": "Cahaya",
+        "start": 18.294904,
+        "end": 18.827437
+      },
+      {
+        "text": "kembali",
+        "start": 18.827437,
+        "end": 19.448727
+      },
+      {
+        "text": "menyala.",
+        "start": 19.448727,
+        "end": 20.070016
+      },
+      {
+        "text": "Di",
+        "start": 20.070016,
+        "end": 20.247527
+      },
+      {
+        "text": "hadapannya",
+        "start": 20.247527,
+        "end": 21.135084
+      },
+      {
+        "text": "kini",
+        "start": 21.135084,
+        "end": 21.490106
+      },
+      {
+        "text": "berdiri",
+        "start": 21.490106,
+        "end": 22.111395
+      },
+      {
+        "text": "pintu",
+        "start": 22.111395,
+        "end": 22.555174
+      },
+      {
+        "text": "keenam,",
+        "start": 22.555174,
+        "end": 23.087707
+      },
+      {
+        "text": "sementara",
+        "start": 23.087707,
+        "end": 23.886508
+      },
+      {
+        "text": "suara",
+        "start": 23.886508,
+        "end": 24.330286
+      },
+      {
+        "text": "Mira",
+        "start": 24.330286,
+        "end": 24.685309
+      },
+      {
+        "text": "yang",
+        "start": 24.685309,
+        "end": 25.040331
+      },
+      {
+        "text": "asli",
+        "start": 25.040331,
+        "end": 25.395354
+      },
+      {
+        "text": "memukul",
+        "start": 25.395354,
+        "end": 26.016643
+      },
+      {
+        "text": "dinding",
+        "start": 26.016643,
+        "end": 26.637932
+      },
+      {
+        "text": "dari",
+        "start": 26.637932,
+        "end": 26.992955
+      },
+      {
+        "text": "sisi",
+        "start": 26.992955,
+        "end": 27.347977
+      },
+      {
+        "text": "lain.",
+        "start": 27.347977,
+        "end": 27.703
+      }
+    ]
+  }
+}

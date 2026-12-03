@@ -1,0 +1,300 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Tuas menghantam batasnya. Seluruh suara berhenti bersamaan: desis radio, gesekan kursi, dan hujan yang terdengar dari ruangan tanpa jendela. Untuk pertama kalinya, Saka mendengar napasnya sendiri. Mira masih menggenggam lengan jaketnya. Di tempat tujuh pintu tadi berdiri, hanya ada dinding semen yang dingin. Pintu masuk memperlihatkan halaman basah dan cahaya pagi yang sungguhan.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_22.voice.trim.wav",
+  "sha256": "52e59d956ff985d109611d494b38dedf59ef3efe041367989c77d610ce824501",
+  "seconds": 26.59,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Tuas",
+        "start": 0.1,
+        "end": 0.447975
+      },
+      {
+        "text": "menghantam",
+        "start": 0.447975,
+        "end": 1.317912
+      },
+      {
+        "text": "batasnya.",
+        "start": 1.317912,
+        "end": 2.013862
+      },
+      {
+        "text": "Seluruh",
+        "start": 2.013862,
+        "end": 2.622818
+      },
+      {
+        "text": "suara",
+        "start": 2.622818,
+        "end": 3.057787
+      },
+      {
+        "text": "berhenti",
+        "start": 3.057787,
+        "end": 3.753737
+      },
+      {
+        "text": "bersamaan:",
+        "start": 3.753737,
+        "end": 4.53668
+      },
+      {
+        "text": "desis",
+        "start": 4.53668,
+        "end": 4.971649
+      },
+      {
+        "text": "radio,",
+        "start": 4.971649,
+        "end": 5.406618
+      },
+      {
+        "text": "gesekan",
+        "start": 5.406618,
+        "end": 6.015574
+      },
+      {
+        "text": "kursi,",
+        "start": 6.015574,
+        "end": 6.450542
+      },
+      {
+        "text": "dan",
+        "start": 6.450542,
+        "end": 6.711524
+      },
+      {
+        "text": "hujan",
+        "start": 6.711524,
+        "end": 7.146492
+      },
+      {
+        "text": "yang",
+        "start": 7.146492,
+        "end": 7.494467
+      },
+      {
+        "text": "terdengar",
+        "start": 7.494467,
+        "end": 8.277411
+      },
+      {
+        "text": "dari",
+        "start": 8.277411,
+        "end": 8.625386
+      },
+      {
+        "text": "ruangan",
+        "start": 8.625386,
+        "end": 9.234342
+      },
+      {
+        "text": "tanpa",
+        "start": 9.234342,
+        "end": 9.66931
+      },
+      {
+        "text": "jendela.",
+        "start": 9.66931,
+        "end": 10.278266
+      },
+      {
+        "text": "Untuk",
+        "start": 10.278266,
+        "end": 10.713235
+      },
+      {
+        "text": "pertama",
+        "start": 10.713235,
+        "end": 11.322191
+      },
+      {
+        "text": "kalinya,",
+        "start": 11.322191,
+        "end": 11.931147
+      },
+      {
+        "text": "Saka",
+        "start": 11.931147,
+        "end": 12.279122
+      },
+      {
+        "text": "mendengar",
+        "start": 12.279122,
+        "end": 13.062066
+      },
+      {
+        "text": "napasnya",
+        "start": 13.062066,
+        "end": 13.758016
+      },
+      {
+        "text": "sendiri.",
+        "start": 13.758016,
+        "end": 14.366972
+      },
+      {
+        "text": "Mira",
+        "start": 14.366972,
+        "end": 14.714947
+      },
+      {
+        "text": "masih",
+        "start": 14.714947,
+        "end": 15.149915
+      },
+      {
+        "text": "menggenggam",
+        "start": 15.149915,
+        "end": 16.106846
+      },
+      {
+        "text": "lengan",
+        "start": 16.106846,
+        "end": 16.628809
+      },
+      {
+        "text": "jaketnya.",
+        "start": 16.628809,
+        "end": 17.324759
+      },
+      {
+        "text": "Di",
+        "start": 17.324759,
+        "end": 17.498746
+      },
+      {
+        "text": "tempat",
+        "start": 17.498746,
+        "end": 18.020708
+      },
+      {
+        "text": "tujuh",
+        "start": 18.020708,
+        "end": 18.455677
+      },
+      {
+        "text": "pintu",
+        "start": 18.455677,
+        "end": 18.890646
+      },
+      {
+        "text": "tadi",
+        "start": 18.890646,
+        "end": 19.238621
+      },
+      {
+        "text": "berdiri,",
+        "start": 19.238621,
+        "end": 19.847577
+      },
+      {
+        "text": "hanya",
+        "start": 19.847577,
+        "end": 20.282545
+      },
+      {
+        "text": "ada",
+        "start": 20.282545,
+        "end": 20.543527
+      },
+      {
+        "text": "dinding",
+        "start": 20.543527,
+        "end": 21.152483
+      },
+      {
+        "text": "semen",
+        "start": 21.152483,
+        "end": 21.587451
+      },
+      {
+        "text": "yang",
+        "start": 21.587451,
+        "end": 21.935426
+      },
+      {
+        "text": "dingin.",
+        "start": 21.935426,
+        "end": 22.457389
+      },
+      {
+        "text": "Pintu",
+        "start": 22.457389,
+        "end": 22.892357
+      },
+      {
+        "text": "masuk",
+        "start": 22.892357,
+        "end": 23.327326
+      },
+      {
+        "text": "memperlihatkan",
+        "start": 23.327326,
+        "end": 24.545238
+      },
+      {
+        "text": "halaman",
+        "start": 24.545238,
+        "end": 25.154194
+      },
+      {
+        "text": "basah",
+        "start": 25.154194,
+        "end": 25.589163
+      },
+      {
+        "text": "dan",
+        "start": 25.589163,
+        "end": 25.850144
+      },
+      {
+        "text": "cahaya",
+        "start": 25.850144,
+        "end": 26.372107
+      },
+      {
+        "text": "pagi",
+        "start": 26.372107,
+        "end": 26.720082
+      },
+      {
+        "text": "yang",
+        "start": 26.720082,
+        "end": 27.068056
+      },
+      {
+        "text": "sungguhan.",
+        "start": 27.068056,
+        "end": 27.851
+      }
+    ]
+  }
+}

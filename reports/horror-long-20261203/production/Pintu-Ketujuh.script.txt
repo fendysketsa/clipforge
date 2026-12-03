@@ -1,0 +1,159 @@
+PROFIL PRODUKSI: horor_sinematik_lokal_v1
+
+JUDUL: Pintu Ketujuh
+
+DURASI: 10 menit
+
+GAYA VISUAL: Original mature stylized 3D horror animated film, grounded proportions and expressive acting; cinematic widescreen composition, motivated practical lighting, deep teal moonlit shadows, restrained warm tungsten highlights, readable faces and silhouette detail, tactile weathered surfaces, coherent connected geometry, subtle volumetric haze. No comic panels, collage, floating portraits, excessive darkness, gore or text inside artwork.
+
+KARAKTER KONSISTEN: Saka, teknisi radio Indonesia berusia 32 tahun, rambut hitam pendek, jaket kerja cokelat dan celana arang. Mira, penjaga arsip berusia 29 tahun, rambut sebahu diikat rendah, kemeja hijau kusam dan celana hitam. Dian hanya hadir sebagai suara dalam kenangan Saka; jangan menambahkan sosok fisiknya sebelum pengungkapan.
+
+LOKASI KONSISTEN: Stasiun pemancar tua di bukit pada satu malam hujan. Lorong utama memanjang dari pintu masuk menuju ruang pemancar. Jendela berada di kanan dan lampu servis kuning di kiri. Ruang arsip berada dekat pintu masuk. Dinding lorong yang ditutup setelah kebakaran menjadi tempat pintu-pintu gaib muncul. Geografi dan arah cahaya tetap konsisten.
+
+SUTRADARA: Build dread through spatially coherent blocking and offscreen threat, negative space, slow motivated push-ins, over-shoulder reaction/reverse shots and inserts of story props. Reveal the threat in stages; preserve geography, light direction and screen direction. Use concrete small bodily actions that the local image-conditioned model can perform. Keep the horror sincere and dramatic; no random comedy, constant jump scares or filler.
+
+PROPERTI KONSISTEN: Radio genggam hitam milik Saka; perekam pita abu-abu; senter Mira; gulungan pita magnetik dengan goresan diagonal; kursi kayu kosong; kabel pemancar yang melewati panel pemutus mekanis. Radio di tangan kanan Saka sampai adegan 15, diletakkan di meja pada adegan 16-17, diambil kembali pada adegan 18, dan diletakkan di lantai pada adegan 19 hingga akhir. Kondisi terbakar hanya pada arsip lama, bukan luka tubuh.
+
+### ADEGAN 1 — Jangan Menjawab
+VISUAL: Medium-wide: Saka holds a black radio in his attached right hand. Mira grips his left sleeve. A wooden chair slides into the teal-lit corridor behind them; both look toward it.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Kursi kosong itu bergeser mendekati mereka, padahal lantainya datar. Dari radio yang baterainya sudah dicabut, suara kakak Saka memanggil namanya. Mira mencengkeram lengan jaketnya. Jangan dijawab. Saka menahan napas. Di ujung lorong, gagang sebuah pintu bergerak perlahan, lalu berhenti tepat ketika suara itu kembali meminta tolong.
+TEKS LAYAR:
+
+### ADEGAN 2 — Paket Tanpa Pengirim
+VISUAL: Earlier that night, Saka places an old grey tape recorder and a spool on his apartment worktable, then listens through its small speaker. Practical amber desk light, quiet wide composition.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Tiga jam sebelumnya, Saka menemukan sebuah paket di depan apartemennya. Isinya perekam pita milik Dian, kakaknya, yang meninggal dalam kebakaran stasiun pemancar delapan tahun silam. Pada pita itu terdengar tiga ketukan, lalu pesan yang mustahil: lampu ruang siar masih menyala, dan Dian menunggu adiknya datang menjemput sebelum pukul tiga.
+TEKS LAYAR:
+
+### ADEGAN 3 — Nama dalam Arsip
+VISUAL: Mira opens a singed station folder while Saka stands beside her archive desk. She points to the edge of an old floor plan; no readable generated lettering, two adults only.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Saka membawa rekaman itu kepada Mira, penjaga arsip terakhir stasiun. Mira mengenali bunyi ketukannya. Enam keluarga pernah menerima rekaman serupa, dan semuanya menyebut seseorang yang sudah meninggal. Ia tidak menertawakan Saka. Ia justru mengambil kunci, senter, dan denah lama, lalu meminta agar perjalanan mereka tidak diberitahukan kepada suara di dalam pita.
+TEKS LAYAR:
+
+### ADEGAN 4 — Lorong yang Ditutup
+VISUAL: Wide: the two adults enter a continuous abandoned corridor, windows at screen right and a warm service lamp at screen left. Mira sweeps her flashlight across a plastered wall.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Stasiun itu berdiri di ujung jalan berbukit, jauh dari rumah penduduk. Hujan membuat tiang antenanya tampak seperti tulang hitam. Di dalam, lorong bekas ruang siar sudah ditutup dinding semen. Mira menunjukkan bekas tujuh kusen yang samar. Semua pintu di bagian itu telah dibongkar sesudah kebakaran. Tidak ada ruangan yang semestinya dapat dimasuki lagi.
+TEKS LAYAR:
+
+### ADEGAN 5 — Jawaban Pertama
+VISUAL: Saka raises the radio toward his mouth but keeps his lips still for narration. Mira turns sharply toward a wooden door newly visible in the formerly sealed wall. One coherent medium-wide shot.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Radio Saka mendesis. Suara Dian bertanya apakah adiknya sudah sampai. Kebiasaan lama mengalahkan peringatan Mira, dan Saka menjawab singkat. Sebuah garis memanjang pada semen di kiri mereka. Debu jatuh tanpa suara, memperlihatkan pintu kayu yang tadi tidak ada. Mira menandai lantai dengan kapur. Satu jawaban, satu pintu kembali.
+TEKS LAYAR:
+
+### ADEGAN 6 — Aturan dalam Rekaman
+VISUAL: In the nearby archive alcove, Mira lays the recorder on a desk and holds a finger above its rewind button. Saka lowers his radio. A clear insert shows the scratched spool without text.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Di ruang arsip, Mira memutar bagian pita yang tersembunyi di balik rekaman utama. Kali ini suara seorang operator tua terdengar memperingatkan pendengarnya: jangan menjawab panggilan dari lorong, dan jangan percaya suara yang tahu penyesalanmu. Benda itu tidak mencari orang hilang. Ia mencari seseorang yang bersedia membukakan jalan.
+TEKS LAYAR:
+
+### ADEGAN 7 — Pintu Kedua
+VISUAL: Saka faces a closed wooden door with his shoulder tense. Mira stands a step behind, flashlight lowered. The black radio remains in his right hand; a second doorway is suggested in depth.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Dari balik pintu pertama terdengar batuk yang sangat dikenal Saka. Dian memang selalu batuk sebelum tertawa. Saka mendekat dan bertanya apakah kakaknya berada di sana. Mira terlambat menahannya. Di belakang mereka muncul pintu kedua. Batuk itu mendadak berhenti, digantikan suara kursi diseret dari dalam ruangan yang tidak tercantum pada denah.
+TEKS LAYAR:
+
+### ADEGAN 8 — Kenangan yang Tidak Lengkap
+VISUAL: Close reaction on Saka looking down at the radio, with the corridor still readable behind him. Mira listens in a soft background plane. Restrained amber rim light, attached head and body.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Saka akhirnya mengaku mengapa ia datang. Pada malam kebakaran, Dian menelepon dan meminta bantuan. Mereka baru saja bertengkar. Saka membiarkan telepon berdering karena ingin kakaknya meminta maaf lebih dahulu. Sejak itu, bunyi panggilan tak terjawab selalu terdengar dalam mimpinya. Ia tidak mencari bukti tentang hantu. Ia mencari kesempatan untuk tidak mengulang pilihan yang sama.
+TEKS LAYAR:
+
+### ADEGAN 9 — Suara Ketiga
+VISUAL: The radio antenna trembles in Saka's connected hand while Mira shines her flashlight onto a fresh crack in the wall. Do not add another person or an inset face.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Radio itu mengulang persis kalimat terakhir Dian, lengkap dengan bunyi hujan di belakangnya. Saka kehilangan kendali dan berbisik bahwa ia menyesal. Jawaban ketiga membuat pintu lain muncul dekat ruang arsip. Kali ini udara di lorong menjadi hangat dan berbau kabel terbakar. Mira menyadari bahwa tempat itu sedang menyusun kembali malam yang paling ditakuti Saka.
+TEKS LAYAR:
+
+### ADEGAN 10 — Pita yang Diputar Terbalik
+VISUAL: Mira carefully turns the scratched tape spool over on the archive desk. Saka watches beside her. Show two adult hands belonging naturally to their owners and the intact recorder mechanism.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Mira melihat goresan pada gulungan pita. Goresan itu tidak cocok dengan arah putar perekam. Ia membalik pita secara manual, dan di sela desis terdengar suara Dian yang berbeda: lebih lemah, tetapi tenang. Ada pesan tentang panel pemutus di bawah meja siar. Sebelum kalimatnya selesai, radio Saka mengeluarkan jeritan pendek yang menenggelamkan rekaman itu.
+TEKS LAYAR:
+
+### ADEGAN 11 — Bayangan pada Kaca
+VISUAL: Over-shoulder: Mira and Saka look toward a corridor window. In the glass, an indistinct tall shadow stands beyond their reflected shoulders. Keep their real bodies and spatial reflections coherent.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Kaca jendela memantulkan lorong yang berbeda. Di dalam pantulan, pintu-pintu sudah terbuka, dan sebuah bayangan tinggi berdiri di antara Saka dan Mira. Ketika keduanya menoleh, lorong di belakang mereka kosong. Saka mengangkat radio dan bertanya apakah bayangan itu kakaknya. Suara Dian mengiyakan, terlalu cepat. Pintu keempat muncul. Dalam kaca, bayangan itu kini tampak lebih dekat.
+TEKS LAYAR:
+
+### ADEGAN 12 — Kursi yang Selalu Dekat
+VISUAL: Wide: Saka and Mira back away together from a solitary wooden chair at the far end of the corridor. A low practical lamp separates their silhouettes from the shadowed wall.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Mereka memutuskan meninggalkan gedung. Kursi kayu yang tadi berada di ujung lorong kini menunggu di dekat pintu keluar. Mira tidak pernah mendengar benda itu bergerak. Ia meminta Saka terus menatap kursi tersebut sementara ia membuka gerendel. Namun setiap kali kilat memadamkan pandangan mereka sesaat, jarak antara kursi dan kaki Saka menjadi lebih pendek.
+TEKS LAYAR:
+
+### ADEGAN 13 — Jalan Keluar Palsu
+VISUAL: Mira opens the entrance door toward another stretch of the same corridor. Saka turns his flashlight beam through the opening. Preserve screen direction, no collage or split image.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Pintu keluar terbuka, tetapi bukan halaman yang terlihat. Di baliknya terbentang lorong yang sama, dengan bekas kapur Mira di lantai. Mereka berjalan dalam lingkaran tanpa pernah berbelok. Saka memeriksa radionya dan bertanya apakah ada petugas lain di frekuensi itu. Suara operator menjawab sangat dekat, padahal radionya sedang mati. Pintu kelima terbentuk tepat di samping mereka.
+TEKS LAYAR:
+
+### ADEGAN 14 — Harga Sebuah Jawaban
+VISUAL: Medium two-shot: Mira blocks Saka's path with an open palm and points at the dark radio. He keeps it lowered. The room geography remains continuous and all hands are attached.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Mira menahan lengan Saka. Benda itu bukan hanya menunggu percakapan. Ia dapat menjawab pertanyaan yang diarahkan kepadanya, selama Saka mengakui keberadaannya sebagai seseorang. Lima pintu sudah terbuka dalam dinding yang semestinya kosong. Mira menduga pintu terakhir bukan membawa mereka menuju Dian, melainkan memberi penghuni lorong jalan menuju dunia di luar stasiun.
+TEKS LAYAR:
+
+### ADEGAN 15 — Panggilan Keenam
+VISUAL: The corridor service lamp flickers while Saka reaches his free left hand toward Mira, who is half-hidden behind a doorway. The right hand still holds the radio; show one continuous view.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Lampu servis padam. Sesuatu menarik senter dari tangan Mira, dan tubuhnya menghilang di balik pintu yang baru muncul. Saka memanggil namanya. Dari radio terdengar suara Mira meminta agar ia tidak mendekat. Saka menjawab bahwa ia akan menjemputnya. Cahaya kembali menyala. Di hadapannya kini berdiri pintu keenam, sementara suara Mira yang asli memukul dinding dari sisi lain.
+TEKS LAYAR:
+
+### ADEGAN 16 — Tempat Suara Bermula
+VISUAL: Saka kneels beside the intact recorder, turning the scratched spool by hand while the radio lies temporarily on the desk in front of him. An empty chair remains distant in the corridor.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Saka hampir menendang pintu itu, tetapi ketukan Mira berhenti tiga kali, lalu dimulai lagi. Irama yang sama ada pada pita. Ia kembali ke perekam dan memutar gulungan dengan jarinya, pelan, melawan arah mesin. Di balik suara kakaknya ia mendengar bunyi sakelar. Pesan asli ternyata tidak memintanya datang. Pesan itu memberitahu cara memutus pemancar.
+TEKS LAYAR:
+
+### ADEGAN 17 — Kesaksian Dian
+VISUAL: Tight insert of Saka's hand slowing the tape spool, then a readable reaction in the same camera view. The recorder and radio remain on the desk; no apparition of Dian is shown.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Dian merekam pesan ketika asap sudah memenuhi ruang siar. Ia tahu panggilannya mungkin tidak terjawab. Suaranya justru berpesan agar Saka tidak datang, karena panel harus ditutup dari dalam. Ia telah memilih tinggal untuk menahan api menjalar ke rumah penjaga. Saka menangis tanpa mengucapkan sepatah kata. Selama delapan tahun, ia mengingat bunyi dering, tetapi tidak pernah mendengar keberanian kakaknya.
+TEKS LAYAR:
+
+### ADEGAN 18 — Yang Meniru Penyesalan
+VISUAL: Saka stands and takes the radio back in his right hand. The empty chair behind him faces the wall. Amber and teal practical lighting keeps his face readable and the room coherent.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Suara palsu dalam radio berubah. Ia tidak lagi terdengar seperti Dian, melainkan seperti Saka ketika masih kecil. Ia menyebut kalimat-kalimat yang hanya pernah dipikirkan Saka, lalu menawarkan satu kesempatan terakhir bertemu kakaknya. Saka memahami perangkapnya. Penghuni lorong tidak menyimpan orang mati. Ia menyimpan jawaban yang paling sulit diterima oleh orang yang masih hidup.
+TEKS LAYAR:
+
+### ADEGAN 19 — Di Bawah Meja Siar
+VISUAL: Saka crouches at the old transmitter desk, tracing a continuous heavy cable toward a mechanical breaker. Mira's flashlight beam emerges through the gap beneath the nearby door, without showing a detached hand.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Saka mengikuti kabel tebal dari perekam menuju meja siar. Di bawahnya ada panel mekanis, persis seperti pesan Dian. Tetapi tuasnya terkunci oleh tekanan dari ruang di balik pintu keenam. Dari celah bawah pintu, cahaya senter Mira bergerak. Ia masih hidup. Saka meletakkan radio di lantai agar kedua tangannya bebas, lalu menahan tuas yang bergetar keras.
+TEKS LAYAR:
+
+### ADEGAN 20 — Pintu Ketujuh
+VISUAL: Low medium-wide shot: Saka braces at the mechanical breaker while a final narrow doorway becomes visible across the corridor. The radio remains on the floor, a clear physical distance from his hands.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Radio di lantai mengeluarkan suara Dian sekali lagi. Kali ini ia meminta Saka memilih: membuka pintu untuk kakaknya, atau membiarkan Mira mati sendirian. Saka menatap celah cahaya di bawah pintu dan akhirnya menjawab, tetapi bukan kepada suara yang memanggilnya. Ia menyatakan bahwa ia memilih orang yang masih dapat diselamatkan. Dinding di seberang terbelah, memperlihatkan pintu ketujuh.
+TEKS LAYAR:
+
+### ADEGAN 21 — Pilihan yang Berbeda
+VISUAL: Saka holds the breaker down with his left arm braced safely against the desk while reaching his right hand toward Mira, who pushes through the real doorway. Keep their bodies fully connected and contact natural.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Di balik pintu ketujuh tidak ada kakaknya. Hanya kursi kosong yang menghadap sebuah mikrofon, menunggu seseorang duduk. Saka menarik tuas pemutus dengan seluruh berat tubuhnya. Pintu keenam terbuka sedikit. Mira meraih lengannya, dan mereka menarik satu sama lain menjauhi meja. Dari radio terdengar napas panjang, seolah sebuah mulut besar sedang mencoba mengingat cara menjadi manusia.
+TEKS LAYAR:
+
+### ADEGAN 22 — Hening yang Sebenarnya
+VISUAL: The two adults sit safely against the corridor wall as the amber service lamp settles to steady light. The radio rests dark on the floor. The distant wooden door is closed; no black frame.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Tuas menghantam batasnya. Seluruh suara berhenti bersamaan: desis radio, gesekan kursi, dan hujan yang terdengar dari ruangan tanpa jendela. Untuk pertama kalinya, Saka mendengar napasnya sendiri. Mira masih menggenggam lengan jaketnya. Di tempat tujuh pintu tadi berdiri, hanya ada dinding semen yang dingin. Pintu masuk memperlihatkan halaman basah dan cahaya pagi yang sungguhan.
+TEKS LAYAR:
+
+### ADEGAN 23 — Pesan yang Disimpan
+VISUAL: Outside at first light, Saka gently hands the tape spool to Mira beside the abandoned station entrance. His empty hands are visible; the black radio remains inside the building.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Mereka meninggalkan radio di dalam gedung. Saka hanya membawa pita asli yang telah dipisahkan dari mesin pemancar. Ia menyerahkannya kepada Mira untuk disimpan bersama arsip Dian. Rasa bersalahnya tidak hilang begitu saja, tetapi kini ia mengetahui akhir cerita kakaknya. Ada orang yang memilih menolong, dan ada orang yang masih diberi kesempatan untuk meneruskan pilihan itu.
+TEKS LAYAR:
+
+### ADEGAN 24 — Satu Ketukan Lagi
+VISUAL: Final restrained wide shot inside the empty archive: the labelled spool sits in a closed storage drawer with no readable generated lettering. A wooden chair faces the unlit recorder; a narrow dawn beam remains visible.
+ARAHAN SUTRADARA: Grounded continuous 3D action, motivated camera, readable low light, preserve the state of all props.
+NARASI: Seminggu kemudian, Mira menutup laci arsip setelah memastikan pita itu tidak berada dekat perangkat apa pun. Saat ia berbalik, dari ruang penyimpanan terdengar tiga ketukan. Ia berhenti, mengingat tangan Saka yang gemetar di bawah meja siar. Mira mematikan lampu dan melangkah keluar tanpa menjawab. Kamera tertinggal pada kursi kosong. Perlahan, kursi itu menghadap pintu.
+TEKS LAYAR:

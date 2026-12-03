@@ -1,0 +1,290 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Saka membawa rekaman itu kepada Mira, penjaga arsip terakhir stasiun. Mira mengenali bunyi ketukannya. Enam keluarga pernah menerima rekaman serupa, dan semuanya menyebut seseorang yang sudah meninggal. Ia tidak menertawakan Saka. Ia justru mengambil kunci, senter, dan denah lama, lalu meminta agar perjalanan mereka tidak diberitahukan kepada suara di dalam pita.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_03.voice.trim.wav",
+  "sha256": "b26c19ea06d3b691f03c34cb9a12ccaf6bd0df2f889733f1a29570d01b682e60",
+  "seconds": 25.16,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Saka",
+        "start": 0.1,
+        "end": 0.444013
+      },
+      {
+        "text": "membawa",
+        "start": 0.444013,
+        "end": 1.046036
+      },
+      {
+        "text": "rekaman",
+        "start": 1.046036,
+        "end": 1.648059
+      },
+      {
+        "text": "itu",
+        "start": 1.648059,
+        "end": 1.906069
+      },
+      {
+        "text": "kepada",
+        "start": 1.906069,
+        "end": 2.422089
+      },
+      {
+        "text": "Mira,",
+        "start": 2.422089,
+        "end": 2.766102
+      },
+      {
+        "text": "penjaga",
+        "start": 2.766102,
+        "end": 3.368125
+      },
+      {
+        "text": "arsip",
+        "start": 3.368125,
+        "end": 3.798141
+      },
+      {
+        "text": "terakhir",
+        "start": 3.798141,
+        "end": 4.486167
+      },
+      {
+        "text": "stasiun.",
+        "start": 4.486167,
+        "end": 5.08819
+      },
+      {
+        "text": "Mira",
+        "start": 5.08819,
+        "end": 5.432203
+      },
+      {
+        "text": "mengenali",
+        "start": 5.432203,
+        "end": 6.206233
+      },
+      {
+        "text": "bunyi",
+        "start": 6.206233,
+        "end": 6.636249
+      },
+      {
+        "text": "ketukannya.",
+        "start": 6.636249,
+        "end": 7.496282
+      },
+      {
+        "text": "Enam",
+        "start": 7.496282,
+        "end": 7.840295
+      },
+      {
+        "text": "keluarga",
+        "start": 7.840295,
+        "end": 8.528321
+      },
+      {
+        "text": "pernah",
+        "start": 8.528321,
+        "end": 9.044341
+      },
+      {
+        "text": "menerima",
+        "start": 9.044341,
+        "end": 9.732367
+      },
+      {
+        "text": "rekaman",
+        "start": 9.732367,
+        "end": 10.33439
+      },
+      {
+        "text": "serupa,",
+        "start": 10.33439,
+        "end": 10.85041
+      },
+      {
+        "text": "dan",
+        "start": 10.85041,
+        "end": 11.10842
+      },
+      {
+        "text": "semuanya",
+        "start": 11.10842,
+        "end": 11.796446
+      },
+      {
+        "text": "menyebut",
+        "start": 11.796446,
+        "end": 12.484472
+      },
+      {
+        "text": "seseorang",
+        "start": 12.484472,
+        "end": 13.258502
+      },
+      {
+        "text": "yang",
+        "start": 13.258502,
+        "end": 13.602515
+      },
+      {
+        "text": "sudah",
+        "start": 13.602515,
+        "end": 14.032531
+      },
+      {
+        "text": "meninggal.",
+        "start": 14.032531,
+        "end": 14.806561
+      },
+      {
+        "text": "Ia",
+        "start": 14.806561,
+        "end": 14.978567
+      },
+      {
+        "text": "tidak",
+        "start": 14.978567,
+        "end": 15.408584
+      },
+      {
+        "text": "menertawakan",
+        "start": 15.408584,
+        "end": 16.440623
+      },
+      {
+        "text": "Saka.",
+        "start": 16.440623,
+        "end": 16.784636
+      },
+      {
+        "text": "Ia",
+        "start": 16.784636,
+        "end": 16.956643
+      },
+      {
+        "text": "justru",
+        "start": 16.956643,
+        "end": 17.472662
+      },
+      {
+        "text": "mengambil",
+        "start": 17.472662,
+        "end": 18.246692
+      },
+      {
+        "text": "kunci,",
+        "start": 18.246692,
+        "end": 18.676708
+      },
+      {
+        "text": "senter,",
+        "start": 18.676708,
+        "end": 19.192728
+      },
+      {
+        "text": "dan",
+        "start": 19.192728,
+        "end": 19.450738
+      },
+      {
+        "text": "denah",
+        "start": 19.450738,
+        "end": 19.880754
+      },
+      {
+        "text": "lama,",
+        "start": 19.880754,
+        "end": 20.224767
+      },
+      {
+        "text": "lalu",
+        "start": 20.224767,
+        "end": 20.56878
+      },
+      {
+        "text": "meminta",
+        "start": 20.56878,
+        "end": 21.170803
+      },
+      {
+        "text": "agar",
+        "start": 21.170803,
+        "end": 21.514816
+      },
+      {
+        "text": "perjalanan",
+        "start": 21.514816,
+        "end": 22.374849
+      },
+      {
+        "text": "mereka",
+        "start": 22.374849,
+        "end": 22.890869
+      },
+      {
+        "text": "tidak",
+        "start": 22.890869,
+        "end": 23.320885
+      },
+      {
+        "text": "diberitahukan",
+        "start": 23.320885,
+        "end": 24.438928
+      },
+      {
+        "text": "kepada",
+        "start": 24.438928,
+        "end": 24.954948
+      },
+      {
+        "text": "suara",
+        "start": 24.954948,
+        "end": 25.384964
+      },
+      {
+        "text": "di",
+        "start": 25.384964,
+        "end": 25.55697
+      },
+      {
+        "text": "dalam",
+        "start": 25.55697,
+        "end": 25.986987
+      },
+      {
+        "text": "pita.",
+        "start": 25.986987,
+        "end": 26.331
+      }
+    ]
+  }
+}

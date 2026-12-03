@@ -1,0 +1,325 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Dian merekam pesan ketika asap sudah memenuhi ruang siar. Ia tahu panggilannya mungkin tidak terjawab. Suaranya justru berpesan agar Saka tidak datang, karena panel harus ditutup dari dalam. Ia telah memilih tinggal untuk menahan api menjalar ke rumah penjaga. Saka menangis tanpa mengucapkan sepatah kata. Selama delapan tahun, ia mengingat bunyi dering, tetapi tidak pernah mendengar keberanian kakaknya.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_17.voice.trim.wav",
+  "sha256": "d69756fba2ad06f35edb9f96f5e1ed69d73d063333761e04d12b1c65ed50767f",
+  "seconds": 26.74,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Dian",
+        "start": 0.1,
+        "end": 0.427753
+      },
+      {
+        "text": "merekam",
+        "start": 0.427753,
+        "end": 1.001321
+      },
+      {
+        "text": "pesan",
+        "start": 1.001321,
+        "end": 1.411012
+      },
+      {
+        "text": "ketika",
+        "start": 1.411012,
+        "end": 1.902641
+      },
+      {
+        "text": "asap",
+        "start": 1.902641,
+        "end": 2.230394
+      },
+      {
+        "text": "sudah",
+        "start": 2.230394,
+        "end": 2.640085
+      },
+      {
+        "text": "memenuhi",
+        "start": 2.640085,
+        "end": 3.295591
+      },
+      {
+        "text": "ruang",
+        "start": 3.295591,
+        "end": 3.705282
+      },
+      {
+        "text": "siar.",
+        "start": 3.705282,
+        "end": 4.033035
+      },
+      {
+        "text": "Ia",
+        "start": 4.033035,
+        "end": 4.196912
+      },
+      {
+        "text": "tahu",
+        "start": 4.196912,
+        "end": 4.524665
+      },
+      {
+        "text": "panggilannya",
+        "start": 4.524665,
+        "end": 5.507924
+      },
+      {
+        "text": "mungkin",
+        "start": 5.507924,
+        "end": 6.081491
+      },
+      {
+        "text": "tidak",
+        "start": 6.081491,
+        "end": 6.491182
+      },
+      {
+        "text": "terjawab.",
+        "start": 6.491182,
+        "end": 7.146688
+      },
+      {
+        "text": "Suaranya",
+        "start": 7.146688,
+        "end": 7.802194
+      },
+      {
+        "text": "justru",
+        "start": 7.802194,
+        "end": 8.293824
+      },
+      {
+        "text": "berpesan",
+        "start": 8.293824,
+        "end": 8.949329
+      },
+      {
+        "text": "agar",
+        "start": 8.949329,
+        "end": 9.277082
+      },
+      {
+        "text": "Saka",
+        "start": 9.277082,
+        "end": 9.604835
+      },
+      {
+        "text": "tidak",
+        "start": 9.604835,
+        "end": 10.014526
+      },
+      {
+        "text": "datang,",
+        "start": 10.014526,
+        "end": 10.506156
+      },
+      {
+        "text": "karena",
+        "start": 10.506156,
+        "end": 10.997785
+      },
+      {
+        "text": "panel",
+        "start": 10.997785,
+        "end": 11.407476
+      },
+      {
+        "text": "harus",
+        "start": 11.407476,
+        "end": 11.817168
+      },
+      {
+        "text": "ditutup",
+        "start": 11.817168,
+        "end": 12.390735
+      },
+      {
+        "text": "dari",
+        "start": 12.390735,
+        "end": 12.718488
+      },
+      {
+        "text": "dalam.",
+        "start": 12.718488,
+        "end": 13.128179
+      },
+      {
+        "text": "Ia",
+        "start": 13.128179,
+        "end": 13.292056
+      },
+      {
+        "text": "telah",
+        "start": 13.292056,
+        "end": 13.701747
+      },
+      {
+        "text": "memilih",
+        "start": 13.701747,
+        "end": 14.275315
+      },
+      {
+        "text": "tinggal",
+        "start": 14.275315,
+        "end": 14.848882
+      },
+      {
+        "text": "untuk",
+        "start": 14.848882,
+        "end": 15.258574
+      },
+      {
+        "text": "menahan",
+        "start": 15.258574,
+        "end": 15.832141
+      },
+      {
+        "text": "api",
+        "start": 15.832141,
+        "end": 16.077956
+      },
+      {
+        "text": "menjalar",
+        "start": 16.077956,
+        "end": 16.733462
+      },
+      {
+        "text": "ke",
+        "start": 16.733462,
+        "end": 16.897338
+      },
+      {
+        "text": "rumah",
+        "start": 16.897338,
+        "end": 17.307029
+      },
+      {
+        "text": "penjaga.",
+        "start": 17.307029,
+        "end": 17.880597
+      },
+      {
+        "text": "Saka",
+        "start": 17.880597,
+        "end": 18.20835
+      },
+      {
+        "text": "menangis",
+        "start": 18.20835,
+        "end": 18.863856
+      },
+      {
+        "text": "tanpa",
+        "start": 18.863856,
+        "end": 19.273547
+      },
+      {
+        "text": "mengucapkan",
+        "start": 19.273547,
+        "end": 20.174868
+      },
+      {
+        "text": "sepatah",
+        "start": 20.174868,
+        "end": 20.748435
+      },
+      {
+        "text": "kata.",
+        "start": 20.748435,
+        "end": 21.076188
+      },
+      {
+        "text": "Selama",
+        "start": 21.076188,
+        "end": 21.567818
+      },
+      {
+        "text": "delapan",
+        "start": 21.567818,
+        "end": 22.141385
+      },
+      {
+        "text": "tahun,",
+        "start": 22.141385,
+        "end": 22.551076
+      },
+      {
+        "text": "ia",
+        "start": 22.551076,
+        "end": 22.714953
+      },
+      {
+        "text": "mengingat",
+        "start": 22.714953,
+        "end": 23.452397
+      },
+      {
+        "text": "bunyi",
+        "start": 23.452397,
+        "end": 23.862088
+      },
+      {
+        "text": "dering,",
+        "start": 23.862088,
+        "end": 24.353718
+      },
+      {
+        "text": "tetapi",
+        "start": 24.353718,
+        "end": 24.845347
+      },
+      {
+        "text": "tidak",
+        "start": 24.845347,
+        "end": 25.255038
+      },
+      {
+        "text": "pernah",
+        "start": 25.255038,
+        "end": 25.746668
+      },
+      {
+        "text": "mendengar",
+        "start": 25.746668,
+        "end": 26.484112
+      },
+      {
+        "text": "keberanian",
+        "start": 26.484112,
+        "end": 27.303494
+      },
+      {
+        "text": "kakaknya.",
+        "start": 27.303494,
+        "end": 27.959
+      }
+    ]
+  }
+}

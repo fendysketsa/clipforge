@@ -1,0 +1,58 @@
+{
+  "source_release": "2bac8272f9f4f6ba73ecaf29bc97b333f87aeed73a8cdd07c3d1044568891948",
+  "implementation": {
+    "local_vision_model": "qwen3-vl:4b-instruct-q4_K_M",
+    "overlapping_detail_regions": 18,
+    "generic_subjects": true,
+    "confirmed_rejected_pattern_veto": true,
+    "repair_variants_per_asset": 1,
+    "persistent_repair_checkpoint": true,
+    "identity_reference": true,
+    "local_ai_super_resolution": true,
+    "restrained_denoising_and_sharpening": true,
+    "shared_gpu_lease": true,
+    "bounded_native_memory": true,
+    "full_story_independent_qc_still_required": true
+  },
+  "validation": {
+    "whole_backend_tests_passed": 4076,
+    "whole_backend_tests_skipped": 1,
+    "later_focused_tests_passed": 195,
+    "readiness_change_tests_passed": 70,
+    "real_neural_motion_seconds": 1,
+    "real_finished_width": 1080,
+    "real_finished_height": 1920,
+    "real_finished_frames": 30,
+    "all_super_resolution_frame_layouts_checked": true,
+    "final_video_vision_passed": true,
+    "detail_regions_passed": 18,
+    "vision_sampled_frame_indices": [
+      0,
+      4,
+      6,
+      15,
+      29
+    ],
+    "original_source_unchanged": true,
+    "unsupported_native_mask_edit_rejected_http": 422,
+    "disposable_2b_calibration_model_removed": true,
+    "diff_whitespace_check": "passed"
+  },
+  "artifact": {
+    "file": "/www/wwwroot/clipper/clipforge/reports/facebook-3d-motion-20261203/elbow-repair/child-elbow-polished-v2-1080p.mp4",
+    "sha256": "8fac0b0b3938ead10a371482e0e437cdae46068fe81606f114c2104faf555617",
+    "quality_receipt": "/www/wwwroot/clipper/clipforge/reports/facebook-3d-motion-20261203/elbow-repair/child-elbow-polished-v2-1080p.mp4.visual-qc.json",
+    "full_story_rendered": false,
+    "publication_allowed": false
+  },
+  "activation": {
+    "host_generator_reloaded": true,
+    "host_generator_ready": true,
+    "host_graphics_finishing_version": 1,
+    "backend_rebuilt": false,
+    "backend_port_8010": "connection_refused",
+    "frontend_port_3000_http": 200,
+    "deployment_blocker": "sudo requires an interactive password; run the standard command in the user terminal",
+    "buildx_disk_usage": "not measured because no rebuild could be performed"
+  }
+}

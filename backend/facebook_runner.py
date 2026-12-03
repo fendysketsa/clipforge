@@ -374,6 +374,17 @@ class Runner:
             self.update(key,status='cancelled',message=str(exc))
         except Exception as exc:
             message=originals.qc.safe_error_detail(exc)
+            from facebook_visual_quality import VisualInspectionUnavailable,VisualQualityRejected
+            if isinstance(exc,VisualInspectionUnavailable):
+                api.set_job(job_id,status='queued',progress_stage='visual_qc',progress_detail=message,error=None)
+                self.update(key,status='qc_wait',message=message,last_qc_at=now(),
+                    qc_attempts=row.get('qc_attempts',0)+1,
+                    **recovery.qc_wait_changes(dict(qc_attempts=row.get('qc_attempts',0)+1),{}))
+                return
+            if isinstance(exc,VisualQualityRejected):
+                api.set_job(job_id,status='failed',clips=[],finished_at=now(),error=message)
+                self.update(key,status='dropped',message=message,recovery_action='visual_repair_exhausted')
+                return
             # Keep a successfully rendered file for a pre-submission retry.
             with api.jobs_lock:completed=bool(api.jobs.get(job_id) and api.jobs[job_id].status=='completed')
             if not completed:api.set_job(job_id,status='failed',finished_at=now(),error=message)

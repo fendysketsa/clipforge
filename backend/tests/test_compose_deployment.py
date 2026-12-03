@@ -133,6 +133,7 @@ def test_bot_preparation_requires_verified_frontend(project,tmp_path,monkeypatch
 
 
 def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
+    from horror_cinema import capabilities as horror_capabilities
     payloads={'/api/ai-office':{'version':1,'enabled':False,'worker_running':False,'director':{'model':'digital_leader','skills_applied':11,'skills_total':11,'learning':{'index_fresh':True,'total':7}},'capabilities':dict(supervised_workers=True,persisted_decisions=True,operator_settings_preserved=True,publication_gates_preserved=True,no_parallel_production_owner=True)},'/api/runtime/source-download':{'version':1,'transport_retry_delays':[2,5],'bounded_transport_retries':True,'redacted_diagnostics':True,'same_strategy_partial_resume':True,'rights_and_auth_gates_preserved':True},'/api/uploads/attention':{'version':1,'rejected_upload_cleanup_version':1,'terminal_claim_action':'DROP_SOURCE','rejected_upload_archive':True,'autonomous_backlog_version':1,'terminal_attention_archive':True,'local_reconciliation_during_upload':True,'history_auto_disposition':True,'enabled':True,'worker_running':True},'/api/health':{'status':'ok'},'/api/tiktok/config':{'duplicate_guard_version':2,'cron_draft_policy':'discard'},
       '/api/ai-office/yt-skills':{'version':1,'total':11,'applied':11,'skills':[
           {'id':key,'name':key,'applied':True} for key in (
@@ -173,9 +174,12 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
     payloads['/api/facebook/config']['production_engine']={
         'story_variety_version':1,'full_history_topic_guard':True,'retired_pak_rt':True,
         'storytelling_version':1,'storytelling_target_seconds':120,
-        'version':2,'action_driven_animation':False,'motion_direction_version':1,'generated_raster_keyframes':True,
-        'default_production_version':2,'default_story_engine':{'engine':'cinematic_illustrated_film'}}
+        'version':2,'action_driven_animation':True,'motion_direction_version':1,'generated_raster_keyframes':True,
+        'default_production_version':2,'default_story_engine':{'engine':'cinematic_illustrated_film',
+            'motion_kind':'image_conditioned_3d_video','motion_version':1,
+            'visual_preflight_version':1,'graphics_finishing_version':1}}
     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
+    payloads['/api/long-animate/horror']=horror_capabilities()
     assert deploy.backend_contract('http://local')['cron_enabled'] is False
     assert deploy.backend_contract('http://local')['long_strategy_version'] == 2
     office = payloads['/api/ai-office']

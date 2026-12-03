@@ -1,0 +1,520 @@
+{
+  "identity": {
+    "version": 1,
+    "policy_sha256": "dc622aac529d72c7e3896e6087b48412f1edff65481331767a4a5b80622c6e82",
+    "media_sha256": "c88458906ff4213f6231b82411362a991974be4824de870bcb6d452b008bc0d7",
+    "context": "Stylized 3D schoolboy with black hair and a blue shirt, seated at a wooden classroom desk with arms resting on it. Other pupils in the classroom background.",
+    "moving": false,
+    "reference_sha256": null,
+    "model_digest": "afc393e3572c07db0bc84aa460d928a16c75f3fbb9ca9e0dccc4fbd2dafb573e"
+  },
+  "result": {
+    "decision": "PASS",
+    "confidence": 0.9,
+    "checks": {
+      "structure": true,
+      "connections": true,
+      "clean_edges": true,
+      "surface_quality": true,
+      "sharpness": true,
+      "composition": true,
+      "identity": true,
+      "temporal_coherence": true
+    },
+    "defects": [],
+    "evidence": [
+      "The artwork is a coherent, high-quality digital rendering of a classroom scene with the subject as a stylized 3D character. The structure and connections are consistent across all views, with no split"
+    ],
+    "accepted": true
+  },
+  "temporal": null,
+  "detail_reviews": [
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a stylized 3D character with smooth, natural-looking skin and fabric folds. The blue shirt has intentional seams and button details that are consistent with the design. The "
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a stylized 3D character with smooth, natural-looking folds in the blue shirt and consistent lighting. The fabric shows subtle texture and realistic wear patterns without any"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a stylized 3D model of a schoolboy with black hair and a blue shirt, seated at a wooden desk. The arms are resting on the desk, showing natural folds in the fabric and clean"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a person's hands resting on a wooden desk, with the subject wearing a blue shirt. The clothing and skin are rendered with natural folds and gentle shading, consistent with a"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a stylized 3D character with smooth, natural folds in the blue shirt and realistic shading. The fabric appears to be part of an intentional design element rather than a cut,"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a stylized 3D character, likely a schoolboy in a blue shirt. The focus on the torso and arms shows natural folds and gentle shading that are consistent with intended design."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image shows a close-up of a wooden desk with visible wear and tear, including scratches and small holes. A hand is resting on the surface, and there are no cutout-shaped diagonal slots or detached"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a clean, high-resolution close-up of an animated character with smooth surface textures and natural lighting. The edges are well-defined without cutouts or jagged boundaries; the fabric's"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image shows a close-up of a wooden desk with visible wear and tear, including chipped edges and scratches. The metal legs are painted gray and show intentional mechanical seams and bolts. A blue-c"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a wooden desk with natural grain and minor scratches, showing realistic surface texture. A hand rests on the edge of the table; its fingers are positioned in a relaxed way,\u202f"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a stylized 3D character with black hair and blue clothing, viewed from the side. The subject's ear and part of their face are visible in sharp detail against a softly out-of"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a stylized 3D character with smooth, natural-looking skin and hair. The facial features are well-defined with subtle shading that creates depth without harsh lines or cutouts. There"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a stylized 3D character with black hair, showing natural and intentional folds in the hair strands. The surface edges are smooth and continuous without cutouts or sharp sliv"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a stylized 3D character with black hair, viewed from the side. The subject's head and ear are clearly defined against a blurred background showing a window and classroom. A "
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of a stylized 3D character with black hair and large eyes, set in a classroom. The background shows depth-of-field blur consistent with the scene's context. There are no cutout"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of black hair with natural, layered strands and subtle highlights. The background shows soft blur consistent with depth-of-field effects from a camera lens. There are no cutout"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image shows a close-up of a person's back with black hair, viewed from the side. The background is softly blurred and includes a window with horizontal blinds, suggesting an indoor setting. There"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.9,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The image is a close-up of the back of a person's head with black hair, viewed from behind. The background shows a blurred classroom setting including a green chalkboard and an out-of-focus horizontal"
+        ],
+        "accepted": true
+      }
+    }
+  ],
+  "publication_allowed": false
+}

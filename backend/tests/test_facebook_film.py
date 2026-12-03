@@ -45,7 +45,8 @@ def test_new_contract_does_not_migrate_existing_vectors(film_plan):
     legacy=stories.plan('old', 'reel', 'berbagi buku dengan teman di sekolah',style='moral_anak')
     stories.verify_plan(legacy)
     assert legacy['render_engine']=='motlab'
-    assert production.capabilities()['default_story_engine']['character_animation'] is False
+    assert production.capabilities()['default_story_engine']['character_animation'] is True
+    assert film.capabilities(moving=False)['character_animation'] is False
 
 
 @pytest.mark.parametrize('version',[1,2])
@@ -94,6 +95,40 @@ def test_provider_unavailable_stops_before_tts_or_vector(film_plan,tmp_path,monk
     assert not (tmp_path/'source-plan.json').exists()
 
 
+def test_new_motion_plan_waits_before_voice_and_keeps_legacy_plan(film_plan,tmp_path,monkeypatch):
+    p=deepcopy(film_plan)
+    for scene in p['production']['scenes']:
+        for shot in scene['shots']:
+            shot['motion_prompt']='The same 3D boy gently moves the book and looks toward his friend, fixed camera.'
+    moving=film.animated_plan(p)
+    assert film_plan['production']['motion_kind']=='camera_over_still_artwork'
+    monkeypatch.setattr(film,'require_provider',lambda:None)
+    def held():raise ValueError('motion not ready')
+    monkeypatch.setattr(film.motion3d,'require_provider',held)
+    monkeypatch.setattr(originals,'voice',lambda *a,**k:pytest.fail('TTS must wait for video readiness'))
+    with pytest.raises(ValueError,match='motion not ready'):film.render(moving,tmp_path,lambda *a:None)
+
+
+def test_motion_review_samples_two_positions_of_every_shot():
+    stamp=dict(motion_kind=film.motion3d.MOTION,assets=[
+        dict(start_frame=i*150,end_frame=(i+1)*150,
+             neural_motion=dict(segments=[dict(frames=75),dict(frames=75)])) for i in range(24)])
+    stamps=film.review_timestamps(stamp,120)
+    assert len(stamps)<=98
+    assert all((i*5+offset) in stamps for i in range(24) for offset in (.25,2.25,2.75,4.75))
+
+
+def test_failed_image_inspection_stops_before_character_animation(film_plan,tmp_path,monkeypatch):
+    shot={**film_plan['production']['scenes'][0]['shots'][0], 'shot_id':'SHOT_001','scene_id':'SCENE_001',
+          'start_frame':0,'end_frame':30,'duration':1,'motion_prompt':'The same 3D character gently nods.'}
+    monkeypatch.setattr(film,'timeline',lambda *a:[shot])
+    def reject(*a,**k):raise ValueError('joint not clean')
+    monkeypatch.setattr(film.visual_quality,'checked_image',reject)
+    monkeypatch.setattr(film.motion3d,'render_shot',lambda *a:pytest.fail('bad image entered animation'))
+    with pytest.raises(ValueError,match='joint not clean'):
+        film.render_picture(film_plan,[],1,tmp_path,lambda *a:None)
+
+
 def test_image_response_cannot_redirect_or_become_a_blank_placeholder(tmp_path,monkeypatch):
     monkeypatch.setattr(film,'urlopen',lambda *a,**k:io.BytesIO(b'{"data":[{"url":"http://untrusted/asset"}]}'))
     with pytest.raises(ValueError,match='tidak diganti'):film.generate_image('prompt',tmp_path/'x.png',42,'9:16')
@@ -116,7 +151,8 @@ def test_native_image_controls_preserve_authored_framing_and_seed(tmp_path,monke
     assert native['negative_prompt']==film.NEGATIVE and calls[0]['size']=='1024x576'
 
 
-def test_image_evidence_tampering_cannot_keep_upload_eligibility(tmp_path):
+def test_image_evidence_tampering_cannot_keep_upload_eligibility(tmp_path,monkeypatch):
+    monkeypatch.setattr(film.visual_quality,'verify_image',lambda *a:None)
     directory=tmp_path/'film_project';directory.mkdir()
     (directory/'captions.ass').write_text('timed captions')
     (directory/'silent.mp4').write_bytes(b'hashed intermediate; final decode is checked separately')
@@ -124,7 +160,8 @@ def test_image_evidence_tampering_cannot_keep_upload_eligibility(tmp_path):
     for index in range(6):
         image=directory/f'{index}.png';video=directory/f'{index}.mp4'
         image.write_bytes(b'original raster');video.write_bytes(b'original camera encode')
-        assets.append(dict(image=image.name,video=video.name,image_sha256=film.sha(image),video_sha256=film.sha(video)))
+        assets.append(dict(image=image.name,video=video.name,prompt='authored original scene',
+                           image_sha256=film.sha(image),video_sha256=film.sha(video)))
     stamp=dict(version=2,engine=film.ENGINE,source_sha256=film.sha(film.__file__),assets=assets,
                caption_sha256=film.sha(directory/'captions.ass'),silent_sha256=film.sha(directory/'silent.mp4'))
     (directory/'manifest.json').write_text(json.dumps(stamp))

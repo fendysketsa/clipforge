@@ -1,0 +1,300 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Mira melihat goresan pada gulungan pita. Goresan itu tidak cocok dengan arah putar perekam. Ia membalik pita secara manual, dan di sela desis terdengar suara Dian yang berbeda: lebih lemah, tetapi tenang. Ada pesan tentang panel pemutus di bawah meja siar. Sebelum kalimatnya selesai, radio Saka mengeluarkan jeritan pendek yang menenggelamkan rekaman itu.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_10.voice.trim.wav",
+  "sha256": "013c76f9d135e1b5288b2d425d1f5db45d24b5239d6923f6af81558b5bfd654d",
+  "seconds": 23.65,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Mira",
+        "start": 0.1,
+        "end": 0.435959
+      },
+      {
+        "text": "melihat",
+        "start": 0.435959,
+        "end": 1.023888
+      },
+      {
+        "text": "goresan",
+        "start": 1.023888,
+        "end": 1.611817
+      },
+      {
+        "text": "pada",
+        "start": 1.611817,
+        "end": 1.947776
+      },
+      {
+        "text": "gulungan",
+        "start": 1.947776,
+        "end": 2.619695
+      },
+      {
+        "text": "pita.",
+        "start": 2.619695,
+        "end": 2.955654
+      },
+      {
+        "text": "Goresan",
+        "start": 2.955654,
+        "end": 3.543583
+      },
+      {
+        "text": "itu",
+        "start": 3.543583,
+        "end": 3.795553
+      },
+      {
+        "text": "tidak",
+        "start": 3.795553,
+        "end": 4.215502
+      },
+      {
+        "text": "cocok",
+        "start": 4.215502,
+        "end": 4.635451
+      },
+      {
+        "text": "dengan",
+        "start": 4.635451,
+        "end": 5.13939
+      },
+      {
+        "text": "arah",
+        "start": 5.13939,
+        "end": 5.475349
+      },
+      {
+        "text": "putar",
+        "start": 5.475349,
+        "end": 5.895298
+      },
+      {
+        "text": "perekam.",
+        "start": 5.895298,
+        "end": 6.483227
+      },
+      {
+        "text": "Ia",
+        "start": 6.483227,
+        "end": 6.651207
+      },
+      {
+        "text": "membalik",
+        "start": 6.651207,
+        "end": 7.323125
+      },
+      {
+        "text": "pita",
+        "start": 7.323125,
+        "end": 7.659085
+      },
+      {
+        "text": "secara",
+        "start": 7.659085,
+        "end": 8.163024
+      },
+      {
+        "text": "manual,",
+        "start": 8.163024,
+        "end": 8.666963
+      },
+      {
+        "text": "dan",
+        "start": 8.666963,
+        "end": 8.918932
+      },
+      {
+        "text": "di",
+        "start": 8.918932,
+        "end": 9.086912
+      },
+      {
+        "text": "sela",
+        "start": 9.086912,
+        "end": 9.422871
+      },
+      {
+        "text": "desis",
+        "start": 9.422871,
+        "end": 9.84282
+      },
+      {
+        "text": "terdengar",
+        "start": 9.84282,
+        "end": 10.598729
+      },
+      {
+        "text": "suara",
+        "start": 10.598729,
+        "end": 11.018678
+      },
+      {
+        "text": "Dian",
+        "start": 11.018678,
+        "end": 11.354637
+      },
+      {
+        "text": "yang",
+        "start": 11.354637,
+        "end": 11.690597
+      },
+      {
+        "text": "berbeda:",
+        "start": 11.690597,
+        "end": 12.278525
+      },
+      {
+        "text": "lebih",
+        "start": 12.278525,
+        "end": 12.698475
+      },
+      {
+        "text": "lemah,",
+        "start": 12.698475,
+        "end": 13.118424
+      },
+      {
+        "text": "tetapi",
+        "start": 13.118424,
+        "end": 13.622363
+      },
+      {
+        "text": "tenang.",
+        "start": 13.622363,
+        "end": 14.126302
+      },
+      {
+        "text": "Ada",
+        "start": 14.126302,
+        "end": 14.378271
+      },
+      {
+        "text": "pesan",
+        "start": 14.378271,
+        "end": 14.79822
+      },
+      {
+        "text": "tentang",
+        "start": 14.79822,
+        "end": 15.386149
+      },
+      {
+        "text": "panel",
+        "start": 15.386149,
+        "end": 15.806098
+      },
+      {
+        "text": "pemutus",
+        "start": 15.806098,
+        "end": 16.394027
+      },
+      {
+        "text": "di",
+        "start": 16.394027,
+        "end": 16.562007
+      },
+      {
+        "text": "bawah",
+        "start": 16.562007,
+        "end": 16.981956
+      },
+      {
+        "text": "meja",
+        "start": 16.981956,
+        "end": 17.317915
+      },
+      {
+        "text": "siar.",
+        "start": 17.317915,
+        "end": 17.653875
+      },
+      {
+        "text": "Sebelum",
+        "start": 17.653875,
+        "end": 18.241803
+      },
+      {
+        "text": "kalimatnya",
+        "start": 18.241803,
+        "end": 19.081702
+      },
+      {
+        "text": "selesai,",
+        "start": 19.081702,
+        "end": 19.669631
+      },
+      {
+        "text": "radio",
+        "start": 19.669631,
+        "end": 20.08958
+      },
+      {
+        "text": "Saka",
+        "start": 20.08958,
+        "end": 20.425539
+      },
+      {
+        "text": "mengeluarkan",
+        "start": 20.425539,
+        "end": 21.433417
+      },
+      {
+        "text": "jeritan",
+        "start": 21.433417,
+        "end": 22.021346
+      },
+      {
+        "text": "pendek",
+        "start": 22.021346,
+        "end": 22.525285
+      },
+      {
+        "text": "yang",
+        "start": 22.525285,
+        "end": 22.861244
+      },
+      {
+        "text": "menenggelamkan",
+        "start": 22.861244,
+        "end": 24.037102
+      },
+      {
+        "text": "rekaman",
+        "start": 24.037102,
+        "end": 24.625031
+      },
+      {
+        "text": "itu.",
+        "start": 24.625031,
+        "end": 24.877
+      }
+    ]
+  }
+}

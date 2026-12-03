@@ -16458,6 +16458,14 @@ def normalize_job_request(request: ClipJobRequest) -> ClipJobRequest:
         data["background_mode"] = "keep"
         data["url"] = ""
         data["source_file"] = ""
+        from horror_cinema import selected as horror_selected
+        if horror_selected(request.script_text):
+            from horror_cinema import planner_config as horror_planner_config
+            local=horror_planner_config(AIConfig(enabled=request.ai_enabled,base_url=request.ai_base_url,
+                model=request.ai_model,api_key=request.ai_api_key))
+            data.update(compilation_target_seconds=600,story_aspect_ratio='16:9',
+                publication_review_required=True,auto_upload_youtube=False,
+                ai_base_url=local.base_url,ai_model=local.model,ai_api_key=local.api_key)
     elif request.clip_mode == "original_rebuild":
         data["top"] = 1
         data["burn_subtitles"] = True
@@ -16924,6 +16932,9 @@ def clipper_worker_environment(request: ClipJobRequest) -> dict[str, str]:
         if request.scheduled_original_story:
             storyboard_provider = 'off'  # Preserve the generated recurring character, without stock substitution.
         environment["LONG_ANIMATE_VIDEO_PROVIDER"] = storyboard_provider
+        from horror_cinema import selected as horror_selected
+        if horror_selected(request.script_text):
+            environment['LONG_ANIMATE_VIDEO_PROVIDER']='wan_local'
     for scheduler_flag in (
         "CLIPFORGE_CRON_DIRECTOR_EFFECTS",
         "SHORTS_SCHEDULED_HUMAN_EDITOR_ENABLED",
@@ -29228,6 +29239,12 @@ def create_storyboard_preview(
     return build_storyboard_preview(request)
 
 
+@app.get('/api/long-animate/horror')
+def horror_cinema_capabilities():
+    from horror_cinema import capabilities,DEFAULT_PREMISE
+    return dict(**capabilities(),example_premise=DEFAULT_PREMISE)
+
+
 def build_storyboard_preview(
     request: StoryboardPreviewRequest,
     progress: Callable[[dict[str, Any]], None] | None = None,
@@ -29236,6 +29253,15 @@ def build_storyboard_preview(
         if progress is not None:
             progress({"type": "progress", "stage": stage, "detail": detail, **fields})
 
+    from horror_cinema import selected as horror_selected, local_planner as horror_local_planner
+    if horror_selected(request.story_text):
+        from horror_cinema import planner_config as horror_planner_config
+        try:
+            local=horror_planner_config(AIConfig(enabled=request.ai_enabled,base_url=request.ai_base_url,model=request.ai_model))
+            horror_local_planner(local)
+        except (OSError,ValueError) as error:raise HTTPException(status_code=400,detail=str(error)) from error
+        request=request.model_copy(update=dict(target_duration_seconds=600,story_aspect_ratio='16:9',
+            ai_base_url=local.base_url,ai_model=local.model,ai_api_key=local.api_key))
     report("script", "AI sedang menyusun naskah, dialog, dan urutan adegan.")
     raw_story = request.story_text.strip()
     if is_hypit_quick_prompt(raw_story):
@@ -29284,6 +29310,14 @@ def build_storyboard_preview(
         require_real_image_provider,
     )
 
+    horror_mode=horror_selected(raw_story)
+    if horror_mode:
+        from facebook_film import require_provider as require_real_image_provider
+        from horror_cinema import checked_image as horror_checked_image
+        def generate_shot_image_with_qa(shot,path,art_bible,*,style_reference=None,character_reference=None):
+            return horror_checked_image(shot,path,art_bible,reference=character_reference or style_reference,
+                progress=lambda message:report('visual_qc',message))
+
     ai_config = AIConfig(
         enabled=True,
         base_url=request.ai_base_url.strip(),
@@ -29309,9 +29343,16 @@ def build_storyboard_preview(
 
     storyboard_id = uuid.uuid4().hex
     preview_dir = OUTPUTS_DIR / "storyboards" / storyboard_id
+    if horror_mode:
+        from deployment_runtime import write_json as write_profile_json
+        write_profile_json(preview_dir/'horror-profile.json',dict(version=1,local_only=True))
     scenes: list[StoryboardPreviewScene] = []
     with output_aspect_ratio(request.story_aspect_ratio):
         storyboard = _fallback_storyboard(production_script)
+        if horror_mode:
+            from horror_cinema import direct as direct_horror
+            try:storyboard=direct_horror(storyboard)
+            except ValueError as error:raise HTTPException(status_code=502,detail=str(error)) from error
         source_sections = _scene_sections(production_script)
         if len(storyboard.scenes) < 3 or len(source_sections) != len(storyboard.scenes):
             raise HTTPException(
@@ -29373,6 +29414,9 @@ def build_storyboard_preview(
             )
 
     image_base, image_model, _image_key = _image_endpoint()
+    if horror_mode:
+        from facebook_film import endpoint as local_image_endpoint
+        image_base,image_model=local_image_endpoint(),'z-image-turbo'
     image_label = (
         _remote_provider_label(image_base, image_model)
         if image_base
@@ -29410,6 +29454,7 @@ def build_storyboard_preview(
             image_provider=StoryboardImageProvider(
                 ready=image_ready, provider=image_label, model=image_model, message=image_message,
             ),
+            animation_mode='local_wan_vace_horror_3d' if horror_mode else 'approved_keyframe_scene_cinema',
         )
 
     report(
@@ -29518,7 +29563,6 @@ def regenerate_storyboard_keyframe(
         require_real_image_provider,
     )
 
-    require_real_image_provider()
     preview_dir = (OUTPUTS_DIR / "storyboards" / request.storyboard_id).resolve()
     root = (OUTPUTS_DIR / "storyboards").resolve()
     try:
@@ -29526,6 +29570,15 @@ def regenerate_storyboard_keyframe(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Storyboard ID tidak valid.") from exc
     preview_dir.mkdir(parents=True, exist_ok=True)
+    horror_mode=(preview_dir/'horror-profile.json').is_file()
+    if horror_mode:
+        from facebook_film import require_provider as require_real_image_provider
+        from horror_cinema import checked_image as horror_checked_image
+        request=request.model_copy(update=dict(story_aspect_ratio='16:9'))
+        def generate_shot_image_with_qa(shot,path,art_bible,*,style_reference=None,character_reference=None):
+            return horror_checked_image(shot,path,art_bible,reference=character_reference or style_reference,
+                variant=uuid.uuid4().hex)
+    require_real_image_provider()
     scene = request.scene
     visual = scene.visual_prompt.strip() or scene.narration.strip()
     if not visual:

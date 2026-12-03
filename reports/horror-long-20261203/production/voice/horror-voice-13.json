@@ -1,0 +1,310 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Pintu keluar terbuka, tetapi bukan halaman yang terlihat. Di baliknya terbentang lorong yang sama, dengan bekas kapur Mira di lantai. Mereka berjalan dalam lingkaran tanpa pernah berbelok. Saka memeriksa radionya dan bertanya apakah ada petugas lain di frekuensi itu. Suara operator menjawab sangat dekat, padahal radionya sedang mati. Pintu kelima terbentuk tepat di samping mereka.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_13.voice.trim.wav",
+  "sha256": "a953142f240b2927a19ff4dde312762f5832288357f7b67800e1f57250895353",
+  "seconds": 25.37,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Pintu",
+        "start": 0.1,
+        "end": 0.514078
+      },
+      {
+        "text": "keluar",
+        "start": 0.514078,
+        "end": 1.010972
+      },
+      {
+        "text": "terbuka,",
+        "start": 1.010972,
+        "end": 1.590681
+      },
+      {
+        "text": "tetapi",
+        "start": 1.590681,
+        "end": 2.087575
+      },
+      {
+        "text": "bukan",
+        "start": 2.087575,
+        "end": 2.501653
+      },
+      {
+        "text": "halaman",
+        "start": 2.501653,
+        "end": 3.081363
+      },
+      {
+        "text": "yang",
+        "start": 3.081363,
+        "end": 3.412625
+      },
+      {
+        "text": "terlihat.",
+        "start": 3.412625,
+        "end": 4.07515
+      },
+      {
+        "text": "Di",
+        "start": 4.07515,
+        "end": 4.240781
+      },
+      {
+        "text": "baliknya",
+        "start": 4.240781,
+        "end": 4.903306
+      },
+      {
+        "text": "terbentang",
+        "start": 4.903306,
+        "end": 5.731462
+      },
+      {
+        "text": "lorong",
+        "start": 5.731462,
+        "end": 6.228356
+      },
+      {
+        "text": "yang",
+        "start": 6.228356,
+        "end": 6.559619
+      },
+      {
+        "text": "sama,",
+        "start": 6.559619,
+        "end": 6.890881
+      },
+      {
+        "text": "dengan",
+        "start": 6.890881,
+        "end": 7.387775
+      },
+      {
+        "text": "bekas",
+        "start": 7.387775,
+        "end": 7.801853
+      },
+      {
+        "text": "kapur",
+        "start": 7.801853,
+        "end": 8.215931
+      },
+      {
+        "text": "Mira",
+        "start": 8.215931,
+        "end": 8.547194
+      },
+      {
+        "text": "di",
+        "start": 8.547194,
+        "end": 8.712825
+      },
+      {
+        "text": "lantai.",
+        "start": 8.712825,
+        "end": 9.209719
+      },
+      {
+        "text": "Mereka",
+        "start": 9.209719,
+        "end": 9.706612
+      },
+      {
+        "text": "berjalan",
+        "start": 9.706612,
+        "end": 10.369137
+      },
+      {
+        "text": "dalam",
+        "start": 10.369137,
+        "end": 10.783216
+      },
+      {
+        "text": "lingkaran",
+        "start": 10.783216,
+        "end": 11.528556
+      },
+      {
+        "text": "tanpa",
+        "start": 11.528556,
+        "end": 11.942634
+      },
+      {
+        "text": "pernah",
+        "start": 11.942634,
+        "end": 12.439528
+      },
+      {
+        "text": "berbelok.",
+        "start": 12.439528,
+        "end": 13.102053
+      },
+      {
+        "text": "Saka",
+        "start": 13.102053,
+        "end": 13.433316
+      },
+      {
+        "text": "memeriksa",
+        "start": 13.433316,
+        "end": 14.178656
+      },
+      {
+        "text": "radionya",
+        "start": 14.178656,
+        "end": 14.841181
+      },
+      {
+        "text": "dan",
+        "start": 14.841181,
+        "end": 15.089628
+      },
+      {
+        "text": "bertanya",
+        "start": 15.089628,
+        "end": 15.752153
+      },
+      {
+        "text": "apakah",
+        "start": 15.752153,
+        "end": 16.249047
+      },
+      {
+        "text": "ada",
+        "start": 16.249047,
+        "end": 16.497494
+      },
+      {
+        "text": "petugas",
+        "start": 16.497494,
+        "end": 17.077203
+      },
+      {
+        "text": "lain",
+        "start": 17.077203,
+        "end": 17.408466
+      },
+      {
+        "text": "di",
+        "start": 17.408466,
+        "end": 17.574097
+      },
+      {
+        "text": "frekuensi",
+        "start": 17.574097,
+        "end": 18.319438
+      },
+      {
+        "text": "itu.",
+        "start": 18.319438,
+        "end": 18.567884
+      },
+      {
+        "text": "Suara",
+        "start": 18.567884,
+        "end": 18.981963
+      },
+      {
+        "text": "operator",
+        "start": 18.981963,
+        "end": 19.644488
+      },
+      {
+        "text": "menjawab",
+        "start": 19.644488,
+        "end": 20.307012
+      },
+      {
+        "text": "sangat",
+        "start": 20.307012,
+        "end": 20.803906
+      },
+      {
+        "text": "dekat,",
+        "start": 20.803906,
+        "end": 21.217984
+      },
+      {
+        "text": "padahal",
+        "start": 21.217984,
+        "end": 21.797694
+      },
+      {
+        "text": "radionya",
+        "start": 21.797694,
+        "end": 22.460219
+      },
+      {
+        "text": "sedang",
+        "start": 22.460219,
+        "end": 22.957112
+      },
+      {
+        "text": "mati.",
+        "start": 22.957112,
+        "end": 23.288375
+      },
+      {
+        "text": "Pintu",
+        "start": 23.288375,
+        "end": 23.702453
+      },
+      {
+        "text": "kelima",
+        "start": 23.702453,
+        "end": 24.199347
+      },
+      {
+        "text": "terbentuk",
+        "start": 24.199347,
+        "end": 24.944687
+      },
+      {
+        "text": "tepat",
+        "start": 24.944687,
+        "end": 25.358766
+      },
+      {
+        "text": "di",
+        "start": 25.358766,
+        "end": 25.524397
+      },
+      {
+        "text": "samping",
+        "start": 25.524397,
+        "end": 26.104106
+      },
+      {
+        "text": "mereka.",
+        "start": 26.104106,
+        "end": 26.601
+      }
+    ]
+  }
+}

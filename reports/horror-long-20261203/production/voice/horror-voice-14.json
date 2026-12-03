@@ -1,0 +1,290 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Mira menahan lengan Saka. Benda itu bukan hanya menunggu percakapan. Ia dapat menjawab pertanyaan yang diarahkan kepadanya, selama Saka mengakui keberadaannya sebagai seseorang. Lima pintu sudah terbuka dalam dinding yang semestinya kosong. Mira menduga pintu terakhir bukan membawa mereka menuju Dian, melainkan memberi penghuni lorong jalan menuju dunia di luar stasiun.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_14.voice.trim.wav",
+  "sha256": "5408b3935fb6762f953b84d15e2ffe9a1df47f40970e76924e44a1bd7ab29755",
+  "seconds": 23.22,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Mira",
+        "start": 0.1,
+        "end": 0.40946
+      },
+      {
+        "text": "menahan",
+        "start": 0.40946,
+        "end": 0.951016
+      },
+      {
+        "text": "lengan",
+        "start": 0.951016,
+        "end": 1.415206
+      },
+      {
+        "text": "Saka.",
+        "start": 1.415206,
+        "end": 1.724667
+      },
+      {
+        "text": "Benda",
+        "start": 1.724667,
+        "end": 2.111492
+      },
+      {
+        "text": "itu",
+        "start": 2.111492,
+        "end": 2.343587
+      },
+      {
+        "text": "bukan",
+        "start": 2.343587,
+        "end": 2.730413
+      },
+      {
+        "text": "hanya",
+        "start": 2.730413,
+        "end": 3.117238
+      },
+      {
+        "text": "menunggu",
+        "start": 3.117238,
+        "end": 3.736159
+      },
+      {
+        "text": "percakapan.",
+        "start": 3.736159,
+        "end": 4.50981
+      },
+      {
+        "text": "Ia",
+        "start": 4.50981,
+        "end": 4.66454
+      },
+      {
+        "text": "dapat",
+        "start": 4.66454,
+        "end": 5.051365
+      },
+      {
+        "text": "menjawab",
+        "start": 5.051365,
+        "end": 5.670286
+      },
+      {
+        "text": "pertanyaan",
+        "start": 5.670286,
+        "end": 6.443937
+      },
+      {
+        "text": "yang",
+        "start": 6.443937,
+        "end": 6.753397
+      },
+      {
+        "text": "diarahkan",
+        "start": 6.753397,
+        "end": 7.449683
+      },
+      {
+        "text": "kepadanya,",
+        "start": 7.449683,
+        "end": 8.145968
+      },
+      {
+        "text": "selama",
+        "start": 8.145968,
+        "end": 8.610159
+      },
+      {
+        "text": "Saka",
+        "start": 8.610159,
+        "end": 8.919619
+      },
+      {
+        "text": "mengakui",
+        "start": 8.919619,
+        "end": 9.53854
+      },
+      {
+        "text": "keberadaannya",
+        "start": 9.53854,
+        "end": 10.544286
+      },
+      {
+        "text": "sebagai",
+        "start": 10.544286,
+        "end": 11.085841
+      },
+      {
+        "text": "seseorang.",
+        "start": 11.085841,
+        "end": 11.782127
+      },
+      {
+        "text": "Lima",
+        "start": 11.782127,
+        "end": 12.091587
+      },
+      {
+        "text": "pintu",
+        "start": 12.091587,
+        "end": 12.478413
+      },
+      {
+        "text": "sudah",
+        "start": 12.478413,
+        "end": 12.865238
+      },
+      {
+        "text": "terbuka",
+        "start": 12.865238,
+        "end": 13.406794
+      },
+      {
+        "text": "dalam",
+        "start": 13.406794,
+        "end": 13.793619
+      },
+      {
+        "text": "dinding",
+        "start": 13.793619,
+        "end": 14.335175
+      },
+      {
+        "text": "yang",
+        "start": 14.335175,
+        "end": 14.644635
+      },
+      {
+        "text": "semestinya",
+        "start": 14.644635,
+        "end": 15.418286
+      },
+      {
+        "text": "kosong.",
+        "start": 15.418286,
+        "end": 15.882476
+      },
+      {
+        "text": "Mira",
+        "start": 15.882476,
+        "end": 16.191937
+      },
+      {
+        "text": "menduga",
+        "start": 16.191937,
+        "end": 16.733492
+      },
+      {
+        "text": "pintu",
+        "start": 16.733492,
+        "end": 17.120317
+      },
+      {
+        "text": "terakhir",
+        "start": 17.120317,
+        "end": 17.739238
+      },
+      {
+        "text": "bukan",
+        "start": 17.739238,
+        "end": 18.126063
+      },
+      {
+        "text": "membawa",
+        "start": 18.126063,
+        "end": 18.667619
+      },
+      {
+        "text": "mereka",
+        "start": 18.667619,
+        "end": 19.13181
+      },
+      {
+        "text": "menuju",
+        "start": 19.13181,
+        "end": 19.596
+      },
+      {
+        "text": "Dian,",
+        "start": 19.596,
+        "end": 19.90546
+      },
+      {
+        "text": "melainkan",
+        "start": 19.90546,
+        "end": 20.601746
+      },
+      {
+        "text": "memberi",
+        "start": 20.601746,
+        "end": 21.143302
+      },
+      {
+        "text": "penghuni",
+        "start": 21.143302,
+        "end": 21.762222
+      },
+      {
+        "text": "lorong",
+        "start": 21.762222,
+        "end": 22.226413
+      },
+      {
+        "text": "jalan",
+        "start": 22.226413,
+        "end": 22.613238
+      },
+      {
+        "text": "menuju",
+        "start": 22.613238,
+        "end": 23.077429
+      },
+      {
+        "text": "dunia",
+        "start": 23.077429,
+        "end": 23.464254
+      },
+      {
+        "text": "di",
+        "start": 23.464254,
+        "end": 23.618984
+      },
+      {
+        "text": "luar",
+        "start": 23.618984,
+        "end": 23.928444
+      },
+      {
+        "text": "stasiun.",
+        "start": 23.928444,
+        "end": 24.47
+      }
+    ]
+  }
+}

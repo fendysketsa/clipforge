@@ -1,0 +1,265 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Kursi kosong itu bergeser mendekati mereka, padahal lantainya datar. Dari radio yang baterainya sudah dicabut, suara kakak Saka memanggil namanya. Mira mencengkeram lengan jaketnya. Jangan dijawab. Saka menahan napas. Di ujung lorong, gagang sebuah pintu bergerak perlahan, lalu berhenti tepat ketika suara itu kembali meminta tolong.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_01.voice.trim.wav",
+  "sha256": "093db891c078fa69ecab098a07c9ad64f2d9c25d9f0b3aa9391125336cd11140",
+  "seconds": 23.95,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Kursi",
+        "start": 0.1,
+        "end": 0.548423
+      },
+      {
+        "text": "kosong",
+        "start": 0.548423,
+        "end": 1.08653
+      },
+      {
+        "text": "itu",
+        "start": 1.08653,
+        "end": 1.355584
+      },
+      {
+        "text": "bergeser",
+        "start": 1.355584,
+        "end": 2.073061
+      },
+      {
+        "text": "mendekati",
+        "start": 2.073061,
+        "end": 2.880222
+      },
+      {
+        "text": "mereka,",
+        "start": 2.880222,
+        "end": 3.41833
+      },
+      {
+        "text": "padahal",
+        "start": 3.41833,
+        "end": 4.046122
+      },
+      {
+        "text": "lantainya",
+        "start": 4.046122,
+        "end": 4.853283
+      },
+      {
+        "text": "datar.",
+        "start": 4.853283,
+        "end": 5.301706
+      },
+      {
+        "text": "Dari",
+        "start": 5.301706,
+        "end": 5.660444
+      },
+      {
+        "text": "radio",
+        "start": 5.660444,
+        "end": 6.108867
+      },
+      {
+        "text": "yang",
+        "start": 6.108867,
+        "end": 6.467606
+      },
+      {
+        "text": "baterainya",
+        "start": 6.467606,
+        "end": 7.364452
+      },
+      {
+        "text": "sudah",
+        "start": 7.364452,
+        "end": 7.812875
+      },
+      {
+        "text": "dicabut,",
+        "start": 7.812875,
+        "end": 8.440667
+      },
+      {
+        "text": "suara",
+        "start": 8.440667,
+        "end": 8.88909
+      },
+      {
+        "text": "kakak",
+        "start": 8.88909,
+        "end": 9.337513
+      },
+      {
+        "text": "Saka",
+        "start": 9.337513,
+        "end": 9.696251
+      },
+      {
+        "text": "memanggil",
+        "start": 9.696251,
+        "end": 10.503412
+      },
+      {
+        "text": "namanya.",
+        "start": 10.503412,
+        "end": 11.131204
+      },
+      {
+        "text": "Mira",
+        "start": 11.131204,
+        "end": 11.489943
+      },
+      {
+        "text": "mencengkeram",
+        "start": 11.489943,
+        "end": 12.566158
+      },
+      {
+        "text": "lengan",
+        "start": 12.566158,
+        "end": 13.104265
+      },
+      {
+        "text": "jaketnya.",
+        "start": 13.104265,
+        "end": 13.821742
+      },
+      {
+        "text": "Jangan",
+        "start": 13.821742,
+        "end": 14.359849
+      },
+      {
+        "text": "dijawab.",
+        "start": 14.359849,
+        "end": 14.987642
+      },
+      {
+        "text": "Saka",
+        "start": 14.987642,
+        "end": 15.34638
+      },
+      {
+        "text": "menahan",
+        "start": 15.34638,
+        "end": 15.974172
+      },
+      {
+        "text": "napas.",
+        "start": 15.974172,
+        "end": 16.422595
+      },
+      {
+        "text": "Di",
+        "start": 16.422595,
+        "end": 16.601964
+      },
+      {
+        "text": "ujung",
+        "start": 16.601964,
+        "end": 17.050387
+      },
+      {
+        "text": "lorong,",
+        "start": 17.050387,
+        "end": 17.588495
+      },
+      {
+        "text": "gagang",
+        "start": 17.588495,
+        "end": 18.126602
+      },
+      {
+        "text": "sebuah",
+        "start": 18.126602,
+        "end": 18.66471
+      },
+      {
+        "text": "pintu",
+        "start": 18.66471,
+        "end": 19.113133
+      },
+      {
+        "text": "bergerak",
+        "start": 19.113133,
+        "end": 19.830609
+      },
+      {
+        "text": "perlahan,",
+        "start": 19.830609,
+        "end": 20.548086
+      },
+      {
+        "text": "lalu",
+        "start": 20.548086,
+        "end": 20.906824
+      },
+      {
+        "text": "berhenti",
+        "start": 20.906824,
+        "end": 21.624301
+      },
+      {
+        "text": "tepat",
+        "start": 21.624301,
+        "end": 22.072724
+      },
+      {
+        "text": "ketika",
+        "start": 22.072724,
+        "end": 22.610832
+      },
+      {
+        "text": "suara",
+        "start": 22.610832,
+        "end": 23.059254
+      },
+      {
+        "text": "itu",
+        "start": 23.059254,
+        "end": 23.328308
+      },
+      {
+        "text": "kembali",
+        "start": 23.328308,
+        "end": 23.9561
+      },
+      {
+        "text": "meminta",
+        "start": 23.9561,
+        "end": 24.583892
+      },
+      {
+        "text": "tolong.",
+        "start": 24.583892,
+        "end": 25.122
+      }
+    ]
+  }
+}

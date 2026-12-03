@@ -6581,6 +6581,17 @@ def transcribe(audio_path: Path, transcript_path: Path, model_name: str, languag
             for item in load_json(transcript_path)
         ]
 
+    from contextlib import nullcontext
+    from gpu_lease import generation_gpu
+    candidates=whisper_runtime_candidates()
+    # Include model destruction in the lease: image/video inference must not
+    # start while a transcription model still owns GPU memory.
+    with (generation_gpu(timeout=2400) if any(device=='cuda' for device,_ in candidates) else nullcontext()):
+        return _transcribe_uncached(audio_path,transcript_path,model_name,language,candidates)
+
+
+def _transcribe_uncached(audio_path,transcript_path,model_name,language,candidates):
+
     hub_authenticated = configure_huggingface_environment()
     from faster_whisper import WhisperModel
 
@@ -6599,7 +6610,6 @@ def transcribe(audio_path: Path, transcript_path: Path, model_name: str, languag
     rows: list[TranscriptSegment] = []
     info = None
     runtime_device = "cpu"
-    candidates = whisper_runtime_candidates()
     highest_reported_percent = 27
     for attempt, (device, compute_type) in enumerate(candidates, start=1):
         runtime_device = device

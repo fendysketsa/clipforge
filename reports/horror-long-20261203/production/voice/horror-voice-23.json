@@ -1,0 +1,310 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Mereka meninggalkan radio di dalam gedung. Saka hanya membawa pita asli yang telah dipisahkan dari mesin pemancar. Ia menyerahkannya kepada Mira untuk disimpan bersama arsip Dian. Rasa bersalahnya tidak hilang begitu saja, tetapi kini ia mengetahui akhir cerita kakaknya. Ada orang yang memilih menolong, dan ada orang yang masih diberi kesempatan untuk meneruskan pilihan itu.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_23.voice.trim.wav",
+  "sha256": "dc2f51e6fff0f6e58b2d231ae295114988d36a4da62ba9f1e9709791d424c42c",
+  "seconds": 23.61,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Mereka",
+        "start": 0.1,
+        "end": 0.569937
+      },
+      {
+        "text": "meninggalkan",
+        "start": 0.569937,
+        "end": 1.50981
+      },
+      {
+        "text": "radio",
+        "start": 1.50981,
+        "end": 1.901424
+      },
+      {
+        "text": "di",
+        "start": 1.901424,
+        "end": 2.05807
+      },
+      {
+        "text": "dalam",
+        "start": 2.05807,
+        "end": 2.449684
+      },
+      {
+        "text": "gedung.",
+        "start": 2.449684,
+        "end": 2.91962
+      },
+      {
+        "text": "Saka",
+        "start": 2.91962,
+        "end": 3.232911
+      },
+      {
+        "text": "hanya",
+        "start": 3.232911,
+        "end": 3.624525
+      },
+      {
+        "text": "membawa",
+        "start": 3.624525,
+        "end": 4.172785
+      },
+      {
+        "text": "pita",
+        "start": 4.172785,
+        "end": 4.486076
+      },
+      {
+        "text": "asli",
+        "start": 4.486076,
+        "end": 4.799367
+      },
+      {
+        "text": "yang",
+        "start": 4.799367,
+        "end": 5.112658
+      },
+      {
+        "text": "telah",
+        "start": 5.112658,
+        "end": 5.504272
+      },
+      {
+        "text": "dipisahkan",
+        "start": 5.504272,
+        "end": 6.2875
+      },
+      {
+        "text": "dari",
+        "start": 6.2875,
+        "end": 6.600791
+      },
+      {
+        "text": "mesin",
+        "start": 6.600791,
+        "end": 6.992405
+      },
+      {
+        "text": "pemancar.",
+        "start": 6.992405,
+        "end": 7.618987
+      },
+      {
+        "text": "Ia",
+        "start": 7.618987,
+        "end": 7.775633
+      },
+      {
+        "text": "menyerahkannya",
+        "start": 7.775633,
+        "end": 8.872152
+      },
+      {
+        "text": "kepada",
+        "start": 8.872152,
+        "end": 9.342089
+      },
+      {
+        "text": "Mira",
+        "start": 9.342089,
+        "end": 9.65538
+      },
+      {
+        "text": "untuk",
+        "start": 9.65538,
+        "end": 10.046994
+      },
+      {
+        "text": "disimpan",
+        "start": 10.046994,
+        "end": 10.673576
+      },
+      {
+        "text": "bersama",
+        "start": 10.673576,
+        "end": 11.221835
+      },
+      {
+        "text": "arsip",
+        "start": 11.221835,
+        "end": 11.613449
+      },
+      {
+        "text": "Dian.",
+        "start": 11.613449,
+        "end": 11.926741
+      },
+      {
+        "text": "Rasa",
+        "start": 11.926741,
+        "end": 12.240032
+      },
+      {
+        "text": "bersalahnya",
+        "start": 12.240032,
+        "end": 13.101582
+      },
+      {
+        "text": "tidak",
+        "start": 13.101582,
+        "end": 13.493196
+      },
+      {
+        "text": "hilang",
+        "start": 13.493196,
+        "end": 13.963133
+      },
+      {
+        "text": "begitu",
+        "start": 13.963133,
+        "end": 14.43307
+      },
+      {
+        "text": "saja,",
+        "start": 14.43307,
+        "end": 14.746361
+      },
+      {
+        "text": "tetapi",
+        "start": 14.746361,
+        "end": 15.216297
+      },
+      {
+        "text": "kini",
+        "start": 15.216297,
+        "end": 15.529589
+      },
+      {
+        "text": "ia",
+        "start": 15.529589,
+        "end": 15.686234
+      },
+      {
+        "text": "mengetahui",
+        "start": 15.686234,
+        "end": 16.469462
+      },
+      {
+        "text": "akhir",
+        "start": 16.469462,
+        "end": 16.861076
+      },
+      {
+        "text": "cerita",
+        "start": 16.861076,
+        "end": 17.331013
+      },
+      {
+        "text": "kakaknya.",
+        "start": 17.331013,
+        "end": 17.957595
+      },
+      {
+        "text": "Ada",
+        "start": 17.957595,
+        "end": 18.192563
+      },
+      {
+        "text": "orang",
+        "start": 18.192563,
+        "end": 18.584177
+      },
+      {
+        "text": "yang",
+        "start": 18.584177,
+        "end": 18.897468
+      },
+      {
+        "text": "memilih",
+        "start": 18.897468,
+        "end": 19.445728
+      },
+      {
+        "text": "menolong,",
+        "start": 19.445728,
+        "end": 20.07231
+      },
+      {
+        "text": "dan",
+        "start": 20.07231,
+        "end": 20.307278
+      },
+      {
+        "text": "ada",
+        "start": 20.307278,
+        "end": 20.542247
+      },
+      {
+        "text": "orang",
+        "start": 20.542247,
+        "end": 20.933861
+      },
+      {
+        "text": "yang",
+        "start": 20.933861,
+        "end": 21.247152
+      },
+      {
+        "text": "masih",
+        "start": 21.247152,
+        "end": 21.638766
+      },
+      {
+        "text": "diberi",
+        "start": 21.638766,
+        "end": 22.108703
+      },
+      {
+        "text": "kesempatan",
+        "start": 22.108703,
+        "end": 22.89193
+      },
+      {
+        "text": "untuk",
+        "start": 22.89193,
+        "end": 23.283544
+      },
+      {
+        "text": "meneruskan",
+        "start": 23.283544,
+        "end": 24.066772
+      },
+      {
+        "text": "pilihan",
+        "start": 24.066772,
+        "end": 24.615032
+      },
+      {
+        "text": "itu.",
+        "start": 24.615032,
+        "end": 24.85
+      }
+    ]
+  }
+}

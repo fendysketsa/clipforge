@@ -1,0 +1,378 @@
+{
+  "version": 1,
+  "seed": "a674098fd8a4502fdefa03455c7e4d78aa3d90d587b88218fcdfb344b578d87a",
+  "kind": "story",
+  "topic": "story",
+  "series": "topik",
+  "custom_topic": "mendengarkan penjelasan guru tanpa menyela teman",
+  "title": "Mendengarkan Guru tanpa Menyela",
+  "stages": [
+    {
+      "title": "Pertanyaan",
+      "text": "Aris duduk di bangku kelas dengan tenang.",
+      "start": 0.0,
+      "end": 3.072
+    },
+    {
+      "title": "Konteks",
+      "text": "Teman di samping ingin bertanya, tapi Aris menahan diri dan tetap menaruh perhatian pada penjelasan guru.",
+      "start": 3.072,
+      "end": 9.48
+    },
+    {
+      "title": "Bandingkan",
+      "text": "Saat penjelasan guru berakhir, Aris mengangkat tangan dengan sopan dan diam menunggu gilirannya, tanpa menyela teman yang masih berbicara di sampingnya, lalu mata pelajaran dilanjutkan dengan baik.",
+      "start": 9.48,
+      "end": 20.52
+    },
+    {
+      "title": "Kesimpulan",
+      "text": "Guru mengakui sikap Aris dengan senyum hangat, kelas menjadi nyaman dan tertib, dan semua siswa belajar dengan fokus serta rasa hormat yang sama.",
+      "start": 20.52,
+      "end": 29.064
+    }
+  ],
+  "engagement": {
+    "version": 1,
+    "hook_seconds": 2.0,
+    "hook": "Cerita Moral: mendengarkan penjelasan guru tanpa menyela teman",
+    "open_loop": "Apa yang bisa kita lakukan hari ini?",
+    "payoff_echo": true,
+    "discussion_prompt": "Pelajaran apa yang paling relevan dari kejadian ini di lingkungan belajar?",
+    "theme": "",
+    "edit": {
+      "front_load_hook": true,
+      "protect_payoff": true,
+      "natural_loop_without_repeated_footage": true,
+      "no_fake_urgency": true
+    },
+    "limits": {
+      "views_guaranteed": false,
+      "actual_retention_prediction": false,
+      "fabricated_news": false,
+      "engagement_bait": false
+    },
+    "rejection_reason": ""
+  },
+  "files": [],
+  "caption": "Cerita ilustrasi sinematik tentang sikap sopan mendengarkan penjelasan guru di kelas tanpa mengganggu teman.",
+  "visual_type": "authored_cinematic_illustrations",
+  "third_party_footage": false,
+  "third_party_music": false,
+  "synthetic_voice": true,
+  "narration_provider": "edge_neural_id-ID-ArdiNeural",
+  "story": {
+    "version": 1,
+    "style": "moral_anak",
+    "layout": "compare",
+    "topic_text": "mendengarkan penjelasan guru tanpa menyela teman",
+    "concept": "Satu kebiasaan baik ditunjukkan lewat kejadian sederhana di sekolah atau di rumah.",
+    "panels": [
+      {
+        "label": "Keadaan",
+        "caption": "Situasi sederhana yang mudah dikenali.",
+        "icon": "people"
+      },
+      {
+        "label": "Pilihan baik",
+        "caption": "Satu langkah kecil yang bisa ditiru.",
+        "icon": "heart"
+      }
+    ],
+    "authored": true,
+    "original_storyboard": true,
+    "claims": "relatable_framing",
+    "cast": "host",
+    "scene": "listening",
+    "visual_scene": {
+      "time_of_day": "day",
+      "setting": "school",
+      "mood": "calm",
+      "simulation": false,
+      "basis": "keyword_fallback"
+    },
+    "characters": [],
+    "breakdown": "",
+    "storyboard": [
+      {
+        "role": "hook",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "mechanism"
+      },
+      {
+        "role": "context",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      },
+      {
+        "role": "turn",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "warning"
+      },
+      {
+        "role": "payoff",
+        "time_of_day": "day",
+        "setting": "school",
+        "mood": "calm",
+        "camera": "medium",
+        "prop": "none",
+        "focus": "output"
+      }
+    ],
+    "visual_renderer": "cinematic_illustrated_film"
+  },
+  "render_engine": "cinematic_illustrated_film",
+  "plan_sha256": "b8d66d1e802855a0ff1785c28e40b08186d3293d6873e8e3d7d902f24e11c826",
+  "output_aspect": "9:16",
+  "authoring": "cinematic_film_pending_render_qc",
+  "production": {
+    "version": 2,
+    "engine": "cinematic_illustrated_film",
+    "topic": "mendengarkan penjelasan guru tanpa menyela teman",
+    "motion_kind": "articulated_cartoon",
+    "meaning": "Hormat dan kesabaran dalam belajar bersama.",
+    "art_bible": "Coherent cinematic illustrated realism with warm natural lighting, soft shadows, and a muted earthy palette accented by blue and green.",
+    "location_bible": "Recurring Indonesian classroom architecture with wooden floors, louvered windows, a green chalkboard, and morning-to-afternoon natural light.",
+    "characters": [
+      {
+        "id": "CHAR_001",
+        "name": "Aris",
+        "appearance": "Twelve-year-old boy with a round face, dark brown eyes, short neat black hair, wearing a blue short-sleeved shirt and gray trousers."
+      },
+      {
+        "id": "CHAR_002",
+        "name": "Budi",
+        "appearance": "Twelve-year-old boy with an oval face, light brown eyes, wavy brown hair, wearing a green striped short-sleeved shirt."
+      },
+      {
+        "id": "CHAR_003",
+        "name": "Pak Rizal",
+        "appearance": "Forty-year-old man with a square face, graying short hair, round glasses, wearing a white batik shirt and dark trousers."
+      }
+    ],
+    "scenes": [
+      {
+        "scene_id": "SCENE_001",
+        "narration": "Aris duduk di bangku kelas dengan tenang.",
+        "initial_state": "Morning light fills a tidy classroom with wooden desks, louvered windows, and a green chalkboard at the front.",
+        "end_state": "Aris sits upright at a front desk while Pak Rizal stands near the chalkboard holding a pointer.",
+        "shots": [
+          {
+            "visible_moment": "Morning sunlight fills a tidy classroom with wooden desks, louvered windows, and a green chalkboard while Aris sits upright at a front desk wearing a blue shirt and gray trousers.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "push_in",
+            "weight": 1,
+            "acting": [
+              {
+                "id": "CHAR_001",
+                "action": "listen",
+                "expression": "focused",
+                "seated": true,
+                "prop": "none"
+              }
+            ]
+          },
+          {
+            "visible_moment": "Pak Rizal stands near the chalkboard holding a pointer in a white batik shirt and glasses while Aris faces forward attentively in a blue shirt.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_003"
+            ],
+            "framing": "medium",
+            "camera": "hold",
+            "weight": 1,
+            "acting": [
+              {
+                "id": "CHAR_001",
+                "action": "listen",
+                "expression": "focused",
+                "seated": true,
+                "prop": "none"
+              },
+              {
+                "id": "CHAR_003",
+                "action": "talk",
+                "expression": "calm",
+                "seated": false,
+                "prop": "book"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_002",
+        "narration": "Teman di samping ingin bertanya, tapi Aris menahan diri dan tetap menaruh perhatian pada penjelasan guru.",
+        "initial_state": "Aris sits upright at a front desk while Pak Rizal stands near the chalkboard holding a pointer.",
+        "end_state": "Budi leans toward Aris to whisper, while Aris keeps his gaze fixed forward without turning.",
+        "shots": [
+          {
+            "visible_moment": "Budi leans toward Aris and whispers in a green striped shirt while Aris keeps his gaze fixed forward without turning his head.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002"
+            ],
+            "framing": "medium",
+            "camera": "pan_left",
+            "weight": 1,
+            "acting": [
+              {
+                "id": "CHAR_001",
+                "action": "listen",
+                "expression": "focused",
+                "seated": true,
+                "prop": "none"
+              },
+              {
+                "id": "CHAR_002",
+                "action": "talk",
+                "expression": "calm",
+                "seated": true,
+                "prop": "none"
+              }
+            ]
+          },
+          {
+            "visible_moment": "Close on Aris's calm face with slightly parted lips and dark brown eyes, showing patience as he resists answering his friend.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "close",
+            "camera": "push_in",
+            "weight": 1,
+            "acting": [
+              {
+                "id": "CHAR_001",
+                "action": "react",
+                "expression": "focused",
+                "seated": true,
+                "prop": "none"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_003",
+        "narration": "Saat penjelasan guru berakhir, Aris mengangkat tangan dengan sopan dan diam menunggu gilirannya, tanpa menyela teman yang masih berbicara di sampingnya, lalu mata pelajaran dilanjutkan dengan baik.",
+        "initial_state": "Budi leans toward Aris to whisper, while Aris keeps his gaze fixed forward without turning.",
+        "end_state": "Aris raises his right hand patiently while Budi continues speaking beside him and Pak Rizal finishes his explanation.",
+        "shots": [
+          {
+            "visible_moment": "Wide view of the classroom as Pak Rizal finishes speaking, Aris slowly raises his right hand near his blue sleeve, and Budi continues talking beside him.",
+            "characters": [
+              "CHAR_001",
+              "CHAR_002",
+              "CHAR_003"
+            ],
+            "framing": "wide",
+            "camera": "pull_out",
+            "weight": 1,
+            "acting": [
+              {
+                "id": "CHAR_001",
+                "action": "raise_hand",
+                "expression": "focused",
+                "seated": true,
+                "prop": "none"
+              },
+              {
+                "id": "CHAR_002",
+                "action": "talk",
+                "expression": "calm",
+                "seated": true,
+                "prop": "none"
+              },
+              {
+                "id": "CHAR_003",
+                "action": "point",
+                "expression": "calm",
+                "seated": false,
+                "prop": "none"
+              }
+            ]
+          },
+          {
+            "visible_moment": "Insert of Aris's raised hand resting steady above a wooden desk, fingers patient and still beside his blue shirt sleeve.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "insert",
+            "camera": "hold",
+            "weight": 1,
+            "acting": [
+              {
+                "id": "CHAR_001",
+                "action": "raise_hand",
+                "expression": "focused",
+                "seated": true,
+                "prop": "none"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "scene_id": "SCENE_004",
+        "narration": "Guru mengakui sikap Aris dengan senyum hangat, kelas menjadi nyaman dan tertib, dan semua siswa belajar dengan fokus serta rasa hormat yang sama.",
+        "initial_state": "Aris raises his right hand patiently while Budi continues speaking beside him and Pak Rizal finishes his explanation.",
+        "end_state": "The classroom is calm with open notebooks on desks, and students learn together under soft afternoon light.",
+        "shots": [
+          {
+            "visible_moment": "Close on Pak Rizal smiling warmly with round glasses and graying hair, nodding in approval at Aris under soft classroom light.",
+            "characters": [
+              "CHAR_003"
+            ],
+            "framing": "close",
+            "camera": "push_in",
+            "weight": 1,
+            "acting": [
+              {
+                "id": "CHAR_003",
+                "action": "nod",
+                "expression": "happy",
+                "seated": false,
+                "prop": "book"
+              }
+            ]
+          },
+          {
+            "visible_moment": "Wide shot of students sitting quietly at wooden desks with open notebooks under soft afternoon light, with Aris visible in the front row.",
+            "characters": [
+              "CHAR_001"
+            ],
+            "framing": "wide",
+            "camera": "hold",
+            "weight": 1,
+            "acting": [
+              {
+                "id": "CHAR_001",
+                "action": "listen",
+                "expression": "happy",
+                "seated": true,
+                "prop": "book"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "animation_version": 1
+  },
+  "script_sha256": "ea5a03c474380ab98efd5aea1b26d29c04634e962a0ec909ff22fe03ec536dfc"
+}

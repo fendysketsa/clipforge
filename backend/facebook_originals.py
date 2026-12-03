@@ -762,9 +762,8 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             if plan.get('render_engine') == film.ENGINE:
                 # Every generated illustration needs its own visual evidence;
                 # uneven shot weights can evade three fixed samples per act.
-                timestamps={ (asset['start_frame']+asset['end_frame'])/(2*film.FPS)
-                             for asset in sidecar['renderer']['assets'] } | {.5,length-.8}
-        if len(timestamps)>48:raise ValueError('Terlalu banyak timestamp peringatan untuk satu audit.')
+                timestamps=film.review_timestamps(sidecar['renderer'],length)
+        if len(timestamps)>160:raise ValueError('Terlalu banyak timestamp peringatan untuk satu audit.')
         for t in sorted(timestamps):
             output=subprocess.check_output(['ffmpeg','-v','error','-threads','1','-ss',str(t),'-i',str(media),
                 '-frames:v','1','-vf','scale=540:-2','-threads','1','-f','image2pipe','-vcodec','mjpeg','-'],timeout=30)
@@ -782,7 +781,8 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             sound_design=design,
             education=plan.get('education'),
             story=plan.get('story'),
-            originality_scope='Original cinematic illustrated story, generated raster artwork and synthetic narration; camera motion over still images, no character animation.' if plan.get('render_engine') == film.ENGINE else
+            originality_scope='Original stylized 3D artwork with local image-conditioned character/object animation and synthetic narration.' if film.motion3d.active(plan) else
+                'Original cinematic illustrated story, generated raster artwork and synthetic narration; camera motion over still images, no character animation.' if plan.get('render_engine') == film.ENGINE else
                 'Original character-led cartoon story, vector cast and synthetic narration.' if plan.get('story') else
                 'Original educational cartoon, vector characters and synthetic narration.' if plan.get('education') else
                 'Original script and animated demonstration; labelled simulation with synthetic narration.')
@@ -805,6 +805,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
                     or not all(s in {scene['scene_id'] for scene in plan['production']['scenes']} for s in scene_repairs)):
                 raise ValueError('QC perbaikan belum menunjuk adegan yang valid.')
             production_evidence=dict(production_checks=checks,scene_repairs=scene_repairs)
+            if film.motion3d.active(plan):production_evidence['visual_review_batches']=result.get('visual_review_batches')
             if profile:
                 narrative=result.get('storytelling_checks')
                 if not isinstance(narrative,dict) or any(type(narrative.get(k)) is not bool for k in storytelling.QC_CHECKS):
@@ -865,6 +866,7 @@ def automatic_pass(media: Path,job_id: str,clip_url: str) -> bool:
             if any((saved.get('production_checks') or {}).get(k) is not True for k in production.QC_CHECKS):return False
             if storytelling.settings(plan):
                 if any((saved.get('storytelling_checks') or {}).get(k) is not True for k in storytelling.QC_CHECKS):return False
+            if storytelling.settings(plan) or film.motion3d.active(plan):
                 batches=saved.get('visual_review_batches')
                 if not isinstance(batches,list) or not batches or any(
                         b.get('decision')!='PASS_UPLOAD' or type(b.get('confidence')) not in (int,float)
@@ -874,7 +876,7 @@ def automatic_pass(media: Path,job_id: str,clip_url: str) -> bool:
                 seen={round(t,3) for b in batches for t in b['timestamps']}
                 assets=(sidecar.get('renderer') or {}).get('assets') or []
                 length=float(sidecar['output_duration_seconds'])
-                expected={round((a['start_frame']+a['end_frame'])/(2*film.FPS),3) for a in assets}|{.5,round(length-.8,3)}
+                expected={round(t,3) for t in film.review_timestamps(sidecar['renderer'],length)}
                 if not assets or seen!=expected or seen!={round(t,3) for t in saved.get('frame_timestamps_seconds',[])}:return False
         if (sidecar.get('original_demo') or {}).get('render_engine')==motlab.ENGINE:
             motlab.verify_evidence(media.parent,sidecar.get('renderer'))

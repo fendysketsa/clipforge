@@ -1,0 +1,536 @@
+{
+  "identity": {
+    "version": 1,
+    "policy_sha256": "bbc208a4d70a630790a04c1f41cf80c0cdf5f8b70893b0bddcd661e710b756b6",
+    "media_sha256": "b2cc1c5df2e7662eff2f91482e9c7c9d4bb0c9952107264b9675bf57c4e336df",
+    "context": "The same adult radio technician in the same continuous dim teal corridor slowly turns his head toward the distant closed door, his eyes widening with restrained fear. His attached right hand keeps the same radio steady at chest height. Subtle breathing in his shoulders, coherent hands and body. Stable 3D appearance and textures, one continuous medium-wide shot. No change of location, no new person, no floating portrait, no speaking or text.",
+    "moving": true,
+    "reference_sha256": "c8a65469e12da21c7af2a514c927e3e3ae9bba29b05dbf3e190368398f4df4b5",
+    "model_digest": "84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+    "signature_assets": {
+      "rejected-joint.png": "01531c750953507d78ab8077488edcd65b22fd2ac3a4cb1cee69d7ee17479381",
+      "clean-joint.png": "c7d630161e36b71b6bc2f7cdddf581b353b7d4be8f6af3144ac76681e842442c"
+    }
+  },
+  "result": {
+    "decision": "PASS",
+    "confidence": 0.98,
+    "checks": {
+      "structure": true,
+      "connections": true,
+      "clean_edges": true,
+      "surface_quality": true,
+      "sharpness": true,
+      "composition": true,
+      "identity": true,
+      "temporal_coherence": true
+    },
+    "defects": [],
+    "evidence": [
+      "The character's head, shoulders, and hands are coherent with the radio in a stable pose. No floating or detached parts.",
+      "Clothing seams align correctly; no split elbows or duplicated features visible.",
+      "Hair clumps appear stylized but attached coherently to the head model without ringing halos or waxy oversmoothing."
+    ],
+    "accepted": true
+  },
+  "temporal": {
+    "decoded_frames": 30,
+    "inspected_frame_indices": [
+      0,
+      4,
+      9,
+      15,
+      29
+    ],
+    "largest_frame_change": 3.939937789351852
+  },
+  "detail_reviews": [
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous surface with no visible seams or detached fragments; the teal corridor walls and floor maintain coherent, uninterrupted geometry without sharp cut-\u00ad"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "No visible breaks or detached fragments in the close-up region; surfaces are continuous and coherent with context."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous wall surface with natural gentle shading and no visible seams, fragments, or detached geometry; the teal paint transitions smoothly without sharp sl"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.56,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous teal wall surface with natural gentle shading and no visible seams, fragments, or detached geometry; the window sill edge is smoothly integrated."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous wall surface with natural gentle shading and coherent paint texture; no seams, fragments, or geometry breaks are visible within the crop."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.42,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous window frame with no detached fragments or broken seams; the wood grain and paint wear are coherent, matching the context's consistent material and "
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows the floor surface with natural subtle texture and lighting gradient; no seams, fragments, or geometry breaks are visible."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "No detached fragments or broken seams visible; surfaces are continuous and coherent with intended design."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous teal wall surface with natural gentle shading and no visible seams, fragments, or detached geometry; the edge where floor meets wall is smooth and\u65e0\u7f1d"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.7,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous surface with no detached fragments or broken seams; the floor and wall meet smoothly without any cutout-shaped wedges, sharp slivers, or unexplained"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "No visible break or detached fragment; wall surface and lighting consistent with context."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.28,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The close-up shows a continuous window frame with no detached fragments or broken seams; the glass panes and frames align seamlessly, exhibiting natural lighting refraction without"
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "No detached fragments or broken seams observed; surfaces are continuous and coherent with intended design."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "No detached fragments or broken seams; wall textures and lighting gradients are continuous with no sharp cutout shapes, floating parts, or unexplained spikes."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0.14,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 0.98762548828125,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "No visible breaks or detached fragments in the close-up; all window frames and glass panes are continuous with coherent edges and no sharp cutout-shaped diagonal slots."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "No visible breaks or detached fragments in the specified region; surfaces are continuous and coherent with surrounding context."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "The wall-mounted light fixture shows no detached fragments or broken seams; its glass and housing are intact with natural lighting diffusion and coherent surface edges."
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "region": {
+        "x": 0.5,
+        "y": 0,
+        "width": 0.5,
+        "height": 0.3
+      },
+      "result": {
+        "decision": "PASS",
+        "confidence": 1.0,
+        "checks": {
+          "structure": true,
+          "connections": true,
+          "clean_edges": true,
+          "surface_quality": true,
+          "sharpness": true,
+          "composition": true,
+          "identity": true,
+          "temporal_coherence": true
+        },
+        "defects": [],
+        "evidence": [
+          "No visible breaks or detached fragments in the close-up; surfaces are continuous and coherent with context."
+        ],
+        "accepted": true
+      }
+    }
+  ],
+  "publication_allowed": false
+}

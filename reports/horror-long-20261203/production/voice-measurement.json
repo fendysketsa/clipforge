@@ -1,0 +1,152 @@
+{
+  "passed": true,
+  "measured_speech_seconds": 588.88,
+  "target_seconds": 600.0,
+  "scenes": [
+    {
+      "scene": 1,
+      "file": "reports/horror-long-20261203/production/voice/scene_01.voice.trim.wav",
+      "seconds": 23.95,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 2,
+      "file": "reports/horror-long-20261203/production/voice/scene_02.voice.trim.wav",
+      "seconds": 21.38,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 3,
+      "file": "reports/horror-long-20261203/production/voice/scene_03.voice.trim.wav",
+      "seconds": 25.16,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 4,
+      "file": "reports/horror-long-20261203/production/voice/scene_04.voice.trim.wav",
+      "seconds": 24.3,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 5,
+      "file": "reports/horror-long-20261203/production/voice/scene_05.voice.trim.wav",
+      "seconds": 25.39,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 6,
+      "file": "reports/horror-long-20261203/production/voice/scene_06.voice.trim.wav",
+      "seconds": 20.32,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 7,
+      "file": "reports/horror-long-20261203/production/voice/scene_07.voice.trim.wav",
+      "seconds": 22.82,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 8,
+      "file": "reports/horror-long-20261203/production/voice/scene_08.voice.trim.wav",
+      "seconds": 26.34,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 9,
+      "file": "reports/horror-long-20261203/production/voice/scene_09.voice.trim.wav",
+      "seconds": 22.76,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 10,
+      "file": "reports/horror-long-20261203/production/voice/scene_10.voice.trim.wav",
+      "seconds": 23.65,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 11,
+      "file": "reports/horror-long-20261203/production/voice/scene_11.voice.trim.wav",
+      "seconds": 27.96,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 12,
+      "file": "reports/horror-long-20261203/production/voice/scene_12.voice.trim.wav",
+      "seconds": 22.09,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 13,
+      "file": "reports/horror-long-20261203/production/voice/scene_13.voice.trim.wav",
+      "seconds": 25.37,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 14,
+      "file": "reports/horror-long-20261203/production/voice/scene_14.voice.trim.wav",
+      "seconds": 23.22,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 15,
+      "file": "reports/horror-long-20261203/production/voice/scene_15.voice.trim.wav",
+      "seconds": 26.47,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 16,
+      "file": "reports/horror-long-20261203/production/voice/scene_16.voice.trim.wav",
+      "seconds": 24.73,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 17,
+      "file": "reports/horror-long-20261203/production/voice/scene_17.voice.trim.wav",
+      "seconds": 26.74,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 18,
+      "file": "reports/horror-long-20261203/production/voice/scene_18.voice.trim.wav",
+      "seconds": 24.84,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 19,
+      "file": "reports/horror-long-20261203/production/voice/scene_19.voice.trim.wav",
+      "seconds": 24.53,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 20,
+      "file": "reports/horror-long-20261203/production/voice/scene_20.voice.trim.wav",
+      "seconds": 25.11,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 21,
+      "file": "reports/horror-long-20261203/production/voice/scene_21.voice.trim.wav",
+      "seconds": 25.74,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 22,
+      "file": "reports/horror-long-20261203/production/voice/scene_22.voice.trim.wav",
+      "seconds": 26.59,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 23,
+      "file": "reports/horror-long-20261203/production/voice/scene_23.voice.trim.wav",
+      "seconds": 23.61,
+      "provider": "edge_neural"
+    },
+    {
+      "scene": 24,
+      "file": "reports/horror-long-20261203/production/voice/scene_24.voice.trim.wav",
+      "seconds": 25.81,
+      "provider": "edge_neural"
+    }
+  ],
+  "publication_allowed": false
+}

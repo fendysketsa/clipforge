@@ -111,7 +111,7 @@ const ResultsSection = dynamic(() => import("./_components/ResultsSection").then
 import { StatusPanel } from "./_components/StatusPanel";
 import { Topbar } from "./_components/Topbar";
 const ViralAnalysisResults = dynamic(() => import("./_components/ViralAnalysisResults").then(module => module.ViralAnalysisResults), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
-import {articleText, articleFilmText, hypitStoryBody, isArticleFilmPrompt, isArticlePresenterPrompt, isHypitAutoPrompt, isHypitQuickPrompt, prepareStoryInput, promptDurationSeconds, type StoryInputFormat} from "../lib/storyInput";
+import {articleText, articleFilmText, hypitStoryBody, isArticleFilmPrompt, isArticlePresenterPrompt, isHypitAutoPrompt, isHypitQuickPrompt, isHorrorCinemaPrompt, prepareStoryInput, promptDurationSeconds, type StoryInputFormat} from "../lib/storyInput";
 
 const isProcessJob = (item: ClipJob | null) =>
   item?.status === "queued" || item?.status === "running" || item?.status === "failed" || item?.status === "cancelled";
@@ -592,7 +592,7 @@ export default function HomePage() {
         setVideoQuality(restoredJob.request.video_quality);
         setSlowMotionNoVoice(Boolean(restoredJob.request.slow_motion_no_voice));
         setStoryText(isArticlePresenterPrompt(restoredJob.request.script_text || "") ? articleText(restoredJob.request.script_text) : isArticleFilmPrompt(restoredJob.request.script_text || "") ? articleFilmText(restoredJob.request.script_text) : restoredJob.request.script_text || "");
-        setStoryFormat(isArticlePresenterPrompt(restoredJob.request.script_text || "") ? "article" : isArticleFilmPrompt(restoredJob.request.script_text || "") ? "article_story" : "story");
+        setStoryFormat(isHorrorCinemaPrompt(restoredJob.request.script_text || "") ? "horror" : isArticlePresenterPrompt(restoredJob.request.script_text || "") ? "article" : isArticleFilmPrompt(restoredJob.request.script_text || "") ? "article_story" : "story");
         if (restoredJob.request.clip_mode === "long_animate") {
           setConfirmSourceRights(Boolean(restoredJob.request.confirm_long_animate_rights));
         }
@@ -802,12 +802,12 @@ export default function HomePage() {
     setStoryboardPreview(null);
     setStoryboardProgress({ stage: "connecting", detail: "Menghubungkan ke generator storyboard…" });
     try {
-      const targetSeconds = promptDurationSeconds(source, compilationTargetSeconds);
+      const targetSeconds = isHorrorCinemaPrompt(source) ? 600 : promptDurationSeconds(source, compilationTargetSeconds);
       const preview = await toast.promise(
         createStoryboardPreview({
           story_text: source,
           target_duration_seconds: targetSeconds,
-          story_aspect_ratio: storyAspectRatio,
+          story_aspect_ratio: isHorrorCinemaPrompt(source) ? "16:9" : storyAspectRatio,
           ai_enabled: aiEnabled,
           ai_base_url: aiBaseUrl.trim(),
           ai_model: aiModel.trim(),
@@ -925,8 +925,8 @@ export default function HomePage() {
           min_duration: minDuration,
           max_duration: effectiveMaxDuration,
           clip_mode: requestedMode,
-          story_aspect_ratio: isHypitQuick ? "9:16" : storyAspectRatio,
-          compilation_target_seconds: isPresenter ? 300 : isHypitAuto
+          story_aspect_ratio: isHorrorCinemaPrompt(trimmedStory) ? "16:9" : isHypitQuick ? "9:16" : storyAspectRatio,
+          compilation_target_seconds: isHorrorCinemaPrompt(trimmedStory) ? 600 : isPresenter ? 300 : isHypitAuto
             ? promptDurationSeconds(trimmedStory, 40)
             : isHypitQuick
             ? 26
@@ -1072,7 +1072,7 @@ export default function HomePage() {
     setJob(selectedJob);
     setClipMode(selectedJob.request.clip_mode);
     setStoryText(isArticlePresenterPrompt(selectedJob.request.script_text || "") ? articleText(selectedJob.request.script_text) : isArticleFilmPrompt(selectedJob.request.script_text || "") ? articleFilmText(selectedJob.request.script_text) : selectedJob.request.script_text || "");
-    setStoryFormat(isArticlePresenterPrompt(selectedJob.request.script_text || "") ? "article" : isArticleFilmPrompt(selectedJob.request.script_text || "") ? "article_story" : "story");
+    setStoryFormat(isHorrorCinemaPrompt(selectedJob.request.script_text || "") ? "horror" : isArticlePresenterPrompt(selectedJob.request.script_text || "") ? "article" : isArticleFilmPrompt(selectedJob.request.script_text || "") ? "article_story" : "story");
     setStoryboardPreview(null);
     setStoryboardError("");
     setConfirmSourceRights(
@@ -1684,7 +1684,10 @@ export default function HomePage() {
         storyFormat={storyFormat}
         storyAspectRatio={storyAspectRatio}
         onStoryAspectRatioChange={(aspect) => { setStoryAspectRatio(aspect); setStoryboardPreview(null); setStoryboardError(""); }}
-        onStoryFormatChange={(format) => { setStoryFormat(format); setStoryboardPreview(null); setStoryboardError(""); }}
+        onStoryFormatChange={(format) => {
+          setStoryFormat(format); setStoryboardPreview(null); setStoryboardError("");
+          if (format === "horror") { setCompilationTargetSeconds(600); setStoryAspectRatio("16:9"); }
+        }}
         storyboardPreview={storyboardPreview}
         isGeneratingStoryboard={isGeneratingStoryboard}
         storyboardProgress={storyboardProgress}
@@ -1718,15 +1721,16 @@ export default function HomePage() {
           onCancelJob={handleCancelJob}
         />
         <ControlPanel
-          storyAspectRatio={isHypitQuickPrompt(prepareStoryInput(storyText, storyFormat)) ? "9:16" : storyAspectRatio}
+          storyAspectRatio={isHorrorCinemaPrompt(prepareStoryInput(storyText, storyFormat)) ? "16:9" : isHypitQuickPrompt(prepareStoryInput(storyText, storyFormat)) ? "9:16" : storyAspectRatio}
           clipMode={clipMode}
           presentationMode={clipMode === "long_animate" && isArticlePresenterPrompt(prepareStoryInput(storyText, storyFormat))}
+          fixedStoryDuration={clipMode === "long_animate" && isHorrorCinemaPrompt(prepareStoryInput(storyText, storyFormat))}
           cropMode={cropMode}
           isBusy={isBusy}
           isSubmitting={isSubmitting}
           maxDuration={maxDuration}
           minDuration={minDuration}
-          compilationTargetSeconds={compilationTargetSeconds}
+          compilationTargetSeconds={isHorrorCinemaPrompt(prepareStoryInput(storyText, storyFormat)) ? 600 : compilationTargetSeconds}
           onCompilationTargetSecondsChange={handleCompilationTargetSecondsChange}
           targetClips={targetClips}
           maxClips={maxClips}

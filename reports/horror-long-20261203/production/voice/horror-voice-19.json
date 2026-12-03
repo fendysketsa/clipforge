@@ -1,0 +1,310 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Saka mengikuti kabel tebal dari perekam menuju meja siar. Di bawahnya ada panel mekanis, persis seperti pesan Dian. Tetapi tuasnya terkunci oleh tekanan dari ruang di balik pintu keenam. Dari celah bawah pintu, cahaya senter Mira bergerak. Ia masih hidup. Saka meletakkan radio di lantai agar kedua tangannya bebas, lalu menahan tuas yang bergetar keras.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_19.voice.trim.wav",
+  "sha256": "fa514ec0e9d722d05fa5a94a599cdb6928a5197f883839f708210ed7455f2b34",
+  "seconds": 24.53,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Saka",
+        "start": 0.1,
+        "end": 0.452536
+      },
+      {
+        "text": "mengikuti",
+        "start": 0.452536,
+        "end": 1.245742
+      },
+      {
+        "text": "kabel",
+        "start": 1.245742,
+        "end": 1.686412
+      },
+      {
+        "text": "tebal",
+        "start": 1.686412,
+        "end": 2.127082
+      },
+      {
+        "text": "dari",
+        "start": 2.127082,
+        "end": 2.479619
+      },
+      {
+        "text": "perekam",
+        "start": 2.479619,
+        "end": 3.096557
+      },
+      {
+        "text": "menuju",
+        "start": 3.096557,
+        "end": 3.625361
+      },
+      {
+        "text": "meja",
+        "start": 3.625361,
+        "end": 3.977897
+      },
+      {
+        "text": "siar.",
+        "start": 3.977897,
+        "end": 4.330433
+      },
+      {
+        "text": "Di",
+        "start": 4.330433,
+        "end": 4.506701
+      },
+      {
+        "text": "bawahnya",
+        "start": 4.506701,
+        "end": 5.211773
+      },
+      {
+        "text": "ada",
+        "start": 5.211773,
+        "end": 5.476175
+      },
+      {
+        "text": "panel",
+        "start": 5.476175,
+        "end": 5.916845
+      },
+      {
+        "text": "mekanis,",
+        "start": 5.916845,
+        "end": 6.533784
+      },
+      {
+        "text": "persis",
+        "start": 6.533784,
+        "end": 7.062588
+      },
+      {
+        "text": "seperti",
+        "start": 7.062588,
+        "end": 7.679526
+      },
+      {
+        "text": "pesan",
+        "start": 7.679526,
+        "end": 8.120196
+      },
+      {
+        "text": "Dian.",
+        "start": 8.120196,
+        "end": 8.472732
+      },
+      {
+        "text": "Tetapi",
+        "start": 8.472732,
+        "end": 9.001536
+      },
+      {
+        "text": "tuasnya",
+        "start": 9.001536,
+        "end": 9.618474
+      },
+      {
+        "text": "terkunci",
+        "start": 9.618474,
+        "end": 10.323546
+      },
+      {
+        "text": "oleh",
+        "start": 10.323546,
+        "end": 10.676082
+      },
+      {
+        "text": "tekanan",
+        "start": 10.676082,
+        "end": 11.293021
+      },
+      {
+        "text": "dari",
+        "start": 11.293021,
+        "end": 11.645557
+      },
+      {
+        "text": "ruang",
+        "start": 11.645557,
+        "end": 12.086227
+      },
+      {
+        "text": "di",
+        "start": 12.086227,
+        "end": 12.262495
+      },
+      {
+        "text": "balik",
+        "start": 12.262495,
+        "end": 12.703165
+      },
+      {
+        "text": "pintu",
+        "start": 12.703165,
+        "end": 13.143835
+      },
+      {
+        "text": "keenam.",
+        "start": 13.143835,
+        "end": 13.672639
+      },
+      {
+        "text": "Dari",
+        "start": 13.672639,
+        "end": 14.025175
+      },
+      {
+        "text": "celah",
+        "start": 14.025175,
+        "end": 14.465845
+      },
+      {
+        "text": "bawah",
+        "start": 14.465845,
+        "end": 14.906515
+      },
+      {
+        "text": "pintu,",
+        "start": 14.906515,
+        "end": 15.347186
+      },
+      {
+        "text": "cahaya",
+        "start": 15.347186,
+        "end": 15.87599
+      },
+      {
+        "text": "senter",
+        "start": 15.87599,
+        "end": 16.404794
+      },
+      {
+        "text": "Mira",
+        "start": 16.404794,
+        "end": 16.75733
+      },
+      {
+        "text": "bergerak.",
+        "start": 16.75733,
+        "end": 17.462402
+      },
+      {
+        "text": "Ia",
+        "start": 17.462402,
+        "end": 17.63867
+      },
+      {
+        "text": "masih",
+        "start": 17.63867,
+        "end": 18.07934
+      },
+      {
+        "text": "hidup.",
+        "start": 18.07934,
+        "end": 18.52001
+      },
+      {
+        "text": "Saka",
+        "start": 18.52001,
+        "end": 18.872546
+      },
+      {
+        "text": "meletakkan",
+        "start": 18.872546,
+        "end": 19.753887
+      },
+      {
+        "text": "radio",
+        "start": 19.753887,
+        "end": 20.194557
+      },
+      {
+        "text": "di",
+        "start": 20.194557,
+        "end": 20.370825
+      },
+      {
+        "text": "lantai",
+        "start": 20.370825,
+        "end": 20.899629
+      },
+      {
+        "text": "agar",
+        "start": 20.899629,
+        "end": 21.252165
+      },
+      {
+        "text": "kedua",
+        "start": 21.252165,
+        "end": 21.692835
+      },
+      {
+        "text": "tangannya",
+        "start": 21.692835,
+        "end": 22.486041
+      },
+      {
+        "text": "bebas,",
+        "start": 22.486041,
+        "end": 22.926711
+      },
+      {
+        "text": "lalu",
+        "start": 22.926711,
+        "end": 23.279247
+      },
+      {
+        "text": "menahan",
+        "start": 23.279247,
+        "end": 23.896186
+      },
+      {
+        "text": "tuas",
+        "start": 23.896186,
+        "end": 24.248722
+      },
+      {
+        "text": "yang",
+        "start": 24.248722,
+        "end": 24.601258
+      },
+      {
+        "text": "bergetar",
+        "start": 24.601258,
+        "end": 25.30633
+      },
+      {
+        "text": "keras.",
+        "start": 25.30633,
+        "end": 25.747
+      }
+    ]
+  }
+}

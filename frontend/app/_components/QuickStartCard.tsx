@@ -31,7 +31,7 @@ import {
 import { formatDuration } from "../../lib/utils";
 import { API_BASE, regenerateStoryboardKeyframe, type SourceProbe, type StoryboardProgress } from "../../lib/apiClient";
 import type { ClipMode, SourceHistoryCheck, StoryboardPreview } from "../../types/clip.type";
-import {articleText, isArticlePresenterPrompt, isHypitAutoPrompt, isHypitQuickPrompt, prepareStoryInput, type StoryInputFormat} from "../../lib/storyInput";
+import {articleText, isArticlePresenterPrompt, isHypitAutoPrompt, isHypitQuickPrompt, prepareStoryInput, HORROR_PREMISE, type StoryInputFormat} from "../../lib/storyInput";
 
 type QuickStartCardProps = {
   url: string;
@@ -334,15 +334,19 @@ export function QuickStartCard({
                 <button type="button" aria-pressed={storyFormat === "article"} disabled={isWorking} onClick={() => onStoryFormatChange("article")}><BookOpen size={14}/>{storyFormat === "article" ? "✓ " : ""}Artikel → presentasi</button>
                 <button type="button" aria-pressed={storyFormat === "article_story"} disabled={isWorking} onClick={() => onStoryFormatChange("article_story")}><Film size={14}/>{storyFormat === "article_story" ? "✓ " : ""}Artikel → film cerita</button>
                 <button type="button" aria-pressed={storyFormat === "story"} disabled={isWorking} onClick={() => onStoryFormatChange("story")}><Film size={14}/>{storyFormat === "story" ? "✓ " : ""}Cerita / naskah</button>
+                <button type="button" aria-pressed={storyFormat === "horror"} disabled={isWorking || isGeneratingStoryboard} onClick={() => {
+                  onStoryFormatChange("horror"); onStoryAspectRatioChange("16:9");
+                  if (!storyText.trim()) onStoryTextChange(HORROR_PREMISE);
+                }}><Film size={14}/>{storyFormat === "horror" ? "✓ " : ""}Horor sinematik · 10 menit</button>
               </div>
             </div>
-            {!isPresenter && !isHypitPrompt ? <div className="storyPromptExamples" role="group" aria-label="Format gambar film">
+            {!isPresenter && !isHypitPrompt && storyFormat !== "horror" ? <div className="storyPromptExamples" role="group" aria-label="Format gambar film">
               <div>{(["16:9", "9:16"] as const).map((aspect) => <button key={aspect} type="button" aria-pressed={storyAspectRatio === aspect} disabled={isWorking || isGeneratingStoryboard} onClick={() => onStoryAspectRatioChange(aspect)}>
                 <Film size={14}/>{storyAspectRatio === aspect ? "✓ " : ""}{aspect === "16:9" ? "16:9 · Film layar lebar" : "9:16 · Film vertikal"}
               </button>)}</div>
             </div> : null}
             <label className="storyInputField">
-              <span>{storyFormat === "article_story" ? "Artikel sumber dan arahan gaya film Anda" : isPresenter ? "Tempel artikel yang ingin dijelaskan" : isHypitAuto ? "Analogi dan teks sumber" : "Ide, deskripsi, atau naskah"}</span>
+              <span>{storyFormat === "horror" ? "Premis atau naskah horor Anda" : storyFormat === "article_story" ? "Artikel sumber dan arahan gaya film Anda" : isPresenter ? "Tempel artikel yang ingin dijelaskan" : isHypitAuto ? "Analogi dan teks sumber" : "Ide, deskripsi, atau naskah"}</span>
               <textarea
                 value={storyText}
                 onChange={(event) => onStoryTextChange(event.target.value)}
@@ -354,9 +358,10 @@ export function QuickStartCard({
               />
               <small>
                 <span>{storyText.trim().length.toLocaleString("id-ID")} / {isPresenter || storyFormat === "article_story" ? "29.950" : "30.000"} karakter</span>
-                <span>{storyFormat === "article_story" ? "Film 5–10 menit · durasi mengikuti narasi" : isPresenter ? "Presentasi otomatis · maksimal 5 menit" : isHypitPrompt ? "Render langsung" : "Storyboard dapat direvisi sebelum render"}</span>
+                <span>{storyFormat === "horror" ? "3D bergerak · 16:9 · target 10 menit" : storyFormat === "article_story" ? "Film 5–10 menit · durasi mengikuti narasi" : isPresenter ? "Presentasi otomatis · maksimal 5 menit" : isHypitPrompt ? "Render langsung" : "Storyboard dapat direvisi sebelum render"}</span>
               </small>
             </label>
+            {storyFormat === "horror" ? <p className="studioHelperText">Cerita orisinal dengan ancaman bertahap, klimaks, dan suara suasana. Render lokal berjalan per bagian dan menyimpan progres; GPU 4 GB memerlukan waktu lama untuk film 10 menit.</p> : null}
             {!storyText.trim() ? (
               <div className="storyPromptExamples" aria-label="Contoh isi video">
                 <span>Mulai dengan contoh</span>

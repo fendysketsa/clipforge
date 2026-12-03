@@ -1,0 +1,66 @@
+{
+  "checked_at": "2026-12-02T23:38:28.319586+07:00",
+  "incident": {
+    "built_images": true,
+    "failed_phase": "backend readiness; dependent frontend and telegram-bot did not start",
+    "before": {
+      "backend_http_health": "ok",
+      "backend_contract_error": "AI office coordinator is not ready",
+      "office_enabled": true,
+      "worker_running": false,
+      "last_tick_at": null,
+      "environment_default": false
+    }
+  },
+  "root_cause": "OfficeService.start checked the environment default before loading the persisted master switch; enabled persisted true with environment false never started the coordinator. The inverse choice could also dispatch despite a saved pause.",
+  "repair": {
+    "live_recovery": "POST /api/ai-office/run, using existing enabled setting after snapshot loaded durable control; no setting changed",
+    "permanent_source": "Load saved control/journal before start/request_check decisions and before run_once dispatch; retain real readiness checks",
+    "operator_settings_and_publication_holds_preserved": true
+  },
+  "validation": {
+    "new_regression_cases": {
+      "count": 6,
+      "before": "6 failed",
+      "after": "6 passed",
+      "cases": "environment false/saved true and environment true/saved false for start, request_check, run_once"
+    },
+    "focused_clean_environment": "144 passed, 42 warnings, 2.50s; AI Office, worker supervision and deployment contracts",
+    "git_diff_check": "passed",
+    "live_backend_contract": "passed",
+    "fresh_backend_health_report": {
+      "release_id": "ad7e579663531fe2dd4fd21c939233a1bdf0a60109066f18f39a6817641099f9",
+      "age_seconds": 4,
+      "ai_office_running": true
+    },
+    "backend_http_status": "ok"
+  },
+  "host": {
+    "compose": "5.7.0",
+    "buildx": "0.38.0",
+    "previous_stale_mount_present": false,
+    "cache": {
+      "backend": {
+        "path": ".build-cache/backend",
+        "size": "6.8 GiB (du -sh)",
+        "layers": 24,
+        "records": 31
+      },
+      "frontend": {
+        "path": ".build-cache/frontend",
+        "size": "420 MiB (du -sh)",
+        "layers": 16,
+        "records": 78
+      }
+    }
+  },
+  "remaining": {
+    "new_source_in_image": false,
+    "expected_patched_release_id": "e0a8bf998c6c981fba6358ccce1e4733751efda16e99e03c751ba7592db16168",
+    "frontend_http_reachable": false,
+    "telegram_bot_current_release_verified": false,
+    "docker_logs_and_inspect": "sudo password required",
+    "standard_rebuild": "sudo docker-compose --env-file .env up -d --build --force-recreate backend frontend telegram-bot",
+    "cache_warm_rebuild_time": "not measured; dependency manifests and Dockerfile unchanged by this fix"
+  }
+}

@@ -1,0 +1,300 @@
+{
+  "identity": {
+    "version": 1,
+    "narration": "Suara palsu dalam radio berubah. Ia tidak lagi terdengar seperti Dian, melainkan seperti Saka ketika masih kecil. Ia menyebut kalimat-kalimat yang hanya pernah dipikirkan Saka, lalu menawarkan satu kesempatan terakhir bertemu kakaknya. Saka memahami perangkapnya. Penghuni lorong tidak menyimpan orang mati. Ia menyimpan jawaban yang paling sulit diterima oleh orang yang masih hidup.",
+    "dialogue": [],
+    "voice": [
+      "id-ID-ArdiNeural",
+      "male"
+    ],
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "options": {
+      "LONG_ANIMATE_VOICE_MODE": "",
+      "LONG_ANIMATE_VOICE": "",
+      "LONG_ANIMATE_VOICE_MALE": "",
+      "LONG_ANIMATE_VOICE_FEMALE": "",
+      "LONG_ANIMATE_VOICE_RATE": "",
+      "LONG_ANIMATE_VOICE_PITCH": "",
+      "LONG_ANIMATE_VOICE_VOLUME": "",
+      "LONG_ANIMATE_TTS_PROFILE": "",
+      "CINEMATIC_TTS_PROVIDER": "",
+      "LONG_ANIMATE_ESPEAK_SPEED": ""
+    }
+  },
+  "file": "scene_18.voice.trim.wav",
+  "sha256": "5aa932c5d386e6d1087729eeadf2015aee3a2a60f276ec7d1c3e22d32dccdf02",
+  "seconds": 24.84,
+  "performance": {
+    "voice_provider": "edge_neural",
+    "voice_gender": "male",
+    "voice_name": "id-ID-ArdiNeural",
+    "speech_words": [
+      {
+        "text": "Suara",
+        "start": 0.1,
+        "end": 0.503916
+      },
+      {
+        "text": "palsu",
+        "start": 0.503916,
+        "end": 0.907833
+      },
+      {
+        "text": "dalam",
+        "start": 0.907833,
+        "end": 1.311749
+      },
+      {
+        "text": "radio",
+        "start": 1.311749,
+        "end": 1.715666
+      },
+      {
+        "text": "berubah.",
+        "start": 1.715666,
+        "end": 2.281149
+      },
+      {
+        "text": "Ia",
+        "start": 2.281149,
+        "end": 2.442715
+      },
+      {
+        "text": "tidak",
+        "start": 2.442715,
+        "end": 2.846632
+      },
+      {
+        "text": "lagi",
+        "start": 2.846632,
+        "end": 3.169765
+      },
+      {
+        "text": "terdengar",
+        "start": 3.169765,
+        "end": 3.896814
+      },
+      {
+        "text": "seperti",
+        "start": 3.896814,
+        "end": 4.462297
+      },
+      {
+        "text": "Dian,",
+        "start": 4.462297,
+        "end": 4.78543
+      },
+      {
+        "text": "melainkan",
+        "start": 4.78543,
+        "end": 5.51248
+      },
+      {
+        "text": "seperti",
+        "start": 5.51248,
+        "end": 6.077963
+      },
+      {
+        "text": "Saka",
+        "start": 6.077963,
+        "end": 6.401096
+      },
+      {
+        "text": "ketika",
+        "start": 6.401096,
+        "end": 6.885796
+      },
+      {
+        "text": "masih",
+        "start": 6.885796,
+        "end": 7.289712
+      },
+      {
+        "text": "kecil.",
+        "start": 7.289712,
+        "end": 7.693628
+      },
+      {
+        "text": "Ia",
+        "start": 7.693628,
+        "end": 7.855195
+      },
+      {
+        "text": "menyebut",
+        "start": 7.855195,
+        "end": 8.501461
+      },
+      {
+        "text": "kalimat-kalimat",
+        "start": 8.501461,
+        "end": 9.632427
+      },
+      {
+        "text": "yang",
+        "start": 9.632427,
+        "end": 9.95556
+      },
+      {
+        "text": "hanya",
+        "start": 9.95556,
+        "end": 10.359477
+      },
+      {
+        "text": "pernah",
+        "start": 10.359477,
+        "end": 10.844176
+      },
+      {
+        "text": "dipikirkan",
+        "start": 10.844176,
+        "end": 11.652009
+      },
+      {
+        "text": "Saka,",
+        "start": 11.652009,
+        "end": 11.975142
+      },
+      {
+        "text": "lalu",
+        "start": 11.975142,
+        "end": 12.298276
+      },
+      {
+        "text": "menawarkan",
+        "start": 12.298276,
+        "end": 13.106108
+      },
+      {
+        "text": "satu",
+        "start": 13.106108,
+        "end": 13.429241
+      },
+      {
+        "text": "kesempatan",
+        "start": 13.429241,
+        "end": 14.237074
+      },
+      {
+        "text": "terakhir",
+        "start": 14.237074,
+        "end": 14.883341
+      },
+      {
+        "text": "bertemu",
+        "start": 14.883341,
+        "end": 15.448824
+      },
+      {
+        "text": "kakaknya.",
+        "start": 15.448824,
+        "end": 16.09509
+      },
+      {
+        "text": "Saka",
+        "start": 16.09509,
+        "end": 16.418223
+      },
+      {
+        "text": "memahami",
+        "start": 16.418223,
+        "end": 17.064489
+      },
+      {
+        "text": "perangkapnya.",
+        "start": 17.064489,
+        "end": 18.033889
+      },
+      {
+        "text": "Penghuni",
+        "start": 18.033889,
+        "end": 18.680155
+      },
+      {
+        "text": "lorong",
+        "start": 18.680155,
+        "end": 19.164854
+      },
+      {
+        "text": "tidak",
+        "start": 19.164854,
+        "end": 19.568771
+      },
+      {
+        "text": "menyimpan",
+        "start": 19.568771,
+        "end": 20.29582
+      },
+      {
+        "text": "orang",
+        "start": 20.29582,
+        "end": 20.699737
+      },
+      {
+        "text": "mati.",
+        "start": 20.699737,
+        "end": 21.02287
+      },
+      {
+        "text": "Ia",
+        "start": 21.02287,
+        "end": 21.184437
+      },
+      {
+        "text": "menyimpan",
+        "start": 21.184437,
+        "end": 21.911486
+      },
+      {
+        "text": "jawaban",
+        "start": 21.911486,
+        "end": 22.476969
+      },
+      {
+        "text": "yang",
+        "start": 22.476969,
+        "end": 22.800102
+      },
+      {
+        "text": "paling",
+        "start": 22.800102,
+        "end": 23.284802
+      },
+      {
+        "text": "sulit",
+        "start": 23.284802,
+        "end": 23.688718
+      },
+      {
+        "text": "diterima",
+        "start": 23.688718,
+        "end": 24.334985
+      },
+      {
+        "text": "oleh",
+        "start": 24.334985,
+        "end": 24.658118
+      },
+      {
+        "text": "orang",
+        "start": 24.658118,
+        "end": 25.062034
+      },
+      {
+        "text": "yang",
+        "start": 25.062034,
+        "end": 25.385167
+      },
+      {
+        "text": "masih",
+        "start": 25.385167,
+        "end": 25.789084
+      },
+      {
+        "text": "hidup.",
+        "start": 25.789084,
+        "end": 26.193
+      }
+    ]
+  }
+}
