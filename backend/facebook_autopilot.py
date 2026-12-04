@@ -9,7 +9,9 @@ import re
 
 VERSION = 1
 ZONE = ZoneInfo('Asia/Jakarta')
-DEFAULTS = dict(enabled=True, weekly_posts=13, weekly_stories=14,
+STORY_INTERVAL_HOURS = 3
+STORIES_PER_DAY = 8
+DEFAULTS = dict(enabled=True, weekly_posts=13, weekly_stories=56,
                 timezone='Asia/Jakarta', reel_times=['11:30', '18:30'],
                 story_time='15:00', extra_story_enabled=True, extra_story_time='21:30')
 ACTIVE = {'reserved', 'rendering', 'qc', 'qc_wait', 'ready', 'queued', 'running', 'needs_review'}
@@ -55,7 +57,7 @@ def config(saved=None):
     return {**DEFAULTS, 'enabled':saved.get('enabled',True), 'series':series, 'version':VERSION,
             'story_time':story_time, 'extra_story_enabled':extra_enabled,
             'extra_story_time':extra_time,
-            'weekly_stories':14 if extra_enabled else 7}
+            'weekly_stories':STORIES_PER_DAY*7}
 
 
 def week(current=None):
@@ -109,6 +111,14 @@ def bonus_plan(snapshot=None,uploads=(),current=None):
     except (ValueError,TypeError,KeyError,OverflowError):return result
 
 
+def story_clocks(settings, *, bonus_priority=False):
+    """Facebook Stories publish one real update every three hours from the configured anchor."""
+    if bonus_priority:return []
+    base=_minutes(settings['story_time'])
+    return [f'{((base+STORY_INTERVAL_HOURS*index)//60)%24:02d}:{(base+STORY_INTERVAL_HOURS*index)%60:02d}'
+            for index in range(STORIES_PER_DAY)]
+
+
 def slots(current=None, settings=None, *, bonus_priority=False):
     """Only today's slots are eligible: missed days never become a posting flood."""
     current = local_now(current)
@@ -116,13 +126,11 @@ def slots(current=None, settings=None, *, bonus_priority=False):
     day = current.date()
     start, end = week(current)
     rows = []
-    # 2 x Monday-Saturday + 1 Sunday = 13. One independent Story daily, plus an
-    # optional second Story at least three hours later. Bonus Reels suppress both.
-    story_times=[] if bonus_priority else [settings['story_time']]
-    if story_times and settings['extra_story_enabled']:
-        story_times.append(settings['extra_story_time'])
+    # Two Reels per weekday plus one on Sunday = 13. Stories publish one real
+    # update every three hours so the story lane stays continuously fed between
+    # Reel drops. Bonus Reels suppress the story lane as well.
     for kind,times in [('reel', settings['reel_times'][:1] if day.weekday()==6 and not bonus_priority else settings['reel_times']),
-                       ('story', story_times)]:
+                       ('story', story_clocks(settings,bonus_priority=bonus_priority))]:
         for position,clock in enumerate(times):
             hour,minute = map(int,clock.split(':'))
             due = datetime.combine(day,datetime.min.time(),ZONE).replace(hour=hour,minute=minute)

@@ -30,16 +30,6 @@ export function FacebookAutopilotPanel() {
     catch(reason){toast.error(reason instanceof Error?reason.message:'Pengaturan belum tersimpan.');}
     finally{setBusy(false);}
   };
-  const setExtra=async(checked:boolean)=>{
-    if(!data)return;setBusy(true);
-    try {
-      setData(await facebookRequest<FacebookAutopilot>('facebook/autopilot',{
-        enabled:data.config.enabled,extra_story_enabled:checked}));
-      toast.success(checked?'Cerita kedua setiap hari diaktifkan.':'Cerita kedua setiap hari dimatikan.');
-    }
-    catch(reason){toast.error(reason instanceof Error?reason.message:'Pengaturan Cerita belum tersimpan.');}
-    finally{setBusy(false);}
-  };
   const createOriginal=async()=>{
     setBusy(true);
     try {
@@ -128,7 +118,7 @@ export function FacebookAutopilotPanel() {
       </div>
     </div>
     <footer className="fbAutoSchedule"><Clock3 size={15}/><span>{data ? `${data.config.weekly_posts} Reel · ${data.config.weekly_stories} Cerita per minggu` : 'Memuat jadwal…'}</span>
-      <label className="fbCheck"><input type="checkbox" checked={!!data?.config.extra_story_enabled} disabled={!data||busy} onChange={event=>void setExtra(event.target.checked)}/> Cerita kedua harian</label>
+      <span>Cerita tiap tiga jam (00:00–21:00 WIB)</span>
       <span>{catalogue.find(item=>item.key===(data?.config.series||'topik'))?.label} · WIB</span></footer>
   </section>;
 }

@@ -21,15 +21,15 @@ from facebook_runner import Runner
 def moment(value='2026-11-16T20:00:00+07:00'):return datetime.fromisoformat(value)
 
 
-def test_thirteen_reels_fourteen_stories_without_catchup_burst():
+def test_thirteen_reels_eight_stories_per_day_without_catchup_burst():
     monday=moment()
     rows=[slot for day in range(7) for slot in policy.slots(monday+timedelta(days=day))]
     assert sum(row['kind']=='reel' for row in rows)==13
-    assert sum(row['kind']=='story' for row in rows)==14
-    assert len({row['key'] for row in rows})==27
+    assert sum(row['kind']=='story' for row in rows)==56
+    assert len({row['key'] for row in rows})==69
     stories=[row for row in rows if row['kind']=='story']
-    assert len({row['content_seed'] for row in stories})==14
-    assert {row['key'].rsplit(':',1)[-1] for row in stories}=={'0','1'}
+    assert len({row['content_seed'] for row in stories})==56
+    assert {row['key'].rsplit(':',1)[-1] for row in stories}=={str(index) for index in range(8)}
     assert all(row['day']=='2026-11-16' for row in policy.slots(monday))
     assert policy.eligible(monday,{'enabled':False},{},[]) is None
     first=policy.eligible(monday,{}, {},[])
@@ -38,28 +38,27 @@ def test_thirteen_reels_fourteen_stories_without_catchup_burst():
     assert policy.eligible(monday,{}, {},[{'created_at':monday.isoformat(),'status':'completed'}]) is None
 
 
-def test_second_daily_story_can_be_disabled_without_touching_reels(tmp_path,monkeypatch):
+def test_story_lane_runs_eight_times_per_day_independently_of_reels(tmp_path,monkeypatch):
     monkeypatch.setattr(api,'JOBS_PATH',tmp_path/'jobs.json')
     current=moment()
-    assert len([row for row in policy.slots(current) if row['kind']=='story'])==2
+    assert len([row for row in policy.slots(current) if row['kind']=='story'])==8
     off=policy.config({'extra_story_enabled':False})
-    assert off['weekly_stories']==7
-    assert {row['key'] for row in policy.slots(current,off) if row['kind']=='story'}=={'2026-11-16:story:0'}
+    assert off['weekly_stories']==56
     assert sum(row['kind']=='reel' for row in policy.slots(current,off))==2
     client=TestClient(api.app)
     saved=client.post('/api/facebook/autopilot',json={'enabled':True,'extra_story_enabled':False}).json()
-    assert saved['config']['extra_story_enabled'] is False and saved['config']['weekly_stories']==7
+    assert saved['config']['extra_story_enabled'] is False and saved['config']['weekly_stories']==56
     stored=json.loads((tmp_path/'facebook_workspace.json').read_text())
     assert stored['autopilot']['extra_story_enabled'] is False
     restored=client.post('/api/facebook/autopilot',json={'enabled':True,'extra_story_enabled':True}).json()
-    assert restored['config']['weekly_stories']==14
+    assert restored['config']['weekly_stories']==56
 
 
 def test_story_clock_validation_holds_publication_instead_of_guessing():
     with pytest.raises(ValueError):policy.config({'story_time':'25:00'})
     with pytest.raises(ValueError):policy.config({'extra_story_time':'15:30'})
     with pytest.raises(ValueError):policy.config({'extra_story_enabled':'false'})
-    assert policy.config({'extra_story_enabled':False,'extra_story_time':'15:30'})['weekly_stories']==7
+    assert policy.config({'extra_story_enabled':False,'extra_story_time':'15:30'})['weekly_stories']==56
 
 
 def test_local_week_and_counters_require_confirmed_remote_identity():
@@ -182,7 +181,7 @@ def test_exact_generated_pass_reaches_facebook_only_without_manual_click(runner,
     monkeypatch.setattr(originals,'audit',lambda *args,**kwargs:{'status':'reviewed','audit':{'decision':'PASS_UPLOAD'}})
     monkeypatch.setattr(originals,'automatic_pass',lambda media,*args:media.with_suffix('.auto-qc.json').is_file())
     worker.process(key)
-    assert queued and queued[0][2]=='reel'
+    assert queued and queued[0][2]==key.split(':')[1]
     assert not api.jobs['autojob'].request.auto_upload_youtube
     assert not api.jobs['autojob'].clips[0].is_correct
     assert store.data['autopilot_runs'][key]['upload_id']=='u'
