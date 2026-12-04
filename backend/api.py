@@ -1051,6 +1051,15 @@ class ClipJob(BaseModel):
     error: str | None = None
     telemetry: JobTelemetry | None = None
 
+    @field_validator("progress_percent", mode="before")
+    @classmethod
+    def _coerce_progress_percent(cls, value: Any) -> Any:
+        # Progress streams and persisted snapshots may carry fractional
+        # percentages; ClipJob keeps an integral percent so history stays valid.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return value
+        return int(value)
+
 
 class SourceHistoryJob(BaseModel):
     job_id: str
