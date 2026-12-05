@@ -49,22 +49,32 @@ fi
 
 listen_port="${LOCAL_IMAGE_PORT:-7860}"
 upstream_port="${LOCAL_IMAGE_UPSTREAM_PORT:-7861}"
+server_port="${LOCAL_IMAGE_SERVER_PORT:-7862}"
 
-"$server_path" \
+# sd-server starts only when a request reaches the supervisor, then stops
+# itself after an idle period so the laptop keeps the RAM free. The supervisor
+# keeps the 7861 contract that both the HTTP gateway and direct SD-API clients
+# already use.
+python3 "$script_dir/local-image-supervisor.py" \
   --listen-port "$upstream_port" \
-  --diffusion-model "$diffusion_model" \
-  --llm "$model_dir/Qwen3-4B-Instruct-2507-Q4_K_M.gguf" \
-  --vae "$model_dir/ae.safetensors" \
-  --cfg-scale 1.0 \
-  --steps 8 \
-  --diffusion-fa \
-  --offload-to-cpu \
-  --max-vram "${LOCAL_IMAGE_MAX_VRAM_GIB:--1}" \
-  --stream-layers \
-  --mmap \
-  --vae-tiling \
-  --verbose &
-server_pid=$!
+  --server-port "$server_port" \
+  --idle-timeout "${LOCAL_IMAGE_IDLE_TIMEOUT_SECONDS:-900}" \
+  --start-timeout "${LOCAL_IMAGE_START_TIMEOUT_SECONDS:-600}" \
+  -- "$server_path" \
+    --listen-port "$server_port" \
+    --diffusion-model "$diffusion_model" \
+    --llm "$model_dir/Qwen3-4B-Instruct-2507-Q4_K_M.gguf" \
+    --vae "$model_dir/ae.safetensors" \
+    --cfg-scale 1.0 \
+    --steps 8 \
+    --diffusion-fa \
+    --offload-to-cpu \
+    --max-vram "${LOCAL_IMAGE_MAX_VRAM_GIB:--1}" \
+    --stream-layers \
+    --mmap \
+    --vae-tiling \
+    --verbose &
+supervisor_pid=$!
 gateway_pid=""
 
 cleanup() {
@@ -72,8 +82,8 @@ cleanup() {
     kill "$gateway_pid" 2>/dev/null || true
     wait "$gateway_pid" 2>/dev/null || true
   fi
-  kill "$server_pid" 2>/dev/null || true
-  wait "$server_pid" 2>/dev/null || true
+  kill "$supervisor_pid" 2>/dev/null || true
+  wait "$supervisor_pid" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
 
@@ -96,15 +106,16 @@ gateway_pid=$!
 
 # The gateway used to stay alive after sd-server crashed, returning HTTP 502
 # forever while systemd still considered the unit healthy. Exit as soon as
-# either child stops so Restart=on-failure can reload the model cleanly.
+# either the gateway or the on-demand supervisor stops, so Restart=on-failure
+# can reload the whole stack cleanly.
 set +e
-wait -n "$server_pid" "$gateway_pid"
+wait -n "$supervisor_pid" "$gateway_pid"
 child_status=$?
 set -e
-if ! kill -0 "$server_pid" 2>/dev/null; then
-  echo "Model Z-Image lokal berhenti (status $child_status); meminta supervisor melakukan restart." >&2
+if ! kill -0 "$supervisor_pid" 2>/dev/null; then
+  echo "Supervisor model Z-Image berhenti (status $child_status); meminta restart." >&2
 else
-  echo "Gateway gambar lokal berhenti (status $child_status); meminta supervisor melakukan restart." >&2
+  echo "Gateway gambar lokal berhenti (status $child_status); meminta restart." >&2
 fi
 if [[ "$child_status" -eq 0 ]]; then
   child_status=1

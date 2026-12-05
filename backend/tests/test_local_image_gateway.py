@@ -40,6 +40,18 @@ def test_people_gateway_prompt_demands_clean_portrait_detail():
     assert "tiny face" in negative
 
 
+def test_gateway_health_probe_does_not_wake_the_model():
+    handler = object.__new__(gateway.GatewayHandler)
+    handler.path = "/clipforge/health"
+    handler.wfile = __import__("io").BytesIO()
+    handler.send_response = lambda code: None
+    handler.send_header = lambda *args: None
+    handler.end_headers = lambda: None
+    handler._forward = lambda **kwargs: (_ for _ in ()).throw(AssertionError("wake"))
+    handler.do_GET()
+    assert b'"model": "on-demand"' in handler.wfile.getvalue()
+
+
 def test_gateway_treats_reference_edits_as_generation_requests(monkeypatch):
     from contextlib import nullcontext
     handler = object.__new__(gateway.GatewayHandler)

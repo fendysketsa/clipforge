@@ -179,6 +179,13 @@ class GatewayHandler(BaseHTTPRequestHandler):
             return body
 
     def do_GET(self) -> None:  # noqa: N802
+        if self.path.rstrip('/')=='/clipforge/health':
+            # Liveness only: never wakes the on-demand model just because a
+            # startup script or health probe asked whether the gateway exists.
+            payload=json.dumps(dict(status='ok',model='on-demand')).encode()
+            self.send_response(200);self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
+            return
         if self.path.rstrip('/')=='/clipforge/video':
             from facebook_3d_motion import gateway_readiness
             payload=json.dumps(gateway_readiness()).encode()

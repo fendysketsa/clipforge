@@ -688,9 +688,11 @@ def accent_crf(value):
 
 
 def _encode(video, target, graph, *, ffmpeg, crf, preset, threads):
+    from clipper import video_crf_encode_args
     subprocess.run([ffmpeg,'-v','error','-y','-filter_complex_threads','1','-i',str(video),'-filter_complex',graph,
-        '-map','[accent_out]','-map','0:a?','-c:v','libx264','-preset',preset,'-crf',accent_crf(crf),'-threads',str(threads),
-        '-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',str(target)],check=True,capture_output=True,timeout=1800)
+        '-map','[accent_out]','-map','0:a?',
+        *video_crf_encode_args(accent_crf(crf), preset, threads=threads, extra_args=['-c:a','copy','-movflags','+faststart']),
+        str(target)],check=True,capture_output=True,timeout=1800)
 
 
 def render_effects(video, plan, *, ffmpeg='ffmpeg', layout=None, crf=18, preset='fast', threads=2):

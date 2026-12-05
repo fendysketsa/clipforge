@@ -140,12 +140,12 @@ def render(media,output,source,*,start,end,replace_editorial_header=False):
         '[2:a][3:a]sidechaincompress=threshold=0.12:ratio=3:attack=5:release=120[accent];'
         '[voice][accent]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,'
         'alimiter=limit=0.84:level=false[a]')
+    from clipper import video_crf_encode_args
     subprocess.run(['ffmpeg','-v','error','-y','-filter_complex_threads','1','-threads','1',
         '-i',str(media),'-i',str(narration),'-i',str(sfx),'-i',str(narration),
         '-filter_complex',graph,'-map','[v]','-map','[a]',
-        '-c:v','libx264','-preset','fast','-crf','20','-threads','2','-pix_fmt','yuv420p',
-        '-c:a','aac','-b:a','160k','-ar','48000','-t',f'{duration:.3f}',
-        '-movflags','+faststart',str(temporary)],
+        *video_crf_encode_args('20','fast',threads=2,extra_args=['-c:a','aac','-b:a','160k','-ar','48000','-t',f'{duration:.3f}','-movflags','+faststart']),
+        str(temporary)],
         cwd=output,check=True,capture_output=True,timeout=240)
     subprocess.run(['ffmpeg','-v','error','-xerror','-threads','1','-i',str(temporary),'-f','null','-'],
         check=True,capture_output=True,timeout=90)

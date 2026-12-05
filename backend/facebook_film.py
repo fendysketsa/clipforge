@@ -513,6 +513,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 def render_picture(plan, cues, length, folder, progress):
     from deployment_runtime import write_json
+    from clipper import video_crf_encode_args
     shots = timeline(plan, length)
     aspect = plan.get('output_aspect','9:16')
     width, height = (1080,1920) if aspect == '9:16' else (1920,1080)
@@ -563,12 +564,14 @@ def render_picture(plan, cues, length, folder, progress):
             if not reused:
                 subprocess.run(['ffmpeg','-v','error','-y','-i',str(native),'-vf',
                     f'scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1',
-                    '-frames:v',str(frames),'-an','-c:v','libx264','-preset','fast','-crf','18','-threads','2',
-                    '-pix_fmt','yuv420p','-movflags','+faststart',str(video)],check=True,capture_output=True,timeout=300)
+                    '-frames:v',str(frames),'-an',
+                    *video_crf_encode_args('18','fast',threads=2,extra_args=['-movflags','+faststart']),
+                    str(video)],check=True,capture_output=True,timeout=300)
         elif not reused:
             subprocess.run(['ffmpeg','-v','error','-y','-filter_threads','2','-i',str(image),'-vf',camera_filter(shot['camera'], frames, width, height, shot.get('reframe')),
-                '-frames:v',str(frames),'-an','-c:v','libx264','-preset','fast','-crf','18','-threads','2',
-                '-pix_fmt','yuv420p','-movflags','+faststart',str(video)], check=True, capture_output=True, timeout=300)
+                '-frames:v',str(frames),'-an',
+                *video_crf_encode_args('18','fast',threads=2,extra_args=['-movflags','+faststart']),
+                str(video)], check=True, capture_output=True, timeout=300)
         asset = dict(shot_id=shot['shot_id'],scene_id=shot['scene_id'],image=image.name,video=video.name,
                      image_sha256=image_hash,video_sha256=sha(video),picture_key=picture_key,render_key=key,
                      prompt=prompt,seed=seed,start_frame=shot['start_frame'],end_frame=shot['end_frame'],
@@ -663,6 +666,7 @@ def render(plan, folder, progress):
     import facebook_strategy as strategy
     from deployment_runtime import write_json
     from channel_branding import watermark_filter, watermark_metadata
+    from clipper import video_crf_encode_args
     validate(plan['production'], plan)
     require_provider()  # Before synthesis, including cache recovery.
     if motion3d.active(plan):motion3d.require_provider()
@@ -688,8 +692,8 @@ def render(plan, folder, progress):
     graph = f"[0:v]ass=filename=captions.ass,{watermark}[v]"
     subprocess.run(['ffmpeg','-v','error','-y','-filter_complex_threads','2','-i','silent.mp4','-i',str(voice.resolve()),
         '-filter_complex',graph,'-af','loudnorm=I=-16:TP=-1.5:LRA=9','-map','[v]','-map','1:a',
-        '-c:v','libx264','-crf','18','-preset','fast','-threads','2','-pix_fmt','yuv420p',
-        '-c:a','aac','-b:a','192k','-ar','48000','-t',str(length),'-movflags','+faststart',str(media.resolve())],
+        *video_crf_encode_args('18','fast',threads=2,extra_args=['-c:a','aac','-b:a','192k','-ar','48000','-t',str(length),'-movflags','+faststart']),
+        str(media.resolve())],
         cwd=folder/'film_project',check=True,capture_output=True,timeout=300)
     from facebook_motlab import inspect_directed_media
     quality = inspect_directed_media(media)

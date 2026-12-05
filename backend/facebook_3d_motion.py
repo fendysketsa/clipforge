@@ -187,6 +187,7 @@ def command(source,output,prompt,seconds,seed,width,height,*,steps=20):
 def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollama=None):
     """Produce one short clip under a shared GPU lease; no upload side effects."""
     source,output=Path(source).resolve(),Path(output).resolve()
+    from clipper import video_crf_encode_args
     if (not source.is_file() or len(prompt)>1600 or output==source
             or output.suffix!='.mp4' or output.exists()):
         raise ValueError('Gambar sumber atau arahan gerak tidak valid.')
@@ -245,8 +246,9 @@ def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollam
     if code or not native.is_file():
         raise ValueError('Generator gerak lokal gagal; lihat log render. Tidak diganti zoom atau kartun 2D.')
     subprocess.run(['ffmpeg','-v','error','-y','-i',str(native),'-vf','fps=30',
-        '-frames:v',str(round(seconds*30)),'-an','-c:v','libx264','-preset','fast','-crf','18',
-        '-pix_fmt','yuv420p','-movflags','+faststart',str(output)],check=True,capture_output=True,timeout=180)
+        '-frames:v',str(round(seconds*30)),'-an',
+        *video_crf_encode_args('18','fast',extra_args=['-movflags','+faststart']),
+        str(output)],check=True,capture_output=True,timeout=180)
     info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(output)]))
     video=next(v for v in info['streams'] if v['codec_type']=='video')
     if (int(video['width']),int(video['height']))!=(width,height) or float(info['format']['duration'])<seconds:

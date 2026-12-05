@@ -2894,6 +2894,152 @@ def ffmpeg_clean_metadata_args() -> list[str]:
     ]
 
 
+_VIDEO_ENCODER_AVAILABILITY_CACHE: dict[str, bool] = {}
+_NVENC_FALLBACK_NOTIFIED = False
+
+
+def ffmpeg_encoder_available(encoder: str) -> bool:
+    """Check whether the selected FFmpeg build can encode ``encoder``."""
+    cached = _VIDEO_ENCODER_AVAILABILITY_CACHE.get(encoder)
+    if cached is not None:
+        return cached
+    binary = ffmpeg_path()
+    available = False
+    try:
+        result = subprocess.run(
+            [binary, "-hide_banner", "-encoders"],
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        available = result.returncode == 0 and re.search(
+            rf"(?m)^\s*\S+\s+{re.escape(encoder)}\s",
+            f"{result.stdout}\n{result.stderr}",
+        ) is not None
+    except (OSError, subprocess.TimeoutExpired):
+        available = False
+    _VIDEO_ENCODER_AVAILABILITY_CACHE[encoder] = available
+    return available
+
+
+_NVENC_PRESET_ALIASES = {
+    "ultrafast": "p1",
+    "superfast": "p2",
+    "veryfast": "p3",
+    "faster": "p4",
+    "fast": "p4",
+    "medium": "p5",
+    "slow": "p6",
+    "slower": "p7",
+    "veryslow": "p7",
+}
+
+
+def nvenc_preset_for(preset: str | int | None) -> str:
+    """Map an x264-style preset name onto the closest NVENC quality preset."""
+    key = str(preset or "medium").strip().lower()
+    return _NVENC_PRESET_ALIASES.get(key, "p5")
+
+
+def nvenc_qp_for_crf(crf: str | int) -> str:
+    """Map libx264 CRF onto NVENC QP (NVENC's scale is coarser).
+
+    Measured on the deployment host (1080x1920/30fps, same source): qp=crf+4
+    matches libx264 CRF18 both in SSIM against a lossless reference and in
+    output size, so visual quality and upload-size behaviour stay comparable.
+    ``FENDY_CLIPPER_NVENC_QP_OFFSET`` keeps the mapping tunable.
+    """
+    try:
+        value = int(float(crf))
+    except (TypeError, ValueError):
+        value = 18
+    try:
+        offset = int(os.environ.get("FENDY_CLIPPER_NVENC_QP_OFFSET", "4"))
+    except (TypeError, ValueError):
+        offset = 4
+    return str(max(1, min(51, value + offset)))
+
+
+def resolve_video_encoder() -> str:
+    """Resolve the CRF H.264 encode path: NVENC on the local GPU or libx264.
+
+    ``FENDY_CLIPPER_VIDEO_ENCODER`` accepts ``nvenc``/``h264_nvenc``/``av1_nvenc``/
+    ``gpu`` to route visual encodes through the NVIDIA GPU.  Unknown or unset
+    values keep the CPU ``libx264`` path, and an unavailable NVENC build falls
+    back to libx264 so rendering never hard-fails on an incomplete GPU stack.
+    """
+    raw = (
+        os.environ.get("FENDY_CLIPPER_VIDEO_ENCODER")
+        or os.environ.get("FENDY_CLIPPER_ENCODE")
+        or os.environ.get("CLIPPER_VIDEO_ENCODER")
+        or "libx264"
+    ).strip().lower()
+    key = re.sub(r"[^a-z0-9]+", "", raw)
+    requested = {
+        "nvenc": "h264_nvenc",
+        "h264nvenc": "h264_nvenc",
+        "h264_nvenc": "h264_nvenc",
+        "av1nvenc": "av1_nvenc",
+        "av1_nvenc": "av1_nvenc",
+        "gpu": "h264_nvenc",
+        "h264": "libx264",
+        "x264": "libx264",
+        "cpu": "libx264",
+        "software": "libx264",
+    }.get(key, "libx264")
+    if requested == "h264_nvenc" and not ffmpeg_encoder_available("h264_nvenc"):
+        global _NVENC_FALLBACK_NOTIFIED
+        if not _NVENC_FALLBACK_NOTIFIED:
+            console.print("[yellow]FFmpeg build tidak mendukung NVENC; fallback ke libx264.[/yellow]")
+            _NVENC_FALLBACK_NOTIFIED = True
+        return "libx264"
+    return requested
+
+
+def video_crf_encode_args(
+    crf: str | int,
+    preset: str | int,
+    *,
+    tune: str | None = None,
+    x264_params: str | None = None,
+    profile: str | None = None,
+    level: str | None = None,
+    threads: int | None = None,
+    pix_fmt: str = "yuv420p",
+    extra_args: list[str] | None = None,
+) -> list[str]:
+    """Build CRF H.264 output args, routed to NVENC or libx264 transparently.
+
+    NVENC consumes ``-qp`` instead of libx264's ``-crf``/``-x264-params`` and has
+    no CPU-side ``-threads`` knob (it owns GPU encode concurrency).  libx264-only
+    options (``-tune``, ``-x264-params``, ``-profile:v``, ``-level``, ``-threads``)
+    are only emitted for the CPU path so GPU encodes stay minimal and portable.
+    """
+    crf_value = str(crf if crf is not None else "18")
+    pix_fmt_value = str(pix_fmt or "yuv420p")
+    tail: list[str] = ["-pix_fmt", pix_fmt_value]
+    if extra_args:
+        tail = [*tail, *list(extra_args)]
+    if resolve_video_encoder() == "h264_nvenc":
+        args = ["-c:v", "h264_nvenc", "-preset", nvenc_preset_for(preset), "-qp", nvenc_qp_for_crf(crf_value)]
+        args += tail
+        return args
+    args = ["-c:v", "libx264", "-preset", str(preset or "slow")]
+    if tune is not None:
+        args += ["-tune", str(tune)]
+    if x264_params is not None:
+        args += ["-x264-params", str(x264_params)]
+    args += ["-crf", crf_value]
+    if profile is not None:
+        args += ["-profile:v", str(profile)]
+    if level is not None:
+        args += ["-level", str(level)]
+    if threads is not None:
+        args += ["-threads", str(threads)]
+    args += tail
+    return args
+
+
 def probe_video_resolution(path: Path) -> tuple[int, int]:
     ffmpeg_binary = Path(ffmpeg_path())
     ffprobe_candidates = [
@@ -4762,16 +4908,11 @@ def render_clean_background_segment(
         "-i",
         "pipe:0",
         "-an",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "ultrafast",
-        "-crf",
-        "14",
-        "-pix_fmt",
-        "yuv420p",
-        "-movflags",
-        "+faststart",
+        *video_crf_encode_args(
+            14,
+            "ultrafast",
+            extra_args=["-movflags", "+faststart"],
+        ),
         str(output_path),
     ]
     process = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -15477,21 +15618,13 @@ def apply_slow_motion_no_voice(
                 "-vf",
                 f"setpts=PTS/{rate:.6f}",
                 "-an",
-                "-c:v",
-                "libx264",
-                "-profile:v",
-                str(quality["profile"]),
-                "-level",
-                str(quality["level"]),
-                "-preset",
-                str(quality["preset"]),
-                "-crf",
-                preserve_crf,
-                "-pix_fmt",
-                "yuv420p",
-                *ffmpeg_clean_metadata_args(),
-                "-movflags",
-                "+faststart",
+                *video_crf_encode_args(
+                    preserve_crf,
+                    quality["preset"],
+                    profile=str(quality["profile"]),
+                    level=str(quality["level"]),
+                    extra_args=[*ffmpeg_clean_metadata_args(), "-movflags", "+faststart"],
+                ),
                 str(temp_path.resolve()),
             ]
         )
@@ -18622,20 +18755,15 @@ def export_clip(
                     "-an",
                     "-vf",
                     watermark_preview_filter(vf, preview_scale_width),
-                    "-c:v",
-                    "libx264",
-                    "-preset",
-                    "ultrafast",
-                    "-crf",
-                    "25",
-                    "-pix_fmt",
-                    "yuv420p",
+                    *video_crf_encode_args(
+                        25,
+                        "ultrafast",
+                        extra_args=["-t", f"{duration:.3f}"],
+                    ),
                     # ``movie=...,loop=-1`` expression assets are legitimate
                     # infinite secondary streams.  Keep an output-side duration
                     # fence so a future overlay regression cannot turn the
                     # watermark probe into an endless encode.
-                    "-t",
-                    f"{duration:.3f}",
                     str(watermark_preview_path.name),
                 ],
                 cwd=clips_dir,
@@ -19222,24 +19350,15 @@ def export_clip(
                 *video_input,
                 *video_filter_args,
                 "-an",
-                "-c:v",
-                "libx264",
-                "-profile:v",
-                str(quality["profile"]),
-                "-level",
-                str(quality["level"]),
-                "-preset",
-                str(quality["preset"]),
-                "-threads",
-                str(cpu_threads_per_job()),
-                "-tune",
-                "film",
-                "-x264-params",
-                "aq-mode=3:aq-strength=0.85:deblock=-1,-1",
-                "-crf",
-                str(quality["crf"]),
-                "-pix_fmt",
-                "yuv420p",
+                *video_crf_encode_args(
+                    quality["crf"],
+                    quality["preset"],
+                    tune="film",
+                    x264_params="aq-mode=3:aq-strength=0.85:deblock=-1,-1",
+                    profile=str(quality["profile"]),
+                    level=str(quality["level"]),
+                    threads=cpu_threads_per_job(),
+                ),
                 # Input ``-t`` alone does not cap a filtergraph containing an
                 # infinite movie/loop source.  Fence the authored timeline,
                 # including a real appended outro.  Using ``duration`` here

@@ -136,6 +136,65 @@ export const cleanRuntimeCache = async (): Promise<CacheCleanupResult> => {
   return response.json();
 };
 
+export type ResourceManagerSettings = {
+  enabled: boolean;
+  cpu_soft_percent: number;
+  pressure_percent: number;
+  min_available_mb: number;
+  max_heavy_jobs: number;
+  poll_seconds: number;
+  max_wait_seconds: number;
+};
+
+export type ResourceManagerStatus = {
+  version: 1;
+  enabled: boolean;
+  limits: ResourceManagerSettings;
+  snapshot: {
+    at: string;
+    cpu_percent: number | null;
+    cpu_pressure: number;
+    memory_pressure: number;
+    available_mb: number;
+    load1: number;
+    active_heavy_jobs: number;
+  };
+  admission: {
+    allowed: boolean;
+    reasons: string[];
+    soft: boolean;
+    never_terminates_active_jobs: boolean;
+  };
+  active_job_ids: string[];
+};
+
+export const getResourceManager = async (): Promise<ResourceManagerStatus> => {
+  const status = await readRequest<ResourceManagerStatus>(
+    "/api/runtime/resource-manager",
+    "Status Resource Manager belum tersedia.",
+    10_000,
+  );
+  if (status.version !== 1 || !status.limits || !status.snapshot || !status.admission) {
+    throw new Error("Status Resource Manager belum kompatibel dengan tampilan ini.");
+  }
+  return status;
+};
+
+export const updateResourceManager = async (
+  updates: Partial<ResourceManagerSettings>,
+): Promise<ResourceManagerStatus> => {
+  const response = await fetch("/api/runtime/resource-manager", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(updates),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new Error(await responseErrorMessage(response, "Pengaturan Resource Manager belum dapat disimpan."));
+  }
+  return response.json();
+};
+
 const submitQueuedUpload = createQueueSubmitter(
   (...args) => fetch(...args),
   () => typeof window === "undefined" ? null : window.sessionStorage,

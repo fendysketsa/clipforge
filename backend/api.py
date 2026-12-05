@@ -86,6 +86,7 @@ import cron_life_story
 import automatic_output_cleanup
 import ryuundy_growth_learning
 import runtime_cache
+import resource_manager
 from cron_drama import (
     DRAMA_THEME_PROFILES, DRAMA_THEME_SIGNALS, DRAMA_EDITOR_BRIEF,
     drama_source_rejection_reason, drama_trend_query, drama_hashtags, drama_lane_enabled,
@@ -4727,6 +4728,28 @@ def get_runtime_cache_status(scan: bool = True) -> dict:
 @app.post("/api/runtime/cache/cleanup")
 def clean_runtime_cache(request: RuntimeCacheCleanupRequest) -> dict:
     return run_runtime_data_cleanup(manual=True)
+
+
+class ResourceManagerUpdate(BaseModel):
+    enabled: bool | None = None
+    cpu_soft_percent: float | None = None
+    pressure_percent: float | None = None
+    min_available_mb: int | None = None
+    max_heavy_jobs: int | None = None
+    max_wait_seconds: int | None = None
+
+
+@app.get("/api/runtime/resource-manager")
+def get_resource_manager_status() -> dict[str, Any]:
+    """Live CPU/RAM/pressure view plus the configured admission thresholds."""
+    return resource_manager.status()
+
+
+@app.post("/api/runtime/resource-manager")
+def update_resource_manager(request: ResourceManagerUpdate) -> dict[str, Any]:
+    """Persist operator thresholds; running renders are never terminated."""
+    resource_manager.save_settings(request.model_dump(exclude_none=True))
+    return resource_manager.status()
 
 
 def runtime_data_cleanup_loop() -> None:
@@ -17173,6 +17196,41 @@ def run_job(job_id: str) -> None:
         worker_slot.release()
         return
 
+    def _resource_manager_wait(
+        snapshot: resource_manager.Snapshot,
+        reasons: list[str],
+        waited_seconds: float,
+    ) -> None:
+        set_job(
+            job_id,
+            progress_stage="waiting_resources",
+            progress_detail=(
+                "Resource Manager menahan start: "
+                + "; ".join(reasons)
+                + f" ({waited_seconds:.0f} dtk menunggu; render aktif tidak dihentikan)."
+            ),
+        )
+
+    if not resource_manager.wait_for_capacity(
+        job_id,
+        is_cancelled=lambda: job_id in cancelled_job_ids,
+        on_wait=_resource_manager_wait,
+    ):
+        set_job(
+            job_id,
+            status="cancelled",
+            started_at=started_at_iso,
+            **finish_job_updates(started_perf),
+            clips=[],
+            candidates=[],
+            error="Proses dibatalkan saat menunggu Resource Manager.",
+        )
+        cancelled_job_ids.discard(job_id)
+        preserve_job_files_on_cancel.discard(job_id)
+        job_secrets.pop(job_id, None)
+        worker_slot.release()
+        return
+
     set_job(
         job_id,
         status="running",
@@ -17213,6 +17271,7 @@ def run_job(job_id: str) -> None:
             progress_stage='skipped_source_limit',progress_detail='Sumber dilewati; batas dua proses tercapai.',
             logs=[str(exc)],error=None)
         job_secrets.pop(job_id,None)
+        resource_manager.release_capacity(job_id)
         worker_slot.release()
         return
     except Exception as exc:
@@ -17230,6 +17289,7 @@ def run_job(job_id: str) -> None:
         )
         discard_failed_targeted_repair_job(job_id, str(exc))
         job_secrets.pop(job_id, None)
+        resource_manager.release_capacity(job_id)
         worker_slot.release()
         return
     with process_lock:
@@ -17523,6 +17583,7 @@ def run_job(job_id: str) -> None:
         job_secrets.pop(job_id, None)
         cancelled_job_ids.discard(job_id)
         preserve_job_files_on_cancel.discard(job_id)
+        resource_manager.release_capacity(job_id)
         worker_slot.release()
 
         # An uploaded source is only needed during processing; remove it afterwards
@@ -27932,7 +27993,9 @@ def runtime_optimization() -> dict[str, Any]:
             "full_upload_evidence_preserved": True, "owned_render_sessions": True,
             "native_checkpoint_json": True, "daily_plan_projection": True,
             "cleanup_prerequisite_hold": True, "cleanup_retry_deadline": True,
-            "youtube_thumbnail_selected_class": True, "youtube_navigation_dialog_guard": True}
+            "youtube_thumbnail_selected_class": True, "youtube_navigation_dialog_guard": True,
+            "resource_manager": True, "resource_manager_soft_limits": True,
+            "resource_manager_preserved_jobs": True}
 
 
 @app.post("/api/ai-office/review/{job_id}/retry")

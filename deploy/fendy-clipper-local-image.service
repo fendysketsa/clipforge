@@ -5,6 +5,10 @@ After=graphical-session.target network.target
 [Service]
 Type=simple
 WorkingDirectory=/www/wwwroot/clipper/clipforge
+# sd-server starts on the first request and stops after this idle period, so a
+# laptop that is not generating images keeps the ~1.6 GB model RAM free.
+Environment=LOCAL_IMAGE_IDLE_TIMEOUT_SECONDS=900
+Environment=LOCAL_IMAGE_START_TIMEOUT_SECONDS=600
 ExecStart=/www/wwwroot/clipper/clipforge/scripts/run-local-image-model.sh
 Restart=on-failure
 RestartSec=5
