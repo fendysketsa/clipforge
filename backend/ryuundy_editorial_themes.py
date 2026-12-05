@@ -270,9 +270,12 @@ PROFILES = {
         "duration_filter": "any",
         "queries": [
             "podcast politik indonesia skenario cawapres mundur mekanisme konstitusi",
+            "dasco mundur bursa cawapres amran sugiono pengganti gibran analisis",
+            "kapolri listyo sigit penyadapan makar diskusi hukum terbaru",
+            "akbar faizal prabowo presiden curhat dikritik analisis",
             "diskusi pemakzulan presiden wakil presiden mpr dpr hukum tata negara",
             "analisis ijazah wakil presiden koalisi retak dampak bagi rakyat",
-            "penyadapan pejabat dan reformasi polri diskusi hukum indonesia",
+            "reza indragiri penyadapan pejabat reformasi polri diskusi indonesia",
             "perampasan aset koruptor dpr keadilan bagi rakyat diskusi",
             "kebijakan publik pemerintah dampak rakyat kecil wawancara",
         ],
@@ -299,7 +302,7 @@ SIGNALS = {
     "podcast_trend_terkini": {"podcast", "tren terkini", "topik hangat", "topik viral", "perbincangan", "ramai dibicarakan", "wawancara"},
     "hype_context": {"kenapa ramai", "kenapa viral", "jadi perbincangan", "sedang hangat", "hype", "topik ramai", "dibicarakan orang", "pemicu ramai"},
     "humor_inspiration": {"komedi", "humor", "lucu", "cerita lucu", "momen lucu", "punchline", "pelajaran hidup", "inspirasi", "humor hidup", "komedi hidup"},
-    "people_constitution_watch": {"cawapres", "wakil presiden", "wapres", "pemakzulan", "makzul", "mpr", "hdp", "hak menyatakan pendapat", "ijazah", "koalisi", "konstitusi", "mahkamah konstitusi", "penyadapan", "perampasan aset", "kebijakan publik"},
+    "people_constitution_watch": {"cawapres", "wakil presiden", "wapres", "pemakzulan", "makzul", "mpr", "hdp", "hak menyatakan pendapat", "ijazah", "koalisi", "konstitusi", "mahkamah konstitusi", "penyadapan", "perampasan aset", "kebijakan publik", "dasco", "amran", "sugiono", "kapolri", "listyo", "makar", "reza indragiri"},
 }
 
 FILM_STORY_EDITOR_BRIEF = (

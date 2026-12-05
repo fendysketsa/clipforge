@@ -11,8 +11,10 @@ def test_theme_is_in_cron_rotation_with_required_fields():
     for field in ("label", "tone", "short_role", "long_role", "queries"):
         assert profile.get(field), field
     joined = " ".join(profile["queries"]).lower()
-    assert "cawapres" in joined
-    assert "pemakzulan" in joined
+    for pillar in ("cawapres", "pemakzulan", "penyadapan", "perampasan aset"):
+        assert pillar in joined, pillar
+    assert len(profile["queries"]) == len(set(profile["queries"]))
+    assert all(str(query).strip() for query in profile["queries"])
 
 
 def test_tone_keeps_islamic_ethics_and_epistemic_limits():
