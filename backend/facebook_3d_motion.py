@@ -184,6 +184,17 @@ def command(source,output,prompt,seconds,seed,width,height,*,steps=20):
         '--tensor-type-rules',r'.*shared\.weight=q8_0']
 
 
+def sampling_steps(pilot=False):
+    """Sampling steps dominate render time on small GPUs; clamp a safe range."""
+    name, default = (('FACEBOOK_3D_PILOT_STEPS', 8) if pilot
+                     else ('FACEBOOK_3D_STEPS', 20))
+    try:
+        value = int(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+    return max(4, min(30, value))
+
+
 def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollama=None):
     """Produce one short clip under a shared GPU lease; no upload side effects."""
     source,output=Path(source).resolve(),Path(output).resolve()
@@ -198,7 +209,7 @@ def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollam
     width,height=((448,256) if landscape else (256,448)) if pilot else ((576,320) if landscape else (320,576))
     # sd.cpp writes AVI/WebM/WebP video, not MP4. FFmpeg owns the final MP4.
     native=output.with_suffix('.native.avi')
-    args=command(source,native,prompt,seconds,seed,width,height,steps=8 if pilot else 20)
+    args=command(source,native,prompt,seconds,seed,width,height,steps=sampling_steps(pilot))
     env=os.environ.copy()
     env['LD_LIBRARY_PATH']=str(runtime_binary().parent)+os.pathsep+env.get('LD_LIBRARY_PATH','')
     # Pin NVIDIA: Vulkan otherwise enumerates Intel's integrated GPU first.
