@@ -238,7 +238,7 @@ def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollam
         # Low CPU/IO weight keeps the desktop responsive while the GPU work runs.
         bounded=['systemd-run','--user','--scope','--quiet','--unit='+unit,
                  '-p','MemoryMax=6G','-p','MemorySwapMax=3G',
-                 '-p',f'CPUQuota={cpu_quota_percent()}%','-p','CPUWeight=20','-p','IOWeight=20','-p','Nice=10',
+                 '-p',f'CPUQuota={cpu_quota_percent()}%','-p','CPUWeight=20','-p','IOWeight=20',
                  *args]
         with log.open('w') as stream:
             child=subprocess.Popen(bounded,stdout=stream,stderr=subprocess.STDOUT,env=env,
