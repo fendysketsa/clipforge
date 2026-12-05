@@ -184,6 +184,15 @@ def command(source,output,prompt,seconds,seed,width,height,*,steps=20):
         '--tensor-type-rules',r'.*shared\.weight=q8_0']
 
 
+def cpu_quota_percent():
+    """Cap the render's CPU share so the laptop stays responsive."""
+    try:
+        value = int(os.environ.get('FACEBOOK_3D_CPU_QUOTA_PERCENT', 300))
+    except (TypeError, ValueError):
+        value = 300
+    return max(100, min(800, value))
+
+
 def sampling_steps(pilot=False):
     """Sampling steps dominate render time on small GPUs; clamp a safe range."""
     name, default = (('FACEBOOK_3D_PILOT_STEPS', 8) if pilot
@@ -226,8 +235,11 @@ def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollam
         readiness=resources()
         args[args.index('--max-vram')+1]=str(readiness['vram_budget_gib'])
         unit='clipforge-video-'+uuid4().hex
+        # Low CPU/IO weight keeps the desktop responsive while the GPU work runs.
         bounded=['systemd-run','--user','--scope','--quiet','--unit='+unit,
-                 '-p','MemoryMax=6G','-p','MemorySwapMax=3G','-p','CPUQuota=300%',*args]
+                 '-p','MemoryMax=6G','-p','MemorySwapMax=3G',
+                 '-p',f'CPUQuota={cpu_quota_percent()}%','-p','CPUWeight=20','-p','IOWeight=20','-p','Nice=10',
+                 *args]
         with log.open('w') as stream:
             child=subprocess.Popen(bounded,stdout=stream,stderr=subprocess.STDOUT,env=env,
                                    cwd=output.parent,start_new_session=True)
