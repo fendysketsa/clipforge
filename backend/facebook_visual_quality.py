@@ -156,7 +156,12 @@ def detail_views(path):
 
 def video_views(path):
     import cv2
-    capture = cv2.VideoCapture(str(path)); frames = []; previous = None
+    from cinematic_media_qc import require_shot
+    temporal = require_shot(path)
+    total = temporal['decoded_frames']
+    selected = {round((total-1)*q) for q in (0, .25, .5, .75, 1)}
+    capture = cv2.VideoCapture(str(path)); views = {}; previous = None; index = 0
+    largest = 0.
     try:
         while True:
             ok, frame = capture.read()
@@ -167,17 +172,16 @@ def video_views(path):
                     evidence=['Rejected seam signature found in a decoded frame.']))
             small = cv2.resize(frame, (160, 288))
             delta = 0 if previous is None else float(cv2.absdiff(small, previous).mean())
-            frames.append((frame, delta)); previous = small
+            largest = max(largest, delta)
+            if index in selected:
+                views[index] = encoded(Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)))
+            previous = small; index += 1
     finally:
         capture.release()
-    if len(frames) < 2: raise ValueError('Bingkai gerak belum lengkap.')
-    selected = {0, len(frames)//2, len(frames)-1}
-    for index in sorted(range(1, len(frames)), key=lambda i: frames[i][1], reverse=True):
-        if all(abs(index-other) > 1 for other in selected): selected.add(index)
-        if len(selected) >= 5: break
-    views = [encoded(Image.fromarray(cv2.cvtColor(frames[i][0], cv2.COLOR_BGR2RGB))) for i in sorted(selected)]
-    return views, dict(decoded_frames=len(frames), inspected_frame_indices=sorted(selected),
-                      largest_frame_change=max(value for _, value in frames))
+    if index != total or set(views) != selected:
+        raise ValueError('Bingkai gerak belum lengkap.')
+    return [views[i] for i in sorted(views)], dict(**temporal,
+        inspected_frame_indices=sorted(views), largest_frame_change=largest)
 
 
 def validate_result(result, *, moving):
@@ -233,6 +237,9 @@ def review(path, context, *, reference=None, moving=False,progress=None):
             result = validate_result(saved['result'], moving=moving)
             if not result['accepted']: raise VisualQualityRejected(result)
             verify_details(saved)
+            if moving:
+                from cinematic_media_qc import verify_shot
+                verify_shot(path, saved.get('temporal'))
             return saved
     except (OSError, KeyError, TypeError, json.JSONDecodeError):
         pass
@@ -349,6 +356,9 @@ def verify(path, stamp, context, *, reference=None, moving=False):
             or not validate_result(stamp['result'], moving=moving)['accepted']):
         raise ValueError('Bukti kebersihan visual tidak cocok; produksi ditahan.')
     verify_details(stamp)
+    if moving:
+        from cinematic_media_qc import verify_shot
+        verify_shot(path, stamp.get('temporal'))
 
 
 def checked_asset(path, context, prompt, seed, generate, *, reference=None, moving=False,

@@ -99,10 +99,12 @@ def test_prepare_preserves_cron_session_and_upload_checkpoints(project,tmp_path,
     for name,value in files.items():(state/name).write_text(value)
     monkeypatch.setattr(deploy,'ROOT',project)
     monkeypatch.setattr(deploy,'verify_dependencies',lambda:None)
+    monkeypatch.setattr('local_video_gateway_runtime.synchronize',lambda:dict(state='current',motion_ready=False))
     monkeypatch.setenv('CLIPFORGE_DEPLOYMENT_REPORT_DIR',str(state/'deployment'))
     monkeypatch.setenv('CLIPFORGE_VERIFY_SOURCE_DIR',str(project))
     record=deploy.prepare('backend',['python','-m','uvicorn','api:app'])
     assert record['verified'] and record['source_verified']
+    assert record['local_video_gateway']['motion_ready'] is False
     assert all((state/name).read_text()==value for name,value in files.items())
 
 
@@ -177,7 +179,7 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
         'version':2,'action_driven_animation':True,'motion_direction_version':1,'generated_raster_keyframes':True,
         'default_production_version':2,'default_story_engine':{'engine':'cinematic_illustrated_film',
             'motion_kind':'image_conditioned_3d_video','motion_version':1,
-            'visual_preflight_version':1,'graphics_finishing_version':1}}
+            'visual_preflight_version':1,'graphics_finishing_version':2}}
     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
     payloads['/api/long-animate/horror']=horror_capabilities()
     assert deploy.backend_contract('http://local')['cron_enabled'] is False

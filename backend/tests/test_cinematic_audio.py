@@ -30,6 +30,18 @@ def test_offline_voice_never_imports_online_client_and_records_provider(tmp_path
     assert report['quality'] == 'synthetic_offline'
 
 
+def test_fractional_scene_durations_cannot_accumulate_audio_video_drift(tmp_path, monkeypatch):
+    import wave
+    fake_speech(monkeypatch, 2.01)
+    board=story()
+    for scene in board.scenes:scene.duration=3.015
+    path,_=audio.build_audio(board,tmp_path,provider='espeak')
+    frame_count=sum(round(scene.duration*30) for scene in board.scenes)
+    with wave.open(str(path)) as stream:
+        assert stream.getnframes()==frame_count*(audio.RATE//30)
+    assert all(scene.duration>=3.015 for scene in board.scenes)
+
+
 def test_long_speech_is_held_without_truncating_or_mutating_scene_lengths(tmp_path, monkeypatch):
     fake_speech(monkeypatch, 30.1)
     board = story()

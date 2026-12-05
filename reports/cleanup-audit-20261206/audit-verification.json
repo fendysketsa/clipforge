@@ -1,0 +1,24 @@
+{
+  "phase": "preparatory_audit_only",
+  "prerequisite_complete": false,
+  "application_source_changed_by_audit": false,
+  "baseline_source_hash_mismatches": [],
+  "deleted_files": [],
+  "deleted_directories": [],
+  "removed_dependencies": [],
+  "source_checkpoint_sha256": {
+    "baseline.patch": "d49de472852e3db9b11b04e50f49ed9002590a052b32722a5521e45f3e9a027c",
+    "untracked-source.tar.gz": "6e4664ea94b0af5b816f23ca64922f5eef0784e6d8190c73385a9cabb895ab5c"
+  },
+  "cleanup_executed": false,
+  "render_launched": false,
+  "heavy_models_loaded": false,
+  "report": "CLEANUP_REPORT.md",
+  "blockers": [
+    "Prior full-story artistic acceptance failed.",
+    "Deployment sudo authentication unavailable."
+  ],
+  "findings": [
+    "Local venv OpenTelemetry dependency mismatch; production image dependency state not verified."
+  ]
+}

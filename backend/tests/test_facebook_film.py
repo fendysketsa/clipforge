@@ -151,6 +151,20 @@ def test_native_image_controls_preserve_authored_framing_and_seed(tmp_path,monke
     assert native['negative_prompt']==film.NEGATIVE and calls[0]['size']=='1024x576'
 
 
+def test_recurring_character_is_conditioned_with_pixels_and_never_falls_back_to_text(tmp_path,monkeypatch):
+    reference=tmp_path/'master.png';Image.new('RGB',(576,1024),'blue').save(reference)
+    before=film.sha(reference); calls=[]
+    def unsupported(request,**kwargs):
+        calls.append(request)
+        raise HTTPError(request.full_url,422,'unsupported edit',{},None)
+    monkeypatch.setattr(film,'urlopen',unsupported)
+    with pytest.raises(ValueError,match='tidak diganti'):
+        film.generate_image('Same boy in a new school shot.',tmp_path/'next.png',42,'9:16',reference=reference)
+    assert len(calls)==1 and calls[0].full_url.endswith('/images/edits')
+    assert b'name="image[]"' in calls[0].data and b'\x89PNG' in calls[0].data
+    assert film.sha(reference)==before and not (tmp_path/'next.png').exists()
+
+
 def test_image_evidence_tampering_cannot_keep_upload_eligibility(tmp_path,monkeypatch):
     monkeypatch.setattr(film.visual_quality,'verify_image',lambda *a:None)
     directory=tmp_path/'film_project';directory.mkdir()
@@ -177,6 +191,52 @@ def test_captions_are_stable_and_cannot_inject_ass_commands(tmp_path):
     assert r'\pos' not in text and '{' not in text
     assert 'PlayResX: 1920' in text and 'Dialogue: 0,0:00:00.00,0:00:02.00' in text
     assert r'\fad' not in text and r'\k' not in text
+
+
+def test_cinematic_captions_reserve_platform_controls_and_reject_overlap(tmp_path):
+    path=tmp_path/'captions.ass'
+    film.write_captions([(0,2,'Seragam itu terlalu besar untuk Raka.')],path,1080,1920)
+    value=path.read_text()
+    assert 'Alignment, MarginL, MarginR, MarginV' in value
+    assert ',2,86,164,365,1' in value
+    with pytest.raises(ValueError):
+        film.write_captions([(0,2,'Pertama.'),(1,3,'Bertabrakan.')],path,1080,1920)
+
+
+def test_regenerated_neural_clip_invalidates_final_video_cache(film_plan,tmp_path,monkeypatch):
+    import shutil
+    import cv2
+    for scene in film_plan['production']['scenes']:
+        for shot in scene['shots']:shot['motion_prompt']='The same boy gently moves the book.'
+    plan=film.animated_plan(film_plan)
+    first=deepcopy(plan['production']['scenes'][0]['shots'][0])
+    first.update(shot_id='SHOT_001',scene_id='SCENE_001',start_frame=0,end_frame=30,duration=1)
+    monkeypatch.setattr(film,'timeline',lambda *a:[first])
+    sources=[]
+    for color in ('green','blue'):
+        path=tmp_path/f'{color}.mp4'
+        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',f'color={color}:size=108x192:rate=30:duration=1',
+            '-c:v','libx264','-threads','1','-pix_fmt','yuv420p',str(path)],capture_output=True,check=True)
+        sources.append(path)
+    current=[0]
+    def checked_image(path,*args,reuse_existing=False,**kwargs):
+        if not reuse_existing:Image.new('RGB',(108,192),'teal').save(path)
+        return {'fixture':'image gate tested separately'}
+    def neural(image,output,*args,**kwargs):
+        shutil.copyfile(sources[current[0]],output)
+        return dict(output_sha256=film.sha(output),frames=30)
+    monkeypatch.setattr(film.visual_quality,'checked_image',checked_image)
+    monkeypatch.setattr(film.motion3d,'render_shot',neural)
+    _,original=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
+    current[0]=1
+    _,updated=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
+    assert not updated['assets'][0]['video_reused']
+    assert original['assets'][0]['video_sha256']!=updated['assets'][0]['video_sha256']
+    capture=cv2.VideoCapture(str(tmp_path/'film_project/SHOT_001.mp4'))
+    ok,frame=capture.read();capture.release()
+    assert ok and frame[:,:,0].mean()>200 and frame[:,:,1].mean()<10
+    _,cached=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
+    assert cached['assets'][0]['video_reused']
 
 
 def test_actual_camera_output_decodes_with_finite_smooth_travel(tmp_path):

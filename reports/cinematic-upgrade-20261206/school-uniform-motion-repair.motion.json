@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "motion_kind": "image_conditioned_3d_video",
+  "models": [
+    {
+      "name": "wan2-1-vace-Q4_K_M.gguf",
+      "sha256": "bc94cbae81d55ae891843babcdd2fea4e57953e38758211d38e5b52b7c0e5792",
+      "revision": "68f6de7c1102efd4e6d27170b4c77d70308eb8f7"
+    },
+    {
+      "name": "umt5-xxl-encoder-Q3_K_M.gguf",
+      "sha256": "b7e2ca4c493c9d51fa951005e8ceba2f4b6b6877cfb4c36a8955c6cd68a1dba7",
+      "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+    },
+    {
+      "name": "wan_2.1_vae.safetensors",
+      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+      "revision": "d6258323e18f14c60d37899da97ca555f3118259"
+    }
+  ],
+  "source_sha256": "3539a07735fc6795dc3328cece7ff560554c1b3586b37cf1ed4cd292220cc7b0",
+  "output_sha256": "b451345261dbc24b4d9345f5285f92972b5cb68069d185f023c9ae493a7400c2",
+  "prompt": "The same boy in the reference lifts both forearms slightly, looking down at his oversized sleeves covering his hands. His shoulders lower gently as he breathes. The full front row of small white buttons remains visible throughout, with exactly the reference shirt collar, buttoned cuffs, dark trousers, face, eyes and black hair. Do not pull the bottom hem or stretch the shirt. Keep the same room, framing, warm light, exposure and white balance. One continuous 3D animated shot with connected arms and natural cloth, fixed camera, no new people or transition.",
+  "width": 1080,
+  "height": 1920,
+  "seconds": 2,
+  "wall_seconds": 1326.26,
+  "resources": {
+    "available_ram_bytes": 8593928192,
+    "free_swap_bytes": 9246388224,
+    "free_vram_bytes": 3575644160,
+    "vram_budget_gib": 2.6,
+    "memory_limit_bytes": 6442450944,
+    "swap_limit_bytes": 3221225472
+  },
+  "pilot_only": false,
+  "seed": 115760,
+  "style_conversion": false,
+  "publication_allowed": false,
+  "independent_qc_required": true,
+  "finishing": {
+    "version": 2,
+    "engine": "local_realesrgan_x4plus",
+    "models": {
+      "realesrgan-ncnn-vulkan": "22c2296a39b40cc43ac92615c827ab6d4b60b7142e8cee59f718e3f8e2cdbda9",
+      "realesrgan-x4plus.bin": "713ee713b0353afaa27976f0563a64a5043bd70b9bd8936c2e26e25ebcdbcddf",
+      "realesrgan-x4plus.param": "35330ececcea33b6c397a72548e788d5d53becee4734c50b7fada36e89f10a86"
+    },
+    "source_sha256": "1afa390ad54f0f33132b4f00ae2d786535c5437abca0b9f018f3425f39a266e2",
+    "output_sha256": "b451345261dbc24b4d9345f5285f92972b5cb68069d185f023c9ae493a7400c2",
+    "frames": 60,
+    "width": 1080,
+    "height": 1920,
+    "native_frames": 33,
+    "native_fps": "16",
+    "temporal_blending": false,
+    "filter": "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.15:5:5:0,setsar=1,fps=30",
+    "independent_visual_qc_required": true,
+    "publication_allowed": false
+  }
+}

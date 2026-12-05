@@ -1,0 +1,12 @@
+{
+  "python_local_venv": {
+    "returncode": 1,
+    "stdout": "opentelemetry-semantic-conventions 0.61b0 has requirement opentelemetry-api==1.40.0, but you have opentelemetry-api 1.45.3.\nopentelemetry-sdk 1.40.0 has requirement opentelemetry-api==1.40.0, but you have opentelemetry-api 1.45.3.",
+    "scope": "local_workspace_not_container"
+  },
+  "frontend_direct_packages": {
+    "returncode": 0,
+    "stdout": "{\n  \"version\": \"0.1.0\",\n  \"name\": \"fendy-clipper-frontend\",\n  \"dependencies\": {\n    \"@types/node\": {\n      \"version\": \"24.13.2\",\n      \"resolved\": \"https://registry.npmjs.org/@types/node/-/node-24.13.2.tgz\",\n      \"overridden\": false\n    },\n    \"@types/react-dom\": {\n      \"version\": \"19.2.3\",\n      \"resolved\": \"https://registry.npmjs.org/@types/react-dom/-/react-dom-19.2.3.tgz\",\n      \"overridden\": false\n    },\n    \"@types/react\": {\n      \"version\": \"19.2.17\",\n      \"resolved\": \"https://registry.npmjs.org/@types/react/-/react-19.2.17.tgz\",\n      \"overridden\": false\n    },\n    \"@types/three\": {\n      \"version\": \"0.181.0\",\n      \"resolved\": \"https://registry.npmjs.org/@types/three/-/three-0.181.0.tgz\",\n      \"overridden\": false\n    },\n    \"lucide-react\": {\n      \"version\": \"0.561.0\",\n      \"resolved\": \"https://registry.npmjs.org/lucide-react/-/lucide-react-0.561.0.tgz\",\n      \"overridden\": false\n    },\n    \"next\": {\n      \"version\": \"16.2.9\",\n      \"resolved\": \"https://registry.npmjs.org/next/-/next-16.2.9.tgz\",\n      \"overridden\": false\n    },\n    \"react-dom\": {\n      \"version\": \"19.2.7\",\n      \"resolved\": \"https://registry.npmjs.org/react-dom/-/react-dom-19.2.7.tgz\",\n      \"overridden\": false\n    },\n    \"react-hot-toast\": {\n      \"version\": \"2.6.0\",\n      \"resolved\": \"https://registry.npmjs.org/react-hot-toast/-/react-hot-toast-2.6.0.tgz\",\n      \"overridden\": false\n    },\n    \"react\": {\n      \"version\": \"19.2.7\",\n      \"resolved\": \"https://registry.npmjs.org/react/-/react-19.2.7.tgz\",\n      \"overridden\": false\n    },\n    \"three\": {\n      \"version\": \"0.181.2\",\n      \"resolved\": \"https://registry.npmjs.org/three/-/three-0.181.2.tgz\",\n      \"overridden\": false\n    },\n    \"typescript\": {\n      \"version\": \"5.9.3\",\n      \"resolved\": \"https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz\",\n      \"overridden\": false\n    }\n  }\n}",
+    "scope": "local_workspace_not_container"
+  }
+}

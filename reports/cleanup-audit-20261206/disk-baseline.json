@@ -1,0 +1,68 @@
+{
+  ".": {
+    "allocated_bytes": 42666229760,
+    "complete": false,
+    "unreadable_entries": 72,
+    "exists": true
+  },
+  "backend": {
+    "allocated_bytes": 29684461568,
+    "complete": false,
+    "unreadable_entries": 59,
+    "exists": true
+  },
+  "frontend": {
+    "allocated_bytes": 644599808,
+    "complete": true,
+    "unreadable_entries": 0,
+    "exists": true
+  },
+  "reports": {
+    "allocated_bytes": 255238144,
+    "complete": false,
+    "unreadable_entries": 13,
+    "exists": true
+  },
+  "docs": {
+    "allocated_bytes": 52523008,
+    "complete": true,
+    "unreadable_entries": 0,
+    "exists": true
+  },
+  ".build-cache": {
+    "allocated_bytes": 7617957888,
+    "complete": true,
+    "unreadable_entries": 0,
+    "exists": true
+  },
+  "backend/data": {
+    "allocated_bytes": 26718371840,
+    "complete": false,
+    "unreadable_entries": 59,
+    "exists": true
+  },
+  "backend/outputs": {
+    "allocated_bytes": 2182135808,
+    "complete": true,
+    "unreadable_entries": 0,
+    "exists": true
+  },
+  "backend/uploads": {
+    "allocated_bytes": 4096,
+    "complete": true,
+    "unreadable_entries": 0,
+    "exists": true
+  },
+  "frontend/node_modules": {
+    "allocated_bytes": 621998080,
+    "complete": true,
+    "unreadable_entries": 0,
+    "exists": true
+  },
+  "frontend/.next": {
+    "allocated_bytes": 12738560,
+    "complete": true,
+    "unreadable_entries": 0,
+    "exists": true
+  }
+}

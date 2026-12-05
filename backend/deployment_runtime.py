@@ -262,7 +262,7 @@ def backend_contract(base: str) -> dict:
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_kind') != 'image_conditioned_3d_video'
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_version') != 1
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('visual_preflight_version') != 1
-            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('graphics_finishing_version') != 1
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('graphics_finishing_version') != 2
             or facebook.get('target_seconds') != 120 or facebook.get('max_seconds') != 130
             or facebook.get('target_email') != 'fendysketsa@gmail.com'):
         raise RuntimeError('Facebook workspace or duration policy is stale')
@@ -323,6 +323,8 @@ def prepare(role: str, command: list[str]) -> dict:
     manifest = verify_manifest(ROOT, Path(source) if source else None)
     if role == 'backend':
         verify_dependencies()
+        from local_video_gateway_runtime import synchronize
+        gateway = synchronize()
     elif role == 'telegram-bot':
         if not os.environ.get('TELEGRAM_BOT_TOKEN', '').strip() or not os.environ.get('TELEGRAM_OWNER_ID', '').strip().isdigit():
             raise RuntimeError('Telegram token or numeric owner ID is not configured')
@@ -331,6 +333,8 @@ def prepare(role: str, command: list[str]) -> dict:
     record = dict(schema=1, verified=True, role=role, release_id=manifest['release_id'],
                   source_verified=bool(source), hostname=socket.gethostname(),
                   app_pid=os.getppid(), prepared_at=time.time(), command=command)
+    if role == 'backend':
+        record['local_video_gateway'] = gateway
     if role == 'telegram-bot':
         record['backend'] = backend_contract(os.environ.get('BACKEND_API_BASE', 'http://127.0.0.1:8010').rstrip('/'))
         backend = json.loads(report_path('backend').read_text())

@@ -116,13 +116,18 @@ def generate_from_storyboard(storyboard: Storyboard, out_dir: Path, *, mode: str
         silent = compose_captions(silent, storyboard, work/'captioned.mp4')
     final = out_dir / ('preview.mp4' if mode == 'fast' else 'final.mp4')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(silent), '-i', str(audio_path),
-                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest',
+                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
                     '-movflags', '+faststart', str(final)], check=True)
     _verify_output(final)
+    from cinematic_media_qc import inspect_master
+    master_qc = inspect_master(final, expected_frames=sum(round(s.duration*30) for s in storyboard.scenes))
+    (out_dir/'master-qc.json').write_text(json.dumps(master_qc, indent=2))
+    if not master_qc['passed']:
+        raise RuntimeError('Master audio/video QC gagal: ' + '; '.join(master_qc['issues']))
 
     receipt = dict(mode=mode, backend='legacy_preview' if mode=='fast' else 'blender',
                    production_accepted=False, publication_allowed=False,
-                   storyboard_qc=qc.json(), render_qc=render_evidence,
+                   storyboard_qc=qc.json(), render_qc=render_evidence, master_qc=master_qc,
                    used_llm=False, qc=qc.json(), voice_durations=voice_durations,
                    audio_production=json.loads((work / 'audio-production.json').read_text()),
                    storyboard=storyboard.model_dump(), output=str(final))

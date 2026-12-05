@@ -1,0 +1,25 @@
+ M backend/Dockerfile
+ M backend/cinematic/audio.py
+ M backend/cinematic/pipeline.py
+ M backend/deployment_runtime.py
+ M backend/facebook_3d_motion.py
+ M backend/facebook_film.py
+ M backend/facebook_graphics.py
+ M backend/facebook_visual_quality.py
+ M backend/tests/test_cinematic_audio.py
+ M backend/tests/test_compose_deployment.py
+ M backend/tests/test_facebook_3d_motion.py
+ M backend/tests/test_facebook_film.py
+ M backend/tests/test_facebook_graphics.py
+ M backend/tests/test_facebook_storytelling.py
+ M backend/tests/test_local_image_gateway.py
+?? backend/cinematic_audio_mix.py
+?? backend/cinematic_direction.py
+?? backend/cinematic_identity.py
+?? backend/cinematic_media_qc.py
+?? backend/local_video_gateway_runtime.py
+?? backend/tests/test_cinematic_audio_mix.py
+?? backend/tests/test_cinematic_identity.py
+?? backend/tests/test_cinematic_media_qc.py
+?? backend/tests/test_local_video_gateway_runtime.py
+?? reports/cinematic-upgrade-20261206/

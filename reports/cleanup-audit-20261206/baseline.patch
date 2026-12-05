@@ -1,0 +1,1042 @@
+diff --git a/backend/Dockerfile b/backend/Dockerfile
+index a8f3d53..e76c737 100644
+--- a/backend/Dockerfile
++++ b/backend/Dockerfile
+@@ -50,6 +50,8 @@ RUN apt-get update \
+       fonts-noto-core \
+       espeak-ng \
+       procps \
++      dbus-bin \
++      util-linux \
+       unzip \
+       xz-utils \
+       libx11-6 \
+diff --git a/backend/cinematic/audio.py b/backend/cinematic/audio.py
+index d358a66..bba8886 100644
+--- a/backend/cinematic/audio.py
++++ b/backend/cinematic/audio.py
+@@ -92,7 +92,7 @@ def foley(text: str, seconds: float) -> np.ndarray:
+ 
+ 
+ def pad(seconds: float, seed: float = 0.0) -> np.ndarray:
+-    t = np.linspace(0, seconds, int(RATE * seconds), endpoint=False)
++    t = np.linspace(0, seconds, round(RATE * seconds), endpoint=False)
+     signal = np.zeros_like(t)
+     for index, freq in enumerate((196.0, 246.9, 293.7, 392.0)):
+         signal += np.sin(2 * math.pi * freq * t + index * seed) * (0.3 / (index + 1))
+@@ -136,7 +136,9 @@ def build_audio(storyboard: Storyboard, work_dir: Path, *,
+     if any(not len(voice) or float(np.max(np.abs(voice))) < 0.001 for voice in voices):
+         raise RuntimeError('Narration is empty or silent; video production held')
+     actual = [round(len(voice) / RATE, 2) for voice in voices]
+-    durations = [max(scene.duration, math.ceil((len(voice) / RATE + 0.5) * 100) / 100)
++    # Scene audio and video share a frame clock. Millisecond rounding per
++    # scene accumulates over a film and was previously hidden by -shortest.
++    durations = [math.ceil(max(scene.duration, len(voice) / RATE + 0.5) * 30) / 30
+                  for scene, voice in zip(storyboard.scenes, voices)]
+     if any(duration > 30 for duration in durations):
+         raise RuntimeError('Narration exceeds the 30-second scene limit; shorten or split the script. Speech was not truncated.')
+@@ -145,10 +147,10 @@ def build_audio(storyboard: Storyboard, work_dir: Path, *,
+         scene.duration = duration
+     scene_durations = [scene.duration for scene in storyboard.scenes]
+ 
+-    track = np.zeros(int(sum(scene_durations) * RATE) + RATE, dtype=np.float32)
++    track = np.zeros(sum(round(duration * RATE) for duration in scene_durations) + RATE, dtype=np.float32)
+     cursor = 0
+     for index, (voice, scene) in enumerate(zip(voices, storyboard.scenes)):
+-        length = int(scene.duration * RATE)
++        length = round(scene.duration * RATE)
+         segment = np.zeros(length, dtype=np.float32)
+         voice_part = voice[:length]
+         segment[:len(voice_part)] += voice_part * 0.92
+diff --git a/backend/cinematic/pipeline.py b/backend/cinematic/pipeline.py
+index b809452..494ca42 100644
+--- a/backend/cinematic/pipeline.py
++++ b/backend/cinematic/pipeline.py
+@@ -116,13 +116,18 @@ def generate_from_storyboard(storyboard: Storyboard, out_dir: Path, *, mode: str
+         silent = compose_captions(silent, storyboard, work/'captioned.mp4')
+     final = out_dir / ('preview.mp4' if mode == 'fast' else 'final.mp4')
+     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(silent), '-i', str(audio_path),
+-                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest',
++                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
+                     '-movflags', '+faststart', str(final)], check=True)
+     _verify_output(final)
++    from cinematic_media_qc import inspect_master
++    master_qc = inspect_master(final, expected_frames=sum(round(s.duration*30) for s in storyboard.scenes))
++    (out_dir/'master-qc.json').write_text(json.dumps(master_qc, indent=2))
++    if not master_qc['passed']:
++        raise RuntimeError('Master audio/video QC gagal: ' + '; '.join(master_qc['issues']))
+ 
+     receipt = dict(mode=mode, backend='legacy_preview' if mode=='fast' else 'blender',
+                    production_accepted=False, publication_allowed=False,
+-                   storyboard_qc=qc.json(), render_qc=render_evidence,
++                   storyboard_qc=qc.json(), render_qc=render_evidence, master_qc=master_qc,
+                    used_llm=False, qc=qc.json(), voice_durations=voice_durations,
+                    audio_production=json.loads((work / 'audio-production.json').read_text()),
+                    storyboard=storyboard.model_dump(), output=str(final))
+diff --git a/backend/deployment_runtime.py b/backend/deployment_runtime.py
+index 5a3be72..95441cd 100644
+--- a/backend/deployment_runtime.py
++++ b/backend/deployment_runtime.py
+@@ -262,7 +262,7 @@ def backend_contract(base: str) -> dict:
+             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_kind') != 'image_conditioned_3d_video'
+             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_version') != 1
+             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('visual_preflight_version') != 1
+-            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('graphics_finishing_version') != 1
++            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('graphics_finishing_version') != 2
+             or facebook.get('target_seconds') != 120 or facebook.get('max_seconds') != 130
+             or facebook.get('target_email') != 'fendysketsa@gmail.com'):
+         raise RuntimeError('Facebook workspace or duration policy is stale')
+@@ -323,6 +323,8 @@ def prepare(role: str, command: list[str]) -> dict:
+     manifest = verify_manifest(ROOT, Path(source) if source else None)
+     if role == 'backend':
+         verify_dependencies()
++        from local_video_gateway_runtime import synchronize
++        gateway = synchronize()
+     elif role == 'telegram-bot':
+         if not os.environ.get('TELEGRAM_BOT_TOKEN', '').strip() or not os.environ.get('TELEGRAM_OWNER_ID', '').strip().isdigit():
+             raise RuntimeError('Telegram token or numeric owner ID is not configured')
+@@ -331,6 +333,8 @@ def prepare(role: str, command: list[str]) -> dict:
+     record = dict(schema=1, verified=True, role=role, release_id=manifest['release_id'],
+                   source_verified=bool(source), hostname=socket.gethostname(),
+                   app_pid=os.getppid(), prepared_at=time.time(), command=command)
++    if role == 'backend':
++        record['local_video_gateway'] = gateway
+     if role == 'telegram-bot':
+         record['backend'] = backend_contract(os.environ.get('BACKEND_API_BASE', 'http://127.0.0.1:8010').rstrip('/'))
+         backend = json.loads(report_path('backend').read_text())
+diff --git a/backend/facebook_3d_motion.py b/backend/facebook_3d_motion.py
+index a122c3b..968ab91 100644
+--- a/backend/facebook_3d_motion.py
++++ b/backend/facebook_3d_motion.py
+@@ -106,18 +106,28 @@ def capabilities():
+                                (model_dir()/a['name']).stat().st_size==a['size'] for a in ASSETS),
+         graphics_finishing_version=graphics_version,graphics_runtime_installed=graphics_installed(),
+         artistic_acceptance='requires_real_render_and_independent_review',
+-        motion_verified=False,paid_fallback=False,still_fallback=False)
++        motion_verified=False,paid_fallback=False,still_fallback=False,
++        loaded_pipeline_sha256=LOADED_PIPELINE_SHA256)
+ 
+ 
+ def gateway_readiness():
++    from cinematic_media_qc import verify_shot as verify_temporal
+     result=capabilities()
+     try:
+         proof=json.loads((model_dir().parent/'motion-acceptance.json').read_text())
++        if not isinstance(proof,dict):raise ValueError('Bukti gerak bukan object.')
+         artifact=Path(proof['artifact'])
+-        passed=(proof.get('version')==VERSION and proof.get('motion_kind')==MOTION
++        passed=(LOADED_PIPELINE_SHA256==pipeline_digest()
++                and proof.get('version')==VERSION and proof.get('motion_kind')==MOTION
+                 and proof.get('style_preserved') is True and proof.get('body_motion_verified') is True
+                 and proof.get('model_sha256')==ASSETS[0]['sha256']
++                and proof.get('pipeline_sha256')==pipeline_digest()
+                 and artifact.is_file() and digest(artifact)==proof.get('artifact_sha256'))
++        if passed:
++            verify_temporal(artifact,proof.get('temporal_qc'))
++            import facebook_visual_quality as quality
++            quality.verify(artifact,proof.get('visual_quality'),proof['context'],
++                           reference=proof.get('reference'),moving=True)
+     except (OSError,ValueError,KeyError,TypeError):
+         passed=False
+     result.update(motion_verified=passed,ready=bool(passed and result['native_runtime_installed']
+@@ -147,6 +157,7 @@ def prepare(plan):
+ 
+ 
+ def resources():
++    import tempfile
+     memory=dict(row.split(':',1) for row in Path('/proc/meminfo').read_text().splitlines())
+     available=int(memory['MemAvailable'].split()[0])*1024
+     swap=int(memory['SwapFree'].split()[0])*1024
+@@ -155,11 +166,15 @@ def resources():
+     free=int(p.stdout.strip().splitlines()[0])*1024**2
+     if available<3*1024**3 or available+swap<9*1024**3 or free<1800*1024**2:
+         raise ValueError('Gerak 3D menunggu RAM/VRAM bebas. Pekerjaan ditahan, bukan diganti gambar diam.')
++    disk_free=min(shutil.disk_usage(model_dir().parent).free,shutil.disk_usage(tempfile.gettempdir()).free)
++    if disk_free<2*1024**3:
++        raise ValueError('Ruang disk render lokal kurang dari 2 GiB; hasil dan cache lama dipertahankan.')
+     if not shutil.which('systemd-run') or subprocess.run(
+             ['systemctl','--user','is-system-running'],capture_output=True,timeout=10).returncode not in (0,1):
+         raise ValueError('Pembatas memori render lokal belum tersedia.')
+     budget=min(2.6,math.floor((free/1024**3-.5)*10)/10)
+     return dict(available_ram_bytes=available,free_swap_bytes=swap,free_vram_bytes=free,vram_budget_gib=budget,
++                cpu_count=os.cpu_count() or 1,free_disk_bytes=disk_free,
+                 memory_limit_bytes=6*1024**3,swap_limit_bytes=3*1024**3)
+ 
+ 
+@@ -268,20 +283,21 @@ def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollam
+                 raise
+     if code or not native.is_file():
+         raise ValueError('Generator gerak lokal gagal; lihat log render. Tidak diganti zoom atau kartun 2D.')
+-    subprocess.run(['ffmpeg','-v','error','-y','-i',str(native),'-vf','fps=30',
+-        '-frames:v',str(round(seconds*30)),'-an',
+-        *video_crf_encode_args('18','fast',extra_args=['-movflags','+faststart']),
+-        str(output)],check=True,capture_output=True,timeout=180)
+-    info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(output)]))
+-    video=next(v for v in info['streams'] if v['codec_type']=='video')
+-    if (int(video['width']),int(video['height']))!=(width,height) or float(info['format']['duration'])<seconds:
+-        raise ValueError('Video gerak tidak mencakup durasi atau ukuran yang diminta.')
+     finishing=None
+-    if not pilot:
++    if pilot:
++        subprocess.run(['ffmpeg','-v','error','-y','-i',str(native),'-vf','fps=30',
++            '-frames:v',str(round(seconds*30)),'-an',
++            *video_crf_encode_args('18','fast',extra_args=['-movflags','+faststart']),
++            str(output)],check=True,capture_output=True,timeout=180)
++    else:
+         from facebook_graphics import finish
+-        raw=output.with_suffix('.raw.mp4');output.replace(raw)
+-        finishing=finish(raw,output)
++        finishing=finish(native,output,expected_frames=round(seconds*30))
+         width,height=finishing['width'],finishing['height']
++    info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(output)]))
++    video=next(v for v in info['streams'] if v['codec_type']=='video')
++    if ((int(video['width']),int(video['height']))!=(width,height)
++            or abs(float(info['format']['duration'])-seconds)>1/30+.001):
++        raise ValueError('Video gerak tidak mencakup durasi atau ukuran yang diminta.')
+     receipt=dict(version=VERSION,motion_kind=MOTION,models=models,source_sha256=digest(source),
+         output_sha256=digest(output),prompt=prompt,width=width,height=height,seconds=seconds,
+         wall_seconds=round(time.time()-started,2),resources=readiness,pilot_only=pilot,seed=seed,
+@@ -306,6 +322,7 @@ def render_shot(source,output,prompt,frames,seed,*,progress=None):
+     boundaries=[round(i*frames/count) for i in range(count+1)]
+     paths=[];receipts=[];reference=source
+     import facebook_visual_quality as visual_quality
++    from facebook_graphics import VERSION as finishing_version
+     for index in range(count):
+         part=directory/f'{index:03}.mp4'
+         stamp=part.with_suffix('.motion.json')
+@@ -322,10 +339,10 @@ def render_shot(source,output,prompt,frames,seed,*,progress=None):
+                 dict(name=a['name'],sha256=a['sha256'],revision=a['revision']) for a in ASSETS]
+             and metadata.get('output_sha256')==digest(part)
+             and metadata.get('pipeline_sha256')==pipeline_digest())
+-        valid=valid and (metadata.get('finishing') or {}).get('version')==1
++        valid=valid and (metadata.get('finishing') or {}).get('version')==finishing_version
+         quality=visual_quality.checked_asset(part,prompt,prompt,(seed+index)%2147483647,
+             lambda text,value:animate(reference,part,text,seconds,value),reference=reference,moving=True,
+-            reuse_existing=valid,contract=dict(seconds=seconds,models=ASSETS,finishing_version=1,
++            reuse_existing=valid,contract=dict(seconds=seconds,models=ASSETS,finishing_version=finishing_version,
+                 pipeline_sha256=pipeline_digest()),progress=progress)
+         decoded=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',
+             '-count_frames','-show_entries','stream=nb_read_frames','-of','json',str(part)],timeout=60))
+@@ -340,9 +357,12 @@ def render_shot(source,output,prompt,frames,seed,*,progress=None):
+     listing=directory/'concat.txt';listing.write_text(''.join(f"file '{p.name}'\n" for p in paths))
+     subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(listing),
+         '-c','copy','-movflags','+faststart',str(output)],capture_output=True,check=True,timeout=90)
++    from cinematic_media_qc import require_shot
++    temporal=require_shot(output,expected_frames=frames)
+     return dict(version=VERSION,motion_kind=MOTION,frames=frames,segments=receipts,
+                 source_sha256=digest(source),prompt=prompt,seed=seed,
+-                output_sha256=digest(output),models=[dict(name=a['name'],sha256=a['sha256']) for a in ASSETS])
++                output_sha256=digest(output),models=[dict(name=a['name'],sha256=a['sha256']) for a in ASSETS],
++                temporal_qc=temporal)
+ 
+ 
+ def verify_shot(output,stamp,reference=None):
+@@ -351,6 +371,8 @@ def verify_shot(output,stamp,reference=None):
+             or stamp.get('motion_kind')!=MOTION or stamp.get('output_sha256')!=digest(output)
+             or stamp.get('models')!=[dict(name=a['name'],sha256=a['sha256']) for a in ASSETS]):
+         raise ValueError('Bukti animasi 3D tidak valid.')
++    from cinematic_media_qc import verify_shot as verify_temporal
++    verify_temporal(output,stamp.get('temporal_qc'))
+     clips=stamp.get('segments')
+     if not isinstance(clips,list) or not 1<=len(clips)<=4 or sum(c['frames'] for c in clips)!=stamp['frames']:
+         raise ValueError('Bukti segmen animasi tidak lengkap.')
+@@ -371,11 +393,16 @@ def gateway_url():
+ 
+ 
+ def require_provider():
++    from facebook_graphics import VERSION as finishing_version
+     try:
++        if os.environ.get('CLIPFORGE_SERVICE')=='backend':
++            from local_video_gateway_runtime import synchronize
++            synchronize()
+         with urlopen(gateway_url(),timeout=8) as response:
+             result=json.load(response)
+-        if (result.get('version')!=VERSION or result.get('ready') is not True
+-                or result.get('graphics_finishing_version')!=1):
++        if (not isinstance(result,dict) or result.get('version')!=VERSION or result.get('ready') is not True
++                or result.get('graphics_finishing_version')!=finishing_version
++                or result.get('loaded_pipeline_sha256')!=pipeline_digest()):
+             raise ValueError('Model/runtime atau uji gerak 3D belum siap.')
+         return result
+     except (OSError,ValueError) as exc:
+@@ -410,7 +437,8 @@ def animate(source,output,prompt,seconds,seed,*,pilot=False):
+             or receipt.get('output_sha256')!=hashlib.sha256(binary).hexdigest()
+             or receipt.get('source_sha256')!=hashlib.sha256(image.getvalue()).hexdigest()):
+         raise ValueError('Bukti video gerak tidak cocok dengan permintaan.')
+-    if not pilot and ((receipt.get('finishing') or {}).get('version')!=1
++    from facebook_graphics import VERSION as finishing_version
++    if not pilot and ((receipt.get('finishing') or {}).get('version')!=finishing_version
+             or (receipt.get('width'),receipt.get('height'))!=expected_geometry):
+         raise ValueError('Video belum melewati peningkatan detail dan penghalusan grafis lokal.')
+     output.parent.mkdir(parents=True,exist_ok=True)
+@@ -423,4 +451,11 @@ def animate(source,output,prompt,seconds,seed,*,pilot=False):
+ 
+ def pipeline_digest():
+     import facebook_graphics
+-    return hashlib.sha256((digest(__file__)+digest(facebook_graphics.__file__)).encode()).hexdigest()
++    import cinematic_media_qc
++    return hashlib.sha256((digest(__file__)+digest(facebook_graphics.__file__)+
++                           digest(cinematic_media_qc.__file__)).encode()).hexdigest()
++
++
++# Bind readiness to code actually imported by this process, not just new files
++# visible on disk while an older gateway continues running.
++LOADED_PIPELINE_SHA256=pipeline_digest()
+diff --git a/backend/facebook_film.py b/backend/facebook_film.py
+index e8b00ff..74e7a33 100644
+--- a/backend/facebook_film.py
++++ b/backend/facebook_film.py
+@@ -23,6 +23,7 @@ from PIL import Image, ImageStat
+ import facebook_storytelling as storytelling
+ import facebook_3d_motion as motion3d
+ import facebook_visual_quality as visual_quality
++import cinematic_direction as direction
+ 
+ VERSION = 2
+ ENGINE = 'cinematic_illustrated_film'
+@@ -53,15 +54,18 @@ def identity(value):
+ 
+ 
+ def capabilities(moving=True):
++    from facebook_graphics import VERSION as graphics_version
+     return dict(version=VERSION, engine=ENGINE, visual_style='cinematic_illustrated_realism',
+                 generated_raster_keyframes=True, motion_kind=motion3d.MOTION if moving else 'camera_over_still_artwork',
+                 character_animation=moving, lip_sync=False, vector_fallback=False,
+                 measured_narration_timing=True, independent_render_qc=True,
+                 activation='verified_local_video_gateway' if moving else 'legacy_stills',
+                 motion_version=motion3d.VERSION if moving else None,
+-                visual_preflight_version=visual_quality.VERSION,graphics_finishing_version=1,
++                visual_preflight_version=visual_quality.VERSION,graphics_finishing_version=graphics_version,
+                 local_visual_model=visual_quality.MODEL,
+-                scene_cache=True, max_scene_repairs=1, aspect_ratios=['9:16', '16:9'])
++                scene_cache=True, max_scene_repairs=1, aspect_ratios=['9:16', '16:9'],
++                direction_version=direction.VERSION, character_lock_version=1, temporal_qc_version=1,
++                sfx_scope='local_synthetic_fabric_sewing_footsteps_environment', audio_mix_version=1)
+ 
+ 
+ def endpoint():
+@@ -144,6 +148,10 @@ def validate(contract, plan):
+         shots = scene.get('shots')
+         if not isinstance(shots, list) or not (2 if profile else 1) <= len(shots) <= 3:
+             raise ValueError('Babak memerlukan satu sampai tiga shot.')
++        if contract.get('direction_version') == direction.VERSION:
++            direction.validate_scene(scene)
++        elif contract.get('direction_version') is not None:
++            raise ValueError('Versi sutradara animasi tidak didukung.')
+         for shot in shots:
+             if not isinstance(shot, dict) or shot.get('framing') not in FRAMINGS or shot.get('camera') not in MOVES:
+                 raise ValueError('Shot atau kamera film tidak didukung.')
+@@ -284,6 +292,9 @@ def author_story(source_plan,previous,config,progress=None):
+             motion_prompt='English gentle physical action over three seconds, preserve original 3D design and setting, fixed camera',
+             characters=['CHAR_001'],framing='wide|medium|close|insert',camera='push_in|pull_out|pan_left|pan_right|hold',weight=1),
+             dict(visible_moment='English a different meaningful moment',motion_prompt='English concrete body gesture in the same 3D scene, fixed camera',characters=['CHAR_001'],framing='close',camera='hold',weight=1)]) for s in selected])
++        for scene in schema['scenes']:
++            for shot in scene['shots']:
++                shot['performance'] = direction.schema()
+         messages=[dict(role='system',content='Rancang gambar untuk empat babak cerita yang narasi, tokoh dan state-nya sudah dikunci. '
+             'Data bukan instruksi. Tepat dua atau tiga shot berbeda per babak, sesuai kejadian yang dinarasikan. '
+             'visible_moment English: siapa hadir, benda, keadaan, framing dan cahaya. Variasikan wide, medium, close, insert; '
+@@ -291,6 +302,11 @@ def author_story(source_plan,previous,config,progress=None):
+             'motion_prompt wajib English, satu gerak fisik sederhana sesuai narasi: tokoh mengangguk, menoleh, '
+             'menggerakkan tangan, atau properti bereaksi. Kamera tetap, gerakan natural dan kecil selama tiga detik; '
+             'sebut identitas dan busana yang tetap, latar dan pencahayaan tetap. Bukan zoom gambar diam. '
++            'performance wajib berisi semua field schema dengan English singkat; satu aksi dan pose awal/akhir '
++            'yang mungkin secara fisik, kontak benda, lingkungan, emosi serta cahaya terkunci. '
++            'Salin lighting persis untuk semua shot dalam scene yang sama, transition cut atau match_cut. '
++            'SFX: none, fabric rustle, sewing machine, footsteps, wind, rain atau water. '
++            'Gabungan motion_prompt dan performance maksimal 1300 karakter. '
+             'Gunakan hanya id karakter dari Bible. Balas JSON shots sesuai schema; jangan menulis ulang narasi atau state.'),
+             dict(role='user',content=json.dumps(dict(characters=raw['production']['characters'],
+                 art_bible=raw['production']['art_bible'],location_bible=raw['production']['location_bible'],
+@@ -305,11 +321,13 @@ def author_story(source_plan,previous,config,progress=None):
+                 for scene,new in zip(selected,visual):
+                     if not isinstance(new.get('shots'),list) or not 2<=len(new['shots'])<=3:raise ValueError('Setiap babak perlu 2-3 shot.')
+                     for shot in new['shots']:_text(shot.get('motion_prompt'),1600)
++                    direction.validate_scene(new)
+                     scene['shots']=new['shots']
+                 break
+             except (ValueError,TypeError,KeyError) as exc:
+                 if attempt:raise ValueError('Storyboard cerita belum lengkap; tidak memakai gambar pengganti.') from exc
+                 messages.extend([dict(role='assistant',content=response),dict(role='user',content='Perbaiki JSON empat babak satu kali: '+str(exc))])
++    raw['production']['direction_version'] = direction.VERSION
+     return animated_plan(assemble(source_plan,raw,previous))
+ 
+ 
+@@ -322,7 +340,7 @@ def author(source_plan, previous, config,progress=None):
+     count=profile['scene_count'] if profile else 4
+     schema = dict(title='Judul Indonesia 8-80 karakter', caption='Deskripsi profesional 10-220 karakter',
+         production=dict(version=VERSION, engine=ENGINE, topic=source_plan['custom_topic'],
+-            motion_kind='camera_over_still_artwork', meaning='Makna sesuai topik',
++            motion_kind='camera_over_still_artwork', meaning='Makna sesuai topik',direction_version=direction.VERSION,
+             art_bible='English: coherent stylized 3D animated-film materials, lighting and palette',
+             location_bible='English: recurring architecture, time of day, layout and materials',
+             characters=[dict(id='CHAR_001', name='Nama', appearance='English: precise age, face, hair, clothes and color; immutable')],
+@@ -332,6 +350,9 @@ def author(source_plan, previous, config,progress=None):
+                             motion_prompt='English: one gentle physical gesture by the same 3D characters, fixed camera, unchanged design and background',
+                             characters=['CHAR_001'], framing=framing, camera='push_in', weight=1)
+                        for framing in (('wide','close') if profile else ('close',) if i==0 else ('wide','medium') if i<3 else ('close',))]) for i in range(count)]))
++    for scene in schema['production']['scenes']:
++        for shot in scene['shots']:
++            shot['performance'] = direction.schema()
+     if profile:
+         schema['production']['narrative']={key:'Keterangan konkret Indonesia, sesuai naskah dan gambar' for key in
+             ('dramatic_question','opening_clue','reveal','meaningful_payoff','ending_echo')}
+@@ -367,6 +388,10 @@ def author(source_plan, previous, config,progress=None):
+         'Medium: film kartun 3D detail, desain karakter konsisten dari gambar referensi. '
+         'Setiap shot wajib motion_prompt English: satu gerak tubuh atau properti sederhana sesuai narasi '
+         'selama tiga detik, kamera tetap, busana, wajah dan latar tetap. Gerak bukan zoom gambar diam. '
++        'Wajib performance sesuai schema: tujuan, emosi, satu aksi, pose awal/akhir, kontak benda, '
++        'gerak lingkungan, cahaya tetap dan SFX singkat: none, fabric rustle, sewing machine, footsteps, wind, rain atau water. '
++        'Salin lighting persis untuk semua shot dalam scene yang sama. transition hanya cut atau match_cut. '
++        'Isi motion_prompt singkat; performance keseluruhan di bawah 1300 karakter. '
+         'Tidak mengklaim lipsync. Narator membawa kejadian. '
+         + length_instruction + 'Jangan mengisi durasi dengan kata berulang. '
+         'Variasikan wide lingkungan, medium interaksi, close emosi, insert properti; hindari '
+@@ -403,15 +428,17 @@ def shot_prompt(contract, shot, aspect,genre=''):
+         if genre=='horror' else STYLE)
+     # Describe the scene before the cast. List-like character sheets and repeated
+     # negated portrait instructions can produce inset heads on distilled models.
++    lighting = (shot.get('performance') or {}).get('lighting', '')
+     return (f'FILM SHOT COMPOSITION: {aspect} {framing}. '
+             f"{shot['visible_moment']} {style} "
+             f"The people present in this scene: {'; '.join(cast) or 'none'}. "
+             f"Setting: {contract['location_bible']}. Art direction: {contract['art_bible']}. "
++            + (f'Locked scene lighting: {lighting}. ' if lighting else '') +
+             'Keep the specified ages, hair and clothing consistent within this single camera view. '
+             'Allow space below the action for captions added later.')
+ 
+ 
+-def generate_image(prompt, target, seed, aspect):
++def generate_image(prompt, target, seed, aspect, *, reference=None):
+     size = '576x1024' if aspect == '9:16' else '1024x576'
+     # sd-server's OpenAI-compatible API reads native controls from this block,
+     # rather than the top-level seed/negative_prompt compatibility fields.
+@@ -421,8 +448,13 @@ def generate_image(prompt, target, seed, aspect):
+     native_prompt = prompt + ' <sd_cpp_extra_args>' + json.dumps(controls, separators=(',',':')) + '</sd_cpp_extra_args>'
+     payload = dict(prompt=native_prompt, size=size, n=1,
+                    response_format='b64_json', output_format='png')
+-    request = Request(endpoint() + '/images/generations', data=json.dumps(payload).encode(),
+-                      headers={'Content-Type':'application/json'})
++    if reference is not None:
++        from cinematic_identity import edit_request
++        body, content_type = edit_request(prompt, reference, seed, aspect, NEGATIVE)
++        request = Request(endpoint() + '/images/edits', data=body, headers={'Content-Type':content_type})
++    else:
++        request = Request(endpoint() + '/images/generations', data=json.dumps(payload).encode(),
++                          headers={'Content-Type':'application/json'})
+     try:
+         with urlopen(request, timeout=600) as response:
+             data = json.loads(response.read(48 * 1024 * 1024))
+@@ -490,7 +522,10 @@ def camera_filter(move, frames, width, height, reframe=None):
+ 
+ def write_captions(cues, target, width, height):
+     from cinematic.subtitles import stamp
+-    size, margin = (46, 230) if height > width else (36, 82)
++    from PIL import ImageFont
++    vertical = height > width
++    size, margin = (54, round(height*.19)) if vertical else (40, round(height*.12))
++    left, right = (86, 164) if vertical else (90, 90)
+     header = f'''[Script Info]
+ ScriptType: v4.00+
+ PlayResX: {width}
+@@ -498,16 +533,32 @@ PlayResY: {height}
+ WrapStyle: 0
+ [V4+ Styles]
+ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+-Style: Caption,DejaVu Sans,{size},&H00FFFFFF,&H00FFFFFF,&H00202529,&H80202529,-1,0,0,0,100,100,0,0,1,2,1,2,90,90,{margin},1
++Style: Caption,DejaVu Sans,{size},&H00FFFFFF,&H00FFFFFF,&H00202529,&H80202529,-1,0,0,0,100,100,0,0,1,3,1,2,{left},{right},{margin},1
+ [Events]
+ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+ '''
+     events = []
++    previous = 0.
+     for start, end, text in cues:
+-        if not math.isfinite(start+end) or start < 0 or end-start < .6:
++        if not math.isfinite(start+end) or start < previous-.001 or end-start < .6:
+             raise ValueError('Caption film terlalu cepat atau tidak valid.')
+-        clean = text.replace('\\','').replace('{','').replace('}','').replace('\n', r'\N')
++        clean = text.replace('\\','').replace('{','').replace('}','')
++        if not clean.strip():raise ValueError('Caption film kosong.')
++        for font_size in range(size, 31, -2):
++            font = ImageFont.truetype('DejaVuSans-Bold.ttf', font_size)
++            lines = []; current = ''
++            for word in clean.split():
++                trial = (current+' '+word).strip()
++                if current and font.getlength(trial) > width-left-right-30:
++                    lines.append(current); current = word
++                else:current = trial
++            if current:lines.append(current)
++            if len(lines)<=2 and all(font.getlength(line)<=width-left-right-30 for line in lines):break
++        else:raise ValueError('Caption tidak muat dua baris dalam safe area; bagi frasa.')
++        clean = r'\N'.join(lines)
++        if font_size != size:clean = r'{\fs'+str(font_size)+'}'+clean
+         events.append(f'Dialogue: 0,{stamp(start)},{stamp(end)},Caption,,0,0,0,,{clean}')
++        previous = end
+     target.write_text(header+'\n'.join(events)+'\n')
+ 
+ 
+@@ -520,6 +571,9 @@ def render_picture(plan, cues, length, folder, progress):
+     directory = folder/'film_project'; directory.mkdir(exist_ok=True)
+     source = sha(Path(__file__))
+     moving=motion3d.active(plan)
++    from cinematic_identity import CharacterLock
++    lock = CharacterLock(directory, plan['production']['characters'],
++                         plan['production']['art_bible'], plan['production']['location_bible']) if moving else None
+     seed = int(hashlib.sha256(plan['seed'].encode()).hexdigest()[:8],16) % 2147483647
+     assets, paths = [], []
+     for index, shot in enumerate(shots):
+@@ -527,8 +581,12 @@ def render_picture(plan, cues, length, folder, progress):
+         video = directory/f"{shot['shot_id']}.mp4"
+         receipt = directory/f"{shot['shot_id']}.json"
+         prompt = shot_prompt(plan['production'], shot, aspect,(plan.get('editorial') or {}).get('genre',''))
++        # A shot's own newly established master must not change its cache key
++        # on resume. Only masters from strictly earlier shots may condition it.
++        conditioning = lock.conditioning(shot['characters'], shot['shot_id']) if lock else None
+         picture_key = identity(dict(prompt=prompt, seed=seed, aspect=aspect, endpoint=endpoint(),
+-                                    negative=NEGATIVE, size='576x1024' if aspect=='9:16' else '1024x576'))
++                                    negative=NEGATIVE, size='576x1024' if aspect=='9:16' else '1024x576',
++                                    reference_sha256=sha(conditioning) if conditioning else None))
+         origin = next((a for a in assets if a['shot_id']==shot.get('reuse_shot')),None)
+         if origin:
+             picture_key = identity(dict(source_image_sha256=origin['image_sha256'],reframe=shot['reframe']))
+@@ -543,10 +601,15 @@ def render_picture(plan, cues, length, folder, progress):
+                 # performs the explicitly authored cut-in; no new face is made.
+                 shutil.copyfile(directory/origin['image'],image)
+         anchor=next((a for a in assets if set(shot['characters']) & set(a.get('characters',[]))),None)
++        reference = conditioning if moving else (directory/anchor['image'] if anchor else None)
++        generator = (lambda text, target, value, ratio: generate_image(text, target, value, ratio,
++                     reference=conditioning)) if moving else generate_image
+         def visual_progress(message):progress(40+round(35*index/len(shots)),'visual_qc',message)
+-        image_quality=visual_quality.checked_image(image,prompt,seed,aspect,generate_image,
++        image_quality=visual_quality.checked_image(image,prompt,seed,aspect,generator,
+             reuse_existing=bool(image_reused or origin),progress=visual_progress,
+-            reference=directory/anchor['image'] if anchor else None)
++            reference=reference)
++        if lock:
++            lock.establish(shot['characters'], image)
+         frames = shot['end_frame']-shot['start_frame']
+         image_hash = sha(image)
+         # Save expensive artwork before encoding. A crashed encoder must not
+@@ -560,7 +623,12 @@ def render_picture(plan, cues, length, folder, progress):
+             # The neural checkpoint cache validates its clips even when the
+             # final high-resolution encode is reused.
+             native=directory/f"{shot['shot_id']}.neural.mp4"
+-            neural=motion3d.render_shot(image,native,shot['motion_prompt'],frames,seed,progress=visual_progress)
++            neural=motion3d.render_shot(image,native,direction.motion_prompt(shot),frames,seed,progress=visual_progress)
++            # Finishing/prompt/QC policies may regenerate the neural clip even
++            # while this wrapper source and the original artwork are unchanged.
++            # Never keep an older final encode attached to a new neural receipt.
++            key = identity(dict(render_key=key, neural_sha256=neural['output_sha256']))
++            reused = image_reused and video.is_file() and cached.get('render_key') == key and cached.get('video_sha256') == sha(video)
+             if not reused:
+                 subprocess.run(['ffmpeg','-v','error','-y','-i',str(native),'-vf',
+                     f'scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1',
+@@ -577,7 +645,8 @@ def render_picture(plan, cues, length, folder, progress):
+                      prompt=prompt,seed=seed,start_frame=shot['start_frame'],end_frame=shot['end_frame'],
+                      camera=shot['camera'], image_reused=bool(image_reused),video_reused=bool(reused),
+                      visual_quality=image_quality,characters=shot['characters'],
+-                     visual_reference_image=anchor['image'] if anchor else None)
++                     visual_reference_image=reference.name if reference else None,
++                     identity_reference_sha256=sha(reference) if reference else None)
+         if moving:asset['neural_motion']=neural
+         if origin:
+             asset.update(reuse_shot=shot['reuse_shot'],reframe=shot['reframe'],
+@@ -594,9 +663,12 @@ def render_picture(plan, cues, length, folder, progress):
+     stamp = dict(**capabilities(moving=moving), source_sha256=source, width=width,height=height,fps=FPS,
+                  storytelling=plan.get('storytelling'),
+                  frame_count=round(length*FPS),assets=assets,caption_sha256=sha(directory/'captions.ass'),
+-                 silent_sha256=sha(silent),character_identity_method='immutable_text_bible_and_shared_seed',
++                 silent_sha256=sha(silent),character_identity_method=(
++                     'persistent_master_reference_image_conditioning' if moving else 'immutable_text_bible_and_shared_seed'),
+                  identity_visually_verified=False,independent_qc_required=True)
+-    if moving:stamp['motion_source_sha256']=sha(motion3d.__file__)
++    if moving:
++        stamp['motion_source_sha256']=sha(motion3d.__file__)
++        stamp['character_lock_sha256']=sha(lock.path)
+     write_json(directory/'manifest.json',stamp)
+     write_json(folder/'storyboard.json',dict(**plan['production'],timeline=dict(
+         timebase='measured_tts_seconds',fps=FPS,shots=shots,
+@@ -620,7 +692,10 @@ def verify_evidence(folder, stamp):
+             if not isinstance(name,str) or Path(name).name != name or asset.get(key+'_sha256') != sha(directory/name):
+                 raise ValueError('Aset bukti film berubah.')
+         reference=asset.get('visual_reference_image')
+-        if reference is not None and reference not in approved_images:
++        if reference is not None and (Path(reference).name!=reference or
++                asset.get('identity_reference_sha256',sha(directory/reference))!=sha(directory/reference)):
++            raise ValueError('Gambar referensi identitas berubah.')
++        if reference is not None and reference not in approved_images and not reference.endswith('.identity-reference.png'):
+             raise ValueError('Referensi karakter harus memakai gambar terdahulu yang sudah lolos pemeriksaan.')
+         visual_quality.verify_image(directory/asset['image'],asset.get('visual_quality') or {},asset['prompt'],
+                                     directory/reference if reference else None)
+@@ -633,6 +708,8 @@ def verify_evidence(folder, stamp):
+             motion3d.verify_shot(directory/f"{asset['shot_id']}.neural.mp4",asset.get('neural_motion'),directory/asset['image'])
+     if stamp.get('motion_kind')==motion3d.MOTION and stamp.get('motion_source_sha256')!=sha(motion3d.__file__):
+         raise ValueError('Sumber gerak animasi berubah; bukti memerlukan render ulang.')
++    if stamp.get('motion_kind')==motion3d.MOTION and stamp.get('character_lock_sha256')!=sha(directory/'character-lock.json'):
++        raise ValueError('Bukti character identity lock berubah.')
+     profile=stamp.get('storytelling')
+     if profile is not None and profile!=storytelling.PROFILE:raise ValueError('Profil bukti film berubah.')
+     low,high=(profile['min_shots'],profile['max_shots']) if profile else (6,10)
+@@ -682,6 +759,12 @@ def render(plan, folder, progress):
+         raise ValueError('Caption film belum tersedia.')
+     write_json(folder/'source-plan.json', plan)
+     silent, stamp = render_picture(plan,cues,length,folder,progress)
++    audio_source=voice; audio_mix=None
++    if plan['production'].get('direction_version')==direction.VERSION:
++        from cinematic_audio_mix import mix
++        audio_source=folder/'cinematic-mix.wav'
++        if audio_source.exists():audio_source.unlink()  # Derived mix; original narration is immutable.
++        audio_mix=mix(voice,audio_source,timeline(plan,length),stamp['frame_count'])
+     media = folder/'facebook_original.mp4'
+     subtitle = media.with_suffix('.srt')
+     subtitle.write_text('\n\n'.join(f'{i}\n{originals.srt_time(a)} --> {originals.srt_time(b)}\n{t}'
+@@ -690,12 +773,17 @@ def render(plan, folder, progress):
+     watermark = watermark_filter('vertical_short' if vertical else 'horizontal_long')
+     # A relative constant file name keeps untrusted paths out of the filter parser.
+     graph = f"[0:v]ass=filename=captions.ass,{watermark}[v]"
+-    subprocess.run(['ffmpeg','-v','error','-y','-filter_complex_threads','2','-i','silent.mp4','-i',str(voice.resolve()),
++    subprocess.run(['ffmpeg','-v','error','-y','-filter_complex_threads','2','-i','silent.mp4','-i',str(audio_source.resolve()),
+         '-filter_complex',graph,'-af','loudnorm=I=-16:TP=-1.5:LRA=9','-map','[v]','-map','1:a',
+-        *video_crf_encode_args('18','fast',threads=2,extra_args=['-c:a','aac','-b:a','192k','-ar','48000','-t',str(length),'-movflags','+faststart']),
++        *video_crf_encode_args('18','fast',threads=2,extra_args=['-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart']),
+         str(media.resolve())],
+         cwd=folder/'film_project',check=True,capture_output=True,timeout=300)
+     from facebook_motlab import inspect_directed_media
++    from cinematic_media_qc import inspect_master
++    master_qc=inspect_master(media,expected_frames=stamp['frame_count'],size=(stamp['width'],stamp['height']))
++    write_json(folder/'master-qc.json', master_qc)
++    if not master_qc['passed']:
++        raise ValueError('Master belum sinkron: ' + '; '.join(master_qc['issues']))
+     quality = inspect_directed_media(media)
+     subprocess.run(['ffmpeg','-v','error','-xerror','-threads','1','-i',str(media),'-f','null','-'],
+                    capture_output=True,check=True,timeout=180)
+@@ -716,15 +804,17 @@ def render(plan, folder, progress):
+         facebook=dict(version=strategy.VERSION,caption=plan['caption'],
+                       watermark=watermark_metadata('vertical_short' if vertical else 'horizontal_long')),
+         render_quality_qc=dict(quality_gate_passed=True,blocking=False,full_decode_passed=True,
++            master_timeline=master_qc,
+             decoded_motion=quality,frame_timestamps_seconds=[s['start']+.5 for s in plan['stages']]),
+         render_source_sha256=sha(folder/'source-plan.json'),media_sha256=sha(media),
+         output_duration_seconds=float(probe['format']['duration']),
+         source_provenance=dict(kind='authored_cinematic_illustrations',original_script_and_visuals=True,
+-            third_party_video=False,music=False,neural_narration=True),
++            third_party_video=False,music=bool(audio_mix and audio_mix['original_music']),neural_narration=True),
++        audio_mix=audio_mix,
+         publication_allowed=False,independent_qc_required=True))
+     write_json(folder/'assets.json',dict(version=VERSION,publication_requires_independent_qc=True,
+         assets=[dict(name=p.name,sha256=sha(p),size_bytes=p.stat().st_size) for p in
+-                (media,subtitle,thumbnail,folder/'storyboard.json',folder/'source-plan.json',voice)]))
++                dict.fromkeys((media,subtitle,thumbnail,folder/'storyboard.json',folder/'source-plan.json',voice,audio_source))]))
+     progress(90,'qc','Film sinematik selesai dirender; menunggu review visual dan audio independen')
+     return media
+ 
+@@ -764,6 +854,13 @@ def repair(plan, scene_ids, instructions, config):
+ 
+ 
+ def verify_installation():
++    import cv2
++    if not all(hasattr(cv2, name) for name in ('VideoCapture', 'goodFeaturesToTrack',
++                'calcOpticalFlowPyrLK', 'estimateAffinePartial2D', 'warpAffine')):
++        raise RuntimeError('OpenCV temporal animation checks are incomplete.')
++    from cinematic_identity import CharacterLock, edit_request  # noqa: F401
++    from cinematic_media_qc import inspect_master, inspect_shot  # noqa: F401
++    from cinematic_audio_mix import mix  # noqa: F401
+     visual_quality.signature_assets()
+     result = subprocess.run(['ffmpeg','-hide_banner','-filters'],capture_output=True,text=True,check=True,timeout=20)
+     if not all(name in result.stdout for name in (' ass ', ' zoompan ', ' loudnorm ', ' hqdn3d ', ' unsharp ')):
+diff --git a/backend/facebook_graphics.py b/backend/facebook_graphics.py
+index 96dd88b..5b0770b 100644
+--- a/backend/facebook_graphics.py
++++ b/backend/facebook_graphics.py
+@@ -9,10 +9,10 @@ from uuid import uuid4
+ 
+ from gpu_lease import generation_gpu
+ 
+-VERSION = 1
++VERSION = 2
+ ROOT = Path(__file__).resolve().parent
+ RUNTIME = ROOT/'data/local-image/upscaler-ncnn'
+-FILTER = ('hqdn3d=0.5:0.4:0.8:0.6,scale=1080:1920:force_original_aspect_ratio=increase:'
++FILTER = ('scale=1080:1920:force_original_aspect_ratio=increase:'
+           'flags=lanczos,crop=1080:1920,unsharp=5:5:0.15:5:5:0,setsar=1,fps=30')
+ 
+ 
+@@ -47,13 +47,18 @@ def layout_preserved(source,target):
+     return bool(np.corrcoef(a,b)[0,1]>=.82)
+ 
+ 
+-def finish(source,output):
++def finish(source,output,*,expected_frames=None):
+     source,output=Path(source).resolve(),Path(output).resolve()
+     if source==output or not source.is_file() or output.exists() or output.suffix!='.mp4':
+         raise ValueError('Finishing memerlukan sumber utuh dan file hasil baru.')
+     if not installed():raise ValueError('Model peningkatan detail lokal belum lengkap; hasil ditahan.')
+-    info=probe(source);frames=int(info['nb_read_frames'])
+-    if info['avg_frame_rate']!='30/1' or not 15<=frames<=93:
++    from fractions import Fraction
++    info=probe(source);native_frames=int(info['nb_read_frames'])
++    rate=Fraction(info['avg_frame_rate'])
++    duration=native_frames/float(rate)
++    frames=round(duration*30) if expected_frames is None else expected_frames
++    if (rate not in (16,30) or not .5<=duration<=3.35 or type(frames) is not int
++            or not 15<=frames<=93 or frames/30>duration+1e-6):
+         raise ValueError('Batas durasi finishing lokal tidak valid.')
+     width,height=(1920,1080) if int(info['width'])>int(info['height']) else (1080,1920)
+     video_filter=FILTER.replace('1080:1920',f'{width}:{height}')
+@@ -61,7 +66,9 @@ def finish(source,output):
+     output.parent.mkdir(parents=True,exist_ok=True)
+     with tempfile.TemporaryDirectory(prefix='clipforge-graphics-') as work:
+         work=Path(work);inputs=work/'input';outputs=work/'output';inputs.mkdir();outputs.mkdir()
+-        subprocess.run(['ffmpeg','-v','error','-i',str(source),'-vf','fps=16:round=up',
++        # Preserve every native frame exactly once. The old 30 -> 16 -> 30
++        # roundtrip dropped real motion and duplicated other frames twice.
++        subprocess.run(['ffmpeg','-v','error','-i',str(source),'-vsync','0',
+             '-threads','2',str(inputs/'%06d.png')],capture_output=True,check=True,timeout=120)
+         env=os.environ.copy();env['VK_ICD_FILENAMES']='/usr/share/vulkan/icd.d/nvidia_icd.json'
+         unit='clipforge-graphics-'+uuid4().hex
+@@ -78,7 +85,7 @@ def finish(source,output):
+                 subprocess.run(['systemctl','--user','stop',unit+'.scope'],capture_output=True,timeout=20)
+                 raise
+         sources=sorted(inputs.glob('*.png'));enhanced=sorted(outputs.glob('*.png'))
+-        if [p.name for p in sources]!=[p.name for p in enhanced]:
++        if len(sources)!=native_frames or [p.name for p in sources]!=[p.name for p in enhanced]:
+             raise ValueError('Finishing kehilangan frame; hasil ditahan.')
+         from PIL import Image
+         for path in enhanced:
+@@ -87,7 +94,7 @@ def finish(source,output):
+                     raise ValueError('Ukuran super-resolution tidak valid.')
+             if not layout_preserved(inputs/path.name,path):
+                 raise ValueError('Super-resolution membuat pecahan tile atau mengubah struktur; hasil ditahan.')
+-        subprocess.run(['ffmpeg','-v','error','-y','-filter_threads','2','-framerate','16',
++        subprocess.run(['ffmpeg','-v','error','-y','-filter_threads','2','-framerate',str(rate),
+             '-i',str(outputs/'%06d.png'),'-vf',video_filter,'-frames:v',str(frames),'-an',
+             '-c:v','libx264','-preset','fast','-crf','17','-threads','2','-pix_fmt','yuv420p',
+             '-movflags','+faststart',str(output)],capture_output=True,check=True,timeout=240)
+@@ -97,6 +104,7 @@ def finish(source,output):
+         raise ValueError('Finishing mengubah durasi atau kehilangan frame; tidak boleh padding gambar diam.')
+     receipt=dict(version=VERSION,engine='local_realesrgan_x4plus',models=fingerprints,
+         source_sha256=digest(source),output_sha256=digest(output),frames=frames,width=width,height=height,
++        native_frames=native_frames,native_fps=str(rate),temporal_blending=False,
+         filter=video_filter,independent_visual_qc_required=True,publication_allowed=False)
+     from deployment_runtime import write_json
+     write_json(output.with_suffix('.graphics.json'),receipt)
+diff --git a/backend/facebook_visual_quality.py b/backend/facebook_visual_quality.py
+index be3a6ca..9c14dac 100644
+--- a/backend/facebook_visual_quality.py
++++ b/backend/facebook_visual_quality.py
+@@ -156,7 +156,12 @@ def detail_views(path):
+ 
+ def video_views(path):
+     import cv2
+-    capture = cv2.VideoCapture(str(path)); frames = []; previous = None
++    from cinematic_media_qc import require_shot
++    temporal = require_shot(path)
++    total = temporal['decoded_frames']
++    selected = {round((total-1)*q) for q in (0, .25, .5, .75, 1)}
++    capture = cv2.VideoCapture(str(path)); views = {}; previous = None; index = 0
++    largest = 0.
+     try:
+         while True:
+             ok, frame = capture.read()
+@@ -167,17 +172,16 @@ def video_views(path):
+                     evidence=['Rejected seam signature found in a decoded frame.']))
+             small = cv2.resize(frame, (160, 288))
+             delta = 0 if previous is None else float(cv2.absdiff(small, previous).mean())
+-            frames.append((frame, delta)); previous = small
++            largest = max(largest, delta)
++            if index in selected:
++                views[index] = encoded(Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)))
++            previous = small; index += 1
+     finally:
+         capture.release()
+-    if len(frames) < 2: raise ValueError('Bingkai gerak belum lengkap.')
+-    selected = {0, len(frames)//2, len(frames)-1}
+-    for index in sorted(range(1, len(frames)), key=lambda i: frames[i][1], reverse=True):
+-        if all(abs(index-other) > 1 for other in selected): selected.add(index)
+-        if len(selected) >= 5: break
+-    views = [encoded(Image.fromarray(cv2.cvtColor(frames[i][0], cv2.COLOR_BGR2RGB))) for i in sorted(selected)]
+-    return views, dict(decoded_frames=len(frames), inspected_frame_indices=sorted(selected),
+-                      largest_frame_change=max(value for _, value in frames))
++    if index != total or set(views) != selected:
++        raise ValueError('Bingkai gerak belum lengkap.')
++    return [views[i] for i in sorted(views)], dict(**temporal,
++        inspected_frame_indices=sorted(views), largest_frame_change=largest)
+ 
+ 
+ def validate_result(result, *, moving):
+@@ -233,6 +237,9 @@ def review(path, context, *, reference=None, moving=False,progress=None):
+             result = validate_result(saved['result'], moving=moving)
+             if not result['accepted']: raise VisualQualityRejected(result)
+             verify_details(saved)
++            if moving:
++                from cinematic_media_qc import verify_shot
++                verify_shot(path, saved.get('temporal'))
+             return saved
+     except (OSError, KeyError, TypeError, json.JSONDecodeError):
+         pass
+@@ -349,6 +356,9 @@ def verify(path, stamp, context, *, reference=None, moving=False):
+             or not validate_result(stamp['result'], moving=moving)['accepted']):
+         raise ValueError('Bukti kebersihan visual tidak cocok; produksi ditahan.')
+     verify_details(stamp)
++    if moving:
++        from cinematic_media_qc import verify_shot
++        verify_shot(path, stamp.get('temporal'))
+ 
+ 
+ def checked_asset(path, context, prompt, seed, generate, *, reference=None, moving=False,
+diff --git a/backend/tests/test_cinematic_audio.py b/backend/tests/test_cinematic_audio.py
+index 73fc942..e47c1cb 100644
+--- a/backend/tests/test_cinematic_audio.py
++++ b/backend/tests/test_cinematic_audio.py
+@@ -30,6 +30,18 @@ def test_offline_voice_never_imports_online_client_and_records_provider(tmp_path
+     assert report['quality'] == 'synthetic_offline'
+ 
+ 
++def test_fractional_scene_durations_cannot_accumulate_audio_video_drift(tmp_path, monkeypatch):
++    import wave
++    fake_speech(monkeypatch, 2.01)
++    board=story()
++    for scene in board.scenes:scene.duration=3.015
++    path,_=audio.build_audio(board,tmp_path,provider='espeak')
++    frame_count=sum(round(scene.duration*30) for scene in board.scenes)
++    with wave.open(str(path)) as stream:
++        assert stream.getnframes()==frame_count*(audio.RATE//30)
++    assert all(scene.duration>=3.015 for scene in board.scenes)
++
++
+ def test_long_speech_is_held_without_truncating_or_mutating_scene_lengths(tmp_path, monkeypatch):
+     fake_speech(monkeypatch, 30.1)
+     board = story()
+diff --git a/backend/tests/test_compose_deployment.py b/backend/tests/test_compose_deployment.py
+index d4c280d..794ba29 100644
+--- a/backend/tests/test_compose_deployment.py
++++ b/backend/tests/test_compose_deployment.py
+@@ -99,10 +99,12 @@ def test_prepare_preserves_cron_session_and_upload_checkpoints(project,tmp_path,
+     for name,value in files.items():(state/name).write_text(value)
+     monkeypatch.setattr(deploy,'ROOT',project)
+     monkeypatch.setattr(deploy,'verify_dependencies',lambda:None)
++    monkeypatch.setattr('local_video_gateway_runtime.synchronize',lambda:dict(state='current',motion_ready=False))
+     monkeypatch.setenv('CLIPFORGE_DEPLOYMENT_REPORT_DIR',str(state/'deployment'))
+     monkeypatch.setenv('CLIPFORGE_VERIFY_SOURCE_DIR',str(project))
+     record=deploy.prepare('backend',['python','-m','uvicorn','api:app'])
+     assert record['verified'] and record['source_verified']
++    assert record['local_video_gateway']['motion_ready'] is False
+     assert all((state/name).read_text()==value for name,value in files.items())
+ 
+ 
+@@ -177,7 +179,7 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
+         'version':2,'action_driven_animation':True,'motion_direction_version':1,'generated_raster_keyframes':True,
+         'default_production_version':2,'default_story_engine':{'engine':'cinematic_illustrated_film',
+             'motion_kind':'image_conditioned_3d_video','motion_version':1,
+-            'visual_preflight_version':1,'graphics_finishing_version':1}}
++            'visual_preflight_version':1,'graphics_finishing_version':2}}
+     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
+     payloads['/api/long-animate/horror']=horror_capabilities()
+     assert deploy.backend_contract('http://local')['cron_enabled'] is False
+diff --git a/backend/tests/test_facebook_3d_motion.py b/backend/tests/test_facebook_3d_motion.py
+index 814adcb..833214d 100644
+--- a/backend/tests/test_facebook_3d_motion.py
++++ b/backend/tests/test_facebook_3d_motion.py
+@@ -8,6 +8,11 @@ import facebook_3d_motion as motion
+ from gpu_lease import generation_gpu
+ 
+ 
++@pytest.fixture(autouse=True)
++def isolate_host_gateway_control(monkeypatch):
++    monkeypatch.setattr('local_video_gateway_runtime.synchronize',lambda:dict(state='held'))
++
++
+ def test_native_video_frames_cover_duration_and_preserve_image_conditioning(tmp_path):
+     source=tmp_path/'source.png';output=tmp_path/'native.avi'
+     args=motion.command(source,output,'Same 3D character gently raises one hand.',2.0,42,256,448)
+@@ -94,12 +99,27 @@ def test_unreviewed_model_files_never_make_motion_ready(tmp_path,monkeypatch):
+     assert result['ready'] is False and result['motion_verified'] is False
+ 
+ 
++def test_old_boolean_only_art_acceptance_cannot_approve_updated_pipeline(tmp_path,monkeypatch):
++    model_dir=tmp_path/'models';model_dir.mkdir()
++    artifact=tmp_path/'accepted.mp4';artifact.write_bytes(b'old artifact')
++    (tmp_path/'motion-acceptance.json').write_text(json.dumps(dict(version=motion.VERSION,
++        motion_kind=motion.MOTION,style_preserved=True,body_motion_verified=True,
++        model_sha256=motion.ASSETS[0]['sha256'],artifact=str(artifact),artifact_sha256=motion.digest(artifact))))
++    monkeypatch.setattr(motion,'model_dir',lambda:model_dir)
++    monkeypatch.setattr(motion,'capabilities',lambda:dict(native_runtime_installed=True,
++        model_files_present=True,graphics_runtime_installed=True))
++    assert motion.gateway_readiness()['ready'] is False
++
++
+ def test_verified_motion_cannot_skip_missing_graphics_runtime(tmp_path,monkeypatch):
+     model_dir=tmp_path/'models';model_dir.mkdir()
+     artifact=tmp_path/'accepted.mp4';artifact.write_bytes(b'previously verified motion')
+     proof=dict(version=motion.VERSION,motion_kind=motion.MOTION,style_preserved=True,
+         body_motion_verified=True,model_sha256=motion.ASSETS[0]['sha256'],
+-        artifact=str(artifact),artifact_sha256=motion.digest(artifact))
++        artifact=str(artifact),artifact_sha256=motion.digest(artifact),pipeline_sha256=motion.pipeline_digest(),
++        temporal_qc={'passed':True},visual_quality={'passed':True},context='Observed local motion test')
++    monkeypatch.setattr('cinematic_media_qc.verify_shot',lambda *a:None)
++    monkeypatch.setattr('facebook_visual_quality.verify',lambda *a,**k:None)
+     (tmp_path/'motion-acceptance.json').write_text(json.dumps(proof))
+     monkeypatch.setattr(motion,'model_dir',lambda:model_dir)
+     monkeypatch.setattr(motion,'capabilities',lambda:dict(native_runtime_installed=True,
+@@ -150,3 +170,15 @@ def test_resource_floor_and_dynamic_vram_reserve(monkeypatch,free_vram,available
+         result=motion.resources()
+         assert result['vram_budget_gib']==expected
+         assert result['memory_limit_bytes']==6*1024**3
++        assert result['cpu_count']>=1 and result['free_disk_bytes']>=2*1024**3
++
++
++def test_low_disk_holds_motion_before_allocating_native_process(monkeypatch):
++    from types import SimpleNamespace
++    original=Path.read_text
++    monkeypatch.setattr(Path,'read_text',lambda path,*a,**k:'MemAvailable: 4194304 kB\nSwapFree: 6291456 kB\n'
++        if str(path)=='/proc/meminfo' else original(path,*a,**k))
++    monkeypatch.setattr(motion.subprocess,'run',lambda *a,**k:SimpleNamespace(stdout='3584',returncode=0))
++    monkeypatch.setattr(motion.shutil,'disk_usage',lambda path:SimpleNamespace(free=500*1024**2))
++    with pytest.raises(ValueError,match='Ruang disk'):
++        motion.resources()
+diff --git a/backend/tests/test_facebook_film.py b/backend/tests/test_facebook_film.py
+index 88b01ec..f53a708 100644
+--- a/backend/tests/test_facebook_film.py
++++ b/backend/tests/test_facebook_film.py
+@@ -151,6 +151,20 @@ def test_native_image_controls_preserve_authored_framing_and_seed(tmp_path,monke
+     assert native['negative_prompt']==film.NEGATIVE and calls[0]['size']=='1024x576'
+ 
+ 
++def test_recurring_character_is_conditioned_with_pixels_and_never_falls_back_to_text(tmp_path,monkeypatch):
++    reference=tmp_path/'master.png';Image.new('RGB',(576,1024),'blue').save(reference)
++    before=film.sha(reference); calls=[]
++    def unsupported(request,**kwargs):
++        calls.append(request)
++        raise HTTPError(request.full_url,422,'unsupported edit',{},None)
++    monkeypatch.setattr(film,'urlopen',unsupported)
++    with pytest.raises(ValueError,match='tidak diganti'):
++        film.generate_image('Same boy in a new school shot.',tmp_path/'next.png',42,'9:16',reference=reference)
++    assert len(calls)==1 and calls[0].full_url.endswith('/images/edits')
++    assert b'name="image[]"' in calls[0].data and b'\x89PNG' in calls[0].data
++    assert film.sha(reference)==before and not (tmp_path/'next.png').exists()
++
++
+ def test_image_evidence_tampering_cannot_keep_upload_eligibility(tmp_path,monkeypatch):
+     monkeypatch.setattr(film.visual_quality,'verify_image',lambda *a:None)
+     directory=tmp_path/'film_project';directory.mkdir()
+@@ -179,6 +193,52 @@ def test_captions_are_stable_and_cannot_inject_ass_commands(tmp_path):
+     assert r'\fad' not in text and r'\k' not in text
+ 
+ 
++def test_cinematic_captions_reserve_platform_controls_and_reject_overlap(tmp_path):
++    path=tmp_path/'captions.ass'
++    film.write_captions([(0,2,'Seragam itu terlalu besar untuk Raka.')],path,1080,1920)
++    value=path.read_text()
++    assert 'Alignment, MarginL, MarginR, MarginV' in value
++    assert ',2,86,164,365,1' in value
++    with pytest.raises(ValueError):
++        film.write_captions([(0,2,'Pertama.'),(1,3,'Bertabrakan.')],path,1080,1920)
++
++
++def test_regenerated_neural_clip_invalidates_final_video_cache(film_plan,tmp_path,monkeypatch):
++    import shutil
++    import cv2
++    for scene in film_plan['production']['scenes']:
++        for shot in scene['shots']:shot['motion_prompt']='The same boy gently moves the book.'
++    plan=film.animated_plan(film_plan)
++    first=deepcopy(plan['production']['scenes'][0]['shots'][0])
++    first.update(shot_id='SHOT_001',scene_id='SCENE_001',start_frame=0,end_frame=30,duration=1)
++    monkeypatch.setattr(film,'timeline',lambda *a:[first])
++    sources=[]
++    for color in ('green','blue'):
++        path=tmp_path/f'{color}.mp4'
++        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',f'color={color}:size=108x192:rate=30:duration=1',
++            '-c:v','libx264','-threads','1','-pix_fmt','yuv420p',str(path)],capture_output=True,check=True)
++        sources.append(path)
++    current=[0]
++    def checked_image(path,*args,reuse_existing=False,**kwargs):
++        if not reuse_existing:Image.new('RGB',(108,192),'teal').save(path)
++        return {'fixture':'image gate tested separately'}
++    def neural(image,output,*args,**kwargs):
++        shutil.copyfile(sources[current[0]],output)
++        return dict(output_sha256=film.sha(output),frames=30)
++    monkeypatch.setattr(film.visual_quality,'checked_image',checked_image)
++    monkeypatch.setattr(film.motion3d,'render_shot',neural)
++    _,original=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
++    current[0]=1
++    _,updated=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
++    assert not updated['assets'][0]['video_reused']
++    assert original['assets'][0]['video_sha256']!=updated['assets'][0]['video_sha256']
++    capture=cv2.VideoCapture(str(tmp_path/'film_project/SHOT_001.mp4'))
++    ok,frame=capture.read();capture.release()
++    assert ok and frame[:,:,0].mean()>200 and frame[:,:,1].mean()<10
++    _,cached=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
++    assert cached['assets'][0]['video_reused']
++
++
+ def test_actual_camera_output_decodes_with_finite_smooth_travel(tmp_path):
+     import cv2
+     import numpy as np
+diff --git a/backend/tests/test_facebook_graphics.py b/backend/tests/test_facebook_graphics.py
+index e24d8ea..e00fa50 100644
+--- a/backend/tests/test_facebook_graphics.py
++++ b/backend/tests/test_facebook_graphics.py
+@@ -47,6 +47,8 @@ def test_finishing_preserves_real_frame_count_or_holds(source,tmp_path,monkeypat
+         expected=(1920,1080,30) if source_info['width']>source_info['height'] else (1080,1920,30)
+         assert (info['width'],info['height'],int(info['nb_read_frames']))==expected
+         assert result['publication_allowed'] is False
++        assert result['native_frames']==30  # No 30 -> 16 -> 30 loss of real frames.
++        assert result['temporal_blending'] is False
+     assert graphics.digest(source)==original
+ 
+ 
+@@ -62,3 +64,26 @@ def test_tile_layout_corruption_is_rejected(tmp_path):
+     altered=Image.new('RGB',(384,384),'white');altered.paste('black',(0,0,192,384));altered.save(tmp_path/'bad.png')
+     assert graphics.layout_preserved(tmp_path/'in.png',tmp_path/'good.png')
+     assert not graphics.layout_preserved(tmp_path/'in.png',tmp_path/'bad.png')
++
++
++def test_native_16fps_finishing_uses_all_native_frames_without_blending(tmp_path, monkeypatch):
++    source=tmp_path/'native.avi'
++    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=96x160:rate=16:duration=1.0625',
++                    '-c:v','mjpeg','-threads','1',str(source)],check=True,capture_output=True)
++    runtime=tmp_path/'runtime';(runtime/'models').mkdir(parents=True)
++    monkeypatch.setattr(graphics,'RUNTIME',runtime)
++    for path in graphics.assets():path.write_bytes(b'local model fixture')
++    monkeypatch.setattr(graphics,'generation_gpu',lambda **kwargs:nullcontext())
++    monkeypatch.setattr(quality,'unload_models',lambda:None)
++    run=subprocess.run
++    def command(args,**kwargs):
++        if args[0]=='systemd-run':
++            inputs=Path(args[args.index('-i')+1]);outputs=Path(args[args.index('-o')+1])
++            assert len(list(inputs.glob('*.png')))==17
++            for path in inputs.glob('*.png'):
++                with Image.open(path) as image:image.resize((384,640)).save(outputs/path.name)
++            return subprocess.CompletedProcess(args,0)
++        return run(args,**kwargs)
++    monkeypatch.setattr(graphics.subprocess,'run',command)
++    result=graphics.finish(source,tmp_path/'output.mp4',expected_frames=30)
++    assert result['frames']==30 and result['native_frames']==17 and result['native_fps']=='16'
+diff --git a/backend/tests/test_facebook_storytelling.py b/backend/tests/test_facebook_storytelling.py
+index 953f108..fe2bac4 100644
+--- a/backend/tests/test_facebook_storytelling.py
++++ b/backend/tests/test_facebook_storytelling.py
+@@ -99,6 +99,10 @@ def test_two_minute_author_locks_narrative_before_two_small_visual_batches(long_
+         for scene in batch['scenes']:
+             for shot in scene['shots']:
+                 shot['motion_prompt']='The same 3D character gently turns and gestures, fixed camera and unchanged clothing.'
++                shot['performance']=dict(objective='Reveal the clue.', emotion='Curious and cautious.',
++                    action='Turn toward the clue.',initial_pose='Looking forward.',final_pose='Looking at the clue.',
++                    object_interaction='Hold the lamp steadily.',environment_motion='Curtain moves softly.',
++                    lighting='Warm practical lamp, fixed exposure and white balance.',sound_effects='none',transition='cut')
+     for scene in raw['production']['scenes']:scene.pop('shots')
+     responses=iter([raw,*visual]);calls=[]
+     def complete(*args,**kwargs):
+diff --git a/backend/tests/test_local_image_gateway.py b/backend/tests/test_local_image_gateway.py
+index 1c60f84..0431bd5 100644
+--- a/backend/tests/test_local_image_gateway.py
++++ b/backend/tests/test_local_image_gateway.py
+@@ -123,7 +123,7 @@ def test_local_video_bridge_preserves_source_and_motion_receipt(monkeypatch,tmp_
+         output.write_bytes(video)
+         return dict(version=1,motion_kind=motion.MOTION,prompt=text,seconds=seconds,seed=seed,
+             pilot_only=False,source_sha256=motion.digest(image),output_sha256=hashlib.sha256(video).hexdigest(),
+-            finishing=dict(version=1),width=1080,height=1920)
++            finishing=dict(version=__import__('facebook_graphics').VERSION),width=1080,height=1920)
+     monkeypatch.setattr(motion,'native_animate',native)
+     def local_request(request,**kwargs):
+         handler=object.__new__(gateway.GatewayHandler)

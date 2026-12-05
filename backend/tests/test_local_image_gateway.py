@@ -123,7 +123,7 @@ def test_local_video_bridge_preserves_source_and_motion_receipt(monkeypatch,tmp_
         output.write_bytes(video)
         return dict(version=1,motion_kind=motion.MOTION,prompt=text,seconds=seconds,seed=seed,
             pilot_only=False,source_sha256=motion.digest(image),output_sha256=hashlib.sha256(video).hexdigest(),
-            finishing=dict(version=1),width=1080,height=1920)
+            finishing=dict(version=__import__('facebook_graphics').VERSION),width=1080,height=1920)
     monkeypatch.setattr(motion,'native_animate',native)
     def local_request(request,**kwargs):
         handler=object.__new__(gateway.GatewayHandler)

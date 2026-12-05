@@ -1,0 +1,127 @@
+{
+  "status": "source_verified_artistic_acceptance_and_deployment_incomplete",
+  "tests": {
+    "total": 311,
+    "passed": 310,
+    "skipped": 1,
+    "failures": 0,
+    "errors": 0
+  },
+  "source_sha256": {
+    "Dockerfile": "5c10613628426c4d5069da03a8f5b4e4a13b85babdaeb08a2028d27965bdcb5e",
+    "cinematic/pipeline.py": "58d53548229da1b1f865da8534eda1896bc91efae0ea06c8f4d01b1dbcaf3152",
+    "cinematic/audio.py": "07dc3032b2f66cb2a3ed6187adc149fa16c5395e16c6a919d34737094d586ae7",
+    "deployment_runtime.py": "85e1d6311a4425666708d258c5b0abf36bac22a9d1c7a06a180097851ca2d257",
+    "facebook_3d_motion.py": "08e87ee9c62b19c306982a658d503cab28dc510820007b6dd9e70be7a26fca63",
+    "facebook_film.py": "015dd7552ad1f4700cf3b92335b442e4b181528e00668bf49bbd03f8ecd719be",
+    "facebook_graphics.py": "8a6bb4ffc7d697f24f1a01b883ff1590f8d376e181410b67d160861263b96de6",
+    "facebook_visual_quality.py": "adbc9a03d07d818d7eae4060b9f473dcf8c2f201eb9a1acff5f276353a03590a",
+    "cinematic_audio_mix.py": "d669afdac6aa8b840f8b79252b495069c69c18108ef5d1bdd0e151c03844e513",
+    "cinematic_direction.py": "508b67d7db6afa43087ce49e67e40ded9c6a8efd09c4737f5b5d7c019ab298b7",
+    "cinematic_identity.py": "c0f89942f5aa09b96c7cc865a714a80242768221311f68cf3926f2b2787b4cfe",
+    "cinematic_media_qc.py": "c3f8965a447ad3981a120323d2c3c63360a7b65bb5b252e7df932c255a2a1072",
+    "local_video_gateway_runtime.py": "102b16857ab3e1072783689a74965707899b95e4af575f925202f35ca30a1d74"
+  },
+  "pipeline_sha256": "1f93f80b15aa765af919cfbed5cb4e3173c9c6c78d63b6e2efe3d6d74ed3fb92",
+  "original_preview_sha256": "39ceb1317032c24d009bbff0cb1ea804aeefffa11de0e7da64dfab4684ee502a",
+  "first_motion_test": {
+    "version": 1,
+    "policy_sha256": "c3f8965a447ad3981a120323d2c3c63360a7b65bb5b252e7df932c255a2a1072",
+    "media_sha256": "ddfa04b679b5222b5eb87e5604cb58cc866809cd163d6c324b960dedaf56af73",
+    "passed": true,
+    "issues": [],
+    "decoded_frames": 60,
+    "fps": 30.0,
+    "width": 1080,
+    "height": 1920,
+    "duration_seconds": 2.0,
+    "duplicate_ratio": 0.254237,
+    "black_frames": 0,
+    "longest_static_seconds": 0.0,
+    "maximum_subject_change": 0.201783,
+    "maximum_exposure_step": 1.0,
+    "maximum_chroma_step": 1.122,
+    "semantic_checks": "requires_independent_visual_review",
+    "publication_allowed": false
+  },
+  "deployment": {
+    "activated": false,
+    "build_started": false,
+    "cache_pruned": false,
+    "attempted_command": "sudo docker builder prune -f",
+    "blocker": "sudo requires interactive host authentication; docker socket access also denied.",
+    "standard_command": "sudo docker-compose --env-file .env up -d --build --force-recreate backend frontend telegram-bot",
+    "buildx_remaining_usage": null
+  },
+  "full_story_preview_accepted": false,
+  "publication_allowed": false,
+  "persisted_browser_profiles_and_publication_holds_modified": false,
+  "repair_motion_test": {
+    "version": 1,
+    "policy_sha256": "c3f8965a447ad3981a120323d2c3c63360a7b65bb5b252e7df932c255a2a1072",
+    "media_sha256": "b451345261dbc24b4d9345f5285f92972b5cb68069d185f023c9ae493a7400c2",
+    "passed": true,
+    "issues": [],
+    "decoded_frames": 60,
+    "fps": 30.0,
+    "width": 1080,
+    "height": 1920,
+    "duration_seconds": 2.0,
+    "duplicate_ratio": 0.237288,
+    "black_frames": 0,
+    "longest_static_seconds": 0.267,
+    "maximum_subject_change": 0.145773,
+    "maximum_exposure_step": 0.0,
+    "maximum_chroma_step": 0.434,
+    "semantic_checks": "requires_independent_visual_review",
+    "publication_allowed": false
+  },
+  "artistic_decision": {
+    "decision": "DROP_SOURCE",
+    "scope": "current_render_after_one_visual_repair",
+    "reviewer": "decoded_frame_visual_inspection",
+    "publication_allowed": false,
+    "media_sha256": "b451345261dbc24b4d9345f5285f92972b5cb68069d185f023c9ae493a7400c2",
+    "reference_sha256": "3539a07735fc6795dc3328cece7ff560554c1b3586b37cf1ed4cd292220cc7b0",
+    "inspected_frame_indices": [
+      0,
+      15,
+      30,
+      45,
+      59
+    ],
+    "comparison": "repair-final-contact.jpg",
+    "repair_attempts": 1,
+    "max_repairs": 1,
+    "mechanical_qc_passed": true,
+    "evidence": [
+      "Button row is restored and remains visible through the sampled final frames.",
+      "The master has a sewing machine and a blue right-hand window; the new shot replaces them with a different wall/doorway arrangement.",
+      "Initial camera composition and body orientation differ from the requested unchanged master framing.",
+      "Near the end, the arms spread outward instead of inspecting sleeve-covered hands."
+    ],
+    "defects": [
+      "Recurring room/prop layout and master blocking are not preserved.",
+      "The instructed sleeve action is not faithfully realized."
+    ],
+    "final_story_preview_accepted": false,
+    "third_attempt_started": false
+  },
+  "running_backend_health": "ok_previous_deployment_only",
+  "source_compile_passed": true,
+  "original_preview_preserved": true,
+  "video_benchmarks": {
+    "school-uniform-motion-test": {
+      "codec": "h264",
+      "video_bitrate": "7161284",
+      "file_bytes": 1791926,
+      "narration_present": false
+    },
+    "school-uniform-motion-repair": {
+      "codec": "h264",
+      "video_bitrate": "6266896",
+      "file_bytes": 1568329,
+      "narration_present": false
+    }
+  }
+}

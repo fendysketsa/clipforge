@@ -47,6 +47,8 @@ def test_finishing_preserves_real_frame_count_or_holds(source,tmp_path,monkeypat
         expected=(1920,1080,30) if source_info['width']>source_info['height'] else (1080,1920,30)
         assert (info['width'],info['height'],int(info['nb_read_frames']))==expected
         assert result['publication_allowed'] is False
+        assert result['native_frames']==30  # No 30 -> 16 -> 30 loss of real frames.
+        assert result['temporal_blending'] is False
     assert graphics.digest(source)==original
 
 
@@ -62,3 +64,26 @@ def test_tile_layout_corruption_is_rejected(tmp_path):
     altered=Image.new('RGB',(384,384),'white');altered.paste('black',(0,0,192,384));altered.save(tmp_path/'bad.png')
     assert graphics.layout_preserved(tmp_path/'in.png',tmp_path/'good.png')
     assert not graphics.layout_preserved(tmp_path/'in.png',tmp_path/'bad.png')
+
+
+def test_native_16fps_finishing_uses_all_native_frames_without_blending(tmp_path, monkeypatch):
+    source=tmp_path/'native.avi'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=96x160:rate=16:duration=1.0625',
+                    '-c:v','mjpeg','-threads','1',str(source)],check=True,capture_output=True)
+    runtime=tmp_path/'runtime';(runtime/'models').mkdir(parents=True)
+    monkeypatch.setattr(graphics,'RUNTIME',runtime)
+    for path in graphics.assets():path.write_bytes(b'local model fixture')
+    monkeypatch.setattr(graphics,'generation_gpu',lambda **kwargs:nullcontext())
+    monkeypatch.setattr(quality,'unload_models',lambda:None)
+    run=subprocess.run
+    def command(args,**kwargs):
+        if args[0]=='systemd-run':
+            inputs=Path(args[args.index('-i')+1]);outputs=Path(args[args.index('-o')+1])
+            assert len(list(inputs.glob('*.png')))==17
+            for path in inputs.glob('*.png'):
+                with Image.open(path) as image:image.resize((384,640)).save(outputs/path.name)
+            return subprocess.CompletedProcess(args,0)
+        return run(args,**kwargs)
+    monkeypatch.setattr(graphics.subprocess,'run',command)
+    result=graphics.finish(source,tmp_path/'output.mp4',expected_frames=30)
+    assert result['frames']==30 and result['native_frames']==17 and result['native_fps']=='16'

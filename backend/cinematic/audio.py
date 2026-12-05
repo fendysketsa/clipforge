@@ -92,7 +92,7 @@ def foley(text: str, seconds: float) -> np.ndarray:
 
 
 def pad(seconds: float, seed: float = 0.0) -> np.ndarray:
-    t = np.linspace(0, seconds, int(RATE * seconds), endpoint=False)
+    t = np.linspace(0, seconds, round(RATE * seconds), endpoint=False)
     signal = np.zeros_like(t)
     for index, freq in enumerate((196.0, 246.9, 293.7, 392.0)):
         signal += np.sin(2 * math.pi * freq * t + index * seed) * (0.3 / (index + 1))
@@ -136,7 +136,9 @@ def build_audio(storyboard: Storyboard, work_dir: Path, *,
     if any(not len(voice) or float(np.max(np.abs(voice))) < 0.001 for voice in voices):
         raise RuntimeError('Narration is empty or silent; video production held')
     actual = [round(len(voice) / RATE, 2) for voice in voices]
-    durations = [max(scene.duration, math.ceil((len(voice) / RATE + 0.5) * 100) / 100)
+    # Scene audio and video share a frame clock. Millisecond rounding per
+    # scene accumulates over a film and was previously hidden by -shortest.
+    durations = [math.ceil(max(scene.duration, len(voice) / RATE + 0.5) * 30) / 30
                  for scene, voice in zip(storyboard.scenes, voices)]
     if any(duration > 30 for duration in durations):
         raise RuntimeError('Narration exceeds the 30-second scene limit; shorten or split the script. Speech was not truncated.')
@@ -145,10 +147,10 @@ def build_audio(storyboard: Storyboard, work_dir: Path, *,
         scene.duration = duration
     scene_durations = [scene.duration for scene in storyboard.scenes]
 
-    track = np.zeros(int(sum(scene_durations) * RATE) + RATE, dtype=np.float32)
+    track = np.zeros(sum(round(duration * RATE) for duration in scene_durations) + RATE, dtype=np.float32)
     cursor = 0
     for index, (voice, scene) in enumerate(zip(voices, storyboard.scenes)):
-        length = int(scene.duration * RATE)
+        length = round(scene.duration * RATE)
         segment = np.zeros(length, dtype=np.float32)
         voice_part = voice[:length]
         segment[:len(voice_part)] += voice_part * 0.92

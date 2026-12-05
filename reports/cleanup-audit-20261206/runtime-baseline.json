@@ -1,0 +1,99 @@
+{
+  "health": {
+    "available": true,
+    "elapsed_ms": 34.32,
+    "value": {
+      "status": "ok"
+    }
+  },
+  "cache": {
+    "available": true,
+    "elapsed_ms": 15.51,
+    "value": {
+      "version": 1,
+      "automatic_enabled": true,
+      "worker_running": true,
+      "interval_seconds": 3600,
+      "preview": null,
+      "last_run": {
+        "at": "2026-12-05T18:32:36.956354+00:00",
+        "trigger": "automatic",
+        "files": 0,
+        "directories": 0,
+        "bytes": 0,
+        "errors": 0,
+        "categories": {
+          "youtube_debug": {
+            "files": 0,
+            "bytes": 0,
+            "directories": 0,
+            "errors": 0,
+            "deferred": false
+          },
+          "tiktok_debug": {
+            "files": 0,
+            "bytes": 0,
+            "directories": 0,
+            "errors": 0,
+            "deferred": false
+          },
+          "report_cache": {
+            "files": 0,
+            "bytes": 0,
+            "directories": 0,
+            "errors": 0,
+            "deferred": false
+          },
+          "youtube_staging": {
+            "files": 0,
+            "bytes": 0,
+            "directories": 0,
+            "errors": 0,
+            "deferred": false
+          }
+        }
+      }
+    }
+  },
+  "resources": {
+    "available": true,
+    "elapsed_ms": 9.31,
+    "value": {
+      "version": 1,
+      "enabled": true,
+      "limits": {
+        "enabled": true,
+        "cpu_soft_percent": 70.0,
+        "pressure_percent": 85.0,
+        "min_available_mb": 3072,
+        "max_heavy_jobs": 1,
+        "poll_seconds": 5.0,
+        "max_wait_seconds": 1800
+      },
+      "snapshot": {
+        "at": "2026-12-05T19:09:15+0000",
+        "cpu_percent": 30.09,
+        "cpu_pressure": 0.1,
+        "memory_pressure": 12.28,
+        "available_mb": 6574.0,
+        "load1": 8.41,
+        "active_heavy_jobs": 1
+      },
+      "admission": {
+        "allowed": false,
+        "reasons": [
+          "heavy limit 1 job already active"
+        ],
+        "soft": true,
+        "never_terminates_active_jobs": true
+      },
+      "active_job_ids": [
+        "e7e37e9b93ca4c6fb133d0935ba268bf"
+      ]
+    }
+  },
+  "gpu": {
+    "available": true,
+    "value": "NVIDIA GeForce RTX 3050 Laptop GPU, 4096, 1419, 2350, 0"
+  }
+}

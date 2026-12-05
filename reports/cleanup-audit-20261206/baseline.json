@@ -1,0 +1,2777 @@
+{
+  "phase": "preparatory_audit_only",
+  "prerequisite_complete": false,
+  "head": "22df07f114cefc8cd5ca27aa172a3744088ca957",
+  "source_scope": "backend/frontend/scripts/deploy source; excludes docs/reports/vendor/build/runtime data and symlinks",
+  "source_files": 529,
+  "source_lines": 188169,
+  "files_by_extension": {
+    ".sh": 35,
+    ".py": 340,
+    ".cjs": 2,
+    ".mjs": 24,
+    ".jsx": 2,
+    ".ts": 32,
+    ".tsx": 33,
+    ".js": 61
+  },
+  "lines_by_extension": {
+    ".sh": 3018,
+    ".py": 166163,
+    ".cjs": 114,
+    ".mjs": 2678,
+    ".jsx": 1608,
+    ".ts": 4593,
+    ".tsx": 7455,
+    ".js": 2540
+  },
+  "source_inventory": [
+    {
+      "path": "scripts/open-tiktok-login-chrome.sh",
+      "bytes": 7584,
+      "sha256": "092eb8832e15b24eeada839b7d9d30c25fe57d2b91ed08719a07baeed33095b6"
+    },
+    {
+      "path": "scripts/run-local-image-model.sh",
+      "bytes": 4235,
+      "sha256": "02a24cd7e9937fb541af880571bba2e19670a5dc232937a1d1da50f3d2459be4"
+    },
+    {
+      "path": "scripts/cleanup-unused-outputs.py",
+      "bytes": 5787,
+      "sha256": "af9f58f40f84e1bd0122feb7897105897026c016ea8a0d980615663a7978f208"
+    },
+    {
+      "path": "scripts/gpu-compose-up.sh",
+      "bytes": 1249,
+      "sha256": "90cc2368b213a0c8fcf312a7a3bd996c99bca39626475e704304eaf92c3af7d2"
+    },
+    {
+      "path": "scripts/run-youtube-cdp-cli.sh",
+      "bytes": 2017,
+      "sha256": "8fa4f4d01c8c6885fbedd252a6503209c6baad880f99f584bc996a3b399203ca"
+    },
+    {
+      "path": "scripts/load-dotenv.sh",
+      "bytes": 960,
+      "sha256": "ca660fac19b9dd336089abb812ba63b7e27585d01a63f24f8641b069211ad5be"
+    },
+    {
+      "path": "scripts/activate-short-thumbnails.sh",
+      "bytes": 298,
+      "sha256": "2d16e79b68b45e0b02a08fbf854a588f44362dc994ac5487d68a357ccea744b0"
+    },
+    {
+      "path": "scripts/force-backend-activation.py",
+      "bytes": 4026,
+      "sha256": "a9f056796f987a3a35f4e16f88c07db9ba0e2cf6f17949bedb97f67b2623c378"
+    },
+    {
+      "path": "scripts/sync-background-music-library.py",
+      "bytes": 8855,
+      "sha256": "211c39dae7c89ccc365fc5953febba7a4c73e0737120b3d81fb1503d62167aec"
+    },
+    {
+      "path": "scripts/activate-long-tiktok-upload.sh",
+      "bytes": 4777,
+      "sha256": "e9e86f05dbbee4e57259bf9234c314fbb2fe96c7a85d26595f10829f8769135d"
+    },
+    {
+      "path": "scripts/local-image-supervisor.py",
+      "bytes": 9339,
+      "sha256": "d15f7f50a93d478d186eb6555ce8a844e5d5f6a42fba749a0c315159bf8bce89"
+    },
+    {
+      "path": "scripts/activate-history-card-layout.sh",
+      "bytes": 2467,
+      "sha256": "14cc012ab209e793416bb81d924b1cf080a56fa304e6bc7287462cbe36b58181"
+    },
+    {
+      "path": "scripts/wait-for-backend-idle.py",
+      "bytes": 5917,
+      "sha256": "2cb11b2247fd8ebe262ea1c16e14c021f2145163b3ef23219efe7979bc8d6676"
+    },
+    {
+      "path": "scripts/activate-upload-submission-recovery.sh",
+      "bytes": 2852,
+      "sha256": "1b8268a3c37263c11065346003eac4c98e4ea3e44599aa5de2888a808a3fe662"
+    },
+    {
+      "path": "scripts/activate-ryuundy-growth.sh",
+      "bytes": 1045,
+      "sha256": "d0f332a172cbe85cc47c1c48099bdf352c326426bd2265b038192a6ca5ba5abc"
+    },
+    {
+      "path": "scripts/prepare-youtube-gui-runtime.sh",
+      "bytes": 4916,
+      "sha256": "012e9a8fd7f7b5fe6c1c3bd5fc6becf00b2ef2a4903aa77a338241a8696b7a58"
+    },
+    {
+      "path": "scripts/activate-history-and-upload-recovery.sh",
+      "bytes": 630,
+      "sha256": "6d63043e6560a72cf7a3edd1bdc6e6151e0fc25c95f29ca2f38c1a4f493d79ec"
+    },
+    {
+      "path": "scripts/install-autostart.sh",
+      "bytes": 2132,
+      "sha256": "b65fb91f7f507c6212088c0a6eea7eca959624a853a7c9396a777bd7252f9d0e"
+    },
+    {
+      "path": "scripts/activate-cron-upload-recovery.sh",
+      "bytes": 188,
+      "sha256": "2b4f0954484f6ef716fb18254df0a49d1f4b2ad2ba976e65d118f415756a924b"
+    },
+    {
+      "path": "scripts/long-qc-operator.py",
+      "bytes": 8287,
+      "sha256": "6dc3aa6c7b864ec3b21364040bba24cc291512c5880bde302261d569a0ecc44b"
+    },
+    {
+      "path": "scripts/activate-history-four-cards.sh",
+      "bytes": 2285,
+      "sha256": "4165006ea52f0d6a8c0b3901c545e0f701add793820f8bb505731e78e0a7f3d0"
+    },
+    {
+      "path": "scripts/render-ryuundy-motion-demo.py",
+      "bytes": 7992,
+      "sha256": "59592dd157a950e1e89e3d26f31145664d7e0b99cf5dd65e0f0e431c71a1ee5c"
+    },
+    {
+      "path": "scripts/capture-tiktok-cdp-session.py",
+      "bytes": 1617,
+      "sha256": "ead2a359bc4116f83c7a89398257ae512e206054bc293b7e4037940cce2f1574"
+    },
+    {
+      "path": "scripts/reset-youtube-cdp-profile.sh",
+      "bytes": 425,
+      "sha256": "78ebc19e40485e261c0ea028ff4d7f18497ece9c7a7d705d9e3d9981a59e5ea4"
+    },
+    {
+      "path": "scripts/automatic-upload-operator.py",
+      "bytes": 9365,
+      "sha256": "5b23845622bbc8ed2d9a6b6a4fdaa1e0c93baa2e38ee18ee972058d263ac6041"
+    },
+    {
+      "path": "scripts/activate-shared-browser-session-fix.sh",
+      "bytes": 4611,
+      "sha256": "a295420c10d72742bf113a91a2c6e9ac903876895a88b4eb15c6b24bc5d6eafc"
+    },
+    {
+      "path": "scripts/activate-youtube-checks-recovery.sh",
+      "bytes": 2249,
+      "sha256": "e8a40675bba0bf0e66b87c95f73ce5a24dfc94c47035b69e9625df348fdb563a"
+    },
+    {
+      "path": "scripts/activate-upload-queue-ui.sh",
+      "bytes": 2037,
+      "sha256": "bda3a68e46f16dddbae265072f55c46c4f1409d73e069e7d6245b53936346fac"
+    },
+    {
+      "path": "scripts/start-local-image-model.sh",
+      "bytes": 2199,
+      "sha256": "a9a8550557d936472c702d02bffd6764333f79ff65bda2c9035c234074313a59"
+    },
+    {
+      "path": "scripts/loop_source.py",
+      "bytes": 2890,
+      "sha256": "042c5b073029c058b61b76315bd6bf95814e27eb7fd5af64d6703b8be1ddbbc9"
+    },
+    {
+      "path": "scripts/shorts-thumbnail-operator.py",
+      "bytes": 2914,
+      "sha256": "7923c9739fc9ab02c2bc1959dbc0e284eab53f7842f98c064fbc91133f1118ae"
+    },
+    {
+      "path": "scripts/activate-ryuundy-long.sh",
+      "bytes": 1258,
+      "sha256": "61e148ba71e9b9485c34367a6c60cffe66b79cf7876e66443f1c425fe20687a0"
+    },
+    {
+      "path": "scripts/recover-youtube-unknown-checks.py",
+      "bytes": 6137,
+      "sha256": "4fa961fee315ee65c16a78429d288bb83360c38c96abeae0a837ece11e0c93dc"
+    },
+    {
+      "path": "scripts/activate-terminal-output-cleanup.sh",
+      "bytes": 3842,
+      "sha256": "733bf32aaf5b182ab31ac801ec42ce2fd94f71eea06434c33b36771a088a096e"
+    },
+    {
+      "path": "scripts/install-local-image-model.sh",
+      "bytes": 3860,
+      "sha256": "dd3bb37cbc806c5a1c575649129387de5be76152e673720056c373176473baf2"
+    },
+    {
+      "path": "scripts/activate-youtube-quiet-check.sh",
+      "bytes": 13943,
+      "sha256": "fe05f3c2bcd6cc1c98fb3aec4f898e5c7d25b1e60b06500b25f3212d5ed345d4"
+    },
+    {
+      "path": "scripts/activate-director-source-recovery.sh",
+      "bytes": 5373,
+      "sha256": "568c942e62cdd8d7ed76001f4492b04859f7b4de3073dfed02da422479efdaad"
+    },
+    {
+      "path": "scripts/git-auto-sync.py",
+      "bytes": 20022,
+      "sha256": "7a2df6af1482185f8cee5fccc47f02ab6ace27189d1180e4301475b3874b37d6"
+    },
+    {
+      "path": "scripts/verify-office-motion.py",
+      "bytes": 9795,
+      "sha256": "9144484851f78acaf9893e352e6ddc29cb5640444ec2c8b00d6111b39ffaba6a"
+    },
+    {
+      "path": "scripts/local-image-gateway.py",
+      "bytes": 20310,
+      "sha256": "afd8e4959be84e475148caa35ff061961554980fcf97e252dc67c3bbd847161e"
+    },
+    {
+      "path": "scripts/build-loop-long.py",
+      "bytes": 2277,
+      "sha256": "6ebdc0128612015b58ecf30d846676845e85d3db6181156f2f6ad07c8d07d4b3"
+    },
+    {
+      "path": "scripts/verify-ryuundy-deployment.py",
+      "bytes": 3252,
+      "sha256": "e184cd917fec003f5b84652c4b5053e08c5000357ce31996c18a8732fcc076d6"
+    },
+    {
+      "path": "scripts/open-youtube-login-chrome.sh",
+      "bytes": 17999,
+      "sha256": "65ede32618c67611eeb4d9519298c144622180baa33f95c23e0418810713f5f6"
+    },
+    {
+      "path": "scripts/install-git-auto-sync.sh",
+      "bytes": 994,
+      "sha256": "c6be8d7ef8704c4d44927e9e34dadcc55f8ba595f05fdedc607c819af3fb0985"
+    },
+    {
+      "path": "scripts/build-backend-image.py",
+      "bytes": 7015,
+      "sha256": "184a5320b55759b07e4fb7a6fac5de59ba20ff0bbe901abd21ce73eaab80f79b"
+    },
+    {
+      "path": "scripts/activate-cron-director-effects.sh",
+      "bytes": 1784,
+      "sha256": "6f292a281cf08435986d6ed9717c525afacfe0dc0439ce9965d9b10a365b4774"
+    },
+    {
+      "path": "scripts/recreate-compose-up.sh",
+      "bytes": 21538,
+      "sha256": "f0a093221e813b1b6b94404b1747fd84e0ddc9220823fb6c0b7e8ff0971dca15"
+    },
+    {
+      "path": "scripts/frontend-runtime-target.cjs",
+      "bytes": 1335,
+      "sha256": "8953cfc1e68b240c161330998c9aed8737bc10c5fb5da442933b538a20905a54"
+    },
+    {
+      "path": "scripts/activate-long-qc.sh",
+      "bytes": 1455,
+      "sha256": "9cfd44e177231e03f08b26d094fa2679466953545d7622c564bdf65222d5f9ec"
+    },
+    {
+      "path": "scripts/activate-cron-health-fix.sh",
+      "bytes": 4973,
+      "sha256": "2f3dec80e4dd75c63a3aa1043aa4adfba3e61828827196ba60837e5bb9fbbbc2"
+    },
+    {
+      "path": "scripts/verify-history-frontend.py",
+      "bytes": 1703,
+      "sha256": "990254d8f1a87672c61cc69d0cb826d7cd7fa0b769f7806ca931cd7b623341eb"
+    },
+    {
+      "path": "scripts/migrate-source-usage-folders.py",
+      "bytes": 3414,
+      "sha256": "1b9660c3ae7fd133585b4ed2b0688cff5ccda842eddf95c7e6ae89424a36da71"
+    },
+    {
+      "path": "scripts/import-youtube-audio-track.py",
+      "bytes": 3621,
+      "sha256": "b674387c082b7f3cdf4029641920285585e5cb04f19cec4b73f32b8781ce31c9"
+    },
+    {
+      "path": "scripts/delete-youtube-studio-video.py",
+      "bytes": 3611,
+      "sha256": "66cd354d94c66cfb98c0ac7c324f95fcebe415683197b4bc2bb4e5eb052b80ff"
+    },
+    {
+      "path": "scripts/setup-nvidia-container-runtime.sh",
+      "bytes": 5035,
+      "sha256": "4594439a94a5859ea992641dd5044a512be959f189d2a13ca46ff1e4318be711"
+    },
+    {
+      "path": "scripts/loop_long_export.py",
+      "bytes": 4813,
+      "sha256": "35e02afc4d39db7b1cd3ed8d7f3e5147c562c57026d998c9f6d158dfe68cb20f"
+    },
+    {
+      "path": "scripts/activate-ryuundy-reference-learning.sh",
+      "bytes": 207,
+      "sha256": "a6beb4a898003035213a97993e216c8b43f6c27aaa18cb880777579dfeb3209a"
+    },
+    {
+      "path": "backend/ai_office.py",
+      "bytes": 40770,
+      "sha256": "cb6e0889b5baeb9977565df7d52eeca83d2d66600ba8eeba532e43c92ecc3a48"
+    },
+    {
+      "path": "backend/tiktok_strategy.py",
+      "bytes": 16954,
+      "sha256": "d43002d84771af9ac6736c3d2ee2929de478173ec459f7320b6fee30b2915806"
+    },
+    {
+      "path": "backend/long_animate.py",
+      "bytes": 333639,
+      "sha256": "bc0acd23e410000d68fc62bcbe4eb933094ad0f5e6ee9bcf492d21dac768d0d2"
+    },
+    {
+      "path": "backend/yt_skills.py",
+      "bytes": 8149,
+      "sha256": "eb11035a88b2c361eb01d59deb1587496fad1f34cfc3568132c96c04f5995b80"
+    },
+    {
+      "path": "backend/cron_activity.py",
+      "bytes": 3688,
+      "sha256": "2b4791206526072e96690aee4489a87dd2e535c5e71fa3cef31f922fb2baf3cd"
+    },
+    {
+      "path": "backend/failed_upload_cleanup.py",
+      "bytes": 3731,
+      "sha256": "264630dc8a75140abaee10b3739f1947673342e96a1e866609856f4fb91f9b02"
+    },
+    {
+      "path": "backend/facebook_motion.py",
+      "bytes": 17207,
+      "sha256": "675dc5c374d2d1f08cdcba29d76891dfd00cc448bb7d4c84192197635e2ca611"
+    },
+    {
+      "path": "backend/facebook_story_catalogue.py",
+      "bytes": 22442,
+      "sha256": "41299189b8126ab903766a7befdb79a7f73fcfde0b6c670c32b1b2cf54e6b7f4"
+    },
+    {
+      "path": "backend/motlab_story_renderer.py",
+      "bytes": 11972,
+      "sha256": "fd5b6e3b2ffe1b63566db494b3f3f494ee94f8ca4a7aff8f4d5c108e3f0152b3"
+    },
+    {
+      "path": "backend/facebook_3d_motion.py",
+      "bytes": 24925,
+      "sha256": "08e87ee9c62b19c306982a658d503cab28dc510820007b6dd9e70be7a26fca63"
+    },
+    {
+      "path": "backend/telegram_bot.py",
+      "bytes": 162811,
+      "sha256": "47128771c75c05dfa4b8b0626045a7ca65dc62ffc62457bb535cd01df26cb56c"
+    },
+    {
+      "path": "backend/cinematic_media_qc.py",
+      "bytes": 10101,
+      "sha256": "c3f8965a447ad3981a120323d2c3c63360a7b65bb5b252e7df932c255a2a1072"
+    },
+    {
+      "path": "backend/ai_office_director.py",
+      "bytes": 13348,
+      "sha256": "8d26e1718618a1045e5d9aabfbba81731932382398115dffaa538feddea59ab7"
+    },
+    {
+      "path": "backend/clipper.py",
+      "bytes": 931438,
+      "sha256": "57b85bd5d4fc939c53cb18fe194bc18643c4af0b01e4e39edaffe8808d345918"
+    },
+    {
+      "path": "backend/news_hot.py",
+      "bytes": 2557,
+      "sha256": "8cc08128acc094327892a7ef043df3718ed51b97f49038c99ad1075d2f326070"
+    },
+    {
+      "path": "backend/whisper_cache.py",
+      "bytes": 10719,
+      "sha256": "053ebec73cf23c889cf7c51291ae4338dc3434d63c39815d81d6ba42ec8c32e0"
+    },
+    {
+      "path": "backend/retention_loop.py",
+      "bytes": 3628,
+      "sha256": "594f25715b81b2f372fbb0d6cebeb5e6a3324afaf28bd91d9c5414f7a79eb516"
+    },
+    {
+      "path": "backend/shorts_cover.py",
+      "bytes": 6633,
+      "sha256": "1fd3c25951be3174904a79a82dacff152a126cdfca3a053b70d12c7a2339205d"
+    },
+    {
+      "path": "backend/cron_life_story.py",
+      "bytes": 16110,
+      "sha256": "eddbcc5223037cf28d38ef61665c7a6286717b8ddfc0da64a83eb8a5e6b40235"
+    },
+    {
+      "path": "backend/youtube_uploader.py",
+      "bytes": 373512,
+      "sha256": "f63fa973d0176798d2c0521bc96fc61a4adddbf8e6e774b1f09bfb96e660d0b6"
+    },
+    {
+      "path": "backend/youtube_community.py",
+      "bytes": 20204,
+      "sha256": "d23f38799a56d3af5de8591ee0fcd86fedc16095e16ca63a6aacae7775075ccc"
+    },
+    {
+      "path": "backend/daily_boost.py",
+      "bytes": 19951,
+      "sha256": "0cb91714995f97c346b8a5fa521202a80b952de90ccfcd0056d8bd42e795afc9"
+    },
+    {
+      "path": "backend/visual_style_hints.py",
+      "bytes": 6724,
+      "sha256": "48da3357e9daca19d958c5d9f92063bc524d4ce91a7cb8296483e1bab3f03b50"
+    },
+    {
+      "path": "backend/model_json.py",
+      "bytes": 397,
+      "sha256": "2371dc8fba9ef3043005adbe49db1d2b47cf09cad711e187da5a10fbf2703a3e"
+    },
+    {
+      "path": "backend/facebook_browser.py",
+      "bytes": 24468,
+      "sha256": "5dfb8d5d7832f555926f5407755f1e0e220c6187562e9fe035ebfb1b164096c7"
+    },
+    {
+      "path": "backend/long_video_qc.py",
+      "bytes": 40485,
+      "sha256": "2c6f247412cd8f91ac3c40bec03a970f71ba8a3c8299187258509b32fe2d436b"
+    },
+    {
+      "path": "backend/gpu_lease.py",
+      "bytes": 1244,
+      "sha256": "0f8d43bf657fd247f1f493ab7ab4f381dbca6a0e971c35f98e4186e685ab26da"
+    },
+    {
+      "path": "backend/caption_clearance.py",
+      "bytes": 3923,
+      "sha256": "8fba72a44d983709e28bf9dd6c2f265ef54d1752070d41fe0f338280520c2f23"
+    },
+    {
+      "path": "backend/audio_mix.py",
+      "bytes": 1427,
+      "sha256": "607b40389c950476a75286730f4b88b44c94166b598ed6a4e4c2c170a56cd162"
+    },
+    {
+      "path": "backend/generate_original_cartoon.py",
+      "bytes": 2368,
+      "sha256": "fb2eea8b68f628f4e2c11d37a9ca5c1d6de05f123f3be1b453d988d79dda602a"
+    },
+    {
+      "path": "backend/channel_branding.py",
+      "bytes": 2529,
+      "sha256": "30f8ff232ad47e89df4d2ac6b1afed7a53f0e5a4930ee8b05d3ebacf7813c60a"
+    },
+    {
+      "path": "backend/ryuundy_editorial_themes.py",
+      "bytes": 30479,
+      "sha256": "77d5b7153fbd1f9c3d395f9442e355969468c2de32d524378782727bc09bf33c"
+    },
+    {
+      "path": "backend/youtube_remote_status.py",
+      "bytes": 7014,
+      "sha256": "e9a742d162d2ae388209a43bf467b5499b9a086b5ebe6555dccec1360e8375b2"
+    },
+    {
+      "path": "backend/facebook_monetization.py",
+      "bytes": 16276,
+      "sha256": "1366eea56d2b13191adb85f51626e33763d333cd3f7d38c0632066172f8f1699"
+    },
+    {
+      "path": "backend/local_video_models.py",
+      "bytes": 5275,
+      "sha256": "0d6d8fe60a47fcc40e5b948730cfe63f7a56c24c4fee8777f4884d31ded7ed70"
+    },
+    {
+      "path": "backend/youtube_community_engagement.py",
+      "bytes": 2855,
+      "sha256": "e53a2533aa1d7aaf248a85d124d02c1ceeaa921af9178377cb61e0678a419649"
+    },
+    {
+      "path": "backend/evidence_director.py",
+      "bytes": 15131,
+      "sha256": "9f30a50eec4ee79e5d138e49002ca2264b725de4449c34ec495aead701b030ac"
+    },
+    {
+      "path": "backend/autonomous_history.py",
+      "bytes": 12916,
+      "sha256": "38862987b82706d0d16c2e59995c0c7f263ecf10332df32cc9259743eb37ad0a"
+    },
+    {
+      "path": "backend/hypit_quick.py",
+      "bytes": 130696,
+      "sha256": "ee779486bc590464ed5103d3b74b6b62e3a7b7473e2561aacfb820471ac23a9e"
+    },
+    {
+      "path": "backend/cron_director_effects.py",
+      "bytes": 46972,
+      "sha256": "e2a6619cbea0d989f3a8719b2ba677743fbff154573461efd0a3f019c2561768"
+    },
+    {
+      "path": "backend/source_rights.py",
+      "bytes": 9236,
+      "sha256": "06607602b911dbf0c592689ba819f908aa3d402f8575f37feef995954b19e91e"
+    },
+    {
+      "path": "backend/ryuundy_growth_learning.py",
+      "bytes": 10581,
+      "sha256": "57381583f4cdb9ca9b4800ea289a2943b31ff1a9677c7bbad1c992cb9b51f7fe"
+    },
+    {
+      "path": "backend/short_engagement.py",
+      "bytes": 4025,
+      "sha256": "4cedbd5ffde93bc2d0a32c68e825b156b3ba0afaf0d7ab27bd06980f3aeccc92"
+    },
+    {
+      "path": "backend/facebook_cleanup.py",
+      "bytes": 10832,
+      "sha256": "7478fb907e6912231f6619f19e3c71c0186180571d2e8f746274c6faef99de33"
+    },
+    {
+      "path": "backend/youtube_community_content.py",
+      "bytes": 13277,
+      "sha256": "a16da0e2da5e3c8c75e6dffce80eea9ace9320b8e32acbc7a2161a0c45499e60"
+    },
+    {
+      "path": "backend/remotion_story_renderer.py",
+      "bytes": 20812,
+      "sha256": "0df4f5bac2cc8815ec74a94a56c7f115c2bf8c0e6ebe91138c30fcd9876f7000"
+    },
+    {
+      "path": "backend/ryuundy_reference_catalog.py",
+      "bytes": 10861,
+      "sha256": "092329087c3fe61e2bd2f5183375ff01c4082ca61efc2bc98412be92c18aad3e"
+    },
+    {
+      "path": "backend/cron_long_strategy.py",
+      "bytes": 18302,
+      "sha256": "ff764a11c47018a54527dab6862a1f832abc14ea059d4ed4972a2dc8a78a61b0"
+    },
+    {
+      "path": "backend/ryuundy_motion.py",
+      "bytes": 15104,
+      "sha256": "5280031546db1769d12a2d8dfd6ebf9e96b8ca3d89b808a7fb5d6cabd9e8a4d4"
+    },
+    {
+      "path": "backend/automatic_retry.py",
+      "bytes": 9516,
+      "sha256": "f68daeadd467a016cb55855514f2c0e5713f7eb2cfa12a1ea6a2167bb651224b"
+    },
+    {
+      "path": "backend/ai_office_activity.py",
+      "bytes": 9797,
+      "sha256": "da32a79a5a0da26f890be0da321fd2dca46a5e47989dfb8cf0e0b0f125a52f98"
+    },
+    {
+      "path": "backend/ryuundy_reference_learning.py",
+      "bytes": 5715,
+      "sha256": "07a7613ab1fdf5410acca21e777b4a76be0a9599c8dc4efff99e569670ed91b9"
+    },
+    {
+      "path": "backend/facebook_activity.py",
+      "bytes": 3189,
+      "sha256": "72ec81519804c267bff0277a03c9582e776407c28a8765771dc7f2adf3bcb219"
+    },
+    {
+      "path": "backend/shorts_thumbnail.py",
+      "bytes": 16243,
+      "sha256": "8641ca16c48238fd112d4583109a71f45da876ec7b152cae381bb60202c2e904"
+    },
+    {
+      "path": "backend/facebook_storytelling.py",
+      "bytes": 2249,
+      "sha256": "5911aea9c4db79d2a16f30bd5bdaefeba937a14f7d6042da9c2300a23cb30522"
+    },
+    {
+      "path": "backend/facebook_stories.py",
+      "bytes": 48489,
+      "sha256": "b5d976e1ce0edceca81f03448efacce2b77aa0472e738df5f0899e5fb10510fe"
+    },
+    {
+      "path": "backend/render_process.py",
+      "bytes": 1748,
+      "sha256": "2a12e7c9eff5e07196b134e23ac9aa2cebf8ac4ac5001ea90b5cab39968482f4"
+    },
+    {
+      "path": "backend/religious_review.py",
+      "bytes": 4254,
+      "sha256": "f33a53ae58a7a7337af04fd5dc0e257662cfa0b1c298fbcdc6cd3627c64935ea"
+    },
+    {
+      "path": "backend/upload_attention_runtime.py",
+      "bytes": 26295,
+      "sha256": "697c17249219db591b567a6eaaf619f87bd33d8b89d0f1d69c4eb089364b1495"
+    },
+    {
+      "path": "backend/portrait_framing.py",
+      "bytes": 4195,
+      "sha256": "3eb3a3ac5d274636f293fa246ac55909a62d86d7d7fab69a8fb2194d2ea2f6a8"
+    },
+    {
+      "path": "backend/facebook_film.py",
+      "bytes": 58161,
+      "sha256": "015dd7552ad1f4700cf3b92335b442e4b181528e00668bf49bbd03f8ecd719be"
+    },
+    {
+      "path": "backend/evidence_revision.py",
+      "bytes": 9811,
+      "sha256": "47960dcc1d34a74fc5152dda9189a0877b260da8ba2e0e17597fcfeefa085407"
+    },
+    {
+      "path": "backend/cron_editorial.py",
+      "bytes": 17779,
+      "sha256": "9372080f6bae8324d4057bf1d0496a001a708fb1c0f547ede76da9fd79e916f1"
+    },
+    {
+      "path": "backend/youtube_community_browser.py",
+      "bytes": 9682,
+      "sha256": "06457ea564f86fb322924f8b16367f3431a625a37f9b1609624739b9fd63d633"
+    },
+    {
+      "path": "backend/source_download.py",
+      "bytes": 6149,
+      "sha256": "4fd6e9e44e87e386bbcd1fb17abba820fc42be043a543ad1ce8b2185f16265e7"
+    },
+    {
+      "path": "backend/facebook_strategy.py",
+      "bytes": 8300,
+      "sha256": "a8c254a2ee29b25fa59fa1857f0c826edb3ed7623221f6eb05409508501c8eff"
+    },
+    {
+      "path": "backend/tiktok_dialogs.py",
+      "bytes": 389,
+      "sha256": "b472656f840dff9c2496ad64d3f9c88410c24568aac41d5c93d51da35aedf16c"
+    },
+    {
+      "path": "backend/facebook_motlab.py",
+      "bytes": 12971,
+      "sha256": "4ca4039a09e7760eb24c9a1c8fc60669d7c3c09a0d3d2a758a4ee803f8044118"
+    },
+    {
+      "path": "backend/tiktok_uploader.py",
+      "bytes": 99332,
+      "sha256": "f3251bbca1261fb3367fede45f3b1bf07e7f3bd44f0411d119e486c3a351b61e"
+    },
+    {
+      "path": "backend/islamic_text.py",
+      "bytes": 11424,
+      "sha256": "e288ebac9fb2984e812a2ede70d908de50fb898890b8ef2555004ddda7f4f933"
+    },
+    {
+      "path": "backend/facebook_graphics.py",
+      "bytes": 5968,
+      "sha256": "8a6bb4ffc7d697f24f1a01b883ff1590f8d376e181410b67d160861263b96de6"
+    },
+    {
+      "path": "backend/resource_manager.py",
+      "bytes": 11188,
+      "sha256": "2c1e26e822b3d388015738cbc75042c2fa964c50c969352e0b9069be2a897f46"
+    },
+    {
+      "path": "backend/facebook_creative.py",
+      "bytes": 9041,
+      "sha256": "eb56af87816eb30b1a38df2c6b812f01ddb37e4d0d38fbdb0e1104fc6cc476e7"
+    },
+    {
+      "path": "backend/youtube_community_engagement_browser.py",
+      "bytes": 10459,
+      "sha256": "7af25500f47dea4171cef7b37fe747aeffc6fc760c60925ea0503c84dcf2b7fa"
+    },
+    {
+      "path": "backend/facebook_originals.py",
+      "bytes": 55933,
+      "sha256": "fc652ba8ca6b62cda3e9515b1c64e283c27c53c33d1bc93fd1ff37d6a9680659"
+    },
+    {
+      "path": "backend/metadata_copy.py",
+      "bytes": 7295,
+      "sha256": "951520ed204f9b4be2286d118519cfe1f651274734c8e2752e32cb4a6ee9031d"
+    },
+    {
+      "path": "backend/upload_attention_remote.py",
+      "bytes": 12749,
+      "sha256": "10ad3e8c34f6b8d6e890e2054c5939f9c1759aaca494e538e2d369251c29b8b9"
+    },
+    {
+      "path": "backend/telemetry.py",
+      "bytes": 27038,
+      "sha256": "a32c951971561a888578f608a1f40c81088d0f109f30cd7146fd89162b6bce53"
+    },
+    {
+      "path": "backend/api.py",
+      "bytes": 1342350,
+      "sha256": "ad9822e7fa3573a1883245ff8446fb996c3e959fb2dbed999926ffdde0a5e9e1"
+    },
+    {
+      "path": "backend/ai_office_incidents.py",
+      "bytes": 10345,
+      "sha256": "fcaded653bd22f125237e4e895ff8234d2ed700986ae2a686a9ca0272022b9ba"
+    },
+    {
+      "path": "backend/local_video_gateway_runtime.py",
+      "bytes": 2699,
+      "sha256": "102b16857ab3e1072783689a74965707899b95e4af575f925202f35ca30a1d74"
+    },
+    {
+      "path": "backend/automatic_output_cleanup.py",
+      "bytes": 3542,
+      "sha256": "721b007c74ecbe0517c557fc2f439d1ffd57170745fd60744e2535e7302d6546"
+    },
+    {
+      "path": "backend/daily_cron_plan.py",
+      "bytes": 6595,
+      "sha256": "31f0eb1fe4ebf553f7049d5fc7321a7c6fa49db0d5d53112af4d36da9e920292"
+    },
+    {
+      "path": "backend/facebook_production.py",
+      "bytes": 32349,
+      "sha256": "968e6b54130318eec620caf90f319c321430d03c01b1ad8ca577f88713a1bf40"
+    },
+    {
+      "path": "backend/horror_cinema.py",
+      "bytes": 16192,
+      "sha256": "f7322ed5aa9485ac5bef718c2a8815904da839876d076e3e0f56423ca5ab0962"
+    },
+    {
+      "path": "backend/deployment_runtime.py",
+      "bytes": 24606,
+      "sha256": "85e1d6311a4425666708d258c5b0abf36bac22a9d1c7a06a180097851ca2d257"
+    },
+    {
+      "path": "backend/docker-entrypoint.sh",
+      "bytes": 875,
+      "sha256": "b7a910f901f9bd7ce2b6484295aea3500e5f5e6606aec1e86f3f27f22e97fc36"
+    },
+    {
+      "path": "backend/browser_page_activity.py",
+      "bytes": 983,
+      "sha256": "878b0d5581de6d4e6a623ffb486bd49bee7e955fdce857f3432bb9f92087551e"
+    },
+    {
+      "path": "backend/youtube_video_engagement.py",
+      "bytes": 5982,
+      "sha256": "ba99928120e5d771ec2e230f6695fb9ae38b9f16e1685b58d45ff1803aea68ae"
+    },
+    {
+      "path": "backend/tiktok_media_review.py",
+      "bytes": 5922,
+      "sha256": "45dae10438759f0b4c95196ea0b59ad073453fad6487f7a1eb52cd0fe3664c22"
+    },
+    {
+      "path": "backend/runtime_cache.py",
+      "bytes": 4130,
+      "sha256": "7334ffa4cf04c7361b4b913fae698298605aa4a4d3313bab31660a4ca057d516"
+    },
+    {
+      "path": "backend/ai_office_learning.py",
+      "bytes": 8404,
+      "sha256": "88f212a2bbe6728183dfd7faf51da9918b4f869f21b390a0c9cbe08ce10dd09a"
+    },
+    {
+      "path": "backend/facebook_education.py",
+      "bytes": 13269,
+      "sha256": "721d3e34be19f9c7cb944a3ea14ec33de6053a6f035877526d0fb54a6560ade6"
+    },
+    {
+      "path": "backend/upload_attention.py",
+      "bytes": 17806,
+      "sha256": "bd785422e4b6e04852a4244ebd2efa7a4a598e73fb6d6adc13431785cbd9907d"
+    },
+    {
+      "path": "backend/llm.py",
+      "bytes": 15232,
+      "sha256": "298ea10a9da5427088ad7678236824a672fe8c15d654b16b3b3da7ac5ec3d02c"
+    },
+    {
+      "path": "backend/cinematic_direction.py",
+      "bytes": 3385,
+      "sha256": "508b67d7db6afa43087ce49e67e40ded9c6a8efd09c4737f5b5d7c019ab298b7"
+    },
+    {
+      "path": "backend/facebook_visual_quality.py",
+      "bytes": 24930,
+      "sha256": "adbc9a03d07d818d7eae4060b9f473dcf8c2f201eb9a1acff5f276353a03590a"
+    },
+    {
+      "path": "backend/free_animation_api.py",
+      "bytes": 3628,
+      "sha256": "6102246f7183232b2440ddf753db65ce9a42b978c011bd88803c00cdc4497efa"
+    },
+    {
+      "path": "backend/youtube_video_engagement_browser.py",
+      "bytes": 3000,
+      "sha256": "d75b7302ec4b09dc01f474416bbb2b9d9d6803b345a19efab1c69e0b34c51824"
+    },
+    {
+      "path": "backend/cron_drama.py",
+      "bytes": 5753,
+      "sha256": "e2b22c3e8002713fb25ed40b692635556913922772582415a285ff108b33652f"
+    },
+    {
+      "path": "backend/facebook_recovery.py",
+      "bytes": 4211,
+      "sha256": "e9322fff5511e18d153870a355d139e0e7d543c1b8eb521f7fae6a4a3cc29ea2"
+    },
+    {
+      "path": "backend/youtube_playlists.py",
+      "bytes": 5287,
+      "sha256": "70f8051a305d8a3d9c4f3baa634f4a8ff7220a09b5fa375b29f97fcbf7f8f456"
+    },
+    {
+      "path": "backend/youtube_blocked_cleanup.py",
+      "bytes": 15854,
+      "sha256": "adbc641322ff8e9f3529a00f6ce6878e3dd81fe0e94bf235021ee4b5f47ea4b6"
+    },
+    {
+      "path": "backend/facebook_runner.py",
+      "bytes": 36740,
+      "sha256": "963d1d5fd254627c0cfac91419a1067da591c9a68b0e64b446c77791784aa0df"
+    },
+    {
+      "path": "backend/cinematic_identity.py",
+      "bytes": 5324,
+      "sha256": "c0f89942f5aa09b96c7cc865a714a80242768221311f68cf3926f2b2787b4cfe"
+    },
+    {
+      "path": "backend/facebook_api.py",
+      "bytes": 34905,
+      "sha256": "69eca50f31ad971dbb3736951bafa83f39611d6b4f1d1f0fe2d467cbe542666a"
+    },
+    {
+      "path": "backend/cron_source_policy.py",
+      "bytes": 2358,
+      "sha256": "f6fefa2c1e4395b020971c9872746568865fb4509df1983dc1a527e5e85a4376"
+    },
+    {
+      "path": "backend/clip_liveliness.py",
+      "bytes": 9681,
+      "sha256": "dc945984e36bf58527802ff2e1491e753ffa88b111df2c9d813a177b1f1f79fc"
+    },
+    {
+      "path": "backend/free_animation.py",
+      "bytes": 13068,
+      "sha256": "eeb0f3a68d31f606c983f710322150156aa5b1673dc3370a427448746fc5febb"
+    },
+    {
+      "path": "backend/free_animation_worker.py",
+      "bytes": 7884,
+      "sha256": "e2a064297d12682e543980e0c06206e530b34f9e62ee24cedeca3e46be9dfb59"
+    },
+    {
+      "path": "backend/cinematic_audio_mix.py",
+      "bytes": 5226,
+      "sha256": "d669afdac6aa8b840f8b79252b495069c69c18108ef5d1bdd0e151c03844e513"
+    },
+    {
+      "path": "backend/article_presenter.py",
+      "bytes": 16598,
+      "sha256": "7764aeb14498dbf90ef6705467b88677b515d903980fed59feacc53f4d27125a"
+    },
+    {
+      "path": "backend/facebook_autopilot.py",
+      "bytes": 10824,
+      "sha256": "bd14112a1191300baa9bb797c3b88915c3dad778d65e30cdcb3d027e3f021c71"
+    },
+    {
+      "path": "backend/cron_short_director.py",
+      "bytes": 10784,
+      "sha256": "d352c8c7bc416a315beae0aa25e9fb9d6e8cd29d59d6856ffc380c2866aa7b2a"
+    },
+    {
+      "path": "backend/dashboard_payload.py",
+      "bytes": 773,
+      "sha256": "5031bf4a3c2bd46d7aed971e9db9b57ab9890526ac90a441e9926ae15977daac"
+    },
+    {
+      "path": "backend/remotion/render.mjs",
+      "bytes": 2202,
+      "sha256": "eba112873214d69e66828f187e89b58cdff7a9ce98b3f5d087b4b16afcd38f37"
+    },
+    {
+      "path": "backend/remotion/src/presenter.jsx",
+      "bytes": 11852,
+      "sha256": "33cf3165f559c2438e425467d61f2378ef83a888c05775d237ac2210e19bc4f0"
+    },
+    {
+      "path": "backend/remotion/src/index.jsx",
+      "bytes": 106336,
+      "sha256": "15e0f76a43c5c0ab72978203236e77cae0279fe016b96740b3201f6cd30ebf21"
+    },
+    {
+      "path": "backend/cinematic/audio.py",
+      "bytes": 7955,
+      "sha256": "07dc3032b2f66cb2a3ed6187adc149fa16c5395e16c6a919d34737094d586ae7"
+    },
+    {
+      "path": "backend/cinematic/qc.py",
+      "bytes": 3469,
+      "sha256": "b14e72899d5c1975bb7a777a552cb1a75d0a9b4ddd2e51922e10a113d4eeddac"
+    },
+    {
+      "path": "backend/cinematic/cli.py",
+      "bytes": 2130,
+      "sha256": "bccf4643e2c8d1fb2ff2b6a461d4860e85be04b5c70f9f28ffb9e17952ecda39"
+    },
+    {
+      "path": "backend/cinematic/director.py",
+      "bytes": 18990,
+      "sha256": "6850580e1b9c0d75b517eaab9d3112ee4cef9ef6d103f78ed10f377a1b44f366"
+    },
+    {
+      "path": "backend/cinematic/animation.py",
+      "bytes": 6857,
+      "sha256": "a654feb422dce0b75ca92c5162045bbe6c743101298d3a16b1e830c4da2a36c8"
+    },
+    {
+      "path": "backend/cinematic/acceptance.py",
+      "bytes": 2968,
+      "sha256": "4e4d6e949a7a381b5e743248d47da56242011442899c66df3a2b52a2b6fc8630"
+    },
+    {
+      "path": "backend/cinematic/pipeline.py",
+      "bytes": 8074,
+      "sha256": "58d53548229da1b1f865da8534eda1896bc91efae0ea06c8f4d01b1dbcaf3152"
+    },
+    {
+      "path": "backend/cinematic/subtitles.py",
+      "bytes": 1950,
+      "sha256": "a514e5639fa2043cebcc748a1be64f7c68642916bd39fc85961e03d5efa5321c"
+    },
+    {
+      "path": "backend/cinematic/render.py",
+      "bytes": 9008,
+      "sha256": "ca95174c175962e25c47bac920d659b8501272107f878eb4fc3feaaf50a5ad50"
+    },
+    {
+      "path": "backend/cinematic/motion3d.py",
+      "bytes": 9272,
+      "sha256": "13a3419cc6b9d39d13dfe5ed481157a3ade1a305e945d1742e44bb74548d9fe8"
+    },
+    {
+      "path": "backend/cinematic/production.py",
+      "bytes": 5803,
+      "sha256": "7a40e81ec2e5ab3e9020c141395fb531240252a74e1068b25eec056ddd0f0635"
+    },
+    {
+      "path": "backend/cinematic/rig.py",
+      "bytes": 13205,
+      "sha256": "0ae2fee9616a0161ff3836e5b0c0df3f149483978a16caa5f040d9fa7aab957f"
+    },
+    {
+      "path": "backend/cinematic/__init__.py",
+      "bytes": 315,
+      "sha256": "55b22620a268b36be902d48e6e4bf78f1c9098cf11fbf689c8c760c2406bbe5c"
+    },
+    {
+      "path": "backend/cinematic/compiler.py",
+      "bytes": 5021,
+      "sha256": "34b92a79153631cbfe030ba870b24a13aca20fbd296f1c8a1e68f4904c98b7cf"
+    },
+    {
+      "path": "backend/cinematic/evidence.py",
+      "bytes": 4783,
+      "sha256": "d09f58d650ba7ab516078f9e02b08121867a1dc9eaf278f006d25122925f23b5"
+    },
+    {
+      "path": "backend/cinematic/schema.py",
+      "bytes": 5198,
+      "sha256": "d5f2a506b4323dfe05d586b9e9afacad01f1ac9fac658993ad1644ba9262df55"
+    },
+    {
+      "path": "backend/cinematic/blender_worker.py",
+      "bytes": 26348,
+      "sha256": "2549d82f531442e8227f4ce235696237e0ecbc66e6b266a5e24be24461f2ecc8"
+    },
+    {
+      "path": "backend/cinematic/physics.py",
+      "bytes": 2105,
+      "sha256": "72444684c45b8ad99738cf4fad58d2377fb8b754778fa36533a8b7bff755aee9"
+    },
+    {
+      "path": "backend/motlab/facebook-scene.mjs",
+      "bytes": 8942,
+      "sha256": "5c4b9f15ce57e90703ecc34dcbb859052505b3090708ecde2a4a0b1c20566bc6"
+    },
+    {
+      "path": "backend/motlab/education-scene.mjs",
+      "bytes": 8340,
+      "sha256": "a68fc2c1ccd7b3d043ba68c8f74604fed464cc0fea19cf68c8270e65af33a046"
+    },
+    {
+      "path": "backend/motlab/render.mjs",
+      "bytes": 1809,
+      "sha256": "f3ddabec5f606f8b6c08fcb22c4bc8c6939f17122d110b6652b7eb5a0ac25b30"
+    },
+    {
+      "path": "backend/motlab/story-scene.mjs",
+      "bytes": 48159,
+      "sha256": "578e1e171bf6e175c602377303a9c9e6801b3d8a4211566ec6ec7a795b39c5da"
+    },
+    {
+      "path": "backend/motlab/scene.mjs",
+      "bytes": 9019,
+      "sha256": "28b8d257d91fa29f6ccbca8a4d3251a60b245bb7a8284c809298db6913b12cb3"
+    },
+    {
+      "path": "backend/tests/test_tiktok_uploads.py",
+      "bytes": 70804,
+      "sha256": "2b498c2dcc49768bcf6843ecc9ad383d9fa0570f41e9a4f19e6e7e5de19b9472"
+    },
+    {
+      "path": "backend/tests/test_automatic_output_cleanup.py",
+      "bytes": 14021,
+      "sha256": "5abf09d3915c1be1a937d5d198ff3b6e0ad48120961e92f49c3056d64c857380"
+    },
+    {
+      "path": "backend/tests/test_free_animation.py",
+      "bytes": 9100,
+      "sha256": "0a9ebfb714479429d8fd2e4ba6d369c6e8111d5dda4cc3ec5454368d71a64022"
+    },
+    {
+      "path": "backend/tests/test_facebook_creative.py",
+      "bytes": 6139,
+      "sha256": "b954c78692212cb92e1e10b7c0609b274d09e18462a0b0a4db951d00192062e7"
+    },
+    {
+      "path": "backend/tests/test_youtube_thumbnail_browser.py",
+      "bytes": 4055,
+      "sha256": "59dcf62c0b32cca3fa35be0c8209f1331390430a04dd61e276f53b00683f40f0"
+    },
+    {
+      "path": "backend/tests/test_automatic_upload_operator.py",
+      "bytes": 7680,
+      "sha256": "fa2620f9b124fc2f467da3d61b9e9185b7f5a79fa89f3105e5319e230efa10cf"
+    },
+    {
+      "path": "backend/tests/test_youtube_retention_measurement.py",
+      "bytes": 3493,
+      "sha256": "343f69b8f4c5a20f414c4bf6da9c4ceb922322f79c1477449dd18225e24aaa73"
+    },
+    {
+      "path": "backend/tests/test_tiktok_target_rename.py",
+      "bytes": 4715,
+      "sha256": "647497359ba1fb7ceef4afd7261ff21e6fc9c362d4cad6a3fb4061f448257bc7"
+    },
+    {
+      "path": "backend/tests/test_cron_rhythm_insert.py",
+      "bytes": 6855,
+      "sha256": "64af5e2f77a6118b4723f2646cda51eac87cc128f84457c59df6348bd74f2cbf"
+    },
+    {
+      "path": "backend/tests/test_youtube_dialog_guard.py",
+      "bytes": 2273,
+      "sha256": "04bc7d276b95b9309e0492cf57b71eab422e75410b713613f1f9d2a527ad13bb"
+    },
+    {
+      "path": "backend/tests/test_original_cartoon.py",
+      "bytes": 846,
+      "sha256": "1ec8440d54349249d319f215bc64f0a8eada4d75b5b49ae8fe5f9784c2cf34de"
+    },
+    {
+      "path": "backend/tests/test_compose_deployment.py",
+      "bytes": 21611,
+      "sha256": "6aa6d38af9eb3429398798e3abf8225eec67bfb00c4e5ac72b7639303b4d69f8"
+    },
+    {
+      "path": "backend/tests/test_visual_style_hints.py",
+      "bytes": 2575,
+      "sha256": "daf83be9c18af94166b168d5cdec54c2bb81379977be2ca083671112723964a8"
+    },
+    {
+      "path": "backend/tests/test_git_auto_sync.py",
+      "bytes": 15506,
+      "sha256": "0844178721f3b05ecaab4b98f37da2439308eeb3176b346aee4aacd0a51822fc"
+    },
+    {
+      "path": "backend/tests/test_tiktok_deduplication.py",
+      "bytes": 4736,
+      "sha256": "e2f90643fd0ee2265edee134c6cd7d38ccadaee70ea843a1f78e1ef8722d4f16"
+    },
+    {
+      "path": "backend/tests/test_cinematic_audio_mix.py",
+      "bytes": 2436,
+      "sha256": "970a4a2540f606f0ca24fa9529f931d878a295d310444d9b7077b59ca5e569c6"
+    },
+    {
+      "path": "backend/tests/test_local_image_supervisor.py",
+      "bytes": 1944,
+      "sha256": "c052cb1d7805a6216be0e0bbb27941983164dae66e7e2999aa08a0e3fb515345"
+    },
+    {
+      "path": "backend/tests/test_evidence_revision.py",
+      "bytes": 5658,
+      "sha256": "b7389499d63916060d080c23b9e8ee4433b1e106e0ecf4dbf314c927ef99edec"
+    },
+    {
+      "path": "backend/tests/test_streamer.py",
+      "bytes": 1390,
+      "sha256": "f38b864779a07d9c2b99af9e9a57cdc046771e28a4ac8747311d1ed173e23d17"
+    },
+    {
+      "path": "backend/tests/test_ryuundy_motion.py",
+      "bytes": 7439,
+      "sha256": "10a56dcede5ff7e9168d63e648ab42d0a112c98a604a4499d1577bd78f289bf4"
+    },
+    {
+      "path": "backend/tests/test_llm.py",
+      "bytes": 11146,
+      "sha256": "f00693f914ac104292da2a15da0fa81f910a7cdd60a1efe86d05f0cc6461b4b1"
+    },
+    {
+      "path": "backend/tests/test_ai_office_review_actions.py",
+      "bytes": 1833,
+      "sha256": "1ee4852e1c6c75dfacef757674626809abc74cece831c9fa9b087908705fbfb7"
+    },
+    {
+      "path": "backend/tests/test_ai_office_activity.py",
+      "bytes": 7029,
+      "sha256": "e274b7eaf4cbfc2e331a8cbad1dcc41c2d91a98803e4fae725b21169b638a782"
+    },
+    {
+      "path": "backend/tests/test_remotion_story_renderer.py",
+      "bytes": 9384,
+      "sha256": "7789d66d3277267c9088e6188bacf51fcef7a9f1b0ff0b49ebb8c99c2367b473"
+    },
+    {
+      "path": "backend/tests/test_cron_history_niche.py",
+      "bytes": 4358,
+      "sha256": "9cb9bf6151e46dda95130b6f94423dfc8f7eacf25ee6baa31c6a3e5e9fdd9493"
+    },
+    {
+      "path": "backend/tests/test_ryuundy_reference_learning.py",
+      "bytes": 6954,
+      "sha256": "c072dd3bbfc74e0965196f81649d687f1a36b5af29e153186b2410e2eb9d1f34"
+    },
+    {
+      "path": "backend/tests/test_director_source_recovery.py",
+      "bytes": 15914,
+      "sha256": "0466bcb17149e3926cf211a22c9e134b46b54d67df799842d9b27bbf6e026fc2"
+    },
+    {
+      "path": "backend/tests/test_news_hot.py",
+      "bytes": 10217,
+      "sha256": "caac678c78a9eb52f99696694e443391e85173757f6391edcd5c5803b27c5f2f"
+    },
+    {
+      "path": "backend/tests/test_cron_tiktok_fresh_upload.py",
+      "bytes": 4583,
+      "sha256": "5269d9a782039f53b500866d818c017e579026cc54586ba5c1b1b4bbcd08e782"
+    },
+    {
+      "path": "backend/tests/test_youtube_schedule_block_cancel.py",
+      "bytes": 2244,
+      "sha256": "a4608416d0753cd04ced70f21f3c6fbbf6505e49b3bba063f8c9e62344f10ca9"
+    },
+    {
+      "path": "backend/tests/test_ai_office_learning.py",
+      "bytes": 3094,
+      "sha256": "dbabd7eae9ce2e63803fe8f6f455087b11ea6f3750417b452833da681d169dc0"
+    },
+    {
+      "path": "backend/tests/test_facebook_production.py",
+      "bytes": 17086,
+      "sha256": "ad4daf4a6fbb3eae827c7bf07de3de28e8ccf52f4d8b5defeaeda1b7a4b58085"
+    },
+    {
+      "path": "backend/tests/test_cron_life_story.py",
+      "bytes": 13592,
+      "sha256": "f77dfa070826682e889fe18a4704536b02d19e0e971fd96d8ea6c9d071b60478"
+    },
+    {
+      "path": "backend/tests/test_ai_office_incidents.py",
+      "bytes": 13927,
+      "sha256": "4a6d5cf493661c7417c0df0d2c999257cd6435369a80d308a3db3664b332d0ec"
+    },
+    {
+      "path": "backend/tests/test_youtube_playlist_routing.py",
+      "bytes": 12958,
+      "sha256": "4a89dabdbb240c043818ccac38b0d886ce8fc97a322c8ce80b895890d375f5dd"
+    },
+    {
+      "path": "backend/tests/test_cron_minecraft_niche.py",
+      "bytes": 5551,
+      "sha256": "483bc933243f94b6d2297224322f638fb837455d21af56ce23fbfcf914a3d9ba"
+    },
+    {
+      "path": "backend/tests/test_tiktok_caption_source_collision.py",
+      "bytes": 4287,
+      "sha256": "e634ed2cbc8cd2eb4a3b77e98c1856e7d17e4f115a08b78b1df487279563b164"
+    },
+    {
+      "path": "backend/tests/test_facebook_workspace.py",
+      "bytes": 15755,
+      "sha256": "8fc1dfdf0ee46a2de3456c0c55b939a748275f300b63e86e6eac9616a753087b"
+    },
+    {
+      "path": "backend/tests/test_daily_boost_api.py",
+      "bytes": 8244,
+      "sha256": "3c4ed994477162ea86dd8b46ef2bbb57f66950c38830d3c79beb0a8e51a8988c"
+    },
+    {
+      "path": "backend/tests/test_article_presenter.py",
+      "bytes": 8167,
+      "sha256": "a567cecb871cde53c34c590a7b1e62ed8b4b3df90d624b5a498a24179ca8173b"
+    },
+    {
+      "path": "backend/tests/test_last_resort_discovery.py",
+      "bytes": 1705,
+      "sha256": "3bda75edeb6f620cf3d38bc60457aa91fcc93bd8d80a4967d6fa0adb496db67b"
+    },
+    {
+      "path": "backend/tests/test_reviewed_output_recovery.py",
+      "bytes": 3447,
+      "sha256": "92f37b5f8c19936552fbccd585fab8a5154f2a05458465ef79466ef50f56c7fb"
+    },
+    {
+      "path": "backend/tests/test_autonomous_upload_backlog.py",
+      "bytes": 15363,
+      "sha256": "5325b67f0686e982a981741380e83a62dab35d9542628fd017df9b0d4d122dfc"
+    },
+    {
+      "path": "backend/tests/test_youtube_verification_fallback.py",
+      "bytes": 5882,
+      "sha256": "5b0f8b9ecb33cb8dba56d707c97bc75108bde8ecfb8083b7e2df97e702c91ee6"
+    },
+    {
+      "path": "backend/tests/test_cron_audio_reactions.py",
+      "bytes": 9160,
+      "sha256": "acd0cf348defbede6273b640b258d820603d149d308de0118ec065c8bb99da46"
+    },
+    {
+      "path": "backend/tests/test_legacy_source_rescue.py",
+      "bytes": 5177,
+      "sha256": "d789006acf62ba72d2b426dbf88e4282cf30e43c9645146783415152cba21e22"
+    },
+    {
+      "path": "backend/tests/test_facebook_film.py",
+      "bytes": 16793,
+      "sha256": "e40de3cd3ac1e5cab0d4d61ad409e0757e3f909f17f77a2e5e3d8d63d34c7f5b"
+    },
+    {
+      "path": "backend/tests/test_activation_snapshot.py",
+      "bytes": 2677,
+      "sha256": "09d2efa85ee697b0de53b93ede972082dd58539213cc333f3b1f65d35d21b1a3"
+    },
+    {
+      "path": "backend/tests/test_tiktok_viral_mode.py",
+      "bytes": 2184,
+      "sha256": "9d5c8b02d77928c745894d3b0cfeb086d6da245ba0a45b85c8af6c1c13da1d61"
+    },
+    {
+      "path": "backend/tests/test_facebook_monetization.py",
+      "bytes": 7049,
+      "sha256": "98e1af1a25b87f77cc35f5bf899b43ba29ef5d03eaf82218fdba7ab17d25ea46"
+    },
+    {
+      "path": "backend/tests/test_force_backend_activation.py",
+      "bytes": 4386,
+      "sha256": "5e281cda35db592c2866e059b78ac67a1a84dd9f0e194aea76ffb217723e5358"
+    },
+    {
+      "path": "backend/tests/test_long_qc_operator.py",
+      "bytes": 4928,
+      "sha256": "62214a3b3a907fc3baeb16768c17e117a796952c097956383da54a215eb55a04"
+    },
+    {
+      "path": "backend/tests/test_facebook_moral_stories.py",
+      "bytes": 3832,
+      "sha256": "066d59ce463a019bc543f35abb58593aa053b167fd5f59d049d6f33a59c02652"
+    },
+    {
+      "path": "backend/tests/test_ai_clip_selection.py",
+      "bytes": 27804,
+      "sha256": "cd596e96c4d1a2c8638218da30e7f5cae5c994ad741cd23d379f7acbab57a8a7"
+    },
+    {
+      "path": "backend/tests/test_cinematic_engine.py",
+      "bytes": 4148,
+      "sha256": "505eb910e9da821a9672b8c74951bfacbe62e1f1051f59a89e019988e6f380ad"
+    },
+    {
+      "path": "backend/tests/test_telemetry.py",
+      "bytes": 3746,
+      "sha256": "b5997d0cf8021ea40bd4dcb644477226da484cdb9aecb6f6b3c920e62d5fae8e"
+    },
+    {
+      "path": "backend/tests/test_youtube_checks_activation.py",
+      "bytes": 4252,
+      "sha256": "412e080a770911b5c8442b28d9403c1fdbd9195124cf0f55d5b3ca46ad1426c5"
+    },
+    {
+      "path": "backend/tests/test_upload_submission_reconciliation.py",
+      "bytes": 5233,
+      "sha256": "5873a52ef9a242edb70010e7f8a7f8996ba6d6a4089a9306db4c4fd680bc5f55"
+    },
+    {
+      "path": "backend/tests/test_runtime_optimization.py",
+      "bytes": 4959,
+      "sha256": "e6fc303713332867cfa867435c93d37938ea6e2367c0e6f99a9b51fc7ca38faf"
+    },
+    {
+      "path": "backend/tests/test_cron_upload_recovery.py",
+      "bytes": 9709,
+      "sha256": "eab0efe2ec81fb55ba6d783307c6d0d5bef8684ce858d2c475d1079014b324dd"
+    },
+    {
+      "path": "backend/tests/test_history_activation_verification.py",
+      "bytes": 1307,
+      "sha256": "d4347cc59264fa7ca35916d8f219f7657b9ca34a834b29fef37e1b628da8cd9f"
+    },
+    {
+      "path": "backend/tests/test_tiktok_result_status.py",
+      "bytes": 4737,
+      "sha256": "4ab4cbe3e486a3e21aa5f375b78351eff33f7dadce8aaa7c814b62c324c11d67"
+    },
+    {
+      "path": "backend/tests/test_tiktok_network_recovery.py",
+      "bytes": 3405,
+      "sha256": "552bcee609b6dc8e10804e883fd189cd0139e1e8f3eb36df705b523553c2889c"
+    },
+    {
+      "path": "backend/tests/test_runtime_store_isolation.py",
+      "bytes": 376,
+      "sha256": "c226d434f3f79ae192f74a4798d77a6e5d3fe740c46452cb4ed47ace591d57d7"
+    },
+    {
+      "path": "backend/tests/test_facebook_visual_quality.py",
+      "bytes": 6487,
+      "sha256": "998100fc3b5c8999307fbe7fa8fc8fdd021ac54771f2a737fa38ed478e68765f"
+    },
+    {
+      "path": "backend/tests/test_retention_loop.py",
+      "bytes": 1791,
+      "sha256": "30279f67160273d0607f57116b1c15d860031434273150eb87bfbe23912413cb"
+    },
+    {
+      "path": "backend/tests/test_youtube_playlist.py",
+      "bytes": 8836,
+      "sha256": "07f027d6fc6fe3a5ee09df250e876a2e93d0b7bff1d5a4b1d20fe158a721d438"
+    },
+    {
+      "path": "backend/tests/test_ryuundy_growth_learning.py",
+      "bytes": 10111,
+      "sha256": "cd268d649b80ac398f84203ea2426d8a936cf34fb54d607958051216ae9fd532"
+    },
+    {
+      "path": "backend/tests/test_cinematic_media_qc.py",
+      "bytes": 3463,
+      "sha256": "48fc1d7126b28453f6f87cf882f82c49efe04d8ad18eda54ad1b28187d70f907"
+    },
+    {
+      "path": "backend/tests/test_evidence_director.py",
+      "bytes": 7095,
+      "sha256": "ddb000e8d7bf2fccee5b89da6a1140ab7016211c2d4396e111d805c40d878161"
+    },
+    {
+      "path": "backend/tests/test_tiktok_privacy_readiness.py",
+      "bytes": 6236,
+      "sha256": "c8d964bf7d3492787e8904f05ae8fa30bb11b64db589e72048e12592e63efbd1"
+    },
+    {
+      "path": "backend/tests/test_caption_style.py",
+      "bytes": 178736,
+      "sha256": "5516aa3918a8c51f2a8711f3ebd4616f15c986494e72bd5b9970fbebfebdf36d"
+    },
+    {
+      "path": "backend/tests/test_short_engagement.py",
+      "bytes": 2803,
+      "sha256": "28ade1d40ab4f771a7ff73ff3083a223223ea3bb79151f430381fd032f136109"
+    },
+    {
+      "path": "backend/tests/test_rejected_source_job_cleanup.py",
+      "bytes": 4756,
+      "sha256": "80faea74e35d5b8ca4bbbb0d809af2662be892ab50be7985c04dea3004ea9d5f"
+    },
+    {
+      "path": "backend/tests/test_visual_style_integration.py",
+      "bytes": 1554,
+      "sha256": "85ab7134625383e9b36b87dfb96604c6ff8e851198028893efc840affbe01864"
+    },
+    {
+      "path": "backend/tests/test_cron_source_policy.py",
+      "bytes": 7374,
+      "sha256": "ad22686e89f2792e833d24daa3a1d0762fb32be1147f893b0e40b6ea2b4e4091"
+    },
+    {
+      "path": "backend/tests/test_failed_upload_cleanup.py",
+      "bytes": 3311,
+      "sha256": "ab31930dc3fbe3b1c840449574629294815bfa53f7d6f4a8981e5bf16e2f9ab9"
+    },
+    {
+      "path": "backend/tests/test_loop_long_export.py",
+      "bytes": 2002,
+      "sha256": "c8af44e86f59be9e44b0e645be2debe04634602a657ddcecfc092da52d7ee6f6"
+    },
+    {
+      "path": "backend/tests/test_upload_attention.py",
+      "bytes": 20059,
+      "sha256": "d5dbda93014aee81f29f827f81004a8fe0ad2605001b0fe623cee7b7864e272c"
+    },
+    {
+      "path": "backend/tests/test_short_schedule_limit.py",
+      "bytes": 6575,
+      "sha256": "62ef95714d0f8e55eca0e394341b23faeabaceac0643562157900f98ca576033"
+    },
+    {
+      "path": "backend/tests/test_ryuundy_reference_catalog.py",
+      "bytes": 8268,
+      "sha256": "6f4dd0688c3eec38d3bed1bf5da801e23a24b66f7d11bf2eaa928b20fc88e024"
+    },
+    {
+      "path": "backend/tests/test_shorts_cover.py",
+      "bytes": 3467,
+      "sha256": "905a2601c92b1939c621a52431aa6e8e4dadc9b8c7578b4a0b3574a2a50bed07"
+    },
+    {
+      "path": "backend/tests/test_cron_health.py",
+      "bytes": 8031,
+      "sha256": "eb05c8270e8e8e3b91c133e556168cd778e3598af8ceb5de7415a9323b9cb9c8"
+    },
+    {
+      "path": "backend/tests/test_youtube_api_key_rotation.py",
+      "bytes": 3121,
+      "sha256": "4907b6e9238ef9fafcdaa411da4f813621d49892bad4a6d432f26f88e8dec34e"
+    },
+    {
+      "path": "backend/tests/test_facebook_visual_direction.py",
+      "bytes": 5525,
+      "sha256": "6a84a69e8315e9b6eda660b5227f18103fc9b43fc209218df4d44d43eb2f4793"
+    },
+    {
+      "path": "backend/tests/test_social_upload_spacing.py",
+      "bytes": 10524,
+      "sha256": "460c69c1ca50c70cd4225e12f0499b563a86c6a75136447b392a447b9b033721"
+    },
+    {
+      "path": "backend/tests/test_hashtags.py",
+      "bytes": 594,
+      "sha256": "efacfa0b500ef6e8f8cfc4461f3cbd738f7bddbcda29c62c2f82e3d0f0116fe4"
+    },
+    {
+      "path": "backend/tests/test_deployment_idle_guard.py",
+      "bytes": 13547,
+      "sha256": "1029e97ee35d109c3141b16e604b61c0c7a7fa72460eb7195779ba6c5366c8e3"
+    },
+    {
+      "path": "backend/tests/test_cron_director_effects.py",
+      "bytes": 16518,
+      "sha256": "ba5864d35f8a0b73bd480508bc654fefae0defc3f4539508a6814aab775678c2"
+    },
+    {
+      "path": "backend/tests/test_channel_branding.py",
+      "bytes": 2811,
+      "sha256": "39d710cc738f5ddf9dd02b5394816b523187821565c159c7830da3ba388d7638"
+    },
+    {
+      "path": "backend/tests/test_hypit_quick.py",
+      "bytes": 29143,
+      "sha256": "231c1ede1901aadb265c1ae89b917074d7daa6149285ba145b61b5e8f06add4b"
+    },
+    {
+      "path": "backend/tests/test_youtube_navigation_recovery.py",
+      "bytes": 1832,
+      "sha256": "be66d6de6c516d29b4ebcd097fc73269f89e300c5e6873a043e173802073ba66"
+    },
+    {
+      "path": "backend/tests/test_api_budget.py",
+      "bytes": 291033,
+      "sha256": "0229394cb23c0ab4b32fe47a4ac0be2d60fd35ac5fc575c008eacfea832a90d5"
+    },
+    {
+      "path": "backend/tests/test_facebook_3d_motion.py",
+      "bytes": 9292,
+      "sha256": "08d6ec814cbb0a28b16d541b284f9a3506603a83f76f24f1a406fd69dac21b0d"
+    },
+    {
+      "path": "backend/tests/test_autonomous_backlog_runtime.py",
+      "bytes": 11499,
+      "sha256": "152c358b9c02570ca4a1681442bd8a441ded06c94ea0e42723954920408fe48f"
+    },
+    {
+      "path": "backend/tests/test_tiktok_draft_privacy_repair.py",
+      "bytes": 8276,
+      "sha256": "31c2e4067f1bf851485b155d4e03dffbcc06b7dc727901837255b1c01a0f6837"
+    },
+    {
+      "path": "backend/tests/test_rejected_source_cooldown.py",
+      "bytes": 3940,
+      "sha256": "ec2a99dc6a5467ce894a3fe117ba9abdfbd9a08e286342511968921e1332f4da"
+    },
+    {
+      "path": "backend/tests/test_tiktok_session_recovery.py",
+      "bytes": 9093,
+      "sha256": "792e8cbd5145d45fef4e922f308312cf6df3d48f9986306f1665a14fab787c6c"
+    },
+    {
+      "path": "backend/tests/test_cron_activity.py",
+      "bytes": 2732,
+      "sha256": "1a3c3fc49073527524779c9c0fd42dcaa08358d58ba8de832057e872b2ab18b6"
+    },
+    {
+      "path": "backend/tests/test_facebook_motion.py",
+      "bytes": 5906,
+      "sha256": "5635216ff6942ab553fa84e3cc0b96f5f5b488618d57e06cdb56025238d81d27"
+    },
+    {
+      "path": "backend/tests/test_tiktok_cancel_retry.py",
+      "bytes": 1302,
+      "sha256": "0eacbb203ae0e4b7ecec7b659b56b5557927a12ebb0838b7878bae36c8990997"
+    },
+    {
+      "path": "backend/tests/test_youtube_public_verify.py",
+      "bytes": 2471,
+      "sha256": "74df3bd13b4086a8fba68a1cca2b08d5ff920239f30345e1662cae45d20a593b"
+    },
+    {
+      "path": "backend/tests/test_ryuundy_editorial_themes.py",
+      "bytes": 12305,
+      "sha256": "8c51002486c7772f8ac8180123fb1225522bef6ba0ae6f9397e52faadf0e180d"
+    },
+    {
+      "path": "backend/tests/test_youtube_video_engagement_browser.py",
+      "bytes": 2804,
+      "sha256": "65d7f09f52a9564d64ba888cde006d9c141f03b1ca7cef8ebfd7abbd8b23fc38"
+    },
+    {
+      "path": "backend/tests/test_youtube_blocked_cleanup.py",
+      "bytes": 6958,
+      "sha256": "fbd3c4cf948403c4b6765c19fcbea8f501fa44f551bf0aed5bce7d87afa7af1a"
+    },
+    {
+      "path": "backend/tests/test_youtube_video_engagement.py",
+      "bytes": 3401,
+      "sha256": "ef5d5a75df463d8b3cf5a123504a28fead300d20e58eaf0f158df522df3357ee"
+    },
+    {
+      "path": "backend/tests/test_youtube_community.py",
+      "bytes": 13741,
+      "sha256": "17039da89f6a0c3560f65de72ae865731c9122e9dde318e137117251758bfac2"
+    },
+    {
+      "path": "backend/tests/test_short_performance.py",
+      "bytes": 3643,
+      "sha256": "1cc563944f95580fe8090e01df2bc24a0e45a5c800f949bc874a935d7cb572ee"
+    },
+    {
+      "path": "backend/tests/conftest.py",
+      "bytes": 2584,
+      "sha256": "531bf5a317ba849825205ec7db27ddd78c850949fceb13721c59e936b0a67d6e"
+    },
+    {
+      "path": "backend/tests/test_youtube_community_engagement.py",
+      "bytes": 9466,
+      "sha256": "4e1d6738e53b8a762098f49f60898ca9a02b2d3f855fffbe03b66b34152f746f"
+    },
+    {
+      "path": "backend/tests/test_resource_manager.py",
+      "bytes": 4451,
+      "sha256": "c4d02eb9b7289f9d2962179a3c6899cfbe6a5ab174ec475e6fd8f3b9ba1c9e01"
+    },
+    {
+      "path": "backend/tests/test_people_constitution_watch.py",
+      "bytes": 1621,
+      "sha256": "de99ab537ff080665402bca34984bd5a603ba92f55537be2cbaf8139ea3ee61f"
+    },
+    {
+      "path": "backend/tests/test_original_rebuild.py",
+      "bytes": 12805,
+      "sha256": "9044715e1e93781fc77db0b81ad2d326ac75a5bb1e6fdab428973e46525f3d72"
+    },
+    {
+      "path": "backend/tests/test_long_production.py",
+      "bytes": 18189,
+      "sha256": "fa95dc438f5d2d1e4cc1d1d1e87f473198658bb177bc08fe9a0d1c042c72ed00"
+    },
+    {
+      "path": "backend/tests/test_daily_boost.py",
+      "bytes": 8901,
+      "sha256": "fcb1c8965c9844ee3ac1675d1d6a05d0966770277eb950f4442ba8fec6e332e1"
+    },
+    {
+      "path": "backend/tests/test_youtube_subtitles.py",
+      "bytes": 6342,
+      "sha256": "7d39a0a121b2b89c2e7dfe8465cafec3efef08a1bbb7dd08bf745b18d4ccd8e9"
+    },
+    {
+      "path": "backend/tests/test_youtube_upload_menu_browser.py",
+      "bytes": 1365,
+      "sha256": "22976846b4fa1e41dfcb0874157d555b46a41819c2548cfc47153ef08fc0b796"
+    },
+    {
+      "path": "backend/tests/test_tiktok_browser_outage.py",
+      "bytes": 4559,
+      "sha256": "882df7ad92dab1901f4cd11351858f773d64cfbd79fe173e492f3198a2f1cb9e"
+    },
+    {
+      "path": "backend/tests/test_caption_clearance.py",
+      "bytes": 5392,
+      "sha256": "a647b639c2dbbffec3f835848a4da7cbb3fafba3ab693d6748f947750595aefb"
+    },
+    {
+      "path": "backend/tests/test_facebook_recovery.py",
+      "bytes": 16063,
+      "sha256": "82eb0858b48c51ccebffad40fd8a8f11f4751f8327adb9956a79feff5b2f762c"
+    },
+    {
+      "path": "backend/tests/test_youtube_uploads.py",
+      "bytes": 242065,
+      "sha256": "478734981af64508e2e2f4eab6a5abb802a76cadf9cc1de0277a750dfd5d4ce1"
+    },
+    {
+      "path": "backend/tests/test_religious_review.py",
+      "bytes": 3948,
+      "sha256": "7f6c27aafce73d4b853d2ba6c50ee813d69cac63cee71894065795f4358c76b9"
+    },
+    {
+      "path": "backend/tests/test_local_video_gateway_runtime.py",
+      "bytes": 2444,
+      "sha256": "a8a406dd3e71ecc825e8d432735c83337c3b92d5746ebf2eea1633d862efbbdb"
+    },
+    {
+      "path": "backend/tests/test_youtube_deleted_reserves.py",
+      "bytes": 10848,
+      "sha256": "d49bd56baae6205a1cf60966f824facdb12ec7761130ba0fd79d288b0ead9f91"
+    },
+    {
+      "path": "backend/tests/test_long_video_qc.py",
+      "bytes": 34721,
+      "sha256": "b8105b2bb928b74c208e19d2f88553e5cd1f8fd18036c01eb435698eca2ed1ec"
+    },
+    {
+      "path": "backend/tests/test_youtube_cron_policy.py",
+      "bytes": 10218,
+      "sha256": "908b3162dea81f2556f24310ba9d8a92eb5533119c24aecf7b3b1b9d0cf66d35"
+    },
+    {
+      "path": "backend/tests/test_facebook_story_variety.py",
+      "bytes": 8388,
+      "sha256": "eba445726e19307b8333bf99c9251ba9fe14a1a30d3721d23dc4952b54a8e9b5"
+    },
+    {
+      "path": "backend/tests/test_motlab_story_renderer.py",
+      "bytes": 7652,
+      "sha256": "7a62ff6117caabab40d986714639ce14c6f5946d8cb21fa7ae491fe0493f1216"
+    },
+    {
+      "path": "backend/tests/test_portrait_framing.py",
+      "bytes": 5356,
+      "sha256": "ce8fece8753ae0517145ba42c27f2e4321ff45dc60b7772e4de8713ba6778175"
+    },
+    {
+      "path": "backend/tests/test_facebook_education.py",
+      "bytes": 6245,
+      "sha256": "a1cfcb19c7c28db7f17dbc80c5aea9dd34c5e542c1a355aa29454325c4c1b014"
+    },
+    {
+      "path": "backend/tests/test_output_cleanup.py",
+      "bytes": 3350,
+      "sha256": "0d0ffba3b72ac10f922e0efce574f2c67d2e30d3396895928e9212975b8b2905"
+    },
+    {
+      "path": "backend/tests/test_facebook_cleanup.py",
+      "bytes": 13371,
+      "sha256": "f39311b7285a5e07d37a6857f8b7d39c1b032daf2e6474bf108a6135fc93fc8a"
+    },
+    {
+      "path": "backend/tests/test_ai_office.py",
+      "bytes": 20427,
+      "sha256": "52ebcf659dbbc8c823824b971f283396280c7e8de35965a5afe069e6dc5d72e0"
+    },
+    {
+      "path": "backend/tests/test_facebook_horror_comedy.py",
+      "bytes": 4291,
+      "sha256": "467435666787b8d134ca77a16c9b91ac86e1d93855b297cfcec8118982aa16cd"
+    },
+    {
+      "path": "backend/tests/test_cron_short_presentation.py",
+      "bytes": 9336,
+      "sha256": "1f89ae4a96077958d95fc2f33df09d98c844e366e2362c22e135d9daf5da27c4"
+    },
+    {
+      "path": "backend/tests/test_cleanup.py",
+      "bytes": 43635,
+      "sha256": "c86c9c424e58dd09a238d1a0c98c763cdb857511e6bd2382cedf20bca445f08f"
+    },
+    {
+      "path": "backend/tests/test_source_rights.py",
+      "bytes": 5606,
+      "sha256": "1c0ce7c8e5029057bae34ffb1a68a262f6b25a8c4cec2d45403471a7cbd9d0b5"
+    },
+    {
+      "path": "backend/tests/test_subtitle_timestamp_carry.py",
+      "bytes": 592,
+      "sha256": "7c271500314197879b904a30a0113e8e42836075fc4a57819205f4c8edf793c6"
+    },
+    {
+      "path": "backend/tests/test_confirmed_upload_cleanup_backfill.py",
+      "bytes": 6125,
+      "sha256": "92e57a253712ac63f2201d7ec1e90a2e349901d4271ee12e2fb4140191471118"
+    },
+    {
+      "path": "backend/tests/test_cron_long_strategy.py",
+      "bytes": 11361,
+      "sha256": "1231ffb0f9eea73c4e7c764aaee949e5a32ef6854612c3ddbfd26508cfb8195f"
+    },
+    {
+      "path": "backend/tests/test_cron_drama.py",
+      "bytes": 10635,
+      "sha256": "de8e8104905790e27137d3815d69cfb874e5ca7fd1c50215a5a0dca4b60570e5"
+    },
+    {
+      "path": "backend/tests/test_browser_page_activity.py",
+      "bytes": 1564,
+      "sha256": "76e7f6dba986ae7c989499834349505ca48a263d58c55d67d5eddf664600d27b"
+    },
+    {
+      "path": "backend/tests/test_autonomous_history.py",
+      "bytes": 11729,
+      "sha256": "4c919364ca64a07aba4d9bc9979f5b62a2d5d7982f9f9db35c66e0257b5ad6ff"
+    },
+    {
+      "path": "backend/tests/test_cron_autonomous_recovery.py",
+      "bytes": 7086,
+      "sha256": "7cb716a5957c71854030ad90b2c509f20e6b2fb4c3ab071a2c14b5eb670a8127"
+    },
+    {
+      "path": "backend/tests/test_daily_cron_plan.py",
+      "bytes": 11977,
+      "sha256": "1f3043f8c2523349e40420551ab05351e25d98f7c6e95d7024425a3e156fe7c7"
+    },
+    {
+      "path": "backend/tests/test_facebook_storytelling.py",
+      "bytes": 12232,
+      "sha256": "1fc0834793124eab72a9596126837459c7b9f9739b845f8ac47e9ed20bfb32b8"
+    },
+    {
+      "path": "backend/tests/test_tiktok_caption_recovery.py",
+      "bytes": 13280,
+      "sha256": "c4aff23e8b5f7a0ddb876d4017217f3b807db5dd20d7e4b45e8429d7955c525e"
+    },
+    {
+      "path": "backend/tests/test_self_growth_niche.py",
+      "bytes": 2384,
+      "sha256": "6ac1a1cd5e21a311e267945f3075ef9a3c65460b0014030f2441769f95bc3bf2"
+    },
+    {
+      "path": "backend/tests/test_youtube_browser_compat.py",
+      "bytes": 11792,
+      "sha256": "4e5c0268703a6bc5fb3cb41741bb132633412269dd4306bf6adf2be0f6d983f4"
+    },
+    {
+      "path": "backend/tests/test_long_animate.py",
+      "bytes": 119984,
+      "sha256": "5b9b31ca879766f553eba1d92a276c885e70b89d0b334375554eefadd494333d"
+    },
+    {
+      "path": "backend/tests/test_source_download.py",
+      "bytes": 13353,
+      "sha256": "249e579d6497113f651a051e64cc54a98802f7105aa76ae4e5c0f17f308b8243"
+    },
+    {
+      "path": "backend/tests/test_rejected_upload_cleanup.py",
+      "bytes": 7268,
+      "sha256": "51dde2860cbe53aee22375867c66eb5dfa083a6c6d94c4fc7315c80f71aa82ab"
+    },
+    {
+      "path": "backend/tests/test_whisper_cache.py",
+      "bytes": 4371,
+      "sha256": "9ce97eefb6dfa2106f165bc1bffcb6f18fbf31e069ee7fa03c005cf98f4ead54"
+    },
+    {
+      "path": "backend/tests/test_youtube_community_engagement_browser.py",
+      "bytes": 12360,
+      "sha256": "977c40789cdc87189dd48c1cdecdf66d4316446c8964ccf7c28a7426f8f7c8f0"
+    },
+    {
+      "path": "backend/tests/test_youtube_orphan_draft_recovery.py",
+      "bytes": 7400,
+      "sha256": "f369007e08f63a65ef3bb4455118d4d173344c2728cd58ee191411a96ba95a4c"
+    },
+    {
+      "path": "backend/tests/test_operator_source_refusal.py",
+      "bytes": 1507,
+      "sha256": "8a5b273cbf0cfa88b020d01ca4cd0a1a77609e72c111fed12c67625d65d3851f"
+    },
+    {
+      "path": "backend/tests/test_facebook_autopilot.py",
+      "bytes": 27079,
+      "sha256": "f200d0f996abef7839c002f8d602eaac2d52dcec9f0cbb4fdd181f5819ba3ccc"
+    },
+    {
+      "path": "backend/tests/test_cinematic_audio.py",
+      "bytes": 4364,
+      "sha256": "dc16a992dd024ee1ff0fa3c2ccf597dcf6e04000c78f918770571ea5864a2c3c"
+    },
+    {
+      "path": "backend/tests/test_telegram_bot.py",
+      "bytes": 16605,
+      "sha256": "7c2f466037c940862a7fb190bdf5a6efecff83758f4a4c83223e0f88af3a3752"
+    },
+    {
+      "path": "backend/tests/test_ai_office_director.py",
+      "bytes": 8598,
+      "sha256": "5cc93b171d917fe82826844a5c72e4e232bf3d136fcbd421a066c318e3726385"
+    },
+    {
+      "path": "backend/tests/test_local_image_gateway.py",
+      "bytes": 6452,
+      "sha256": "9853a11f19cc837b65a31aeba0d7e9d804ae0e4002c286f5bf4fcf35fb70c0ed"
+    },
+    {
+      "path": "backend/tests/test_cinematic_production.py",
+      "bytes": 11698,
+      "sha256": "1aafdd84698d5046707cbc5a638d6c29691aef544ced0202a07f08bc3f3e644f"
+    },
+    {
+      "path": "backend/tests/test_cron_editorial.py",
+      "bytes": 18290,
+      "sha256": "25d50581f06faaad6138067fdea62fe53276e73fb47a4be10d44d0f9fe27d54b"
+    },
+    {
+      "path": "backend/tests/test_yt_skills.py",
+      "bytes": 3357,
+      "sha256": "cb608033d1ed82131a83242d6cfa62936fed21e02337f5372426045479ca9c1c"
+    },
+    {
+      "path": "backend/tests/test_youtube_playlist_creation_browser.py",
+      "bytes": 14834,
+      "sha256": "2962aba39a323b8e3519a50ab4560350c9736cd633b7d55efe1cf80be567262a"
+    },
+    {
+      "path": "backend/tests/test_facebook_graphics.py",
+      "bytes": 4523,
+      "sha256": "4ddc324a5b4e650d9670a4a009980bdd03340042f4f86c99a442c0b82fe53e6a"
+    },
+    {
+      "path": "backend/tests/test_youtube_metadata_gate.py",
+      "bytes": 4222,
+      "sha256": "4f1e3fb3cf16ee666cd14270d55cc404e1b18dc61059cb1e95d7a62afa48fa60"
+    },
+    {
+      "path": "backend/tests/test_worker_supervision.py",
+      "bytes": 7313,
+      "sha256": "010ade9abb2ddc28feb0b9181d0f9665eb192255f3afe853d09cc6148fb21a4c"
+    },
+    {
+      "path": "backend/tests/test_render_process.py",
+      "bytes": 2672,
+      "sha256": "442a4ad0f81e77669aac919cbcfcd8886c1831faeee306ede295482413f3024c"
+    },
+    {
+      "path": "backend/tests/test_backend_image_build.py",
+      "bytes": 7096,
+      "sha256": "03455a04a7a5e692934c730f10d3a926e332efcc459defc1dc31db105b67b26c"
+    },
+    {
+      "path": "backend/tests/test_loop_source.py",
+      "bytes": 1539,
+      "sha256": "bf139d1d438db6aab9d4427c29e4fb8b1abc6ac6e99825762da51177526b1c10"
+    },
+    {
+      "path": "backend/tests/test_long_compilation_fallback.py",
+      "bytes": 7479,
+      "sha256": "130a8a52924e73f89132fbc00969eeaeccd25be708bd6ed6c36a772e2f0951f2"
+    },
+    {
+      "path": "backend/tests/test_tiktok_shorts_recovery.py",
+      "bytes": 10636,
+      "sha256": "e4ec5eef1df6f4cd85ddbcbe1ef6d2ebc5c549ef31561a4703669c4f8d3cffe5"
+    },
+    {
+      "path": "backend/tests/test_horror_cinema.py",
+      "bytes": 13384,
+      "sha256": "48d722749f26c46c7559d45ef2c0b0b74686787df8ba04ff53f931d92076644a"
+    },
+    {
+      "path": "backend/tests/test_transcription_audio.py",
+      "bytes": 4922,
+      "sha256": "7382f26e2da90a1fe4c6dab7361bee69783c507c4473fbf665493f4df43d59f1"
+    },
+    {
+      "path": "backend/tests/test_youtube_upload_finalization.py",
+      "bytes": 64629,
+      "sha256": "7a7c66e6e254a4ad803d793e47cd79e2e1a61d47da85478a4cdd8c75041a9320"
+    },
+    {
+      "path": "backend/tests/test_clip_liveliness.py",
+      "bytes": 6078,
+      "sha256": "17a33fdbed865cb7ee0924db3668db625512017b6d0ee41f0b547fadbc23cc65"
+    },
+    {
+      "path": "backend/tests/test_tiktok_privacy_browser.py",
+      "bytes": 20315,
+      "sha256": "701e00b3804947d7633c995d2efe6e2c915a92672db1d9293548bc9a652b1724"
+    },
+    {
+      "path": "backend/tests/test_shared_browser_profile.py",
+      "bytes": 6951,
+      "sha256": "4cf527a2dd62f47e1ae0978bfefa6801d8a3da5f8134adbe0561af775d966dad"
+    },
+    {
+      "path": "backend/tests/test_activation_source_rebuild.py",
+      "bytes": 3040,
+      "sha256": "d765f9434183a92305ffc4a0c3e0731b7e2138137454aa5ac7267339bd370b1c"
+    },
+    {
+      "path": "backend/tests/test_facebook_motlab.py",
+      "bytes": 4935,
+      "sha256": "1b96caad4c9b106a3639863f8bdd8aaae87b305647b232c34bfd18a463ee05d7"
+    },
+    {
+      "path": "backend/tests/test_shorts_thumbnail.py",
+      "bytes": 4218,
+      "sha256": "799152f5bdbeb90ebf4c1507f9e3f8ca75ebec43ef6d09fd90aabf8f7f66c75a"
+    },
+    {
+      "path": "backend/tests/test_cron_lane_isolation.py",
+      "bytes": 3524,
+      "sha256": "a2d8cf7c682e0d25e37912352c18e515d83e9781a39d4f2ec46f14f4160778c1"
+    },
+    {
+      "path": "backend/tests/test_cinematic_identity.py",
+      "bytes": 3409,
+      "sha256": "87b23de4f813572cf9f2e0ef906bdc15f39f4d05f8aa06c559cadc56052d7736"
+    },
+    {
+      "path": "frontend/next-env.d.ts",
+      "bytes": 247,
+      "sha256": "7b550dda9686c16f36a17bf9051d5dbf31e98555b30d114ac49fc49a1e712651"
+    },
+    {
+      "path": "frontend/next.config.ts",
+      "bytes": 264,
+      "sha256": "0db0d6a0d93628d00b50c127a68882d7367aa59bb1132259b2b5c1270e16c802"
+    },
+    {
+      "path": "frontend/docker-entrypoint.sh",
+      "bytes": 92,
+      "sha256": "f8321d5547ee13c4af81bee8db7babc3f3b96bf78d6fecc0762470b8bbdd4866"
+    },
+    {
+      "path": "frontend/scripts/deployment-health.cjs",
+      "bytes": 6763,
+      "sha256": "9f36adb2d3ef2b55624e27d12fd7f7395321a67f975c125f6ce132af8649114c"
+    },
+    {
+      "path": "frontend/types/clip.type.ts",
+      "bytes": 26096,
+      "sha256": "64416171f65d89f14a83127129cd9b0551545d2b9b8db96f1bf545f589524314"
+    },
+    {
+      "path": "frontend/app/page.tsx",
+      "bytes": 81506,
+      "sha256": "f872c650231c170fe671d5942ab9825cf15d5e585df2b1235970be30f326da51"
+    },
+    {
+      "path": "frontend/app/layout.tsx",
+      "bytes": 916,
+      "sha256": "96b3f3756fca266157f26e2e305184d38594f32db066f66223a04c817ebf0a0a"
+    },
+    {
+      "path": "frontend/app/office/page.tsx",
+      "bytes": 1913,
+      "sha256": "7538dbb1481a39e9f82e2734c39efc6a406bd2f1e3448d14b1b9d91eac948d7f"
+    },
+    {
+      "path": "frontend/app/source-history/page.tsx",
+      "bytes": 19804,
+      "sha256": "7b1285f4c3a36730032f81d7adc5e1c05b6adcb0fbf8ee372570721836b5a575"
+    },
+    {
+      "path": "frontend/app/_components/StatusPanel.tsx",
+      "bytes": 6828,
+      "sha256": "954551cf30a89db237d809c81b58f4f5a597261107d58ea2c5b6ed0ad8bcab41"
+    },
+    {
+      "path": "frontend/app/_components/StudioOverview.tsx",
+      "bytes": 6717,
+      "sha256": "5c8166a9bd4b7e8e9ed64e150d4a832287efa80e1d97f6512bda095086c09839"
+    },
+    {
+      "path": "frontend/app/_components/DeleteAllToast.tsx",
+      "bytes": 1037,
+      "sha256": "837e10785f5b1ed813f13d7a8511851d115f10421e9c66a9bc17cb281c231c00"
+    },
+    {
+      "path": "frontend/app/_components/UploadQueuePanel.tsx",
+      "bytes": 7290,
+      "sha256": "d1a69e1e9ed8de63e02a5940d74d354722ca91e53aea4d0c81c0e5cd2cd868f9"
+    },
+    {
+      "path": "frontend/app/_components/FacebookWorkspace.tsx",
+      "bytes": 16542,
+      "sha256": "92e795f69570e3f4d710b4ecd2133aac933b55e2e8fe682b88a7b143acbcec8a"
+    },
+    {
+      "path": "frontend/app/_components/OutputWorkspace.tsx",
+      "bytes": 609,
+      "sha256": "7362a751fb22147b70d9df58f85c3d84a79d44fd6df4b4ca9c16452d1e596f33"
+    },
+    {
+      "path": "frontend/app/_components/CacheMaintenancePanel.tsx",
+      "bytes": 4638,
+      "sha256": "fbfa38a716eafaf8b1e41f34ef47607d07781dd692438eca0e3d18ec50b20aaa"
+    },
+    {
+      "path": "frontend/app/_components/YouTubeCommunityPanel.tsx",
+      "bytes": 8041,
+      "sha256": "ec2484634fe9c48fc1fe833b967a2faee54afeed09ce03b4f2148705d7a038df"
+    },
+    {
+      "path": "frontend/app/_components/FacebookAutopilotPanel.tsx",
+      "bytes": 9270,
+      "sha256": "cd25a4ee6bb1cd2cff70639e2fc5b9db50cd62dcd1c951a21ee7dc32ffa498cc"
+    },
+    {
+      "path": "frontend/app/_components/OfficeRuntimeProvider.tsx",
+      "bytes": 1711,
+      "sha256": "4d8cd0f2e11fd22e932f738461f5a87b2cdd51fc830c3f82e1276a7e6e786700"
+    },
+    {
+      "path": "frontend/app/_components/AudioNoticeToaster.tsx",
+      "bytes": 2415,
+      "sha256": "0cb11e3b6af35add10c054d5799043c0e740d343a037ef60446f664d4905a209"
+    },
+    {
+      "path": "frontend/app/_components/Topbar.tsx",
+      "bytes": 7145,
+      "sha256": "230cd57908710d0f6303c1a99c267ad87913d440665fa6cbdc92a9a79058764f"
+    },
+    {
+      "path": "frontend/app/_components/ControlPanel.tsx",
+      "bytes": 17808,
+      "sha256": "5fdacf5c0639e9a7d8ac2351e46de90e5f83e01352ba5dadb931f418203aa6a6"
+    },
+    {
+      "path": "frontend/app/_components/BrowserTaskIndicator.tsx",
+      "bytes": 715,
+      "sha256": "ee08a286b3f1739190d7aa77716705a946b022bd7531c3f0c8a3ce9ee5486b58"
+    },
+    {
+      "path": "frontend/app/_components/ResultsSection.tsx",
+      "bytes": 64820,
+      "sha256": "0d7f556bb9d87e1ee6376290ff698848c617e9435b85c616a85fbd50970486fe"
+    },
+    {
+      "path": "frontend/app/_components/OfficeStudioFloor.tsx",
+      "bytes": 3114,
+      "sha256": "ddd17b850f9812ff2f1ca0a691a68fc546101729cea193f2ffecfb994eae53bb"
+    },
+    {
+      "path": "frontend/app/_components/QuickStartCard.tsx",
+      "bytes": 37627,
+      "sha256": "3ca1ea0a2973a992611fd563f1969e5aba754b5fe863de23b50523fad87be1bc"
+    },
+    {
+      "path": "frontend/app/_components/FacebookConnection.tsx",
+      "bytes": 2751,
+      "sha256": "b5413da7f8f9999409140c840940f96643d9b0982912f3cd6ca86067902c3e32"
+    },
+    {
+      "path": "frontend/app/_components/ResourceManagerPanel.tsx",
+      "bytes": 7663,
+      "sha256": "be3db1961fa391a407949ef1af69e43312e40bd19f014e14735b8cd7b586e883"
+    },
+    {
+      "path": "frontend/app/_components/HistorySection.tsx",
+      "bytes": 32735,
+      "sha256": "942bc410eb1c9b958979aed42bc897c3039f2aacddaea45d681ed1fed6fd5182"
+    },
+    {
+      "path": "frontend/app/_components/TikTokPostReview.tsx",
+      "bytes": 4338,
+      "sha256": "a6784ab11f3018da455b4af0095d51905a1892b83ef26d8327a28933c8ca3988"
+    },
+    {
+      "path": "frontend/app/_components/OfficeLiveDesk.tsx",
+      "bytes": 3447,
+      "sha256": "256f19652335609219c05455cec696af3e871471ca0662fda9dc704c6acd7546"
+    },
+    {
+      "path": "frontend/app/_components/ViralAnalysisResults.tsx",
+      "bytes": 6280,
+      "sha256": "d1e265dbf663f9caa8b364de1f65af0f86f6a47b87db0b2f1cc6ceb2988b627c"
+    },
+    {
+      "path": "frontend/app/_components/OfficeLivingFloor.tsx",
+      "bytes": 22939,
+      "sha256": "9380147720b6aae134362e0969ff262c68c6a0cc2c9671c91cd7da9bcb1911df"
+    },
+    {
+      "path": "frontend/app/_components/CronActivity.tsx",
+      "bytes": 6482,
+      "sha256": "a9a3b1d1731f62259d031d93cf04b7f7c37cfde8a6ac7b82b061302a7e28a6d3"
+    },
+    {
+      "path": "frontend/app/_components/DailyBoostPanel.tsx",
+      "bytes": 6716,
+      "sha256": "7307ed1582bc4d64692ba8ba93e15691cc1a24042ea29f68aeb965adcc7ceecc"
+    },
+    {
+      "path": "frontend/app/_components/AIOfficePanel.tsx",
+      "bytes": 9919,
+      "sha256": "e93dba3fb58fe470179e24068b947d69728c1e2d8ceaa20314f861503768354c"
+    },
+    {
+      "path": "frontend/app/_components/ConnectionsPanel.tsx",
+      "bytes": 3896,
+      "sha256": "b16de67958d6f03c16db1b7deb1707699346c670da2a48391be8c4fa25db035f"
+    },
+    {
+      "path": "frontend/app/_components/ThemeSwitch.tsx",
+      "bytes": 2058,
+      "sha256": "16c290b1bfb9742351e380884a8912fd93794364f99b84a88e18ac271ed7b590"
+    },
+    {
+      "path": "frontend/app/api/[...path]/route.ts",
+      "bytes": 1450,
+      "sha256": "ed2f582a0a3adef84f0fbb17d3d0663ca30d3fc17570a69492ef7c81d3a1ad0d"
+    },
+    {
+      "path": "frontend/lib/aiOffice.ts",
+      "bytes": 10498,
+      "sha256": "544d70e5ce2c37ebe0b15a3d2c04c6f2d7ed70f2e320ee75b0d5ad8f023bd309"
+    },
+    {
+      "path": "frontend/lib/readRequest.ts",
+      "bytes": 1036,
+      "sha256": "b5b5a7c8bad713b5407eacb304efd775f79a4f138c4888e75cf7b0b1704ab198"
+    },
+    {
+      "path": "frontend/lib/studioQueue.ts",
+      "bytes": 5641,
+      "sha256": "5f9fcd59fdaa5e0abd108e5f408bb9fc438fac3a8b6fb0b586fb4772a726f391"
+    },
+    {
+      "path": "frontend/lib/historyActivity.ts",
+      "bytes": 1035,
+      "sha256": "acd506b1b0ca1c0cac4186be102af6d2e491f1b0b52010bbfa15ff7925960485"
+    },
+    {
+      "path": "frontend/lib/createOfficeScene.ts",
+      "bytes": 44637,
+      "sha256": "fab9b986b661f17fc2caf2fa955c58279021778d8bb82aba486d596510c8d0d2"
+    },
+    {
+      "path": "frontend/lib/noticeSound.ts",
+      "bytes": 3338,
+      "sha256": "fc03553944f1399895c66b575d74a4c096a98b7d399b30d8e2b60e98905a045b"
+    },
+    {
+      "path": "frontend/lib/facebook.ts",
+      "bytes": 5884,
+      "sha256": "95af4a0ad006f97a79b40dc6f1a1198cad7daaf6507e4f3cb304f625d3c0e5cc"
+    },
+    {
+      "path": "frontend/lib/longAutomation.ts",
+      "bytes": 4571,
+      "sha256": "70647c53b1415835fb2664640155c83b2d159a16e5dd12a9d7f8da4c658d9a04"
+    },
+    {
+      "path": "frontend/lib/youtubeCommunity.ts",
+      "bytes": 1727,
+      "sha256": "53f4b84b4f636df83b0a7a5b26ab99b7c3b925be4d0a688ba2d18fd404bd6248"
+    },
+    {
+      "path": "frontend/lib/workspaceNavigation.ts",
+      "bytes": 1392,
+      "sha256": "162516de0e92c5d4d0677bb7d215238ea6c8a54ee2db8a3bea9d195624b20b6a"
+    },
+    {
+      "path": "frontend/lib/utils.ts",
+      "bytes": 3485,
+      "sha256": "e57d43801d082a39b4934a4c3686d1caec25c18cb699a93526d82576c85a8733"
+    },
+    {
+      "path": "frontend/lib/backendProxy.ts",
+      "bytes": 3205,
+      "sha256": "cd9acd020a1518e10c96f90111abe9c3024a8ec39d1b2f5d4ca17ff5ced3f1ac"
+    },
+    {
+      "path": "frontend/lib/storyInput.ts",
+      "bytes": 3615,
+      "sha256": "eca1a3c634fd7b1fccc97279fd0b175586240efc51532215a5ae07be4d33cb90"
+    },
+    {
+      "path": "frontend/lib/constants.ts",
+      "bytes": 3222,
+      "sha256": "28d80dc22e7d56dfdcf179e16674b582fab2522dcfd7c9d80467805719b7d420"
+    },
+    {
+      "path": "frontend/lib/tiktokRetry.ts",
+      "bytes": 4321,
+      "sha256": "e745596bd3848ea83a37bce74b73b47085d45a89bf7d92c3254c7c903334bd4c"
+    },
+    {
+      "path": "frontend/lib/studioTheme.ts",
+      "bytes": 705,
+      "sha256": "8e30a325cf7552103233413f2b4f2451d0102daac77b3e9dde019bf6e75b0e19"
+    },
+    {
+      "path": "frontend/lib/uploadCleanup.ts",
+      "bytes": 1414,
+      "sha256": "47827827b9963ce08a8ff66a3638d57e4e526e3b878b3fe647713bba18451e91"
+    },
+    {
+      "path": "frontend/lib/officeChoreography.ts",
+      "bytes": 11976,
+      "sha256": "1e5f117b64c00840e0e0ed8937b333390c6bfff5e5c287853890d065d98fd13b"
+    },
+    {
+      "path": "frontend/lib/cronActivity.ts",
+      "bytes": 3660,
+      "sha256": "08782661315839a9d5fcfdfc7b15b9e519baa23f4d442dd9d0245ac4d556a24b"
+    },
+    {
+      "path": "frontend/lib/automaticHandling.ts",
+      "bytes": 1308,
+      "sha256": "4a20f324b06c55953f8e83aacf440831dd80cc9fec26a341e8ff04a6a297c092"
+    },
+    {
+      "path": "frontend/lib/pollTask.ts",
+      "bytes": 588,
+      "sha256": "84cf63560dd034dcbc28908ca10dbd9dce30d879cf41ddabc0fb1a5c06d8e400"
+    },
+    {
+      "path": "frontend/lib/queueSubmission.ts",
+      "bytes": 9927,
+      "sha256": "a2de7a104797d81d8b3aae831bf2902abbdaaaa48889cc7f52a9353b1e961df1"
+    },
+    {
+      "path": "frontend/lib/apiClient.ts",
+      "bytes": 32300,
+      "sha256": "403e7fec6ee954d6d4d01c9b1dc6efeabfb9ac079720013d860715cada194a32"
+    },
+    {
+      "path": "frontend/lib/uploadQueue.ts",
+      "bytes": 1472,
+      "sha256": "44c11ba0458a0f96483b4697eb96a22f273050afffb27f4a9df6234d3b694fbf"
+    },
+    {
+      "path": "frontend/lib/sourceRecovery.ts",
+      "bytes": 1918,
+      "sha256": "f1aaac1c5e40ed66baca91edb22cd216b27327119fb1ceb72b732808122cf308"
+    },
+    {
+      "path": "frontend/tests/backendProxy.test.mjs",
+      "bytes": 3959,
+      "sha256": "02125e48c6a22dac785f308873f81a37def1989ad5756144b14f676833e98ed8"
+    },
+    {
+      "path": "frontend/tests/automaticHandling.test.mjs",
+      "bytes": 2468,
+      "sha256": "ab993a4036f8c80a13a18c46bfde46cd80a569d0e44ce07c6df45640ff37e4ba"
+    },
+    {
+      "path": "frontend/tests/studioQueue.test.mjs",
+      "bytes": 6981,
+      "sha256": "d250eee30312d809007d562ae991f1c60b5660671012b7237e614529f92222bf"
+    },
+    {
+      "path": "frontend/tests/aiOffice.test.mjs",
+      "bytes": 8052,
+      "sha256": "3329ab555bb6e049b99e37c7db3134209eec88d9c7284c18b97716fa9149f160"
+    },
+    {
+      "path": "frontend/tests/officeChoreography.test.mjs",
+      "bytes": 3282,
+      "sha256": "3ab2ee30d8b352d77b72eed03ef27ec2372258759de00a8e677bb3e3ce6bf1c8"
+    },
+    {
+      "path": "frontend/tests/tiktokRetry.test.mjs",
+      "bytes": 1661,
+      "sha256": "b6a53c646594cebb75510d3e04dd79af656f3b5e303c6a2188bd6bde9ab41573"
+    },
+    {
+      "path": "frontend/tests/queueSubmission.test.mjs",
+      "bytes": 12721,
+      "sha256": "72f8f5a82089dcdaddbddbc1e8301ea7937a09e64e44097dbb711dca73698707"
+    },
+    {
+      "path": "frontend/tests/workspaceNavigation.test.mjs",
+      "bytes": 719,
+      "sha256": "95bea60807acda026c91171dd28998a418e1c57b432513586e44443b533648eb"
+    },
+    {
+      "path": "frontend/tests/horrorCinema.test.mjs",
+      "bytes": 1330,
+      "sha256": "cf63511207ee240d3d8daa28abc22158c3d9ade3559f84d0830d66bd4856afef"
+    },
+    {
+      "path": "frontend/tests/studioTheme.test.mjs",
+      "bytes": 1295,
+      "sha256": "794d2d5a335397505dc24facf0d7c1b642fd8aa22c117cecc9261dac4a4da322"
+    },
+    {
+      "path": "frontend/tests/sourceRecovery.test.mjs",
+      "bytes": 2513,
+      "sha256": "44b3663c492476ce541d3b07b4aaab9459b5592fe68183f8ea74a2557f01f592"
+    },
+    {
+      "path": "frontend/tests/cronActivity.test.mjs",
+      "bytes": 3681,
+      "sha256": "ccbc3d2b3567e5abd2161c75ac6563134305a0a9c2565b8be9b1aceb6d399fee"
+    },
+    {
+      "path": "frontend/tests/longAutomation.test.mjs",
+      "bytes": 6092,
+      "sha256": "5123bef73b989898e6c38f6ec610855499211f94ade6d22be27972a5aa14d280"
+    },
+    {
+      "path": "frontend/tests/historyActivity.test.mjs",
+      "bytes": 1827,
+      "sha256": "60d3e7a5fa4f16403aa3cf87eb70b1a2b2c42e495e0a3de5ee69a6b8eb86f4ba"
+    },
+    {
+      "path": "frontend/tests/uploadQueue.test.mjs",
+      "bytes": 1615,
+      "sha256": "644e8a0b5d0a1414bf64b675c1fd2aaf975fd2f986f7285e9d30018f2728c2e8"
+    },
+    {
+      "path": "frontend/tests/uploadCleanup.test.mjs",
+      "bytes": 1572,
+      "sha256": "f956a3362ced341b064a5d310876e83bfb75c676f84d4890ac87ef5cad4ba672"
+    },
+    {
+      "path": "frontend/tests/officeRoutes.test.mjs",
+      "bytes": 7795,
+      "sha256": "e0bc6f88980c6ff6f2516d3ed0fe4ea97e52638b0220c45c5cd61971092708e4"
+    },
+    {
+      "path": "frontend/tests/readRequest.test.mjs",
+      "bytes": 2583,
+      "sha256": "5695db4eeac5c20c1bd3b8423af825a4653a43c54dc9d9d3dd6b08963519d651"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/0cz1d0mv5g_q7.js",
+      "bytes": 112594,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/turbopack-21u45xcml-am4.js",
+      "bytes": 10580,
+      "sha256": "41e4338b138fd78cf4898bbad35508d347d64da18663711bf02ad5ed70813718"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/15orcrkp-_9ct.js",
+      "bytes": 50702,
+      "sha256": "69a6bb99c3ffab75664c38bcf12faabd4bb9dc7e300605c030168809b21bc0b9"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/14mrh2-p_w84d.js",
+      "bytes": 54646,
+      "sha256": "a3ac200f3ab8bfa57cf78882057741ddb5c0fbc9e2490c5d951c099b37484206"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/05-c3ty_6dwfk.js",
+      "bytes": 3377,
+      "sha256": "aee2d073d2a1157cfe5c98907f90b3967de4c3625f9ffb154bd1979ae2b917b0"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/2nykiepra7i1k.js",
+      "bytes": 227537,
+      "sha256": "d3648d33d9b06994e5a2fb25db41dee5725f00e8b618c2edcf3dfd7344d66e02"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/2cyahgbcuefn5.js",
+      "bytes": 142075,
+      "sha256": "e366be2a08295d4dbc6d80f2efb67616093e2c0abd4449f1770845dad83d122a"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/0yqzontpcfktr.js",
+      "bytes": 150333,
+      "sha256": "ee1b158a77053ef20065e094da1910d983497b20115ebe5bc075825f7d7907aa"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/34pjq1y-na9v_.js",
+      "bytes": 39795,
+      "sha256": "ead29f4f442eb4bdc26c92ba5776cdf89ecdcd58f0f608135345e7cea0e70914"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/1jq4o6yq14o4c.js",
+      "bytes": 17474,
+      "sha256": "b2b0fb9dbb3e38abc0110efd9dc4c5ec29e2e7c6cff449d61c95f354b4014f5b"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/34-wsacsz3-35.js",
+      "bytes": 18195,
+      "sha256": "e7e2f58dc619f126700598c5eebb53de589deca533a6dee23e349ade7285624d"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/chunks/2oxscyf-uhk_w.js",
+      "bytes": 22733,
+      "sha256": "c496ad09732c0fdf9ae85516b29902bf1ce5955c08b27cdae9447e9b44af41a0"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/IoJzmkZbQV9PXmpS5nA4T/_ssgManifest.js",
+      "bytes": 80,
+      "sha256": "678f6ce2cb80b1fe72fc67e7412be6e2ab6ada083111b64f7c40d35e3cba5e00"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/IoJzmkZbQV9PXmpS5nA4T/_clientMiddlewareManifest.js",
+      "bytes": 96,
+      "sha256": "5483e3295dc35dfe29ea932efc85341c916f10ff78ff5b0e965e003710893a4a"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/static/IoJzmkZbQV9PXmpS5nA4T/_buildManifest.js",
+      "bytes": 219,
+      "sha256": "9476e0afd3f9da68a64e6ec58631191fd3eaca62c9f5a377e7517fe9a89e59ea"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/types/validator.ts",
+      "bytes": 3730,
+      "sha256": "969305baebc1a0234fce76e6315c8687cc568d66902bbb06f93f55e2139dd156"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/types/cache-life.d.ts",
+      "bytes": 5854,
+      "sha256": "d1986184a09a52db8228cb2bb2a61a8c05c9354e5b93cec8e2628d8579c892d7"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/types/routes.d.ts",
+      "bytes": 1993,
+      "sha256": "6b86260916b9cddf26b73c2b6d8b7110b07391cb90346e66820ffac904024a9e"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/middleware-build-manifest.js",
+      "bytes": 573,
+      "sha256": "1bee4ad25d76c69a644e869faccd29076418841992e62e8ffc33e22e428ce102"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/interception-route-rewrite-manifest.js",
+      "bytes": 48,
+      "sha256": "fc5133e40acf09e6517b073ddd7b5c0c218d09938848902210f2cc13f08e1c81"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/server-reference-manifest.js",
+      "bytes": 138,
+      "sha256": "4233ad02aa9b25182c7c7d690872169f9f9f46db0a0fa98899c96d374a2e39c3"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/next-font-manifest.js",
+      "bytes": 135,
+      "sha256": "36feb6ff9eda2c958da55bdf3e7280596902cbaf7050cfaca0d5c68ee25d2be2"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/[turbopack]_runtime.js",
+      "bytes": 34223,
+      "sha256": "de522aaf24e43a295c0a4e89ec5608fbba1d0f3d7371c456528f11feac2c96dc"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/[root-of-the-server]__155zj60._.js",
+      "bytes": 83334,
+      "sha256": "c2282a7963d31884060f472075af74b183e8718eec4d6e3207f15ea9c03c1070"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/_next-internal_server_app_api_[___path]_route_actions_1xh_5e2.js",
+      "bytes": 130,
+      "sha256": "baeab437d5e4de4b19697657f7e1bb3ec67927fdd00b81d04dd18c42b2edc9a7"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/[externals]_next_dist_1ymdeph._.js",
+      "bytes": 875,
+      "sha256": "1d2bc3c185ea495e0617ea3ce2f88776370b99b4d9a3b83a33aff9f9dcc9ddbd"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_0h91jdk._.js",
+      "bytes": 5915,
+      "sha256": "93018687931519da163ab2322033d2d732a2abf91caa921809b863e024fc38c8"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_1nazowj.js",
+      "bytes": 22943,
+      "sha256": "1c58effd8114c5f079bf7283e0e8cf15d6d03991fd64f62ebd670544300bf168"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_next_dist_client_components_builtin_forbidden_0symwr9.js",
+      "bytes": 651,
+      "sha256": "745d961eb0a89ae7b2c3e612db4842103715d55c7f713dcdb38f6b6927ae35e8"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/[turbopack]_runtime.js",
+      "bytes": 34233,
+      "sha256": "af883ca75907275440f41fc2cd31263271c0efdd25cd531c072a26e743bd8a32"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_next_dist_client_components_builtin_unauthorized_0l_sp0x.js",
+      "bytes": 664,
+      "sha256": "6d3cf58c004390aeeee602f63ba6d3ee985a6442ebdf82fec69528659eebb8f6"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/_next-internal_server_app__global-error_page_actions_0zi5s8-.js",
+      "bytes": 125,
+      "sha256": "c898e6139d76ae88f36ae1daa7cd2950dfd0eccaff3bea76692d9f4655d76914"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/[root-of-the-server]__0wyr19w._.js",
+      "bytes": 7389,
+      "sha256": "6bd8ed09a9473976b9b0f2fd00b7ecdd990cbff1344dd376e0e74b75f695ef86"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_next_dist_0qqttze._.js",
+      "bytes": 74592,
+      "sha256": "fd18a3f2ffa71ac4b24b8c798514744ec045dc53b4d6e0db6c235cfa1a3919cc"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/_next-internal_server_app_source-history_page_actions_05_mnev.js",
+      "bytes": 126,
+      "sha256": "7f1fc511bd45034377e176a086792a0951d46a67147c14da57d2f350dc924ad7"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/[root-of-the-server]__02l7d_r._.js",
+      "bytes": 220923,
+      "sha256": "3665b945d9e41d8f4884c31a74b198174364b7f0bc0ec7a87b6242d1229bd58c"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/app_11w32dz._.js",
+      "bytes": 1383,
+      "sha256": "471145d6c6ba4859c9d1d74d10e2751c8df4b138950e894636d24f47e7ef2f32"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/_1z_h59k._.js",
+      "bytes": 122426,
+      "sha256": "564bbf1d679b1c41830b55fada9141102df874bfcf1c59d46af252becf126708"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_12cvwrh.js",
+      "bytes": 23070,
+      "sha256": "6598eb76a4b5f5a098852aff201716f15168fcd42db9825af7c884b7794b275c"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/_0-wcr1n._.js",
+      "bytes": 122426,
+      "sha256": "1d35122043fda51777b0237adba47621d73741528e4be56351afa71535802b73"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_next_dist_client_components_builtin_global-error_0-o-goa.js",
+      "bytes": 508,
+      "sha256": "aa15dcd629244a4cc46f0c7d7b40d491cbe1c0a33ae3c1a74e749a5c13d52452"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_next_dist_client_components_0wpq8j3._.js",
+      "bytes": 2520,
+      "sha256": "a771453dc092bf6b813a262ffec68042e43402c691f9a40f3669e49ca555c10c"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/app_page_tsx_0pxmutw._.js",
+      "bytes": 142025,
+      "sha256": "cc5e5ed6d0984b9bcf71a1db4c2ccbf3f433197242d27ed743d798ae537f1c17"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/_next-internal_server_app__not-found_page_actions_0pt47yr.js",
+      "bytes": 122,
+      "sha256": "174b05d9df2550c3ea4fe731a2750d7e0e93465ab60d2fac0cc47f127c0de36b"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/[root-of-the-server]__1vpuxnd._.js",
+      "bytes": 14469,
+      "sha256": "167e65f87f8ede9be99ad4a3bacd375acfd4c30862d88741735fa74c34124a95"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_00rt9jn.js",
+      "bytes": 23051,
+      "sha256": "48670f73bef98f9e64ed727530b9dd00cc15b86d3085114f3838dd0b8be3a551"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/_next-internal_server_app_page_actions_0hhsz1j.js",
+      "bytes": 111,
+      "sha256": "76f655a65309e9ac85bfa9199f012d77aad022a32973f49ab855a3c87e5fd6e9"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/[root-of-the-server]__1y5s__6._.js",
+      "bytes": 2916,
+      "sha256": "2487293e659a581e9e0a247bdd50bc28cf76592b1b553031d67fe4ca2017d5fc"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/[root-of-the-server]__08buxbo._.js",
+      "bytes": 2170,
+      "sha256": "8521a4ec4cc5889149ac5955e63647e31af61ec00646c37f5b1e59c4b396abf5"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/app_source-history_page_tsx_1naj1sw._.js",
+      "bytes": 17142,
+      "sha256": "58880f7c1951e87cc4b7dd813ebbe547ebfd7129d5d0c3c2d34381c82990d24b"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_19--w_z.js",
+      "bytes": 22673,
+      "sha256": "d7275a7d678e23605766a1054f58fd0ebf53aa217f4c1341b246371cc9eacca7"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/[root-of-the-server]__0ln09ua._.js",
+      "bytes": 1572,
+      "sha256": "8c3053bc72d2dc19669d35c1342cc285e6731f191c1c891cecdccdd133905125"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/[root-of-the-server]__1tg65_0._.js",
+      "bytes": 3014,
+      "sha256": "77b8273d72ed7de41ca2651540789e54463160a0baf9d798226aa380be9cba44"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/chunks/ssr/[root-of-the-server]__1dky4g0._.js",
+      "bytes": 6169,
+      "sha256": "13e48182c7cc457853cfc36004db2de8523f3d6a1e1b6d7c7cf1e780e7e0a6aa"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/page_client-reference-manifest.js",
+      "bytes": 7850,
+      "sha256": "8355850ac20ed0155040bf011dee5e79d769a740e1251f179a47f5e0acecee24"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/page.js",
+      "bytes": 876,
+      "sha256": "3f27d0f14e33527aa2509bf5f5051da250744b3931c7481e14629443266f0a91"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/_not-found/page_client-reference-manifest.js",
+      "bytes": 6818,
+      "sha256": "aff7ea4f8311ddfe1378c84e38008bfac94cc9aa8bd8b81b94496969147b17c1"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/_not-found/page.js",
+      "bytes": 803,
+      "sha256": "9621b9e3fc4cf3bdfd416f8a73c6a9387e45ca3bdfd073c6ca949dc5f6d50eae"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/source-history/page_client-reference-manifest.js",
+      "bytes": 7827,
+      "sha256": "9bb77e33bb4772e5998a0383aedc36ef6703698636c922f3cc708c8a0f28057b"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/source-history/page.js",
+      "bytes": 909,
+      "sha256": "d404da1ec102ea0809bbfb2710933f3a64bcbf90d79ca3d4f944a9ead07abd2a"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/_global-error/page_client-reference-manifest.js",
+      "bytes": 5924,
+      "sha256": "77e000e3cc6b89e3bd184379411c1402a9b772eaac0bb60d18a08e9c1552c5f9"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/_global-error/page.js",
+      "bytes": 593,
+      "sha256": "ae61678672c6a347d78357ed773e00ff1d54821e06a91cc7f864fbf916f239be"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/api/[...path]/route_client-reference-manifest.js",
+      "bytes": 318,
+      "sha256": "498902fabaf435b3b3759719b845890e082ca5965891308a54b0c66ea9c0e97b"
+    },
+    {
+      "path": "frontend/.next-before-history-20261109/server/app/api/[...path]/route.js",
+      "bytes": 336,
+      "sha256": "5db9a0cd8abb56015243423f179339df4021bf32122425bf7a4cd4c19e6df7a5"
+    },
+    {
+      "path": "productions/kebenaran-kebaikan-repair/render_proof.py",
+      "bytes": 5056,
+      "sha256": "da8e564732cf921734d54e38ef7ece527c4c180bee33c017d7411697cab7f34f"
+    }
+  ],
+  "dependency_manifests": {
+    "frontend/package.json": {
+      "dependencies": {
+        "lucide-react": "^0.561.0",
+        "next": "^16.1.0",
+        "react": "^19.2.3",
+        "react-dom": "^19.2.3",
+        "react-hot-toast": "^2.6.0",
+        "three": "0.181.2"
+      },
+      "devDependencies": {
+        "@types/node": "^24.10.0",
+        "@types/react": "^19.2.7",
+        "@types/react-dom": "^19.2.3",
+        "@types/three": "0.181.0",
+        "typescript": "^5.9.3"
+      }
+    },
+    "backend/remotion/package.json": {
+      "dependencies": {
+        "@hypit/hypit": "0.3.1",
+        "@remotion/bundler": "4.0.538",
+        "@remotion/renderer": "4.0.538",
+        "react": "19.2.3",
+        "react-dom": "19.2.3",
+        "remotion": "4.0.538"
+      },
+      "devDependencies": {}
+    },
+    "backend/motlab/package.json": {
+      "dependencies": {
+        "@motlab/cli": "0.3.0"
+      },
+      "devDependencies": {}
+    }
+  },
+  "requirements_declarations": {
+    "backend/requirements-free-animation.txt": [
+      "torch==2.8.0",
+      "torchvision==0.23.0",
+      "diffusers==0.35.2",
+      "transformers==4.56.2",
+      "accelerate==1.10.1",
+      "safetensors==0.6.2",
+      "sentencepiece==0.2.1",
+      "ftfy==6.3.1",
+      "Pillow>=10.2,<13",
+      "numpy>=1.26,<3",
+      "opencv-python-headless==4.10.0.84",
+      "imageio-ffmpeg==0.6.0"
+    ],
+    "backend/requirements-gpu.txt": [
+      "nvidia-cublas-cu12>=12,<13; platform_system == \"Linux\" and platform_machine == \"x86_64\"",
+      "nvidia-cudnn-cu12>=9,<10; platform_system == \"Linux\" and platform_machine == \"x86_64\""
+    ],
+    "backend/requirements.txt": [
+      "faster-whisper==1.2.1",
+      "av>=11,<19",
+      "fastapi==0.125.0",
+      "httpx==0.28.1",
+      "imageio-ffmpeg==0.6.0",
+      "pydantic==2.13.4",
+      "python-multipart==0.0.20",
+      "python-slugify==8.0.4",
+      "rich==15.0.0",
+      "opencv-python-headless==4.10.0.84",
+      "numpy>=1.26,<3",
+      "Pillow>=10.2,<13",
+      "playwright>=1.64.1,<2.0.0",
+      "psutil==5.9.8",
+      "uvicorn==0.38.0",
+      "yt-dlp[default]==2026.8.19",
+      "edge-tts>=7.3.1,<8.0.0",
+      "pytest==8.3.4",
+      "hijridate==2.5.0"
+    ]
+  },
+  "requirements_unique_declarations": 29,
+  "import_edges": 3612,
+  "dynamic_references": 7,
+  "errors": [],
+  "untracked_source_checkpoint": [
+    "backend/cinematic_audio_mix.py",
+    "backend/cinematic_direction.py",
+    "backend/cinematic_identity.py",
+    "backend/cinematic_media_qc.py",
+    "backend/local_video_gateway_runtime.py",
+    "backend/tests/test_cinematic_audio_mix.py",
+    "backend/tests/test_cinematic_identity.py",
+    "backend/tests/test_cinematic_media_qc.py",
+    "backend/tests/test_local_video_gateway_runtime.py"
+  ],
+  "memory": {
+    "MemTotal": 16450924544,
+    "MemAvailable": 1303818240,
+    "SwapTotal": 18598400000,
+    "SwapFree": 23175168
+  },
+  "deletions": [],
+  "removed_dependencies": [],
+  "removed_legacy_engines": [],
+  "mutated_runtime_settings": false
+}

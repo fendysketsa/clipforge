@@ -8,6 +8,11 @@ import facebook_3d_motion as motion
 from gpu_lease import generation_gpu
 
 
+@pytest.fixture(autouse=True)
+def isolate_host_gateway_control(monkeypatch):
+    monkeypatch.setattr('local_video_gateway_runtime.synchronize',lambda:dict(state='held'))
+
+
 def test_native_video_frames_cover_duration_and_preserve_image_conditioning(tmp_path):
     source=tmp_path/'source.png';output=tmp_path/'native.avi'
     args=motion.command(source,output,'Same 3D character gently raises one hand.',2.0,42,256,448)
@@ -94,12 +99,27 @@ def test_unreviewed_model_files_never_make_motion_ready(tmp_path,monkeypatch):
     assert result['ready'] is False and result['motion_verified'] is False
 
 
+def test_old_boolean_only_art_acceptance_cannot_approve_updated_pipeline(tmp_path,monkeypatch):
+    model_dir=tmp_path/'models';model_dir.mkdir()
+    artifact=tmp_path/'accepted.mp4';artifact.write_bytes(b'old artifact')
+    (tmp_path/'motion-acceptance.json').write_text(json.dumps(dict(version=motion.VERSION,
+        motion_kind=motion.MOTION,style_preserved=True,body_motion_verified=True,
+        model_sha256=motion.ASSETS[0]['sha256'],artifact=str(artifact),artifact_sha256=motion.digest(artifact))))
+    monkeypatch.setattr(motion,'model_dir',lambda:model_dir)
+    monkeypatch.setattr(motion,'capabilities',lambda:dict(native_runtime_installed=True,
+        model_files_present=True,graphics_runtime_installed=True))
+    assert motion.gateway_readiness()['ready'] is False
+
+
 def test_verified_motion_cannot_skip_missing_graphics_runtime(tmp_path,monkeypatch):
     model_dir=tmp_path/'models';model_dir.mkdir()
     artifact=tmp_path/'accepted.mp4';artifact.write_bytes(b'previously verified motion')
     proof=dict(version=motion.VERSION,motion_kind=motion.MOTION,style_preserved=True,
         body_motion_verified=True,model_sha256=motion.ASSETS[0]['sha256'],
-        artifact=str(artifact),artifact_sha256=motion.digest(artifact))
+        artifact=str(artifact),artifact_sha256=motion.digest(artifact),pipeline_sha256=motion.pipeline_digest(),
+        temporal_qc={'passed':True},visual_quality={'passed':True},context='Observed local motion test')
+    monkeypatch.setattr('cinematic_media_qc.verify_shot',lambda *a:None)
+    monkeypatch.setattr('facebook_visual_quality.verify',lambda *a,**k:None)
     (tmp_path/'motion-acceptance.json').write_text(json.dumps(proof))
     monkeypatch.setattr(motion,'model_dir',lambda:model_dir)
     monkeypatch.setattr(motion,'capabilities',lambda:dict(native_runtime_installed=True,
@@ -150,3 +170,15 @@ def test_resource_floor_and_dynamic_vram_reserve(monkeypatch,free_vram,available
         result=motion.resources()
         assert result['vram_budget_gib']==expected
         assert result['memory_limit_bytes']==6*1024**3
+        assert result['cpu_count']>=1 and result['free_disk_bytes']>=2*1024**3
+
+
+def test_low_disk_holds_motion_before_allocating_native_process(monkeypatch):
+    from types import SimpleNamespace
+    original=Path.read_text
+    monkeypatch.setattr(Path,'read_text',lambda path,*a,**k:'MemAvailable: 4194304 kB\nSwapFree: 6291456 kB\n'
+        if str(path)=='/proc/meminfo' else original(path,*a,**k))
+    monkeypatch.setattr(motion.subprocess,'run',lambda *a,**k:SimpleNamespace(stdout='3584',returncode=0))
+    monkeypatch.setattr(motion.shutil,'disk_usage',lambda path:SimpleNamespace(free=500*1024**2))
+    with pytest.raises(ValueError,match='Ruang disk'):
+        motion.resources()

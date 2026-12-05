@@ -1,0 +1,6 @@
+{
+  "status": "failed",
+  "error": "ValueError",
+  "message": "Gerak 3D menunggu RAM/VRAM bebas. Pekerjaan ditahan, bukan diganti gambar diam.",
+  "publication_allowed": false
+}

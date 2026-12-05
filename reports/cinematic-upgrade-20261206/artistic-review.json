@@ -1,0 +1,21 @@
+{
+  "decision": "REPAIR_ONCE",
+  "reviewer": "decoded_frame_visual_inspection",
+  "media_sha256": "ddfa04b679b5222b5eb87e5604cb58cc866809cd163d6c324b960dedaf56af73",
+  "reference_sha256": "3539a07735fc6795dc3328cece7ff560554c1b3586b37cf1ed4cd292220cc7b0",
+  "publication_allowed": false,
+  "inspected_frame_indices": [
+    0,
+    15,
+    30,
+    45,
+    59
+  ],
+  "defects": [
+    "Requested sleeve action became pulling the shirt hem.",
+    "Reference button row is largely missing from the generated uniform."
+  ],
+  "evidence": "Reference and five final decoded frames compared in final-motion-contact.jpg.",
+  "repair_attempts": 1,
+  "max_repairs": 1
+}

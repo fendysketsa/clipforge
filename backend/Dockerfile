@@ -50,6 +50,8 @@ RUN apt-get update \
       fonts-noto-core \
       espeak-ng \
       procps \
+      dbus-bin \
+      util-linux \
       unzip \
       xz-utils \
       libx11-6 \

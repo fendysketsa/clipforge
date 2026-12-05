@@ -1,0 +1,31 @@
+{
+  "decision": "DROP_SOURCE",
+  "scope": "current_render_after_one_visual_repair",
+  "reviewer": "decoded_frame_visual_inspection",
+  "publication_allowed": false,
+  "media_sha256": "b451345261dbc24b4d9345f5285f92972b5cb68069d185f023c9ae493a7400c2",
+  "reference_sha256": "3539a07735fc6795dc3328cece7ff560554c1b3586b37cf1ed4cd292220cc7b0",
+  "inspected_frame_indices": [
+    0,
+    15,
+    30,
+    45,
+    59
+  ],
+  "comparison": "repair-final-contact.jpg",
+  "repair_attempts": 1,
+  "max_repairs": 1,
+  "mechanical_qc_passed": true,
+  "evidence": [
+    "Button row is restored and remains visible through the sampled final frames.",
+    "The master has a sewing machine and a blue right-hand window; the new shot replaces them with a different wall/doorway arrangement.",
+    "Initial camera composition and body orientation differ from the requested unchanged master framing.",
+    "Near the end, the arms spread outward instead of inspecting sleeve-covered hands."
+  ],
+  "defects": [
+    "Recurring room/prop layout and master blocking are not preserved.",
+    "The instructed sleeve action is not faithfully realized."
+  ],
+  "final_story_preview_accepted": false,
+  "third_attempt_started": false
+}

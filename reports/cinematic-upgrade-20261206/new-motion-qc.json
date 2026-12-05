@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "policy_sha256": "c3f8965a447ad3981a120323d2c3c63360a7b65bb5b252e7df932c255a2a1072",
+  "media_sha256": "ddfa04b679b5222b5eb87e5604cb58cc866809cd163d6c324b960dedaf56af73",
+  "passed": true,
+  "issues": [],
+  "decoded_frames": 60,
+  "fps": 30.0,
+  "width": 1080,
+  "height": 1920,
+  "duration_seconds": 2.0,
+  "duplicate_ratio": 0.254237,
+  "black_frames": 0,
+  "longest_static_seconds": 0.0,
+  "maximum_subject_change": 0.201783,
+  "maximum_exposure_step": 1.0,
+  "maximum_chroma_step": 1.122,
+  "semantic_checks": "requires_independent_visual_review",
+  "publication_allowed": false
+}

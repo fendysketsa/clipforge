@@ -99,6 +99,10 @@ def test_two_minute_author_locks_narrative_before_two_small_visual_batches(long_
         for scene in batch['scenes']:
             for shot in scene['shots']:
                 shot['motion_prompt']='The same 3D character gently turns and gestures, fixed camera and unchanged clothing.'
+                shot['performance']=dict(objective='Reveal the clue.', emotion='Curious and cautious.',
+                    action='Turn toward the clue.',initial_pose='Looking forward.',final_pose='Looking at the clue.',
+                    object_interaction='Hold the lamp steadily.',environment_motion='Curtain moves softly.',
+                    lighting='Warm practical lamp, fixed exposure and white balance.',sound_effects='none',transition='cut')
     for scene in raw['production']['scenes']:scene.pop('shots')
     responses=iter([raw,*visual]);calls=[]
     def complete(*args,**kwargs):

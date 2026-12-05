@@ -106,18 +106,28 @@ def capabilities():
                                (model_dir()/a['name']).stat().st_size==a['size'] for a in ASSETS),
         graphics_finishing_version=graphics_version,graphics_runtime_installed=graphics_installed(),
         artistic_acceptance='requires_real_render_and_independent_review',
-        motion_verified=False,paid_fallback=False,still_fallback=False)
+        motion_verified=False,paid_fallback=False,still_fallback=False,
+        loaded_pipeline_sha256=LOADED_PIPELINE_SHA256)
 
 
 def gateway_readiness():
+    from cinematic_media_qc import verify_shot as verify_temporal
     result=capabilities()
     try:
         proof=json.loads((model_dir().parent/'motion-acceptance.json').read_text())
+        if not isinstance(proof,dict):raise ValueError('Bukti gerak bukan object.')
         artifact=Path(proof['artifact'])
-        passed=(proof.get('version')==VERSION and proof.get('motion_kind')==MOTION
+        passed=(LOADED_PIPELINE_SHA256==pipeline_digest()
+                and proof.get('version')==VERSION and proof.get('motion_kind')==MOTION
                 and proof.get('style_preserved') is True and proof.get('body_motion_verified') is True
                 and proof.get('model_sha256')==ASSETS[0]['sha256']
+                and proof.get('pipeline_sha256')==pipeline_digest()
                 and artifact.is_file() and digest(artifact)==proof.get('artifact_sha256'))
+        if passed:
+            verify_temporal(artifact,proof.get('temporal_qc'))
+            import facebook_visual_quality as quality
+            quality.verify(artifact,proof.get('visual_quality'),proof['context'],
+                           reference=proof.get('reference'),moving=True)
     except (OSError,ValueError,KeyError,TypeError):
         passed=False
     result.update(motion_verified=passed,ready=bool(passed and result['native_runtime_installed']
@@ -147,6 +157,7 @@ def prepare(plan):
 
 
 def resources():
+    import tempfile
     memory=dict(row.split(':',1) for row in Path('/proc/meminfo').read_text().splitlines())
     available=int(memory['MemAvailable'].split()[0])*1024
     swap=int(memory['SwapFree'].split()[0])*1024
@@ -155,11 +166,15 @@ def resources():
     free=int(p.stdout.strip().splitlines()[0])*1024**2
     if available<3*1024**3 or available+swap<9*1024**3 or free<1800*1024**2:
         raise ValueError('Gerak 3D menunggu RAM/VRAM bebas. Pekerjaan ditahan, bukan diganti gambar diam.')
+    disk_free=min(shutil.disk_usage(model_dir().parent).free,shutil.disk_usage(tempfile.gettempdir()).free)
+    if disk_free<2*1024**3:
+        raise ValueError('Ruang disk render lokal kurang dari 2 GiB; hasil dan cache lama dipertahankan.')
     if not shutil.which('systemd-run') or subprocess.run(
             ['systemctl','--user','is-system-running'],capture_output=True,timeout=10).returncode not in (0,1):
         raise ValueError('Pembatas memori render lokal belum tersedia.')
     budget=min(2.6,math.floor((free/1024**3-.5)*10)/10)
     return dict(available_ram_bytes=available,free_swap_bytes=swap,free_vram_bytes=free,vram_budget_gib=budget,
+                cpu_count=os.cpu_count() or 1,free_disk_bytes=disk_free,
                 memory_limit_bytes=6*1024**3,swap_limit_bytes=3*1024**3)
 
 
@@ -268,20 +283,21 @@ def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollam
                 raise
     if code or not native.is_file():
         raise ValueError('Generator gerak lokal gagal; lihat log render. Tidak diganti zoom atau kartun 2D.')
-    subprocess.run(['ffmpeg','-v','error','-y','-i',str(native),'-vf','fps=30',
-        '-frames:v',str(round(seconds*30)),'-an',
-        *video_crf_encode_args('18','fast',extra_args=['-movflags','+faststart']),
-        str(output)],check=True,capture_output=True,timeout=180)
+    finishing=None
+    if pilot:
+        subprocess.run(['ffmpeg','-v','error','-y','-i',str(native),'-vf','fps=30',
+            '-frames:v',str(round(seconds*30)),'-an',
+            *video_crf_encode_args('18','fast',extra_args=['-movflags','+faststart']),
+            str(output)],check=True,capture_output=True,timeout=180)
+    else:
+        from facebook_graphics import finish
+        finishing=finish(native,output,expected_frames=round(seconds*30))
+        width,height=finishing['width'],finishing['height']
     info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(output)]))
     video=next(v for v in info['streams'] if v['codec_type']=='video')
-    if (int(video['width']),int(video['height']))!=(width,height) or float(info['format']['duration'])<seconds:
+    if ((int(video['width']),int(video['height']))!=(width,height)
+            or abs(float(info['format']['duration'])-seconds)>1/30+.001):
         raise ValueError('Video gerak tidak mencakup durasi atau ukuran yang diminta.')
-    finishing=None
-    if not pilot:
-        from facebook_graphics import finish
-        raw=output.with_suffix('.raw.mp4');output.replace(raw)
-        finishing=finish(raw,output)
-        width,height=finishing['width'],finishing['height']
     receipt=dict(version=VERSION,motion_kind=MOTION,models=models,source_sha256=digest(source),
         output_sha256=digest(output),prompt=prompt,width=width,height=height,seconds=seconds,
         wall_seconds=round(time.time()-started,2),resources=readiness,pilot_only=pilot,seed=seed,
@@ -306,6 +322,7 @@ def render_shot(source,output,prompt,frames,seed,*,progress=None):
     boundaries=[round(i*frames/count) for i in range(count+1)]
     paths=[];receipts=[];reference=source
     import facebook_visual_quality as visual_quality
+    from facebook_graphics import VERSION as finishing_version
     for index in range(count):
         part=directory/f'{index:03}.mp4'
         stamp=part.with_suffix('.motion.json')
@@ -322,10 +339,10 @@ def render_shot(source,output,prompt,frames,seed,*,progress=None):
                 dict(name=a['name'],sha256=a['sha256'],revision=a['revision']) for a in ASSETS]
             and metadata.get('output_sha256')==digest(part)
             and metadata.get('pipeline_sha256')==pipeline_digest())
-        valid=valid and (metadata.get('finishing') or {}).get('version')==1
+        valid=valid and (metadata.get('finishing') or {}).get('version')==finishing_version
         quality=visual_quality.checked_asset(part,prompt,prompt,(seed+index)%2147483647,
             lambda text,value:animate(reference,part,text,seconds,value),reference=reference,moving=True,
-            reuse_existing=valid,contract=dict(seconds=seconds,models=ASSETS,finishing_version=1,
+            reuse_existing=valid,contract=dict(seconds=seconds,models=ASSETS,finishing_version=finishing_version,
                 pipeline_sha256=pipeline_digest()),progress=progress)
         decoded=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',
             '-count_frames','-show_entries','stream=nb_read_frames','-of','json',str(part)],timeout=60))
@@ -340,9 +357,12 @@ def render_shot(source,output,prompt,frames,seed,*,progress=None):
     listing=directory/'concat.txt';listing.write_text(''.join(f"file '{p.name}'\n" for p in paths))
     subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(listing),
         '-c','copy','-movflags','+faststart',str(output)],capture_output=True,check=True,timeout=90)
+    from cinematic_media_qc import require_shot
+    temporal=require_shot(output,expected_frames=frames)
     return dict(version=VERSION,motion_kind=MOTION,frames=frames,segments=receipts,
                 source_sha256=digest(source),prompt=prompt,seed=seed,
-                output_sha256=digest(output),models=[dict(name=a['name'],sha256=a['sha256']) for a in ASSETS])
+                output_sha256=digest(output),models=[dict(name=a['name'],sha256=a['sha256']) for a in ASSETS],
+                temporal_qc=temporal)
 
 
 def verify_shot(output,stamp,reference=None):
@@ -351,6 +371,8 @@ def verify_shot(output,stamp,reference=None):
             or stamp.get('motion_kind')!=MOTION or stamp.get('output_sha256')!=digest(output)
             or stamp.get('models')!=[dict(name=a['name'],sha256=a['sha256']) for a in ASSETS]):
         raise ValueError('Bukti animasi 3D tidak valid.')
+    from cinematic_media_qc import verify_shot as verify_temporal
+    verify_temporal(output,stamp.get('temporal_qc'))
     clips=stamp.get('segments')
     if not isinstance(clips,list) or not 1<=len(clips)<=4 or sum(c['frames'] for c in clips)!=stamp['frames']:
         raise ValueError('Bukti segmen animasi tidak lengkap.')
@@ -371,11 +393,16 @@ def gateway_url():
 
 
 def require_provider():
+    from facebook_graphics import VERSION as finishing_version
     try:
+        if os.environ.get('CLIPFORGE_SERVICE')=='backend':
+            from local_video_gateway_runtime import synchronize
+            synchronize()
         with urlopen(gateway_url(),timeout=8) as response:
             result=json.load(response)
-        if (result.get('version')!=VERSION or result.get('ready') is not True
-                or result.get('graphics_finishing_version')!=1):
+        if (not isinstance(result,dict) or result.get('version')!=VERSION or result.get('ready') is not True
+                or result.get('graphics_finishing_version')!=finishing_version
+                or result.get('loaded_pipeline_sha256')!=pipeline_digest()):
             raise ValueError('Model/runtime atau uji gerak 3D belum siap.')
         return result
     except (OSError,ValueError) as exc:
@@ -410,7 +437,8 @@ def animate(source,output,prompt,seconds,seed,*,pilot=False):
             or receipt.get('output_sha256')!=hashlib.sha256(binary).hexdigest()
             or receipt.get('source_sha256')!=hashlib.sha256(image.getvalue()).hexdigest()):
         raise ValueError('Bukti video gerak tidak cocok dengan permintaan.')
-    if not pilot and ((receipt.get('finishing') or {}).get('version')!=1
+    from facebook_graphics import VERSION as finishing_version
+    if not pilot and ((receipt.get('finishing') or {}).get('version')!=finishing_version
             or (receipt.get('width'),receipt.get('height'))!=expected_geometry):
         raise ValueError('Video belum melewati peningkatan detail dan penghalusan grafis lokal.')
     output.parent.mkdir(parents=True,exist_ok=True)
@@ -423,4 +451,11 @@ def animate(source,output,prompt,seconds,seed,*,pilot=False):
 
 def pipeline_digest():
     import facebook_graphics
-    return hashlib.sha256((digest(__file__)+digest(facebook_graphics.__file__)).encode()).hexdigest()
+    import cinematic_media_qc
+    return hashlib.sha256((digest(__file__)+digest(facebook_graphics.__file__)+
+                           digest(cinematic_media_qc.__file__)).encode()).hexdigest()
+
+
+# Bind readiness to code actually imported by this process, not just new files
+# visible on disk while an older gateway continues running.
+LOADED_PIPELINE_SHA256=pipeline_digest()
