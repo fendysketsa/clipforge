@@ -575,5 +575,6 @@ from contextlib import contextmanager
 @contextmanager
 def api_job_capacity(api):
     # Called before registering the new job, without holding this lock during IO.
-    with api.jobs_lock:available=sum(job.status in {'queued','running'} for job in api.jobs.values())<2
+    limit=max(1,api.env_int('FACEBOOK_MAX_ACTIVE_JOBS',2))
+    with api.jobs_lock:available=sum(job.status in {'queued','running'} for job in api.jobs.values())<limit
     yield available

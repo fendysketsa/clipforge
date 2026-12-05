@@ -21934,12 +21934,13 @@ def queue_auto_viral_clip_job(job_request: ClipJobRequest, *, source_recovery_pa
     )
     long_modes = {"highlight_5m", "long_animate"}
     incoming_long = job_request.clip_mode in long_modes
+    # Operators on a small laptop can force one job at a time; the default keeps
+    # the independent Short/Long lanes so neither lane starves the other.
+    parallel_lanes = env_bool("FENDY_CLIPPER_ALLOW_PARALLEL_LANES", True)
     with jobs_lock:
-        # Long and Short are independent lanes in both directions: a Short must
-        # not hold a Long render hostage (and vice versa). Two renders in the
-        # same lane still never compete; each lane has its own worker slot.
         if any(item.status in {"queued", "running"}
-               and ((incoming_long and item.request.clip_mode in long_modes)
+               and (not parallel_lanes
+                    or (incoming_long and item.request.clip_mode in long_modes)
                     or (not incoming_long and item.request.clip_mode not in long_modes))
                for item in jobs.values()):
             job_secrets.pop(job_id, None)
