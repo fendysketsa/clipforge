@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="880" viewBox="0 0 940 880" role="img" aria-labelledby="title desc">
+  <title id="title">Storyboard contoh animasi cerita moral 1 menit</title>
+  <desc id="desc">Enam panel storyboard orisinal "Seragam yang Terlalu Besar" bergaya animasi cerita moral Indonesia.</desc>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F0DFC5"/>
+      <stop offset="1" stop-color="#E2CBA9"/>
+    </linearGradient>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4A3426"/>
+      <stop offset="1" stop-color="#2A1D15"/>
+    </linearGradient>
+    <linearGradient id="corridor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DCE8E0"/>
+      <stop offset="1" stop-color="#BFD3C8"/>
+    </linearGradient>
+    <linearGradient id="morning" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBE9C8"/>
+      <stop offset="1" stop-color="#F0C98E"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFD27A" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFD27A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF3D6" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFF3D6" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="panelClip">
+      <rect width="280" height="400" rx="14"/>
+    </clipPath>
+    <style>
+      .cap { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 11px; fill: #F8EEDD; }
+      .capSmall { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9px; fill: #D9C4A6; letter-spacing: .4px; }
+      .num { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 10px; font-weight: bold; fill: #2A1D15; }
+    </style>
+  </defs>
+
+  <rect width="940" height="880" fill="#1E1611"/>
+
+  <!-- Panel 1: cermin -->
+  <g transform="translate(20,20)">
+    <g clip-path="url(#panelClip)">
+      <rect width="280" height="400" fill="url(#wall)"/>
+      <rect x="0" y="300" width="280" height="100" fill="#C9A87C"/>
+      <rect x="82" y="46" width="116" height="196" rx="58" fill="#CFE3DD" stroke="#8A6B4F" stroke-width="7"/>
+      <path d="M100 70 q30 -16 58 4" stroke="#FFFFFF" stroke-width="5" fill="none" opacity=".7" stroke-linecap="round"/>
+      <circle cx="140" cy="196" r="21" fill="#3E2A20"/>
+      <path d="M118 216 q22 -10 44 0 l6 34 q-28 10 -56 0 z" fill="#3E2A20"/>
+      <rect x="106" y="222" width="68" height="92" rx="8" fill="#FBF3E6" stroke="#B9A48C" stroke-width="2"/>
+      <path d="M106 232 q-12 34 -8 78 l16 2 q-2 -42 6 -70 z" fill="#FBF3E6" stroke="#B9A48C" stroke-width="2"/>
+      <path d="M174 232 q12 34 8 78 l-16 2 q2 -42 -6 -70 z" fill="#FBF3E6" stroke="#B9A48C" stroke-width="2"/>
+      <rect x="124" y="314" width="12" height="42" fill="#3E2A20"/>
+      <rect x="146" y="314" width="12" height="42" fill="#3E2A20"/>
+      <rect y="350" width="280" height="50" fill="#241812" opacity=".9"/>
+      <text class="capSmall" x="16" y="370">0-5 DTK</text>
+      <text class="cap" x="16" y="387">Raka di depan cermin</text>
+    </g>
+    <rect width="280" height="400" rx="14" fill="none" stroke="#E5D3BA" stroke-width="2"/>
+  </g>
+
+  <!-- Panel 2: ibu menjahit -->
+  <g transform="translate(330,20)">
+    <g clip-path="url(#panelClip)">
+      <rect width="280" height="400" fill="url(#night)"/>
+      <circle cx="205" cy="86" r="95" fill="url(#lampGlow)"/>
+      <path d="M205 40 v34" stroke="#8A6B4F" stroke-width="3"/>
+      <path d="M188 74 h34 l-8 20 h-18 z" fill="#E8A24B"/>
+      <rect x="30" y="268" width="220" height="14" rx="4" fill="#7A4B2A"/>
+      <rect x="54" y="282" width="10" height="70" fill="#5C3722"/>
+      <rect x="216" y="282" width="10" height="70" fill="#5C3722"/>
+      <circle cx="92" cy="176" r="19" fill="#2A1D15"/>
+      <path d="M74 196 q20 -10 38 0 l8 62 q-28 8 -52 0 z" fill="#2A1D15"/>
+      <rect x="120" y="230" width="86" height="38" rx="6" fill="#C8553D"/>
+      <circle cx="196" cy="248" r="15" fill="#E8A24B"/>
+      <rect x="128" y="256" width="64" height="8" rx="3" fill="#FBF3E6"/>
+      <path d="M160 222 v34" stroke="#D9C4A6" stroke-width="2"/>
+      <rect y="350" width="280" height="50" fill="#1A120D" opacity=".92"/>
+      <text class="capSmall" x="16" y="370">5-15 DTK</text>
+      <text class="cap" x="16" y="387">Ibu menjahit di bawah lampu</text>
+    </g>
+    <rect width="280" height="400" rx="14" fill="none" stroke="#E5D3BA" stroke-width="2"/>
+  </g>
+
+  <!-- Panel 3: ditertawakan -->
+  <g transform="translate(640,20)">
+    <g clip-path="url(#panelClip)">
+      <rect width="280" height="400" fill="url(#corridor)"/>
+      <rect x="20" y="150" width="70" height="90" rx="6" fill="#A8BFB3"/>
+      <rect x="190" y="150" width="70" height="90" rx="6" fill="#A8BFB3"/>
+      <rect x="110" y="120" width="60" height="120" rx="6" fill="#93AFA1"/>
+      <circle cx="90" cy="190" r="14" fill="#2F4F4A"/>
+      <path d="M78 204 q12 -6 24 0 l4 54 h-32 z" fill="#2F4F4A"/>
+      <circle cx="190" cy="186" r="14" fill="#2F4F4A"/>
+      <path d="M178 200 q12 -6 24 0 l4 58 h-32 z" fill="#2F4F4A"/>
+      <circle cx="140" cy="230" r="16" fill="#3E2A20"/>
+      <rect x="122" y="246" width="36" height="52" rx="5" fill="#FBF3E6" stroke="#B9A48C" stroke-width="2"/>
+      <path d="M122 252 q-8 20 -4 36 l10 1 q-2 -18 2 -30 z" fill="#FBF3E6" stroke="#B9A48C" stroke-width="2"/>
+      <path d="M158 252 q8 20 4 36 l-10 1 q2 -18 -2 -30 z" fill="#FBF3E6" stroke="#B9A48C" stroke-width="2"/>
+      <ellipse cx="88" cy="160" rx="22" ry="12" fill="#FFFFFF" opacity=".9"/>
+      <path d="M78 168 l-4 8 l10 -4 z" fill="#FFFFFF" opacity=".9"/>
+      <ellipse cx="196" cy="156" rx="20" ry="11" fill="#FFFFFF" opacity=".9"/>
+      <path d="M204 164 l4 8 l-10 -4 z" fill="#FFFFFF" opacity=".9"/>
+      <rect y="350" width="280" height="50" fill="#241812" opacity=".9"/>
+      <text class="capSmall" x="16" y="370">15-28 DTK</text>
+      <text class="cap" x="16" y="387">Raka malu dan menyembunyikan seragam</text>
+    </g>
+    <rect width="280" height="400" rx="14" fill="none" stroke="#E5D3BA" stroke-width="2"/>
+  </g>
+
+  <!-- Panel 4: ibu menemukan -->
+  <g transform="translate(20,460)">
+    <g clip-path="url(#panelClip)">
+      <rect width="280" height="400" fill="url(#wall)"/>
+      <rect x="0" y="300" width="280" height="100" fill="#B98F63"/>
+      <rect x="150" y="230" width="120" height="70" rx="6" fill="#8A6B4F"/>
+      <rect x="150" y="220" width="120" height="16" rx="6" fill="#F3E3CC"/>
+      <circle cx="70" cy="110" r="70" fill="url(#lampGlow)"/>
+      <path d="M70 70 v26" stroke="#8A6B4F" stroke-width="3"/>
+      <path d="M56 96 h28 l-6 16 h-16 z" fill="#E8A24B"/>
+      <circle cx="74" cy="176" r="18" fill="#3E2A20"/>
+      <path d="M58 194 q16 -8 32 0 l10 58 q-26 8 -52 0 z" fill="#3E2A20"/>
+      <path d="M62 250 q-16 22 -6 44 l14 4 q-6 -22 4 -40 z" fill="#3E2A20"/>
+      <path d="M86 250 q16 22 6 44 l-14 4 q6 -22 -4 -40 z" fill="#3E2A20"/>
+      <rect x="70" y="254" width="52" height="40" rx="5" fill="#FBF3E6" stroke="#B9A48C" stroke-width="2"/>
+      <path d="M70 264 h52" stroke="#C9B69C" stroke-width="1"/>
+      <rect y="350" width="280" height="50" fill="#241812" opacity=".9"/>
+      <text class="capSmall" x="16" y="370">28-40 DTK</text>
+      <text class="cap" x="16" y="387">Ibu tak bertanya, hanya merapikan jahitan</text>
+    </g>
+    <rect width="280" height="400" rx="14" fill="none" stroke="#E5D3BA" stroke-width="2"/>
+  </g>
+
+  <!-- Panel 5: koin -->
+  <g transform="translate(330,460)">
+    <g clip-path="url(#panelClip)">
+      <rect width="280" height="400" fill="#3A2A1E"/>
+      <circle cx="80" cy="100" r="40" fill="#E8A24B" opacity=".12"/>
+      <circle cx="210" cy="150" r="55" fill="#E8A24B" opacity=".08"/>
+      <path d="M40 260 q40 -30 100 -18 q60 12 100 -10 l0 60 q-60 26 -120 10 q-50 -14 -80 4 z" fill="#C98E63"/>
+      <path d="M42 260 q38 -26 98 -14 q60 12 100 -14" stroke="#E0A97C" stroke-width="4" fill="none"/>
+      <g fill="#F2C14E" stroke="#B8862A" stroke-width="1.5">
+        <circle cx="92" cy="238" r="11"/>
+        <circle cx="112" cy="230" r="11"/>
+        <circle cx="132" cy="236" r="11"/>
+        <circle cx="152" cy="228" r="11"/>
+        <circle cx="172" cy="236" r="11"/>
+      </g>
+      <g transform="rotate(-8 210 250)">
+        <rect x="182" y="214" width="70" height="86" rx="4" fill="#FBF3E6"/>
+        <path d="M194 232 h46 M194 244 h46 M194 256 h34 M194 268 h40" stroke="#B9A48C" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <rect y="350" width="280" height="50" fill="#241812" opacity=".9"/>
+      <text class="capSmall" x="16" y="370">40-52 DTK</text>
+      <text class="cap" x="16" y="387">Koin dan catatan di kantong dalam</text>
+    </g>
+    <rect width="280" height="400" rx="14" fill="none" stroke="#E5D3BA" stroke-width="2"/>
+  </g>
+
+  <!-- Panel 6: pelukan -->
+  <g transform="translate(640,460)">
+    <g clip-path="url(#panelClip)">
+      <rect width="280" height="400" fill="url(#morning)"/>
+      <circle cx="210" cy="80" r="110" fill="url(#sunGlow)"/>
+      <rect x="160" y="40" width="90" height="110" rx="6" fill="#F8E4B8" stroke="#8A6B4F" stroke-width="4"/>
+      <path d="M205 40 v110 M160 95 h90" stroke="#8A6B4F" stroke-width="4"/>
+      <rect x="0" y="300" width="280" height="100" fill="#D8A96F"/>
+      <circle cx="112" cy="196" r="20" fill="#3E2A20"/>
+      <path d="M92 216 q20 -10 40 0 l8 74 q-28 8 -56 0 z" fill="#3E2A20"/>
+      <circle cx="160" cy="182" r="23" fill="#4A3426"/>
+      <path d="M140 204 q20 -10 40 0 l10 86 q-30 8 -60 0 z" fill="#4A3426"/>
+      <path d="M120 236 q22 18 46 6" stroke="#3E2A20" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <rect y="350" width="280" height="50" fill="#241812" opacity=".9"/>
+      <text class="capSmall" x="16" y="370">52-60 DTK</text>
+      <text class="cap" x="16" y="387">Pelukan, lalu teks moral</text>
+    </g>
+    <rect width="280" height="400" rx="14" fill="none" stroke="#E5D3BA" stroke-width="2"/>
+  </g>
+</svg>
