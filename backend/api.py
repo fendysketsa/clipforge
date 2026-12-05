@@ -1680,6 +1680,12 @@ CRON_HUMOR_UNSAFE_SIGNALS = {
 # private footage, new channels, and operator-led experiments.
 AUTO_VIRAL_SCHEDULE_SOURCE_VIEW_FLOOR = 1_000
 
+# News Hot sources carry a stronger public-evidence bar before they may become
+# a cron Short: a news issue only earns a clip when the source already shows real
+# audience momentum beyond a bare curiosity spike, so the slot is never spent on
+# an asal-asalan (random) issue.
+NEWS_HOT_SOURCE_VIEW_FLOOR = 3_000
+
 # Search ideas inspired by YouTube's cross-topic "people also search" surface.
 # They are deliberately owned by the scheduler and describe original discussion,
 # testimony, or recap formats instead of asking for protected movie/TV footage.
@@ -18197,10 +18203,14 @@ def scheduled_source_view_rejection_reason(
     request: AutoViralRequest,
     info: dict[str, Any],
 ) -> str:
-    """Apply the 1K source-view floor only to unattended cron discovery."""
+    """Apply the source-view floor only to unattended cron discovery."""
     if not scheduled_auto_viral_discovery_active(run_id):
         return ""
     minimum_views = max(AUTO_VIRAL_SCHEDULE_SOURCE_VIEW_FLOOR, request.min_views)
+    if str(getattr(request, "cron_theme_key", "") or "") == NEWS_HOT_THEME:
+        # News Hot issues must cross a stronger audience bar (> 3K views) before
+        # they may become a cron clip; anything weaker is skipped as noise.
+        minimum_views = max(minimum_views, NEWS_HOT_SOURCE_VIEW_FLOOR)
     views = max(0, int(info.get("view_count") or 0))
     if views < minimum_views:
         return f"tayangan {views:,} di bawah minimum cron {minimum_views:,}"
@@ -21692,6 +21702,16 @@ def resolve_selected_auto_viral_sources(
         )
         if rejection_reason:
             raise RuntimeError(f"Pilihan #{rank} tidak aman: {rejection_reason}")
+        cron_view_rejection = scheduled_source_view_rejection_reason(
+            run_id, request, metadata
+        )
+        if cron_view_rejection:
+            # Pinned cron sources must clear the same audience bar as discovered
+            # ones: a scheduled clip never comes from a source under the floor.
+            raise RuntimeError(
+                f"Pilihan #{rank} tidak lolos gate sumber cron ({cron_view_rejection}): "
+                f"{metadata.get('title') or url}"
+            )
         duration = float(metadata.get("duration") or 0)
         if duration < request.min_source_duration or duration > request.max_source_duration:
             raise RuntimeError(

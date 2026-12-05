@@ -4218,6 +4218,84 @@ def test_source_view_floor_is_strict_for_every_cron_theme_but_not_manual(monkeyp
     ) == ""
 
 
+def test_news_hot_source_floor_requires_more_than_k_three_thousand_views(monkeypatch):
+    import api
+
+    request = api.AutoViralRequest(min_views=0, cron_theme_key=api.NEWS_HOT_THEME)
+    scheduled = api.AutoViralRun(
+        id="news-source-floor",
+        status="running",
+        trigger="schedule",
+        created_at=api.now_iso(),
+        updated_at=api.now_iso(),
+        request=request,
+    )
+    monkeypatch.setattr(
+        api,
+        "auto_viral_runs",
+        {scheduled.id: scheduled},
+    )
+
+    assert "di bawah minimum cron 3,000" in api.scheduled_source_view_rejection_reason(
+        scheduled.id,
+        request,
+        {"view_count": 2_999},
+    )
+    assert api.scheduled_source_view_rejection_reason(
+        scheduled.id,
+        request,
+        {"view_count": 3_000},
+    ) == ""
+
+
+def test_scheduled_pinned_cron_source_must_clear_view_floor(monkeypatch):
+    import api
+
+    request = api.AutoViralRequest(
+        source_urls=["https://www.youtube.com/watch?v=cGxP13qK0mA"],
+        cron_theme_key="minecraft_story",
+        min_views=0,
+    )
+    scheduled = api.AutoViralRun(
+        id="cron-pinned-source-floor",
+        status="running",
+        trigger="schedule",
+        created_at=api.now_iso(),
+        updated_at=api.now_iso(),
+        request=request,
+    )
+    monkeypatch.setattr(api, "auto_viral_runs", {scheduled.id: scheduled})
+    monkeypatch.setattr(api, "append_auto_viral_log", lambda *args, **kwargs: None)
+    metadata = {
+        "title": "Sumber Tanpa Momentum Publik",
+        "duration": 1800,
+        "definition": "hd",
+        "height": 1080,
+        "upload_date": datetime.now(timezone.utc).strftime("%Y%m%d"),
+        "view_count": 42,
+        "availability": "public",
+    }
+    monkeypatch.setattr(api, "fetch_youtube_metadata", lambda url: dict(metadata))
+    monkeypatch.setattr(
+        api, "viral_source_discovery_rejection_reason", lambda info, require_creative_commons=True: None,
+    )
+    monkeypatch.setattr(
+        api, "viral_search_hard_filter_rejection_reason", lambda info, request: "",
+    )
+    monkeypatch.setattr(
+        api, "viral_search_filter_rejection_reason", lambda info, request: "",
+    )
+    monkeypatch.setattr(
+        api, "niche_candidate_relaxation_reasons", lambda info, niche: [],
+    )
+    monkeypatch.setattr(
+        api, "compact_source_payload", lambda info, niche: dict(info),
+    )
+
+    with pytest.raises(RuntimeError, match="gate sumber cron"):
+        api.resolve_selected_auto_viral_sources(request, scheduled.id)
+
+
 def test_cron_humor_includes_conversational_comedy_podcasts():
     import api
 
