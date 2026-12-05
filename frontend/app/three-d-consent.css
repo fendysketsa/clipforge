@@ -1,0 +1,11 @@
+.threeDPromptBackdrop { position:fixed; inset:0; z-index:70; display:grid; place-items:center; padding:20px; background:#120d09b8; backdrop-filter:blur(3px); }
+.threeDPrompt { width:min(420px,100%); border:1px solid var(--border); border-radius:14px; padding:20px; background:var(--panel); color:var(--text-primary); box-shadow:0 18px 48px #00000040; }
+.threeDPrompt header { display:flex; align-items:center; gap:9px; color:var(--primary); }
+.threeDPrompt h2 { margin:0; font-size:16px; font-weight:600; }
+.threeDPrompt p { margin:12px 0; font-size:11px; line-height:1.8; color:var(--text-secondary); }
+.threeDPrompt small { display:flex; align-items:center; gap:6px; font-size:10px; color:var(--text-muted); }
+.threeDPromptActions { display:flex; gap:8px; margin-top:16px; }
+.threeDPromptActions button { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:38px; padding:9px 12px; border-radius:8px; font-size:11px; cursor:pointer; border:1px solid var(--border); }
+.threeDYes { background:var(--primary-soft); color:var(--primary); border-color:var(--primary) !important; }
+.threeDNo { background:transparent; color:var(--text-secondary); }
+.threeDPromptActions button:disabled { opacity:.55; cursor:default; }

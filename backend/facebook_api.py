@@ -56,6 +56,10 @@ class FacebookAutopilotInput(BaseModel):
     extra_story_time: str | None = Field(default=None,max_length=5)
 
 
+class ThreeDConsentInput(BaseModel):
+    answer: Literal['yes', 'no']
+
+
 class FacebookOriginalInput(BaseModel):
     request_id: str = Field(pattern=r'^[a-f0-9]{32}$')
     topic: str | None = Field(default=None,max_length=140)
@@ -591,6 +595,19 @@ def install(app, api):
             data.data['autopilot']=settings
             data.save()
         return runner.state()
+
+    @app.get('/api/facebook/3d-consent')
+    def three_d_consent_status():
+        import three_d_consent
+        return three_d_consent.status()
+
+    @app.post('/api/facebook/3d-consent')
+    def three_d_consent_answer(request: ThreeDConsentInput):
+        import three_d_consent
+        try:
+            return three_d_consent.answer(request.answer)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.get('/api/facebook/activity')
     def weekly_activity():

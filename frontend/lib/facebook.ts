@@ -12,6 +12,11 @@ export type FacebookConfig = {
   niches: {key: string; label: string; brief: string; queries: string[]}[];
   story_styles?: FacebookStoryStyle[]; topic_bank?: FacebookTopicBankRow[];
 };
+export type ThreeDConsent = {
+  version: number; question: string; due: boolean; allowed: boolean;
+  answer: '' | 'yes' | 'no'; answered_at?: string | null; interval_hours: number;
+  next_prompt_at?: string | null;
+};
 export type FacebookProduction = {job: ClipJob; results: {clip_url: string; caption: string}[]};
 export type FacebookUpload = {
   id: string; job_id: string; clip_url: string; clip_name: string;
