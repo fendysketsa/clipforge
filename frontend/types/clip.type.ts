@@ -513,6 +513,42 @@ export type YouTubeConfig = {
   active_upload_id?: string | null;
 };
 
+export type DailyBoostAction = {
+  kind: "remix" | "repair";
+  video_id: string;
+  url?: string;
+  title?: string;
+  reason?: string;
+  status?: string;
+  job_status?: string;
+  job_id?: string;
+  manifest?: string;
+  artifacts?: string[];
+  error?: string;
+  signals?: Record<string, unknown>;
+};
+
+export type DailyBoostSnapshot = {
+  enabled: boolean;
+  day: string;
+  timezone: string;
+  per_day: number;
+  hard_max_per_day: number;
+  remaining: number;
+  start_hour_wib: number;
+  channel_id: string;
+  actions: DailyBoostAction[];
+  plan: DailyBoostAction[];
+  candidate_count: number;
+  channel_median_views_per_day: number;
+  channel_videos: number;
+  remix_duration_seconds: [number, number];
+  error: string;
+  note: string;
+  status?: string;
+  executed?: Array<{ kind: string; video_id: string; status: string }>;
+};
+
 export type YouTubeUploadJob = {
   attention_archived_at?: string | null;
   attention_disposition?: string;

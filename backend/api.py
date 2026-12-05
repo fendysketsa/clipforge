@@ -69,6 +69,7 @@ import long_video_qc
 import retention_loop
 import cron_source_policy
 from cron_activity import summarize_activity
+import daily_boost
 import daily_cron_plan
 import dashboard_payload
 import render_process
@@ -27609,6 +27610,573 @@ def queue_scheduled_upload_recoveries_once() -> dict[str, int]:
     return counts
 
 
+# ---------------------------------------------------------------------------
+# Daily Boost: one remix plus one repair per Asia/Jakarta day (maximum two).
+# The planner and quota live in ``daily_boost.py``; this block only performs the
+# YouTube-side work and never exceeds the two-slot budget.
+# ---------------------------------------------------------------------------
+
+_daily_boost_state_lock = threading.Lock()
+_daily_boost_channel_cache: dict[str, Any] = {"at": 0.0, "channel_id": "", "videos": [], "error": ""}
+_daily_boost_channel_id_cache: dict[str, Any] = {"at": 0.0, "handle": "", "id": ""}
+_daily_boost_last_attempt = 0.0
+
+
+def daily_boost_state_path() -> Path:
+    configured = os.environ.get("DAILY_BOOST_STATE_PATH", "").strip()
+    if not configured:
+        return BASE_DIR / "data" / "daily_boost.json"
+    candidate = Path(configured)
+    return candidate / "daily_boost.json" if candidate.is_dir() else candidate
+
+
+def daily_boost_enabled() -> bool:
+    return env_bool("DAILY_BOOST_ENABLED", False)
+
+
+def daily_boost_per_day() -> int:
+    """The product ceiling is two actions a day, regardless of configuration."""
+    return max(1, min(daily_boost.HARD_MAX_PER_DAY, env_int("DAILY_BOOST_PER_DAY", 2)))
+
+
+def daily_boost_start_hour_wib() -> int:
+    return max(0, min(23, env_int("DAILY_BOOST_START_HOUR_WIB", 9)))
+
+
+def daily_boost_remix_duration() -> tuple[float, float]:
+    # ClipJobRequest clamps Shorts to the product floor, so expose the effective
+    # window instead of pretending a ten-second render is supported.
+    floor = float(SHORT_GROWTH_MIN_SECONDS)
+    ceiling = float(SHORT_GROWTH_MAX_SECONDS)
+    minimum = max(floor, float(env_int("DAILY_BOOST_REMIX_MIN_SECONDS", 25)))
+    maximum = min(ceiling, float(env_int("DAILY_BOOST_REMIX_MAX_SECONDS", 40)))
+    if maximum <= minimum:
+        minimum, maximum = floor, float(SHORT_DEFAULT_MAX_SECONDS)
+    return minimum, maximum
+
+
+def daily_boost_channel_id() -> str:
+    explicit = (
+        os.environ.get("DAILY_BOOST_CHANNEL_ID", "").strip()
+        or os.environ.get("YOUTUBE_TARGET_CHANNEL_ID", "").strip()
+    )
+    if explicit:
+        return explicit
+    handle = os.environ.get("DAILY_BOOST_CHANNEL_HANDLE", "").strip()
+    if handle.startswith("@"):
+        handle = handle[1:]
+    if not handle:
+        return ""
+    # The dashboard polls this, so resolve a handle at most once an hour.
+    cached = _daily_boost_channel_id_cache
+    if (
+        cached["handle"] == handle
+        and cached["id"]
+        and time.monotonic() - float(cached["at"]) < 3600
+    ):
+        return str(cached["id"])
+    payload = youtube_data_api_get("channels", {"part": "id", "forHandle": handle})
+    items = payload.get("items") if isinstance(payload, dict) else []
+    resolved = ""
+    if isinstance(items, list) and items and isinstance(items[0], dict):
+        resolved = str(items[0].get("id") or "")
+    if resolved:
+        _daily_boost_channel_id_cache.update(at=time.monotonic(), handle=handle, id=resolved)
+    return resolved
+
+
+def daily_boost_uploaded_videos(channel_id: str) -> list[dict[str, Any]]:
+    if not channel_id:
+        raise RuntimeError("Channel YouTube belum dikonfigurasi untuk Daily Boost")
+    channel = youtube_data_api_get("channels", {"part": "contentDetails", "id": channel_id})
+    items = channel.get("items") if isinstance(channel, dict) else []
+    uploads = ""
+    if isinstance(items, list) and items and isinstance(items[0], dict):
+        details = items[0].get("contentDetails")
+        if not isinstance(details, dict):
+            details = {}
+        related = details.get("relatedPlaylists")
+        if not isinstance(related, dict):
+            related = {}
+        uploads = str(related.get("uploads") or "")
+    if not uploads:
+        raise RuntimeError("Playlist unggahan channel tidak ditemukan")
+    limit = max(10, min(50, env_int("DAILY_BOOST_CHANNEL_VIDEOS", 50)))
+    playlist = youtube_data_api_get(
+        "playlistItems",
+        {"part": "contentDetails", "playlistId": uploads, "maxResults": limit},
+    )
+    video_ids: list[str] = []
+    for item in playlist.get("items") or []:
+        if not isinstance(item, dict) or not isinstance(item.get("contentDetails"), dict):
+            continue
+        video_id = str(item["contentDetails"].get("videoId") or "").strip()
+        if video_id:
+            video_ids.append(video_id)
+    if not video_ids:
+        return []
+    videos: list[dict[str, Any]] = []
+    for start in range(0, len(video_ids), 50):
+        payload = youtube_data_api_get(
+            "videos",
+            {
+                "part": "snippet,statistics,contentDetails,status",
+                "id": ",".join(video_ids[start:start + 50]),
+                "maxResults": 50,
+            },
+        )
+        for item in payload.get("items") or []:
+            if not isinstance(item, dict):
+                continue
+            video = youtube_data_api_video_payload(item)
+            status = item.get("status") if isinstance(item.get("status"), dict) else {}
+            snippet = item.get("snippet") if isinstance(item.get("snippet"), dict) else {}
+            # Keep the exact timestamp: upload_date is only YYYYMMDD, which
+            # would make views/day jump at midnight.
+            video["published_at"] = str(snippet.get("publishedAt") or "")
+            video["privacy_status"] = str(status.get("privacyStatus") or "public")
+            videos.append(video)
+    return videos
+
+
+def daily_boost_analytics(video_ids: list[str]) -> tuple[dict[str, dict[str, float]], str]:
+    """Optional Studio-grade CTR/retention; empty when OAuth is not configured."""
+    if not video_ids:
+        return {}, ""
+    try:
+        access_token = youtube_analytics_access_token()
+    except Exception as exc:
+        return {}, f"YouTube Analytics tidak tersedia: {type(exc).__name__}"
+    if not access_token:
+        return {}, ""
+    days = max(7, min(90, env_int("DAILY_BOOST_ANALYTICS_DAYS", 28)))
+    end = datetime.now(daily_boost.WIB).date()
+    start = end - timedelta(days=days)
+    url = "https://youtubeanalytics.googleapis.com/v2/reports?" + urlencode(
+        {
+            "ids": "channel==MINE",
+            "startDate": start.isoformat(),
+            "endDate": end.isoformat(),
+            "metrics": "impressions,impressionClickThroughRate,averageViewDuration,averageViewPercentage",
+            "dimensions": "video",
+            "filters": "video==" + ",".join(video_ids[:200]),
+            "maxResults": 200,
+        }
+    )
+    request = urllib.request.Request(
+        url, headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (HTTPError, URLError, TimeoutError, ValueError) as exc:
+        return {}, f"YouTube Analytics gagal: {type(exc).__name__}"
+    headers = payload.get("columnHeaders") if isinstance(payload, dict) else []
+    names = [str(item.get("name") or "") for item in headers if isinstance(item, dict)]
+    index = {name: position for position, name in enumerate(names)}
+    if "video" not in index:
+        return {}, ""
+    rows: dict[str, dict[str, float]] = {}
+    for row in payload.get("rows") or []:
+        if not isinstance(row, list) or index["video"] >= len(row):
+            continue
+        video_id = str(row[index["video"]])
+        values: dict[str, float] = {}
+        for field in ("impressionClickThroughRate", "averageViewDuration", "averageViewPercentage"):
+            position = index.get(field)
+            if position is None or position >= len(row):
+                continue
+            try:
+                values[field] = float(row[position])
+            except (TypeError, ValueError):
+                continue
+        rows[video_id] = values
+    return rows, ""
+
+
+def daily_boost_channel_videos(*, force: bool = False) -> tuple[list[dict[str, Any]], str]:
+    ttl = max(60, env_int("DAILY_BOOST_CACHE_TTL_SECONDS", 900))
+    with _daily_boost_state_lock:
+        cached = dict(_daily_boost_channel_cache)
+    # Cache failures and empty results too: the panel polls, and a missing
+    # channel must not burn YouTube API quota on every refresh.
+    if not force and cached["at"] and time.monotonic() - float(cached["at"]) <= ttl:
+        return list(cached["videos"]), str(cached["error"])
+    channel_id = daily_boost_channel_id()
+    if not channel_id:
+        return [], "DAILY_BOOST_CHANNEL_ID atau YOUTUBE_TARGET_CHANNEL_ID belum diset"
+    try:
+        videos = daily_boost_uploaded_videos(channel_id)
+        analytics, analytics_error = daily_boost_analytics([str(item.get("id") or "") for item in videos])
+        for video in videos:
+            values = analytics.get(str(video.get("id") or "")) or {}
+            if "impressionClickThroughRate" in values:
+                video["ctr"] = values["impressionClickThroughRate"]
+            if "averageViewPercentage" in values:
+                video["average_view_percentage"] = values["averageViewPercentage"]
+            if "averageViewDuration" in values:
+                video["average_view_duration"] = values["averageViewDuration"]
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"
+        with _daily_boost_state_lock:
+            _daily_boost_channel_cache.update(at=time.monotonic(), error=error)
+        return list(cached["videos"]), error
+    error = analytics_error
+    with _daily_boost_state_lock:
+        _daily_boost_channel_cache.update(
+            at=time.monotonic(), channel_id=channel_id, videos=videos, error=error
+        )
+    return list(videos), error
+
+
+def daily_boost_load_state() -> dict[str, Any]:
+    with _daily_boost_state_lock:
+        return daily_boost.load_state(daily_boost_state_path())
+
+
+def daily_boost_save_state(state: dict[str, Any]) -> None:
+    daily_boost.prune_state(state)
+    with _daily_boost_state_lock:
+        daily_boost.save_state(daily_boost_state_path(), state)
+
+
+def daily_boost_current_plan(*, force: bool = False) -> dict[str, Any]:
+    state = daily_boost_load_state()
+    videos, error = daily_boost_channel_videos(force=force)
+    plan = daily_boost.plan_day(
+        state,
+        videos,
+        per_day=daily_boost_per_day(),
+        repair_cooldown_days=max(1, env_int("DAILY_BOOST_REPAIR_COOLDOWN_DAYS", 14)),
+        remix_cooldown_days=max(1, env_int("DAILY_BOOST_REMIX_COOLDOWN_DAYS", 7)),
+        min_age_days=max(0, env_int("DAILY_BOOST_MIN_VIDEO_AGE_DAYS", 3)),
+        min_duration_seconds=max(60, env_int("DAILY_BOOST_MIN_VIDEO_SECONDS", 180)),
+    )
+    plan["channel_videos"] = len(videos)
+    plan["error"] = error
+    return plan
+
+
+def daily_boost_snapshot(*, refresh: bool = False) -> dict[str, Any]:
+    now = datetime.now(daily_boost.WIB)
+    day = daily_boost.day_key(now)
+    state = daily_boost_load_state()
+    per_day = daily_boost_per_day()
+    plan = daily_boost_current_plan(force=refresh)
+    actions: list[dict[str, Any]] = []
+    with jobs_lock:
+        # Show the live clip job status without mutating the saved quota record.
+        for action in daily_boost.actions_for_day(state, day):
+            job = jobs.get(str(action.get("job_id") or ""))
+            actions.append({**action, "job_status": str(job.status)} if job else action)
+    return {
+        "enabled": daily_boost_enabled(),
+        "day": day,
+        "timezone": "Asia/Jakarta",
+        "per_day": per_day,
+        "hard_max_per_day": daily_boost.HARD_MAX_PER_DAY,
+        "remaining": daily_boost.remaining_slots(state, day, per_day),
+        "start_hour_wib": daily_boost_start_hour_wib(),
+        "channel_id": daily_boost_channel_id(),
+        "actions": actions,
+        "plan": plan["actions"],
+        "candidate_count": plan["candidate_count"],
+        "channel_median_views_per_day": plan["channel_median_views_per_day"],
+        "channel_videos": plan["channel_videos"],
+        "remix_duration_seconds": list(daily_boost_remix_duration()),
+        "error": plan["error"],
+        "note": plan["note"],
+    }
+
+
+def daily_boost_download_thumbnail(video_id: str, target: Path) -> Path:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    for name in ("maxresdefault", "sddefault", "hqdefault"):
+        url = f"https://i.ytimg.com/vi/{quote(video_id)}/{name}.jpg"
+        try:
+            with urllib.request.urlopen(url, timeout=20) as response:
+                data = response.read()
+        except (HTTPError, URLError, TimeoutError, OSError):
+            continue
+        if len(data) < 5000:
+            continue
+        target.write_bytes(data)
+        return target
+    raise RuntimeError("Thumbnail sumber YouTube tidak tersedia untuk diperbaiki")
+
+
+def daily_boost_start_remix(action: dict[str, Any]) -> dict[str, Any]:
+    minimum, maximum = daily_boost_remix_duration()
+    channel_id = daily_boost_channel_id()
+    request = ClipJobRequest(
+        url=str(action["url"]),
+        top=1,
+        min_duration=minimum,
+        max_duration=maximum,
+        clip_mode="short",
+        confirm_source_rights=True,
+        source_rights_evidence=(
+            f"Video milik channel sendiri {channel_id or 'operator'}; remix harian ClipForge."
+        ),
+        require_creative_commons=False,
+        auto_upload_youtube=True,
+        creator_perspective=(
+            "Remix harian dari video panjang milik channel sendiri. Buka dengan momen "
+            "paling membuat penasaran, lalu arahkan penonton ke video lengkap melalui "
+            "tautan video terkait. Jangan menambah klaim atau peristiwa yang tidak ada "
+            "di sumber."
+        ),
+    )
+    request = normalize_job_request(request)
+    job = queue_auto_viral_clip_job(request)
+    threading.Thread(target=run_job, args=(job.id,), daemon=True).start()
+    return {"job_id": job.id, "status": "queued"}
+
+
+def daily_boost_prune_outputs() -> None:
+    """Keep review artifacts bounded; only our own daily_boost folders are touched."""
+    root = OUTPUTS_DIR / "daily_boost"
+    if not root.is_dir():
+        return
+    keep_days = max(1, env_int("DAILY_BOOST_OUTPUT_RETENTION_DAYS", 30))
+    cutoff = datetime.now(daily_boost.WIB).date() - timedelta(days=keep_days)
+    for entry in root.iterdir():
+        if not entry.is_dir():
+            continue
+        try:
+            folder_day = datetime.fromisoformat(entry.name).date()
+        except ValueError:
+            continue
+        if folder_day < cutoff:
+            shutil.rmtree(entry, ignore_errors=True)
+
+
+def daily_boost_prepare_repair(action: dict[str, Any], day: str) -> dict[str, Any]:
+    video_id = str(action["video_id"])
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", video_id):
+        raise ValueError("ID video tidak valid untuk folder perbaikan")
+    daily_boost_prune_outputs()
+    relative = Path("daily_boost") / day / f"repair-{video_id}"
+    output_dir = OUTPUTS_DIR / relative
+    output_dir.mkdir(parents=True, exist_ok=True)
+    source = daily_boost_download_thumbnail(video_id, output_dir / "source-thumbnail.jpg")
+    copy = daily_boost.repair_copy(action)
+    import clipper
+
+    def public_url(name: str) -> str:
+        return f"/outputs/{relative.as_posix()}/{name}"
+
+    variants: list[dict[str, Any]] = []
+    for index, label in enumerate(("A", "B", "C")):
+        headline = output_dir / f"variant-{label}.headline.txt"
+        support = output_dir / f"variant-{label}.support.txt"
+        headline.write_text(copy["headline"] + "\n", encoding="utf-8")
+        support.write_text(copy["support"] + "\n", encoding="utf-8")
+        thumbnail = output_dir / f"thumbnail-{label}.jpg"
+        vfilter = clipper.designed_thumbnail_filter(
+            headline.name,
+            support.name,
+            long_form=True,
+            accent="#FACC15",
+            accent_secondary="#22D3EE",
+            eyebrow=copy["eyebrow"],
+            variation=index,
+        )
+        try:
+            clipper.run(
+                [
+                    clipper.ffmpeg_path(),
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-y",
+                    "-loop",
+                    "1",
+                    "-i",
+                    source.name,
+                    "-frames:v",
+                    "1",
+                    "-vf",
+                    vfilter,
+                    "-q:v",
+                    "3",
+                    # One frame, one thread: never compete with production renders.
+                    "-threads",
+                    "1",
+                    thumbnail.name,
+                ],
+                cwd=output_dir,
+            )
+        finally:
+            headline.unlink(missing_ok=True)
+            support.unlink(missing_ok=True)
+        if thumbnail.exists():
+            variants.append(
+                {"label": label, "path": str(thumbnail), "url": public_url(thumbnail.name)}
+            )
+    if not variants:
+        raise RuntimeError("Tidak ada varian thumbnail yang berhasil dirender")
+    manifest = daily_boost.repair_manifest(
+        action,
+        copy=copy,
+        variants=variants,
+        day=day,
+        generated_at=now_iso(),
+    )
+    manifest_path = output_dir / "repair_manifest.json"
+    temporary = output_dir / "repair_manifest.json.tmp"
+    temporary.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    os.replace(temporary, manifest_path)
+    return {
+        "status": "ready_for_review",
+        "artifacts": [variant["url"] for variant in variants] + [public_url(manifest_path.name)],
+        "manifest": public_url(manifest_path.name),
+        "manifest_path": str(manifest_path),
+    }
+
+
+_daily_boost_run_lock = threading.Lock()
+_daily_boost_attempt_lock = threading.Lock()
+
+
+def daily_boost_short_worker_busy() -> bool:
+    """True when the Short lane already has a queued/running render."""
+    long_modes = {"highlight_5m", "long_animate"}
+    with jobs_lock:
+        return any(
+            item.status in {"queued", "running"}
+            and item.request.clip_mode not in long_modes
+            for item in jobs.values()
+        )
+
+
+def daily_boost_execute(*, force: bool = False) -> dict[str, Any]:
+    """One execution at a time: the scheduler tick and the manual button share it."""
+    if not _daily_boost_run_lock.acquire(blocking=False):
+        return {**daily_boost_snapshot(), "status": "busy"}
+    try:
+        return _daily_boost_execute_unlocked(force=force)
+    finally:
+        _daily_boost_run_lock.release()
+
+
+def _daily_boost_execute_unlocked(*, force: bool = False) -> dict[str, Any]:
+    if not daily_boost_enabled() and not force:
+        return {**daily_boost_snapshot(), "status": "disabled"}
+    now = datetime.now(daily_boost.WIB)
+    if not force and now.hour < daily_boost_start_hour_wib():
+        return {**daily_boost_snapshot(), "status": "not_due"}
+    day = daily_boost.day_key(now)
+    per_day = daily_boost_per_day()
+    state = daily_boost_load_state()
+    if daily_boost.remaining_slots(state, day, per_day) <= 0:
+        return {**daily_boost_snapshot(), "status": "complete"}
+
+    plan = daily_boost_current_plan()
+    actions = list(plan["actions"])
+    if not actions:
+        return {**daily_boost_snapshot(), "status": "no_candidates"}
+
+    executed: list[dict[str, Any]] = []
+    for action in actions:
+        # A busy Short lane is not a failure: leave the slot unclaimed and let
+        # the next tick try again instead of logging a failed attempt.
+        if action["kind"] == "remix" and daily_boost_short_worker_busy():
+            print("Daily Boost remix ditunda: worker Short sedang sibuk", flush=True)
+            continue
+        recheck = daily_boost_load_state()
+        if daily_boost.remaining_slots(recheck, day, per_day) <= 0:
+            break
+        if not daily_boost.claim_action(recheck, day, action, per_day=per_day):
+            continue
+        daily_boost_save_state(recheck)
+        try:
+            if action["kind"] == "remix":
+                outcome = daily_boost_start_remix(action)
+                status = "queued"
+            else:
+                outcome = daily_boost_prepare_repair(action, day)
+                status = str(outcome.get("status") or "ready_for_review")
+        except RuntimeError as exc:
+            outcome = {"error": f"RuntimeError: {exc}"}
+            # Lost the race with another job between the check and the queue.
+            status = "deferred" if "Proses clipping lain baru saja dimulai" in str(exc) else "failed"
+            print(
+                f"Daily Boost {action['kind']} {action['video_id']} {status}: "
+                f"{outcome['error']}",
+                flush=True,
+            )
+        except Exception as exc:
+            outcome = {"error": f"{type(exc).__name__}: {exc}"}
+            status = "failed"
+            print(
+                f"Daily Boost {action['kind']} {action['video_id']} gagal: "
+                f"{outcome['error']}",
+                flush=True,
+            )
+        latest = daily_boost_load_state()
+        updates = {key: value for key, value in outcome.items() if key != "status"}
+        daily_boost.update_action(
+            latest,
+            day,
+            kind=str(action["kind"]),
+            video_id=str(action["video_id"]),
+            status=status,
+            **updates,
+        )
+        daily_boost_save_state(latest)
+        executed.append({"kind": action["kind"], "video_id": action["video_id"], "status": status})
+    snapshot = daily_boost_snapshot()
+    snapshot["status"] = "executed" if executed else "idle"
+    snapshot["executed"] = executed
+    return snapshot
+
+
+def daily_boost_maybe_run() -> None:
+    """Scheduler tick: at most one bounded attempt every thirty minutes."""
+    global _daily_boost_last_attempt
+    if not daily_boost_enabled():
+        return
+    now = time.monotonic()
+    # Two callers share this tick (Auto Viral loop and the dedicated thread),
+    # so check-and-set must be atomic or both can start at once.
+    with _daily_boost_attempt_lock:
+        if now - _daily_boost_last_attempt < 1800:
+            return
+        _daily_boost_last_attempt = now
+    try:
+        daily_boost_execute()
+    except Exception as exc:
+        print(f"Daily Boost ditunda: {type(exc).__name__}", flush=True)
+
+
+_daily_boost_scheduler_thread: threading.Thread | None = None
+
+
+def daily_boost_scheduler_loop() -> None:
+    """Independent tick so Daily Boost also runs without the Auto Viral cron."""
+    while daily_boost_enabled():
+        daily_boost_maybe_run()
+        time.sleep(300)
+
+
+@app.on_event("startup")
+def start_daily_boost_scheduler_if_enabled() -> None:
+    global _daily_boost_scheduler_thread
+    if not daily_boost_enabled():
+        return
+    if _daily_boost_scheduler_thread is not None and _daily_boost_scheduler_thread.is_alive():
+        return
+    _daily_boost_scheduler_thread = threading.Thread(
+        target=daily_boost_scheduler_loop,
+        name="daily-boost-scheduler",
+        daemon=True,
+    )
+    _daily_boost_scheduler_thread.start()
+
+
 def auto_viral_scheduler_loop() -> None:
     global auto_viral_active_run_id, auto_viral_scheduler_running, auto_viral_scheduler_next_run_at
     retry_not_before: datetime | None = None
@@ -27619,6 +28187,7 @@ def auto_viral_scheduler_loop() -> None:
                 start_cron_editorial_refresh_if_due()
                 with auto_viral_scheduler_lock:
                     auto_viral_scheduler_health.update(last_tick_at=now.isoformat(), phase="checking")
+                daily_boost_maybe_run()
                 queue_scheduled_upload_recoveries_once()
                 reconcile_stalled_scheduled_upload_runs(now)
                 cleanup_recovered_source_jobs_once()
@@ -28414,6 +28983,26 @@ def create_tiktok_upload_batch(job_id: str, request: TikTokBatchUploadRequest) -
 @app.get("/api/youtube/config", response_model=YouTubeConfig)
 def get_youtube_config() -> YouTubeConfig:
     return youtube_config_payload()
+
+
+@app.get("/api/youtube/daily-boost")
+def get_daily_boost(refresh: bool = False) -> dict[str, Any]:
+    """Read today's two-slot plan without starting any work."""
+    return daily_boost_snapshot(refresh=refresh)
+
+
+@app.post("/api/youtube/daily-boost/run")
+def run_daily_boost(force: bool = False) -> dict[str, Any]:
+    """Execute the remaining Daily Boost slots; never more than two a day."""
+    if not daily_boost_enabled() and not force:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Daily Boost nonaktif. Set DAILY_BOOST_ENABLED=true atau kirim force=true "
+                "untuk satu kali jalan manual."
+            ),
+        )
+    return daily_boost_execute(force=force)
 
 
 @app.post("/api/youtube/cron-policy/reconcile", response_model=list[YouTubeUploadJob])
