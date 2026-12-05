@@ -81,5 +81,10 @@ Formula konten yang terbukti: klaim tegas + nama figur + kata
 
 ## Status penerapan
 
-Dokumen ini hanya analisa. Tidak ada perubahan konfigurasi produksi
-(`AUTO_VIRAL_SCHEDULE_NICHE`, tema cron, atau Daily Boost) yang dilakukan.
+Tema baru `people_constitution_watch` sudah ditambahkan ke rotasi cron RYUUNDY:
+"Konstitusi & Nasib Rakyat: Cawapres, Pemakzulan, Keadilan". Tema ini memakai
+nilai Islam sebagai kerangka etika (amanah, adil, menolak kezaliman, tabayyun),
+tetapi tetap memisahkan fakta, kutipan, opini, dan dugaan. Hashtag:
+`#SuaraRakyat #Konstitusi #KeadilanSosial`; playlist: News.
+
+`AUTO_VIRAL_SCHEDULE_NICHE` dan Daily Boost tidak diubah.

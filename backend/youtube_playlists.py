@@ -39,6 +39,7 @@ CRON_THEME_PLAYLISTS = {
     "domestic_politics": "News",
     "political_commentary_short": "News",
     "president_vice_president_lineup": "News",
+    "people_constitution_watch": "News",
     "news_hot": "News",
     "film_story_lesson": "Cerita & Karakter",
     "measured_trend_lesson": "Topik Ramai",

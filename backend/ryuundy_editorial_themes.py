@@ -262,6 +262,21 @@ PROFILES = {
             "cerita lucu sport indonesia dengan pelajaran hidup",
         ],
     },
+    "people_constitution_watch": {
+        "label": "Konstitusi & Nasib Rakyat: Cawapres, Pemakzulan, Keadilan",
+        "tone": "berpihak pada rakyat dan berprinsip keadilan; pakai nilai Islam sebagai kerangka etika (amanah, adil, menolak kezaliman, tabayyun) tanpa mengklaim pendapat politik sebagai fatwa atau dalil. Bedakan fakta, kutipan, opini, dan dugaan; sebut siapa yang berbicara; jangan mengarang angka, tuduhan, atau kebenaran pihak mana pun",
+        "short_role": "ambil satu skenario konstitusi yang utuh 25–45 detik: pertanyaan 'apa yang terjadi jika ...', mekanisme hukumnya, siapa yang menanggung akibatnya, dan dampaknya bagi rakyat. Pertahankan sebab-akibat serta pengecualian yang disebut pembicara; jangan memotong konteks atau mengubah dugaan menjadi tuduhan",
+        "long_role": "susun kronologi, dasar hukum atau mekanisme, bukti yang tersedia, dua sisi tafsir, dan dampaknya bagi rakyat; akhiri dengan pertanyaan yang bisa diperiksa bersama, bukan kesimpulan palsu atau ajakan membenci",
+        "duration_filter": "any",
+        "queries": [
+            "podcast politik indonesia skenario cawapres mundur mekanisme konstitusi",
+            "diskusi pemakzulan presiden wakil presiden mpr dpr hukum tata negara",
+            "analisis ijazah wakil presiden koalisi retak dampak bagi rakyat",
+            "penyadapan pejabat dan reformasi polri diskusi hukum indonesia",
+            "perampasan aset koruptor dpr keadilan bagi rakyat diskusi",
+            "kebijakan publik pemerintah dampak rakyat kecil wawancara",
+        ],
+    },
 }
 
 SIGNALS = {
@@ -284,6 +299,7 @@ SIGNALS = {
     "podcast_trend_terkini": {"podcast", "tren terkini", "topik hangat", "topik viral", "perbincangan", "ramai dibicarakan", "wawancara"},
     "hype_context": {"kenapa ramai", "kenapa viral", "jadi perbincangan", "sedang hangat", "hype", "topik ramai", "dibicarakan orang", "pemicu ramai"},
     "humor_inspiration": {"komedi", "humor", "lucu", "cerita lucu", "momen lucu", "punchline", "pelajaran hidup", "inspirasi", "humor hidup", "komedi hidup"},
+    "people_constitution_watch": {"cawapres", "wakil presiden", "wapres", "pemakzulan", "makzul", "mpr", "hdp", "hak menyatakan pendapat", "ijazah", "koalisi", "konstitusi", "mahkamah konstitusi", "penyadapan", "perampasan aset", "kebijakan publik"},
 }
 
 FILM_STORY_EDITOR_BRIEF = (
@@ -317,6 +333,7 @@ HASHTAGS = {
     "podcast_trend_terkini": ["PodcastTrenTerkini", "ObrolanHangat", "TopikTerkini"],
     "hype_context": ["KonteksRamai", "TopikHype", "BukanJaminanViral"],
     "humor_inspiration": ["CeritaHumor", "HikmahPraktis", "KomediHidup"],
+    "people_constitution_watch": ["SuaraRakyat", "Konstitusi", "KeadilanSosial"],
 }
 
 
