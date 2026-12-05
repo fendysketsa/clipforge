@@ -211,16 +211,7 @@ def assemble(source_plan, raw, previous=()):
 
 
 def animated_plan(plan):
-    import three_d_consent
-    if not three_d_consent.allowed():
-        # The 3D queue is opt-in per window; without consent keep the cheaper
-        # camera-over-still render instead of spending the GPU.
-        result=deepcopy(plan)
-        production=dict(result['production'],motion_kind='camera_over_still_artwork')
-        production.pop('motion_version',None)
-        result['production']=production
-    else:
-        result=motion3d.prepare(plan)
+    result=motion3d.prepare(plan)
     validate(result['production'],result)
     result['plan_sha256']=identity({k:v for k,v in result.items() if k!='plan_sha256'})
     return result

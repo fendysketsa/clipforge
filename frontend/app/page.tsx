@@ -6,7 +6,6 @@ import { CronActivity } from "./_components/CronActivity";
 const ConnectionsPanel = dynamic(() => import("./_components/ConnectionsPanel").then(module => module.ConnectionsPanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
 const AIOfficePanel = dynamic(() => import("./_components/AIOfficePanel").then(module => module.AIOfficePanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat Kantor AI…</div> });
 const DailyBoostPanel = dynamic(() => import("./_components/DailyBoostPanel").then(module => module.DailyBoostPanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat Daily Boost…</div> });
-const ThreeDConsentPrompt = dynamic(() => import("./_components/ThreeDConsentPrompt").then(module => module.ThreeDConsentPrompt));
 const FacebookWorkspace = dynamic(() => import("./_components/FacebookWorkspace").then(module => module.FacebookWorkspace), { loading: () => <div className="studioPanelLoading" role="status">Memuat Facebook Studio…</div> });
 import { UploadQueuePanel } from "./_components/UploadQueuePanel";
 import { STUDIO_VIEWS, studioViewFromHash, type StudioView } from "../lib/workspaceNavigation";
@@ -1637,7 +1636,6 @@ export default function HomePage() {
 
   return (
     <main className="shell" id="workspace-content" tabIndex={-1}>
-      <ThreeDConsentPrompt />
       <BrowserTaskIndicator
         job={activityJob}
       />
