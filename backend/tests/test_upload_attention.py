@@ -351,3 +351,75 @@ def test_check_now_advances_due_time_without_resetting_budget_or_releasing_holds
     saved=service.store.read()['items'][item['id']]
     assert saved['attempts']==2 and saved['next_check_at']<9999999999
     assert not api.youtube_uploads['held'].upload_confirmed
+
+
+def test_repeated_reader_errors_pause_without_archival_or_new_submission(service,monkeypatch):
+    upload=row(video_url='https://www.youtube.com/watch?v=AbCdEfGh123')
+    api.youtube_uploads[upload.id]=upload
+    calls=[]
+    monkeypatch.setattr(service,'observe',lambda *_:calls.append(True) or
+                        {'confirmed':False,'error_type':'StudioUnavailable'})
+    monkeypatch.setattr(service,'retry',lambda *_:pytest.fail('No upload'))
+    monkeypatch.setattr(api,'archive_unresolved_upload_record',lambda *_:pytest.fail('Failure is not archive evidence'))
+    item=service.snapshot()['items'][0]
+    for _ in range(policy.MAX_REMOTE_ERRORS):
+        service.store.update(item['id'],next_check_at=0)
+        assert service.run_once()==0
+    paused=service.snapshot()['items'][0]
+    assert paused['state']=='held' and paused['remote_check_paused'] and paused['next_check_at'] is None
+    assert service.run_once()==0 and len(calls)==policy.MAX_REMOTE_ERRORS
+    assert api.youtube_uploads[upload.id] is upload
+    assert not service.store.read()['items'][item['id']].get('unknown_observations')
+    monkeypatch.setattr(service,'start',lambda:None)
+    assert service.request_check()==1
+    assert service.snapshot()['items'][0]['state']=='waiting'
+    assert service.snapshot()['items'][0]['attempts']==policy.MAX_REMOTE_ERRORS
+    assert service.run_once()==0 and len(calls)==policy.MAX_REMOTE_ERRORS+1
+
+
+def test_legacy_twenty_seven_errors_pause_but_revision_change_does_not_inherit_failure():
+    item=decide(row(video_url='https://www.youtube.com/watch?v=AbCdEfGh123'))
+    saved=dict(revision=item['revision'],state='waiting',attempts=27,error_type='TimeoutError')
+    paused=policy.status(item,saved,100)
+    assert paused['state']=='held' and paused['remote_check_paused']
+    assert not policy.due([paused],100)
+    assert policy.status(item,{**saved,'revision':'different'},100)['state']=='waiting'
+    assert policy.status(item,{**saved,'error_type':None},100)['state']=='waiting'
+
+
+def test_healthy_read_resets_technical_error_streak(service,monkeypatch):
+    upload=row(video_url='https://www.youtube.com/watch?v=AbCdEfGh123')
+    api.youtube_uploads[upload.id]=upload
+    item=service.snapshot()['items'][0]
+    service.store.update(item['id'],revision=item['revision'],attempts=2,reader_version=policy.READER_VERSION,
+                         consecutive_errors=2,error_type='TimeoutError',next_check_at=0)
+    monkeypatch.setattr(service,'observe',lambda *_:{'confirmed':False,'observation_complete':True})
+    service.run_once()
+    saved=service.store.read()['items'][item['id']]
+    assert saved['consecutive_errors']==0 and saved['unknown_observations']==1
+    assert service.snapshot()['items'][0]['state']=='waiting'
+
+
+def test_record_revision_change_starts_a_new_error_streak(service,monkeypatch):
+    upload=row(video_url='https://www.youtube.com/watch?v=AbCdEfGh123')
+    api.youtube_uploads[upload.id]=upload
+    item=service.snapshot()['items'][0]
+    service.store.update(item['id'],revision='old-record',attempts=27,error_type='TimeoutError',consecutive_errors=27)
+    monkeypatch.setattr(service,'observe',lambda *_:{'confirmed':False,'error_type':'StudioUnavailable'})
+    service.run_once()
+    saved=service.store.read()['items'][item['id']]
+    assert saved['consecutive_errors']==1 and saved['attempts']==28
+    assert service.snapshot()['items'][0]['state']=='waiting'
+
+
+def test_studio_error_screen_is_not_proof_of_deletion_or_archival(monkeypatch):
+    import upload_attention_remote as remote
+    import youtube_uploader as studio
+    upload=row(video_url='https://www.youtube.com/watch?v=AbCdEfGh123')
+    def timeout(**kwargs):raise TimeoutError('Title absent')
+    page=type('Page',(),{'goto':lambda *a,**k:None,
+        'locator':lambda *a:type('Field',(),{'first':type('First',(),{'wait_for':staticmethod(timeout)})()})()})()
+    monkeypatch.setattr(studio,'studio_app_load_error',lambda _:'Maaf, ada yang tidak beres')
+    result=remote.read_youtube(page,upload.model_dump(),api.DEFAULT_YOUTUBE_TARGET_CHANNEL_ID)
+    assert not result['confirmed'] and result['error_type']=='StudioUnavailable'
+    assert not policy.completed_unknown_observation(result)

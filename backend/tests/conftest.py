@@ -16,7 +16,6 @@ def isolate_runtime_state_files(monkeypatch, tmp_path):
         monkeypatch.setenv('AUTO_VIRAL_SCHEDULE_DYNAMIC_EDITORIAL_ENABLED', 'false')
         monkeypatch.setenv('TIKTOK_AUTOMATIC_RETRY_ENABLED','false')
         monkeypatch.setenv('AUTO_VIRAL_DAILY_PLAN_ENABLED', 'false')
-        monkeypatch.setenv('DAILY_BOOST_ENABLED', 'false')
         for name in ("jobs", "youtube_uploads", "tiktok_uploads", "auto_viral_runs", "source_usage_history"):
             monkeypatch.setattr(api, name, {})
         monkeypatch.setattr(api,'processed_source_history',set())

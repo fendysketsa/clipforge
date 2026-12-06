@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import uuid
 import urllib.request
+from browser_page_activity import new_background_page
 
 BASE = Path(__file__).resolve().parent
 DATA = BASE / "data" / "youtube-blocked-cleanup"
@@ -182,7 +183,7 @@ def run(config: dict, *, apply: bool, force: bool, data_dir: Path = DATA) -> dic
                 if uploads_busy(context):
                     report["status"] = "skipped_upload_active"
                     return report
-                page = context.new_page()
+                page = new_background_page(context)
                 owned.append(page)
                 pages.callback(close_owned_page, page)
                 page.evaluate("window.name='clipforge-blocked-cleanup'")
@@ -221,7 +222,7 @@ def run(config: dict, *, apply: bool, force: bool, data_dir: Path = DATA) -> dic
                         video_id = candidate["video_id"]
                         if state["videos"].get(video_id, {}).get("status") == "deleted_verified":
                             continue
-                        edit = context.new_page()
+                        edit = new_background_page(context)
                         owned.append(edit)
                         pages.callback(close_owned_page, edit)
                         action = {"video_id": video_id, "title": candidate["title"], "status": "pending_recheck"}

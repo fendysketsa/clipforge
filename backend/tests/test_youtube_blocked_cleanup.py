@@ -107,6 +107,7 @@ def test_worker_revalidates_and_requires_exact_remote_deletion_proof(monkeypatch
         return page
     # No browser/context.close method: closing a borrowed session fails the test.
     context = SimpleNamespace(pages=pages, new_page=new_page)
+    monkeypatch.setattr(cleanup, 'new_background_page', lambda ctx: ctx.new_page())
     browser = SimpleNamespace(contexts=[context])
     @contextmanager
     def playwright():

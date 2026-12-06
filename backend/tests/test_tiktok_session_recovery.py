@@ -152,6 +152,7 @@ def test_check_owns_temporary_tab_and_preserves_existing_upload(monkeypatch, tmp
     events = []
     page = SimpleNamespace(set_default_timeout=lambda _: None, close=lambda: events.append('closed'))
     context = SimpleNamespace(new_page=lambda: page)
+    monkeypatch.setattr(uploader, 'new_background_page', lambda ctx: ctx.new_page())
     class Manager:
         def __enter__(self): return None
         def __exit__(self, *_): pass

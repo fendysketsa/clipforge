@@ -1,0 +1,34 @@
+{
+  "checked_at": "2026-12-06T16:23:38.481473+07:00",
+  "activation_verified": true,
+  "source_release_id": "72bf6c89b7ce6d2f9ec4f0b7e2eb3af4ac59d40a1e66460f93137411f0dc6482",
+  "backend_and_bot_source_verified": true,
+  "backend_bot_health_release_ids_match_source": true,
+  "backend_health_age_seconds": 8.71,
+  "backend_contract_passed": true,
+  "frontend": {
+    "http_status": 200,
+    "ui_verified": true,
+    "source_release_matches": true,
+    "initial_assets_checked": 12,
+    "initial_assets_all_ok": true
+  },
+  "old_reader": {
+    "upload_id": "027d49235bee415cbd737a0b7ff6a94a",
+    "remote_id": "ooch-kVoZUE",
+    "state": "held",
+    "attempts": 27,
+    "next_check_at": null,
+    "remote_check_paused": true
+  },
+  "shared_browser": {
+    "page_count": 2,
+    "old_error_tab_present": false,
+    "pages_opened_by_this_verification": 0
+  },
+  "telegram_bot_process_alive": true,
+  "cron_enabled": false,
+  "docker_direct_status_available": false,
+  "docker_direct_status_limitation": "sudo password required",
+  "note": "This verifies deployment/readiness and bounded stale-reader state, not a new end-to-end upload or publication."
+}

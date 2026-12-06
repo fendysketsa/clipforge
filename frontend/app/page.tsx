@@ -5,7 +5,6 @@ import { StudioOverview } from "./_components/StudioOverview";
 import { CronActivity } from "./_components/CronActivity";
 const ConnectionsPanel = dynamic(() => import("./_components/ConnectionsPanel").then(module => module.ConnectionsPanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
 const AIOfficePanel = dynamic(() => import("./_components/AIOfficePanel").then(module => module.AIOfficePanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat Kantor AI…</div> });
-const DailyBoostPanel = dynamic(() => import("./_components/DailyBoostPanel").then(module => module.DailyBoostPanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat Daily Boost…</div> });
 const FacebookWorkspace = dynamic(() => import("./_components/FacebookWorkspace").then(module => module.FacebookWorkspace), { loading: () => <div className="studioPanelLoading" role="status">Memuat Facebook Studio…</div> });
 import { UploadQueuePanel } from "./_components/UploadQueuePanel";
 import { STUDIO_VIEWS, studioViewFromHash, type StudioView } from "../lib/workspaceNavigation";
@@ -1660,7 +1659,6 @@ export default function HomePage() {
 
       {studioView === "automation" ? <div className="studioAutomation">
         <AIOfficePanel />
-        <DailyBoostPanel />
         <details className="officeSystemDetails"><summary>Jadwal produksi & antrean platform</summary>
         <CronActivity schedule={cronSchedule} receivedAt={cronReceivedAt} refreshFailed={cronRefreshFailed} />
         <UploadQueuePanel youtube={youtubeUploads} tiktok={tiktokUploads} />

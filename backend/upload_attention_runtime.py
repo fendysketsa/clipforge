@@ -134,12 +134,16 @@ class AttentionService:
                     process.communicate(timeout=7)
                 except subprocess.TimeoutExpired:
                     process.kill(); process.communicate()
-                return {'confirmed': False, 'message': 'Studio belum merespons; pemeriksaan akan diulang otomatis.'}
+                return {'confirmed': False, 'error_type': 'ReaderTimeout',
+                        'message': 'Studio belum merespons; pemeriksaan akan diulang otomatis.'}
         lines = [line.partition(':')[2] for line in stdout.splitlines() if line.startswith('ATTENTION_PROOF:')]
         try:
-            return json.loads(lines[-1]) if process.returncode == 0 and lines else {'confirmed': False}
+            result = json.loads(lines[-1]) if process.returncode == 0 and lines else None
+            if not isinstance(result, dict):
+                return {'confirmed': False, 'error_type': 'ReaderResponseInvalid'}
+            return result
         except (ValueError, TypeError):
-            return {'confirmed': False}
+            return {'confirmed': False, 'error_type': 'ReaderResponseInvalid'}
 
     def proof_matches(self, platform, live, proof):
         a = self.api
@@ -337,7 +341,9 @@ class AttentionService:
                         continue
                     attempts = item['attempts'] + 1
                     now = time.time()
-                    previous_observations = policy.unknown_observation_count(self.store.read()['items'].get(key, {}))
+                    receipt = self.store.read()['items'].get(key, {})
+                    previous_observations = policy.unknown_observation_count(receipt)
+                    previous_errors = policy.remote_error_count(receipt) if receipt.get('revision') == item['revision'] else 0
                     tiktok_evidence = {}
                     if platform == 'tiktok':
                         tiktok_evidence = dict(caption_collision=item.get('caption_collision', False),
@@ -345,6 +351,7 @@ class AttentionService:
                             media_review_version=policy.TIKTOK_MEDIA_REVIEW_VERSION)
                     self.store.update(key, revision=item['revision'], state='checking', checked_at=now,
                                       attempts=attempts, next_check_at=now + 180,
+                                      consecutive_errors=previous_errors,
                                       reader_version=policy.READER_VERSION if item['action'] == 'verify_remote' else 0,
                                       message='Sedang mencocokkan bukti di Studio secara otomatis.', **tiktok_evidence)
                     proof = {}
@@ -374,13 +381,15 @@ class AttentionService:
                         unknown_observations=observations,
                         verification_version=policy.READER_VERSION if complete else previous.get('verification_version', 0),
                         error_type=proof.get('error_type'),
+                        consecutive_errors=policy.remote_error_count(previous)+1 if proof.get('error_type') else 0,
                         next_check_at=time.time()+policy.BACKOFF[min(attempts-1,len(policy.BACKOFF)-1)],
                          message='Selesai ditangani otomatis.' if success else proof.get('message') or
                              'Bukti belum lengkap; pemeriksaan berikutnya dijadwalkan otomatis.', **tiktok_evidence)
                 except Exception as error:
+                    previous = self.store.read()['items'].get(key, {})
                     self.store.update(key, revision=item['revision'], state='waiting', checked_at=time.time(),
                         next_check_at=time.time()+300, message='Penanganan belum selesai; sistem mencoba lagi otomatis.',
-                        error_type=type(error).__name__)
+                        error_type=type(error).__name__, consecutive_errors=policy.remote_error_count(previous)+1)
                 finally:
                     self.api.social_upload_execution_lock.release()
                 break  # At most one browser read/retry per cycle; production work has priority.
@@ -394,13 +403,14 @@ class AttentionService:
         now = time.time()
         requested = 0
         for item in self.snapshot()['items']:
-            if item['state'] != 'waiting':
+            if item['state'] != 'waiting' and not item.get('remote_check_paused'):
                 continue
             with self.store.lock:
                 saved = self.store.read()['items'].get(item['id'], {})
                 if saved.get('state') == 'checking' and now-float(saved.get('checked_at',0)) < 150:
                     continue
-                self.store.update(item['id'], revision=item['revision'], state='waiting', next_check_at=now)
+                self.store.update(item['id'], revision=item['revision'], state='waiting', next_check_at=now,
+                                  consecutive_errors=0, error_type=None)
             requested += 1
         self.start()
         self.wakeup.set()

@@ -579,59 +579,6 @@ overlap. Upload checkpoints survive a backend restart or shutdown, so a complete
 clip resumes at the upload phase without clipping the same source again or
 duplicating a confirmed upload.
 
-### Daily Boost (maksimal dua aksi per hari)
-
-Daily Boost is the small daily maintenance loop for a channel you own. Every
-Asia/Jakarta day it plans at most **one remix** and **one repair**, so the hard
-product ceiling is two actions. The pair is intentional: the remix turns the
-strongest long-form video into a Short that points back to the full video, while
-the repair reworks the weakest video's thumbnail and hook using the same source
-material.
-
-- **Remix** picks the strongest candidate by views/day (CTR sharpens the order
-  when YouTube Analytics is connected), renders one Short with
-  `ClipJobRequest`, and queues it through the normal Auto Viral upload path.
-- **Repair** renders three thumbnail variants plus a source-grounded headline,
-  support line, and hook. It never invents claims: copy is derived from the
-  video's own title and description. The result is written as
-  `backend/outputs/daily_boost/<day>/repair-<video_id>/repair_manifest.json`
-  and served under `/outputs/...` for review in the dashboard before anything
-  is changed in YouTube Studio.
-- A failed action frees its slot for a retry, but never unlocks a third action.
-  A source used by the remix is not reused by the repair on the same day.
-- Cooldowns avoid touching the same video too often: 14 days for repairs and 7
-  days for remixes by default.
-- The plan and quota are persisted in `backend/data/daily_boost.json`, which
-  survives rebuilds. The planner itself (`backend/daily_boost.py`) has no
-  network or media dependencies.
-
-Daily Boost runs on its own scheduler tick, independent of the Auto Viral
-cron. It starts after `DAILY_BOOST_START_HOUR_WIB` (default 09:00 WIB) and makes
-at most one attempt every 30 minutes. CTR, retention, and impressions are read from
-YouTube Analytics when its OAuth token is available; otherwise ranking falls back
-to views/day, which needs only the Data API key.
-
-```env
-DAILY_BOOST_ENABLED=true
-DAILY_BOOST_PER_DAY=2
-DAILY_BOOST_START_HOUR_WIB=9
-DAILY_BOOST_REMIX_MIN_SECONDS=25
-DAILY_BOOST_REMIX_MAX_SECONDS=40
-DAILY_BOOST_REPAIR_COOLDOWN_DAYS=14
-DAILY_BOOST_REMIX_COOLDOWN_DAYS=7
-DAILY_BOOST_MIN_VIDEO_AGE_DAYS=3
-DAILY_BOOST_MIN_VIDEO_SECONDS=180
-DAILY_BOOST_CHANNEL_VIDEOS=50
-DAILY_BOOST_CACHE_TTL_SECONDS=900
-DAILY_BOOST_ANALYTICS_DAYS=28
-DAILY_BOOST_OUTPUT_RETENTION_DAYS=30
-```
-
-The dashboard exposes the same state in the **Automation** view (Daily Boost
-panel) and through `GET /api/youtube/daily-boost` and
-`POST /api/youtube/daily-boost/run`. The run endpoint accepts `force=true` for a
-manual attempt outside the start hour, but the two-action cap still applies.
-
 `AUTO_VIRAL_SCHEDULE_TREND_EXPANSION_ENABLED` is cron-only. Its dual live-trend
 radar reads the official Google Trends RSS feed and the YouTube Data API
 `mostPopular` chart for region `ID` without the normal single-category

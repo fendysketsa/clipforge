@@ -9,7 +9,7 @@ import signal
 import time
 
 from upload_attention import READER_VERSION, TIKTOK_MEDIA_REVIEW_VERSION, caption_hash, text_hash, normalized_text, tiktok_url, youtube_id
-from browser_page_activity import start_background_page_activity, stop_background_page_activity
+from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
 
 
 def youtube_candidates(page, title: str, channel_id: str, deadline: float) -> set[str]:
@@ -53,7 +53,13 @@ def read_youtube(page, row: dict, target_channel_id: str) -> dict:
         checkpoint = next(iter(candidates))
     page.goto(f'https://studio.youtube.com/video/{checkpoint}/edit', wait_until='domcontentloaded', timeout=25000)
     title_field = page.locator('#title-textarea #textbox').first
-    title_field.wait_for(state='visible', timeout=25000)
+    try:
+        title_field.wait_for(state='visible', timeout=25000)
+    except Exception:
+        if studio.studio_app_load_error(page):
+            return {'confirmed': False, 'error_type': 'StudioUnavailable',
+                    'message': 'Halaman edit ID tersimpan tidak tersedia; hasil remote tetap belum terkonfirmasi.'}
+        raise
     studio.ensure_target_identity(page, row.get('target_channel', ''), '', target_channel_id)
     actual_title = title_field.inner_text(timeout=3000)
     description = page.locator('#description-textarea #textbox').first
@@ -174,7 +180,7 @@ def observe(payload: dict, cdp_url: str) -> dict:
         browser = playwright.chromium.connect_over_cdp(cdp_url, no_defaults=True, timeout=15000)
         if not browser.contexts:
             raise RuntimeError('Browser login belum tersedia; pemeriksaan ditunda otomatis.')
-        page = browser.contexts[0].new_page()
+        page = new_background_page(browser.contexts[0])
         activity = None
         try:
             activity = start_background_page_activity(page)

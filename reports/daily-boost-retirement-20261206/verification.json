@@ -1,0 +1,57 @@
+{
+  "checked_at": "2026-12-06T16:32:00.308440+07:00",
+  "decision": "Remove separate Daily Boost feature; normal scheduled production and existing videos remain",
+  "audit": {
+    "real_remix_job_completed": "72135acc332447f98004fb1b75a7c847",
+    "repair_action_status": "ready_for_review",
+    "repair_artifacts_checked": 4,
+    "repair_artifacts_http_404": 4,
+    "repair_applies_remote_thumbnail_automatically": false,
+    "separate_remix_render_duplicates_normal_production_capability": true
+  },
+  "source_removal": {
+    "ui_component_and_css": true,
+    "frontend_api_client_and_types": true,
+    "backend_planner_and_actions": true,
+    "startup_scheduler_and_main_cron_hook": true,
+    "get_and_force_run_routes": true,
+    "compose_environment_and_env_examples": true,
+    "local_daily_boost_env_keys": true,
+    "obsolete_unit_tests_and_active_readme_section": true
+  },
+  "validation": {
+    "backend_regression_tests_passed": 213,
+    "backend_warnings": 34,
+    "backend_duration_seconds": 6.39,
+    "retired_endpoints_reject_get_refresh_and_force_run": true,
+    "backend_image_syntax_files_passed": 131,
+    "frontend_typecheck_passed": true,
+    "frontend_production_build_passed": true,
+    "frontend_build_id": "ELl42HhUaZe8pYYviWCtl",
+    "frontend_build_integrity_gate_passed": true,
+    "frontend_served_asset_readiness_passed": true,
+    "built_javascript_files_checked": 27,
+    "daily_boost_absent_from_compiled_javascript": true,
+    "compose_config_valid": true,
+    "compose_warning": "User Docker config file unreadable; config validation still exited 0",
+    "isolated_server_stopped": true,
+    "git_diff_check_passed": true
+  },
+  "preservation": {
+    "live_backend_health": "ok",
+    "current_job_id": "d616e058d61947088063a94f14d03156",
+    "current_job_status": "running",
+    "current_job_stage": "transcript",
+    "current_job_error": null,
+    "existing_videos_preserved": true,
+    "upload_records_and_identity_preserved": true,
+    "persisted_data_outputs_uploads_not_deleted": true,
+    "normal_cron_settings_preserved": true
+  },
+  "source_backend_release_id": "d33f72ccabdcfa67f6aea8f8d0563babd418f262db27c57ce8974e68e7cb54ed",
+  "source_frontend_release_id": "701248b81d22fce1ce88c7f93ff4f429ad73dba5f8fde0a6f09eedd6f4170f37",
+  "running_backend_release_id": "72bf6c89b7ce6d2f9ec4f0b7e2eb3af4ac59d40a1e66460f93137411f0dc6482",
+  "activation_status": "pending_standard_compose_rebuild_sudo_password_required",
+  "production_restart_performed": false,
+  "live_daily_boost_feature_removed": false
+}

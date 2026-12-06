@@ -1471,6 +1471,7 @@ def test_missing_draft_dialog_does_not_consume_full_upload_budget(monkeypatch):
 
 
 def test_studio_verification_uses_exact_video_edit_page_before_content_list(monkeypatch):
+    monkeypatch.setattr(youtube_uploader, 'new_background_page', lambda ctx: ctx.new_page())
     source_page = StudioSourcePage()
     video_url = "https://www.youtube.com/watch?v=abcDEF12345"
     monkeypatch.setattr(youtube_uploader, "install_browser_dialog_guard", lambda _page: None)
@@ -1499,6 +1500,7 @@ def test_studio_verification_uses_exact_video_edit_page_before_content_list(monk
 
 
 def test_studio_verification_rechecks_browser_compatibility_on_new_tab(monkeypatch):
+    monkeypatch.setattr(youtube_uploader, 'new_background_page', lambda ctx: ctx.new_page())
     source_page = StudioSourcePage()
     compatibility_pages = []
     video_url = "https://www.youtube.com/watch?v=abcDEF12345"
@@ -1531,6 +1533,7 @@ def test_studio_verification_rechecks_browser_compatibility_on_new_tab(monkeypat
 
 
 def test_studio_verification_searches_shorts_content_tab_first(monkeypatch):
+    monkeypatch.setattr(youtube_uploader, 'new_background_page', lambda ctx: ctx.new_page())
     source_page = StudioSourcePage()
     monkeypatch.setattr(youtube_uploader.time, "monotonic", lambda: 0.0)
     monkeypatch.setattr(youtube_uploader.time, "sleep", lambda _seconds: None)

@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import re
 
 import facebook_browser as browser
-from browser_page_activity import start_background_page_activity, stop_background_page_activity
+from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
 
 VERSION = 2
 URL = 'https://www.facebook.com/professional_dashboard/status/'
@@ -99,7 +99,7 @@ def collect(expected_profile: str) -> dict:
     with browser.connection() as context:
         if browser.active_user(context) != expected_profile or browser.logged_user(context) != expected_profile:
             raise ValueError('Profil Facebook berubah.')
-        page = context.new_page()
+        page = new_background_page(context)
         activity = start_background_page_activity(page)
         try:
             page.goto(URL, wait_until='domcontentloaded', timeout=45000)

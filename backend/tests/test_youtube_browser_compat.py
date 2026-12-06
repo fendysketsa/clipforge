@@ -38,6 +38,7 @@ def test_cdp_upload_does_not_overwrite_live_session_by_default(monkeypatch):
     monkeypatch.delenv("YOUTUBE_CDP_HYDRATE_STORAGE_STATE", raising=False)
     page = object()
     context = SimpleNamespace(new_page=lambda: page)
+    monkeypatch.setattr(youtube_uploader, 'new_background_page', lambda ctx: ctx.new_page())
     monkeypatch.setattr(youtube_uploader, "hydrate_context_and_open_studio_page", lambda *_: pytest.fail("must not inject old cookies into live Chrome"))
     assert youtube_uploader.open_cdp_upload_page(context, Path("stale-state.json")) is page
 

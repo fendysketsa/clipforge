@@ -2,7 +2,27 @@
 
 Tanggal: 6 Desember 2026, Asia/Jakarta.
 
-**Status: AUDIT AWAL DAN CHECKPOINT SELESAI; CLEANUP/REFACTOR BELUM DIMULAI.**
+**Pembaruan cleanup storage, 6 Desember 2026:** sekitar **4,20 GB
+(3,91 GiB)** sudah dibersihkan. Pemakaian partisi terukur turun dari **67%
+ke 66%**. Git objects turun dari 4.392.361.984 ke 476.254.208 byte;
+branch/checkpoint dan perubahan kerja tetap dipertahankan. Hasil build/test
+lokal, 94 media sementara laporan lama, serta delapan debug cache dibersihkan.
+Hash 403 file source tetap cocok. Backend readiness, versi backend/bot,
+frontend dan 12 aset JS/CSS live lulus verifikasi setelah cleanup.
+
+**Belum zero sampah:** cache build lokal sekitar 7,2 GiB, 176 file pada backup
+build frontend lama, dan direktori log build yang tidak dapat diaudit masih
+tertahan ownership/akses sudo. Build Docker yang berjalan saat audit sudah
+selesai; perintah prune gagal karena sudo meminta password. Model, profil
+browser aktif, identitas upload, pengaturan dan publication hold dipertahankan.
+Cleanup ini tidak memerlukan rebuild.
+
+Bukti cleanup terbaru:
+[cleanup.json](reports/storage-cleanup-20261206/cleanup.json) dan
+[petunjuk sisa cleanup](reports/storage-cleanup-20261206/README.md).
+
+**Bagian di bawah adalah audit awal sebelum instruksi cleanup storage terbaru.**
+Status pada audit awal: AUDIT DAN CHECKPOINT SELESAI; CLEANUP/REFACTOR BELUM DIMULAI.
 Permintaan menetapkan urutan: “Setelah seluruh upgrade … selesai”. Prasyarat
 itu belum terpenuhi: preview engine baru masih ditolak QC artistik setelah
 satu repair, dan deployment masih tertahan autentikasi sudo. Tidak ada klaim

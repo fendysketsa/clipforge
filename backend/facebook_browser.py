@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import time
 from urllib.parse import urlparse
-from browser_page_activity import start_background_page_activity, stop_background_page_activity
+from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
 
 
 TARGET_EMAIL = 'fendysketsa@gmail.com'
@@ -43,7 +43,7 @@ def facebook_page(context, *, create: bool = True):
         if urlparse(page.url).hostname in {'www.facebook.com', 'facebook.com'}:
             return page
     if create:
-        return context.new_page()
+        return new_background_page(context)
     return None
 
 
@@ -70,7 +70,7 @@ def open_login_page(context):
 def own_profile(context, profile_id: str, page=None) -> dict:
     owned = page is None
     if owned:
-        page = context.new_page()
+        page = new_background_page(context)
     try:
         page.goto('https://www.facebook.com/me/', wait_until='domcontentloaded', timeout=45000)
         page.wait_for_timeout(1500)
@@ -106,7 +106,7 @@ def session(context, *, open_login: bool = False, expected_profile: str = '') ->
             open_login_page(context)
         return result
     # Cookie presence is not identity proof. Check the live contact screen.
-    contact = context.new_page()
+    contact = new_background_page(context)
     profile_details = {}
     try:
         contact.goto(CONTACT_URL, wait_until='domcontentloaded', timeout=45000)
@@ -185,7 +185,7 @@ def verify_remote(context, url: str, caption: str, profile_id: str) -> bool:
         return False
     own = own_profile(context, profile_id).get('profile_url')
     own_path = urlparse(own).path.rstrip('/') if own else None
-    page = context.new_page()
+    page = new_background_page(context)
     activity=start_background_page_activity(page)
     try:
         page.goto(canonical, wait_until='domcontentloaded', timeout=45000)
@@ -210,7 +210,7 @@ def recent_story_urls(context,profile_id: str) -> list[str]:
     own=own_profile(context,profile_id).get('profile_url')
     if not own or urlparse(own).hostname not in {'www.facebook.com','facebook.com'}:
         raise RuntimeError('Alamat profil pemilik belum terverifikasi.')
-    page=context.new_page();activity=start_background_page_activity(page)
+    page=new_background_page(context);activity=start_background_page_activity(page)
     try:
         page.goto(own,wait_until='domcontentloaded',timeout=45000)
         page.wait_for_timeout(3000)
@@ -232,7 +232,7 @@ def recent_reel_urls(context,profile_id: str,profile_url: str='') -> list[str]:
     own=profile_url or own_profile(context,profile_id).get('profile_url')
     if not own or urlparse(own).hostname not in {'www.facebook.com','facebook.com'}:
         raise RuntimeError('Alamat profil pemilik belum terverifikasi.')
-    page=context.new_page();activity=start_background_page_activity(page)
+    page=new_background_page(context);activity=start_background_page_activity(page)
     try:
         page.goto(own+('&' if '?' in own else '?')+'sk=reels_tab',wait_until='domcontentloaded',timeout=45000)
         page.wait_for_timeout(3000)
@@ -254,7 +254,7 @@ def upload(path: Path, caption: str, profile_id: str, checkpoint) -> dict:
         if not status['account_verified'] or status['profile_id'] != profile_id:
             raise RuntimeError(status['message'])
         existing=set(recent_reel_urls(context,profile_id,status.get('profile_url','')))
-        page = context.new_page()
+        page = new_background_page(context)
         submitted = confirmed = False
         activity = start_background_page_activity(page)
         try:
@@ -369,7 +369,7 @@ def verify_story(context,url: str,caption: str,profile_id: str) -> bool:
     """Caller must supply an ID returned by this exact story-create mutation."""
     canonical=story_url(url,profile_id)
     if not canonical or active_user(context)!=profile_id:return False
-    page=context.new_page()
+    page=new_background_page(context)
     try:
         page.goto(canonical,wait_until='domcontentloaded',timeout=45000)
         page.wait_for_timeout(2000)
@@ -411,7 +411,7 @@ def story_public_audience(page) -> bool:
 def probe_story_audience(profile_id):
     with connection() as context:
         if active_user(context)!=profile_id:return False
-        page=context.new_page()
+        page=new_background_page(context)
         try:
             page.goto('https://www.facebook.com/stories/create/',wait_until='domcontentloaded',timeout=45000)
             return story_public_audience(page) and active_user(context)==profile_id
@@ -424,7 +424,7 @@ def upload_story(path: Path,caption: str,profile_id: str,checkpoint) -> dict:
     with connection() as context:
         identity=session(context,expected_profile=profile_id)
         if not identity.get('account_verified'):raise RuntimeError(identity['message'])
-        page=context.new_page();submitted=confirmed=False;created=[]
+        page=new_background_page(context);submitted=confirmed=False;created=[]
         activity=start_background_page_activity(page)
         def response_received(response):
             if not submitted or '/api/graphql' not in response.url:return

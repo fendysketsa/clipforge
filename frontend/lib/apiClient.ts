@@ -5,7 +5,6 @@ import type {
   ViralContentSource,
   ClipJob,
   CreateClipJobInput,
-  DailyBoostSnapshot,
   SourceHistoryCheck,
   SourceUsageLogResponse,
   StoryboardPreview,
@@ -394,21 +393,6 @@ export const getJob = async (jobId: string) => {
 
 export const getYouTubeConfig = async () => {
   return readRequest<YouTubeConfig>(`${CLIENT_API_BASE}/api/youtube/config`, "Failed to load YouTube config");
-};
-
-export const getDailyBoost = async (refresh = false): Promise<DailyBoostSnapshot> => {
-  const suffix = refresh ? "?refresh=true" : "";
-  return readRequest<DailyBoostSnapshot>(`${CLIENT_API_BASE}/api/youtube/daily-boost${suffix}`, "Rencana Daily Boost belum tersedia", 30_000);
-};
-
-export const runDailyBoost = async (force = false): Promise<DailyBoostSnapshot> => {
-  const suffix = force ? "?force=true" : "";
-  const response = await fetch(`${CLIENT_API_BASE}/api/youtube/daily-boost/run${suffix}`, {
-    method: "POST",
-    signal: AbortSignal.timeout(180_000),
-  });
-  if (!response.ok) throw new Error(await responseErrorMessage(response, "Daily Boost belum dapat dijalankan"));
-  return response.json();
 };
 
 export const getTikTokConfig = async () => {

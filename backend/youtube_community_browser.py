@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 
 from youtube_community import TARGET_ID, TARGET_HANDLE
 from youtube_uploader import studio_active_channel_id
-from browser_page_activity import start_background_page_activity, stop_background_page_activity
+from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
 
 POST_ID = re.compile(r'Ug[A-Za-z0-9_-]{10,200}')
 COMPOSER = 'ytd-backstage-post-dialog-renderer'
@@ -59,7 +59,7 @@ def connection():
             timeout=15000, no_defaults=True)
         if not browser.contexts:
             raise RuntimeError('Sesi YouTube belum tersedia.')
-        page = browser.contexts[0].new_page()
+        page = new_background_page(browser.contexts[0])
         activity = None
         try:
             activity = start_background_page_activity(page)

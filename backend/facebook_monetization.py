@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import re
 
 import facebook_browser as browser
-from browser_page_activity import start_background_page_activity, stop_background_page_activity
+from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
 
 VERSION = 1
 URLS = {
@@ -209,7 +209,7 @@ def collect(expected_profile: str) -> dict:
         if not identity.get('account_verified') or not expected_profile:
             raise RuntimeError('Periksa sesi dan identitas Facebook target sebelum analisis monetisasi.')
         for key,url in URLS.items():
-            page = context.new_page()
+            page = new_background_page(context)
             activity = None
             try:
                 activity = start_background_page_activity(page)

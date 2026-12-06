@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from tiktok_dialogs import is_cancel_upload_confirmation
 from automatic_retry import TIKTOK_TRANSIENT_NETWORK_ERRORS
-from browser_page_activity import start_background_page_activity, stop_background_page_activity
+from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -2189,7 +2189,7 @@ def run(args) -> int:
             if args.command in ('check-login', 'verify-post') or (args.command == 'upload' and (
                     shared_browser or getattr(args, 'cron_fresh_upload', False)
                     or getattr(args, 'resume_existing_draft_only', False))):
-                owned_page = context.new_page()
+                owned_page = new_background_page(context) if args.cdp_url else context.new_page()
                 page = owned_page
             else:
                 page = select_tiktok_page(context)

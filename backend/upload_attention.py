@@ -21,6 +21,7 @@ TIKTOK_MEDIA_REVIEW_VERSION = 1
 MAX_UNKNOWN_OBSERVATIONS = 3
 MIN_UNKNOWN_AGE_SECONDS = 1800
 BACKOFF = (30, 120, 300, 900)
+MAX_REMOTE_ERRORS = 3
 
 
 def distinctive_filename(value: str) -> bool:
@@ -314,20 +315,33 @@ def status(item: dict, saved: dict, now: float) -> dict:
     saved = saved if saved.get('revision') == item['revision'] else {}
     running = saved.get('state') == 'checking' and now - float(saved.get('checked_at', 0)) < 150
     exhausted = item['action'] == 'retry_upload' and attempt >= 3
-    held = item['action'] == 'hold' or exhausted
+    remote_paused = (item['action'] == 'verify_remote'
+                     and remote_error_count(saved) >= MAX_REMOTE_ERRORS)
+    held = item['action'] == 'hold' or exhausted or remote_paused
     next_at = float(saved.get('next_check_at') or 0)
     if item['action'] == 'archive_unknown' or (item['action'] == 'verify_remote' and item.get('remote_id')
             and saved.get('reader_version', 0) < READER_VERSION and not running):
         next_at = now
     result = {**item, 'state': 'held' if held else 'checking' if running else 'waiting', 'attempts': attempt,
-             'reason': 'Batas tiga percobaan aman tercapai; catatan dan bukti disimpan.' if exhausted else item['reason'] if held else saved.get('message') or item['reason'],
+             'reason': ('Pemeriksaan Studio dijeda setelah berulang kali gagal; catatan tetap disimpan dan tidak diupload ulang.'
+                        if remote_paused else 'Batas tiga percobaan aman tercapai; catatan dan bukti disimpan.'
+                        if exhausted else item['reason'] if held else saved.get('message') or item['reason']),
              'checked_at': saved.get('checked_at'),
              'next_check_at': None if held or running else max(now, next_at)}
+    if remote_paused:
+        result['remote_check_paused'] = True
     if item.get('platform') == 'tiktok' and item['action'] == 'verify_remote':
         result['caption_collision'] = bool(saved.get('caption_collision')
             or str(saved.get('message') or '').startswith(TIKTOK_CAPTION_COLLISION_MESSAGE))
         result['candidate_post_urls'] = saved.get('candidate_post_urls') or []
     return result
+
+
+def remote_error_count(saved: dict) -> int:
+    # Migrate old readers' repeated failures without treating a successful or
+    # completed unknown observation as an error. Never grant archival evidence.
+    legacy = saved.get('attempts', 0) if saved.get('error_type') else 0
+    return max(0, int(saved.get('consecutive_errors', legacy)))
 
 
 def due(items: list[dict], now: float) -> list[dict]:

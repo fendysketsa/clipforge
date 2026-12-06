@@ -62,6 +62,7 @@ def test_publish_rejects_invalid_video_identity_before_browser(monkeypatch):
 
 
 def test_short_connection_holds_when_active_channel_is_not_the_creator(monkeypatch):
+    monkeypatch.setattr(browser, 'new_background_page', lambda ctx: ctx.new_page())
     monkeypatch.setattr(browser, 'studio_active_channel_id', lambda page: 'UC_other')
     monkeypatch.setattr(browser, 'safe_goto', lambda page, url, **kwargs: None)
     monkeypatch.setattr('browser_page_activity.start_background_page_activity', lambda page: None)
@@ -73,6 +74,7 @@ def test_short_connection_holds_when_active_channel_is_not_the_creator(monkeypat
 
 
 def test_short_connection_holds_when_channel_identity_is_unknown(monkeypatch):
+    monkeypatch.setattr(browser, 'new_background_page', lambda ctx: ctx.new_page())
     monkeypatch.setattr(browser, 'studio_active_channel_id', lambda page: '')
     monkeypatch.setattr(browser, 'safe_goto', lambda page, url, **kwargs: None)
     monkeypatch.setattr('browser_page_activity.start_background_page_activity', lambda page: None)

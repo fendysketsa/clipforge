@@ -9,6 +9,7 @@ from youtube_community_engagement_browser import (
     create_comment, pin_comment, wait_comment,
 )
 from youtube_uploader import safe_goto, studio_active_channel_id
+from browser_page_activity import new_background_page
 
 COMMENT_ID = re.compile(r'Ug[A-Za-z0-9_-]{10,200}')
 TARGET_CHANNEL_ID = 'UCAOZF9Qzj6DYoXKtLnP4UUQ'
@@ -24,7 +25,7 @@ def connection_for_video(video_id: str):
             timeout=15000, no_defaults=True)
         if not browser.contexts:
             raise RuntimeError('Sesi YouTube belum tersedia.')
-        page = browser.contexts[0].new_page()
+        page = new_background_page(browser.contexts[0])
         from browser_page_activity import start_background_page_activity, stop_background_page_activity
         activity = None
         try:

@@ -16,7 +16,7 @@ from typing import Callable, Iterable
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import imageio_ffmpeg
-from browser_page_activity import start_background_page_activity, stop_background_page_activity
+from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
 from youtube_playlists import classify_youtube_playlist
 
 from islamic_text import (
@@ -406,7 +406,7 @@ def hydrate_context_and_open_studio_page(context, state_path: Path, studio_url: 
     hydrated = hydrate_context_from_storage_state(context, state_path)
     if not hydrated:
         return None
-    page = context.new_page()
+    page = new_background_page(context)
     install_browser_dialog_guard(page)
     try:
         goto_studio(page, studio_url=studio_url)
@@ -427,7 +427,7 @@ def open_cdp_upload_page(context, state_path: Path, studio_url: str = ""):
         hydrated_page = hydrate_context_and_open_studio_page(context, state_path, studio_url)
         if hydrated_page is not None:
             return hydrated_page
-    return context.new_page()
+    return new_background_page(context)
 
 
 def find_file_input(page, timeout_ms: int = 10000):
@@ -1034,7 +1034,7 @@ def google_account_matches_target(page, target_email: str) -> bool:
 
     account_page = None
     try:
-        account_page = page.context.new_page()
+        account_page = new_background_page(page.context)
         account_page.goto("https://myaccount.google.com/email", wait_until="domcontentloaded", timeout=45000)
         account_page.wait_for_load_state("domcontentloaded", timeout=10000)
         text = normalized_page_text(account_page)
@@ -6969,7 +6969,7 @@ def verify_saved_video_in_studio(
         return ""
     verification_page = None
     try:
-        verification_page = context.new_page()
+        verification_page = new_background_page(context)
         install_browser_dialog_guard(verification_page)
         last_progress_log_at = 0.0
         overall_deadline = time.monotonic() + timeout_ms / 1000
@@ -7895,7 +7895,7 @@ def run_verify_upload(args: argparse.Namespace) -> None:
                 studio_pages[0] if studio_pages else None,
             )
             context = target_page.context if target_page is not None else contexts[0]
-            page = context.new_page()
+            page = new_background_page(context)
             mark_fendy_clipper_upload_tab(page)
         else:
             browser = playwright.chromium.launch(
@@ -8464,7 +8464,7 @@ def run_upload(args: argparse.Namespace) -> None:
             if claimed_video_url:
                 delete_page = None
                 try:
-                    delete_page = page.context.new_page()
+                    delete_page = new_background_page(page.context)
                     install_browser_dialog_guard(delete_page)
                     deleted = discard_studio_video(
                         delete_page,
