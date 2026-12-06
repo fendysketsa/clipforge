@@ -1,0 +1,22 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Caption,DejaVu Sans,53,&H00FFFFFF,&H0000D7FF,&H00000000,&H90000000,-1,0,0,0,100,100,0,0,1,3.0,1.2,2,110,230,365,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:01.41,Caption,,0,0,0,,Oke, terima kasih.
+Dialogue: 0,0:00:01.83,0:00:06.12,Caption,,0,0,0,,Jadi memang {\c&H001673F9&\fscx108\fscy108}kalau{\rCaption}\Ntelah dan akan itu
+Dialogue: 0,0:00:06.12,0:00:07.35,Caption,,0,0,0,,memang {\c&H001673F9&\fscx108\fscy108}beda{\rCaption}.
+Dialogue: 0,0:00:07.54,0:00:10.28,Caption,,0,0,0,,Kesannya {\c&H001673F9&\fscx108\fscy108}kok{\rCaption} seperti\Nkontradiksi ya?
+Dialogue: 0,0:00:10.85,0:00:12.11,Caption,,0,0,0,,{\c&H001673F9&\fscx108\fscy108}Kontrasepsi{\rCaption}? Ya apa?
+Dialogue: 0,0:00:13.11,0:00:13.87,Caption,,0,0,0,,{\c&H001673F9&\fscx108\fscy108}Kontradiksi{\rCaption}.
+Dialogue: 0,0:00:14.83,0:00:16.05,Caption,,0,0,0,,Jadi
+Dialogue: 0,0:00:17.21,0:00:22.01,Caption,,0,0,0,,{\c&H001673F9&\fscx108\fscy108}jawabannya{\rCaption} itu adalah\NGaya Bahasa Nubuatan.
+Dialogue: 0,0:00:22.61,0:00:25.59,Caption,,0,0,0,,Namanya {\c&H001673F9&\fscx108\fscy108}Propetik{\rCaption}\NPerfek.

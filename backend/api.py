@@ -1043,6 +1043,7 @@ class ClipJob(BaseModel):
     repair_source_job_id: str | None = None
     repair_source_clip_url: str | None = None
     source_recovery_parent_job_id: str | None = None
+    render_filter_recovery_attempted: bool = False
     director_recovery: dict[str, Any] | None = None
     download_diagnostics: dict[str, Any] | None = None
     automatic_handling: dict[str, Any] | None = None
@@ -14302,9 +14303,53 @@ def start_whisper_cache_updater() -> None:
     start_whisper_model_cache_maintenance(no_active_media_work)
 
 
+def queue_failed_timeline_render_recoveries_once(*, start_workers: bool = True) -> int:
+    """Retry this known filter defect once on the original job and cached media."""
+    reserved = []
+    with youtube_upload_creation_lock, tiktok_upload_creation_lock:
+        with youtube_uploads_lock:
+            protected = {row.source_job_id for row in youtube_uploads.values()}
+        with tiktok_uploads_lock:
+            protected.update(row.source_job_id for row in tiktok_uploads.values())
+        with process_lock:
+            protected.update(job_processes)
+        with jobs_lock:
+            for job in sorted(jobs.values(), key=lambda row: row.created_at):
+                if (job.status != 'failed' or job.render_filter_recovery_attempted
+                        or job.id in protected or job.clips
+                        or job.request.target_platform != 'standard'
+                        or not job.request.scheduled_public_source_credit
+                        or job.request.review_only
+                        or job.request.clip_mode not in {'short', 'highlight_5m'}):
+                    continue
+                text = ' '.join([str(job.error or ''), *job.logs])
+                if ('Position, size or thickness out of range.' not in text
+                        or 'Parsed_drawbox_' not in text or 'iw*t/' not in text):
+                    continue
+                if any(child.id != job.id and child.status in {'queued', 'running', 'completed'}
+                        and job.id in {child.repair_source_job_id, child.source_recovery_parent_job_id}
+                        for child in jobs.values()):
+                    continue
+                reserved.append(job.id)
+                jobs[job.id] = job.model_copy(update=dict(status='queued', error=None,
+                    started_at=None, finished_at=None, duration_seconds=None,
+                    updated_at=now_iso(), progress_percent=0, progress_stage='queued',
+                    progress_detail='Memulihkan render sekali dengan filter timeline yang diperbaiki',
+                    render_filter_recovery_attempted=True,
+                    logs=[*job.logs, 'TIMELINE_FILTER_RETRY_RESERVED:v1',
+                        'Memakai job dan cache yang sama; review, QC dan setelan publikasi tetap dipertahankan.'][-120:]))
+            if reserved:
+                save_jobs_unlocked()
+    if start_workers:
+        for job_id in reserved:
+            threading.Thread(target=run_job, args=(job_id,), daemon=True).start()
+    return len(reserved)
+
+
 @app.on_event("startup")
 def resume_interrupted_clipping_jobs() -> None:
     """Resume active product modes and retire interrupted legacy generator jobs."""
+    queue_failed_timeline_render_recoveries_once(start_workers=False)
     resumable_ids: list[str] = []
     changed = False
     with jobs_lock:

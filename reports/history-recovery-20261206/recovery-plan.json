@@ -1,0 +1,63 @@
+{
+  "offline_replay_only": true,
+  "runtime_modified": false,
+  "reserved": 7,
+  "jobs": [
+    {
+      "id": "8f2ef465793f4b7ea066d87f0640f2d0",
+      "mode": "short",
+      "planned_status": "queued",
+      "same_request": true,
+      "publication_review_required": false,
+      "retry_reserved": true
+    },
+    {
+      "id": "6fab4220a24849dabc3e2f7f52dc8fda",
+      "mode": "short",
+      "planned_status": "queued",
+      "same_request": true,
+      "publication_review_required": false,
+      "retry_reserved": true
+    },
+    {
+      "id": "7875bf33f55047ebb63e61b90bcf1600",
+      "mode": "highlight_5m",
+      "planned_status": "queued",
+      "same_request": true,
+      "publication_review_required": true,
+      "retry_reserved": true
+    },
+    {
+      "id": "40e62b633e9247509f1eb9e6be7e1a45",
+      "mode": "short",
+      "planned_status": "queued",
+      "same_request": true,
+      "publication_review_required": false,
+      "retry_reserved": true
+    },
+    {
+      "id": "f89e7b0baec64a948f69b7d116abb77c",
+      "mode": "highlight_5m",
+      "planned_status": "queued",
+      "same_request": true,
+      "publication_review_required": true,
+      "retry_reserved": true
+    },
+    {
+      "id": "6603aa0b0db946f6b67edaf5e2a8b036",
+      "mode": "highlight_5m",
+      "planned_status": "queued",
+      "same_request": true,
+      "publication_review_required": true,
+      "retry_reserved": true
+    },
+    {
+      "id": "bf49b3f6f3a944d29be7981a3a1eeea9",
+      "mode": "short",
+      "planned_status": "queued",
+      "same_request": true,
+      "publication_review_required": false,
+      "retry_reserved": true
+    }
+  ]
+}

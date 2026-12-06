@@ -31,6 +31,7 @@ import clip_liveliness
 import cron_short_director
 import cron_long_strategy
 import retention_loop
+from timeline_graphics import animated_box_filter, progress_filter
 
 from llm import AIConfig, chat_completion, extract_json, is_llm_unavailable_error
 from islamic_text import (
@@ -14043,8 +14044,7 @@ def landscape_compilation_edit_filter(
     filters.extend(
         [
             "drawbox=x=0:y=1072:w=iw:h=8:color=black@0.45:t=fill",
-            f"drawbox=x=0:y=1072:w='max(2,iw*t/{safe_duration:.3f})':"
-            f"h=8:color={accent}@0.94:t=fill",
+            progress_filter(safe_duration, width=1920, y=1072, height=8, color=f'{accent}@0.94'),
         ]
     )
     return ",".join(filters)
@@ -14056,61 +14056,27 @@ def modern_gradient_border_filters(accent: str, secondary: str) -> list[str]:
         f"drawbox=x=30:y=61:w=1020:h=1798:color={secondary}@0.20:t=12",
         f"drawbox=x=35:y=66:w=1010:h=1788:color={accent}@0.62:t=7",
         "drawbox=x=39:y=70:w=1002:h=1780:color=white@0.22:t=2",
-        (
-            "drawbox=x='35+775*mod(t,4.8)/1.2':y=66:w=225:h=7:"
-            f"color={secondary}@0.98:t=fill:enable='between(mod(t,4.8),0,1.2)'"
-        ),
-        (
-            "drawbox=x=1038:y='66+1521*(mod(t,4.8)-1.2)/1.2':w=7:h=260:"
-            f"color={accent}@0.98:t=fill:enable='between(mod(t,4.8),1.2,2.4)'"
-        ),
-        (
-            "drawbox=x='810-775*(mod(t,4.8)-2.4)/1.2':y=1847:w=225:h=7:"
-            f"color={secondary}@0.98:t=fill:enable='between(mod(t,4.8),2.4,3.6)'"
-        ),
-        (
-            "drawbox=x=35:y='1587-1521*(mod(t,4.8)-3.6)/1.2':w=7:h=260:"
-            f"color={accent}@0.98:t=fill:enable='between(mod(t,4.8),3.6,4.8)'"
-        ),
+        animated_box_filter(225, 7, f'{secondary}@0.98', x='35+775*mod(t,4.8)/1.2', y='66', enable='between(mod(t,4.8),0,1.2)'),
+        animated_box_filter(7, 260, f'{accent}@0.98', x='1038', y='66+1521*(mod(t,4.8)-1.2)/1.2', enable='between(mod(t,4.8),1.2,2.4)'),
+        animated_box_filter(225, 7, f'{secondary}@0.98', x='810-775*(mod(t,4.8)-2.4)/1.2', y='1847', enable='between(mod(t,4.8),2.4,3.6)'),
+        animated_box_filter(7, 260, f'{accent}@0.98', x='35', y='1587-1521*(mod(t,4.8)-3.6)/1.2', enable='between(mod(t,4.8),3.6,4.8)'),
     ]
 
 
 def intro_particle_burst_filters(accent: str, secondary: str) -> list[str]:
     """Add a brief edge-safe sparkle burst during the opening zoom-out."""
-    return [
-        (
-            "drawbox=x='86+150*t':y='92+105*t':w=9:h=9:"
-            f"color={accent}@0.92:t=fill:enable='between(t,0.04,0.72)'"
-        ),
-        (
-            "drawbox=x='246+70*t':y='76+178*t':w=5:h=5:"
-            f"color={secondary}@0.88:t=fill:enable='between(t,0.10,0.64)'"
-        ),
-        (
-            "drawbox=x='950-130*t':y='102+130*t':w=7:h=7:"
-            "color=white@0.82:t=fill:enable='between(t,0.08,0.68)'"
-        ),
-        (
-            "drawbox=x='1010-165*t':y='370+72*t':w=11:h=11:"
-            f"color={accent}@0.86:t=fill:enable='between(t,0.16,0.78)'"
-        ),
-        (
-            "drawbox=x='72+155*t':y='1480-95*t':w=6:h=6:"
-            "color=white@0.78:t=fill:enable='between(t,0.12,0.66)'"
-        ),
-        (
-            "drawbox=x='995-145*t':y='1600-120*t':w=8:h=8:"
-            f"color={secondary}@0.90:t=fill:enable='between(t,0.18,0.82)'"
-        ),
-        (
-            "drawbox=x='210+92*t':y='1810-155*t':w=10:h=10:"
-            f"color={accent}@0.82:t=fill:enable='between(t,0.22,0.84)'"
-        ),
-        (
-            "drawbox=x='828-76*t':y='1828-188*t':w=5:h=5:"
-            f"color={secondary}@0.88:t=fill:enable='between(t,0.14,0.70)'"
-        ),
+    specs = [
+        (9, f'{accent}@0.92', '86+150*t', '92+105*t', '0.04,0.72'),
+        (5, f'{secondary}@0.88', '246+70*t', '76+178*t', '0.10,0.64'),
+        (7, 'white@0.82', '950-130*t', '102+130*t', '0.08,0.68'),
+        (11, f'{accent}@0.86', '1010-165*t', '370+72*t', '0.16,0.78'),
+        (6, 'white@0.78', '72+155*t', '1480-95*t', '0.12,0.66'),
+        (8, f'{secondary}@0.90', '995-145*t', '1600-120*t', '0.18,0.82'),
+        (10, f'{accent}@0.82', '210+92*t', '1810-155*t', '0.22,0.84'),
+        (5, f'{secondary}@0.88', '828-76*t', '1828-188*t', '0.14,0.70'),
     ]
+    return [animated_box_filter(size, size, color, x=x, y=y, enable=f'between(t,{window})')
+            for size, color, x, y, window in specs]
 
 
 def topic_motion_overlay_filters(
@@ -14130,20 +14096,18 @@ def topic_motion_overlay_filters(
         # stock B-roll or music. Each bar moves at a different cadence.
         for index, period in enumerate((0.72, 0.91, 1.13, 0.84)):
             filters.append(
-                f"drawbox=x={858 + index * 34}:y={112 + index % 2 * 9}:"
-                f"w=15:h='16+28*abs(sin(2*PI*t/{period:.2f}))':"
-                f"color={secondary if index % 2 else accent}@0.78:t=fill:"
-                f"enable='between(t,0.20,{min(safe_duration, 3.20):.3f})'"
+                animated_box_filter(15, 44, f'{secondary if index % 2 else accent}@0.78',
+                    x=str(858 + index * 34), y=str(112 + index % 2 * 9),
+                    height_expression=f'16+28*abs(sin(2*PI*T/{period:.2f}))',
+                    enable=f'between(t,0.20,{min(safe_duration, 3.20):.3f})')
             )
     elif style == "civic_context":
         # A restrained briefing rail signals context, never fake LIVE/REC UI.
         intro_end = min(safe_duration, 3.0)
         filters.extend(
             [
-                f"drawbox=x=64:y=92:w='min(300,max(4,(t-0.08)*520))':h=5:"
-                f"color={accent}@0.90:t=fill:enable='between(t,0.08,{intro_end:.3f})'",
-                f"drawbox=x=64:y=103:w='min(190,max(4,(t-0.18)*360))':h=3:"
-                f"color={secondary}@0.76:t=fill:enable='between(t,0.18,{intro_end:.3f})'",
+                animated_box_filter(300, 5, f'{accent}@0.90', x='64', y='92', width_expression='min(300,max(4,(T-0.08)*520))', enable=f'between(t,0.08,{intro_end:.3f})'),
+                animated_box_filter(190, 3, f'{secondary}@0.76', x='64', y='103', width_expression='min(190,max(4,(T-0.18)*360))', enable=f'between(t,0.18,{intro_end:.3f})'),
             ]
         )
     elif style == "reverent_reference":
@@ -14151,12 +14115,9 @@ def topic_motion_overlay_filters(
         intro_end = min(safe_duration, 3.4)
         filters.extend(
             [
-                f"drawbox=x=58:y=90:w='min(180,max(3,t*105))':h=3:color={accent}@0.62:"
-                f"t=fill:enable='between(t,0,{intro_end:.3f})'",
-                f"drawbox=x=58:y=90:w=3:h='min(110,max(3,t*68))':color={accent}@0.62:"
-                f"t=fill:enable='between(t,0,{intro_end:.3f})'",
-                f"drawbox=x=842:y=1827:w='min(180,max(3,t*105))':h=3:color={secondary}@0.55:"
-                f"t=fill:enable='between(t,0,{intro_end:.3f})'",
+                animated_box_filter(180, 3, f'{accent}@0.62', x='58', y='90', width_expression='min(180,max(3,T*105))', enable=f'between(t,0,{intro_end:.3f})'),
+                animated_box_filter(3, 110, f'{accent}@0.62', x='58', y='90', height_expression='min(110,max(3,T*68))', enable=f'between(t,0,{intro_end:.3f})'),
+                animated_box_filter(180, 3, f'{secondary}@0.55', x='842', y='1827', width_expression='min(180,max(3,T*105))', enable=f'between(t,0,{intro_end:.3f})'),
             ]
         )
     elif style == "practical_guidance":
@@ -14174,7 +14135,7 @@ def topic_motion_overlay_filters(
     elif style == "historical_timeline":
         filters.extend(
             [
-                f"drawbox=x=52:y=360:w=4:h='min(620,max(4,t*82))':color={accent}@0.66:t=fill",
+                animated_box_filter(4, 620, f'{accent}@0.66', x='52', y='360', height_expression='min(620,max(4,T*82))'),
                 f"drawbox=x=42:y=520:w=24:h=24:color={secondary}@0.74:t=fill:"
                 "enable='between(t,1.4,1.72)'",
                 f"drawbox=x=42:y=755:w=24:h=24:color={accent}@0.74:t=fill:"
@@ -14188,9 +14149,9 @@ def topic_motion_overlay_filters(
         for timestamp in sorted(emphasis_times or [])[:2]:
             pulse_end = min(safe_duration, timestamp + 0.22)
             filters.append(
-                f"drawbox=x=930:y=118:w='120*max(0,1-(t-{timestamp:.3f})/0.22)':"
-                f"h=4:color={secondary}@0.82:t=fill:"
-                f"enable='between(t,{timestamp:.3f},{pulse_end:.3f})'"
+                animated_box_filter(120, 4, f'{secondary}@0.82', x='930', y='118',
+                    width_expression=f'120*max(0,1-(T-{timestamp:.3f})/0.22)',
+                    enable=f'between(t,{timestamp:.3f},{pulse_end:.3f})')
             )
     return filters
 
@@ -15203,8 +15164,7 @@ def clean_detail_edit_filter(
 
     if show_progress:
         filters.append(
-            f"drawbox=x=0:y=1916:w='max(2,iw*t/{safe_duration:.3f})':"
-            f"h=4:color={accent}@0.78:t=fill"
+            progress_filter(safe_duration, width=1080, y=1916, height=4, color=f'{accent}@0.78')
         )
     return ",".join(filters)
 
@@ -15500,8 +15460,7 @@ def enhanced_edit_filter(
         filters.extend(
             [
                 "drawbox=x=0:y=1888:w=iw:h=12:color=black@0.45:t=fill",
-                f"drawbox=x=0:y=1888:w='max(2,iw*t/{safe_duration:.3f})':"
-                f"h=12:color={accent}@0.96:t=fill",
+                progress_filter(safe_duration, width=1080, y=1888, height=12, color=f'{accent}@0.96'),
             ]
         )
     return ",".join(filters)

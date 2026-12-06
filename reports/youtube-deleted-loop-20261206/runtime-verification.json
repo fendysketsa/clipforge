@@ -1,0 +1,46 @@
+{
+  "checked_at": "2026-12-06T21:12:09.143456+07:00",
+  "activation_verified": true,
+  "source_release_id": "8dd7df4e1cc19305932f62bc886e607591c9cc11c298e4b95abe254b7b305080",
+  "backend_bot_health_source_match": true,
+  "backend_health_age_seconds": 2.41,
+  "api_health": {
+    "status": "ok"
+  },
+  "frontend": {
+    "schema": 1,
+    "build_id": "ch_J0pTrxhemVJ8PtofmW",
+    "release_id": "e3d57c1d9e04455678964a50ded4e8dc969b88104cfd30507e1e424e041ab9db",
+    "ui_verified": true,
+    "current_source_matches": true,
+    "assets_checked": 12,
+    "all_assets_ok": true
+  },
+  "backend_process_seen": true,
+  "telegram_bot_process_seen": true,
+  "scheduler_running": true,
+  "scheduler_tick_before": "2026-12-06T14:10:15.394051+00:00",
+  "scheduler_tick_after": "2026-12-06T14:11:36.771776+00:00",
+  "scheduler_error": null,
+  "youtube": {
+    "upload_id": "027d49235bee415cbd737a0b7ff6a94a",
+    "status": "failed",
+    "updated_at_unchanged": true,
+    "state": "held",
+    "attempts": 57,
+    "next_check_at": null,
+    "old_error_tab_present": false,
+    "record_preserved": true
+  },
+  "tiktok": {
+    "upload_id": "7398373fce8944c9b8807bccc92871b8",
+    "status": "failed",
+    "upload_confirmed": false,
+    "resume_existing_draft_only": false,
+    "auto_retry_count": 0,
+    "recovery_completed": false
+  },
+  "remote_actions_performed": false,
+  "record_deletion_performed": false,
+  "limitation": "TikTok draft remains unresolved. This read-only verification did not retry or publish it. Docker buildx disk usage was not queried."
+}

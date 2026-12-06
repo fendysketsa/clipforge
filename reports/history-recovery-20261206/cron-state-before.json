@@ -1,0 +1,5 @@
+{
+  "enabled": true,
+  "restore_after_verified_rebuild": true,
+  "reason": "Temporary intake pause to prevent the known timeline renderer failure from accumulating"
+}

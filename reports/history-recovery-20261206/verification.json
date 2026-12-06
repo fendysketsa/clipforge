@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026-12-06T22:16:25.690893+07:00",
+  "failed_jobs_audited": 7,
+  "repairable_render_failures": 7,
+  "focused_tests_passed": 277,
+  "extended_regression": "Stopped after stalled api-budget test; not claimed passed",
+  "source_release": "b1d7c478759c909bdc18aaf118674e646f0224fc1955edf966636628ca0a09a8",
+  "runtime_release": "8dd7df4e1cc19305932f62bc886e607591c9cc11c298e4b95abe254b7b305080",
+  "activation_verified": false,
+  "automatic_recovery": "One attempt on original job IDs at normal startup; original request, Long QC holds and cache preserved",
+  "media_proof": {
+    "duration": "28.640000",
+    "bytes": 7234126,
+    "streams": [
+      "video",
+      "audio"
+    ],
+    "caption_cues": 9,
+    "qc": "review_required",
+    "uploaded": false
+  },
+  "tiktok_repair": {
+    "id": "7398373fce8944c9b8807bccc92871b8",
+    "status": "failed",
+    "error": "TikTok memulihkan draft yang belum dapat dicocokkan dengan file job ini. Draft tidak dibuang dan upload baru tidak dimulai; periksa editor TikTok agar tidak duplikat.",
+    "auto_retry_count": 1,
+    "resume_existing_draft_only": true,
+    "upload_confirmed": false,
+    "submission_started": false,
+    "submission_accepted": false
+  },
+  "cron_paused": true,
+  "cron_original_enabled": true,
+  "cron_restore_required_after_verified_rebuild": true,
+  "deleted_jobs": 0,
+  "deleted_uploads": 0,
+  "remote_publication_confirmed": false
+}

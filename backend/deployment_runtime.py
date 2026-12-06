@@ -87,6 +87,8 @@ def verify_manifest(root: Path, source: Path | None = None) -> dict:
 
 
 def verify_dependencies() -> None:
+    from timeline_graphics import verify_installation as verify_timeline_graphics
+    verify_timeline_graphics()
     from facebook_film import verify_installation as verify_film
     verify_film()
     from free_animation import verify_installation

@@ -1717,7 +1717,7 @@ def test_enhanced_edit_filter_adds_motion_hook_transition_and_progress():
     assert ":y=1192:" in value
     assert "between(t,12.000,12.320)" in value
     assert "between(t,24.000,24.320)" in value
-    assert "iw*t/60.000" in value
+    assert "W*T/60.000" in value
     assert "gblur=sigma=18" in value
     assert "[modern_bg][modern_fg]overlay=40:71" in value
     assert "#22D3EE@0.24" in value
@@ -1748,7 +1748,7 @@ def test_clean_detail_edit_keeps_faces_clear_and_motion_sparse():
     assert "x='(iw-ow)/2+-12*between(t,5.000,7.200)'" in value
     assert "cas=strength=0.18" in value
     assert "textfile='clip.cover.txt'" in value
-    assert "h=4:color=" in value
+    assert "s=1080x4" in value
     assert "between(t,20.000" not in value
     assert "gblur=" not in value
     assert "vignette=" not in value
@@ -3920,7 +3920,7 @@ def test_enhanced_edit_filter_falls_back_without_drawtext():
     assert "drawtext=" not in value
     assert "textfile=" not in value
     assert "drawbox=x=30:y=61" in value
-    assert "iw*t/60.000" in value
+    assert "W*T/60.000" in value
 
 
 def test_mystery_islamic_theme_adds_context_badge_and_emphasis():

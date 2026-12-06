@@ -1,5 +1,17 @@
 # Repeated deleted YouTube editor — 6 December 2026
 
+Activation update: `runtime-verification.json` verifies that the rebuilt backend,
+bot and fresh health record match current source release `8dd7df4e1cc19305932f62bc886e607591c9cc11c298e4b95abe254b7b305080`.
+The served frontend matches current source, all 12 initial assets load, and both
+backend and bot processes are present. Across later scheduler ticks, the old
+YouTube record stayed held at 57 observations with no next check, its upload
+timestamp did not change, and the deleted editor tab did not appear. Its local
+record remains preserved; no deletion was needed to stop the observed loop.
+The TikTok Samsul upload remains failed with its original unresolved draft and
+has not been retried or confirmed uploaded. No remote action was performed.
+This supersedes the pending-deployment status documented below; it does not
+claim that the TikTok upload has recovered.
+
 The screenshot URL identifies `ooch-kVoZUE`, upload record
 `027d49235bee415cbd737a0b7ff6a94a`. The current API record repeatedly alternates
 between failed and queued verification. Its log contains repeated
