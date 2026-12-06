@@ -28,9 +28,11 @@ export type FacebookUpload = {
 export type FacebookQC = {decision: 'HOLD' | 'PASS_UPLOAD'; issues: string[]; caption?: string;
   monetization?: {state: string; label: string; message: string}};
 export type FacebookActivity = {
-  checked_at: string | null; period_label: string | null; percent: number | null;
+  version?: number; checked_at: string | null; period_label: string | null; percent: number | null;
   tasks: {key: string; label: string; completed: number; target: number}[];
-  stories: {completed: number; target: number} | null; note: string; href: string;
+  stories: {completed: number; target: number} | null;
+  guidance?: {level: number; max_level: number | null; label: string | null} | null;
+  note: string; href: string;
 };
 export type FacebookAutoRun = {
   key: string; kind: 'reel' | 'story'; title: string; status: string; job_id: string;

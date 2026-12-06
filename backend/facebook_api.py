@@ -499,7 +499,7 @@ def install(app, api):
 
     runner = facebook_runner.Runner(api,store,session_check,enqueue_media,retry,
         lambda identifier,url:reconcile(identifier,FacebookVerifyInput(video_url=url)),
-        cleanup=cleanup_local)
+        cleanup=cleanup_local,refresh_monetization=run_monetization_check)
 
     def office_snapshot():
         data=store()

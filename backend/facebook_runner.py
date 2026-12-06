@@ -1,6 +1,7 @@
 """One persisted Facebook production lane, owned by normal backend startup."""
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import threading
 import shutil
@@ -28,11 +29,12 @@ def age(value):
 
 
 class Runner:
-    def __init__(self,api,store,session_check,enqueue,retry,reconcile=None,cleanup=None):
+    def __init__(self,api,store,session_check,enqueue,retry,reconcile=None,cleanup=None,refresh_monetization=None):
         self.api,self.store,self.session_check=api,store,session_check
         self.enqueue,self.retry=enqueue,retry
         self.reconcile=reconcile
         self.cleanup=cleanup
+        self.refresh_monetization=refresh_monetization
         self.stop=threading.Event();self.lock=threading.Lock();self.activity_lock=threading.Lock();self.thread=None
         self.start_lock=threading.Lock()
         self.wakeup=threading.Event()
@@ -174,6 +176,40 @@ class Runner:
             path.unlink(missing_ok=True)
             self.process_requested(row['key'])
             return
+
+    def studio_refresh_hours(self):
+        try:return min(24,max(1,float(os.environ.get('FACEBOOK_STUDIO_REFRESH_HOURS','6'))))
+        except ValueError:return 6
+
+    def studio_refresh(self):
+        """Refresh Studio evidence only while idle; durable attempts bound browser IO.
+
+        The bonus priority and the weekly task card both come from Facebook's
+        Professional Dashboard. Stale evidence must not silently stay in use,
+        but neither may an idle scheduler open tabs on every loop iteration.
+        """
+        if not self.enabled():return
+        data=self.store()
+        with data.lock:
+            session=data.data.get('session') or {}
+            if not session.get('account_verified'):return
+            if any(row.get('status') in {'queued','running'} for row in data.data['uploads'].values()):return
+            if any(row.get('status') in policy.ACTIVE for row in data.data.get('autopilot_runs',{}).values()):return
+            interval=self.studio_refresh_hours()*3600
+            current=datetime.now(timezone.utc)
+            def due(key):
+                try:return (current-datetime.fromisoformat(data.data[key])).total_seconds()>=interval
+                except (KeyError,TypeError,ValueError):return True
+            activity_due=due('activity_attempt_at')
+            monetization_due=bool(self.refresh_monetization) and data.data.get('monetization_check')!='running' and due('monetization_attempt_at')
+            # Persist before browser IO so a crash cannot cause a tight retry loop.
+            if activity_due:data.data['activity_attempt_at']=now()
+            if monetization_due:data.data['monetization_attempt_at']=now()
+            if activity_due or monetization_due:data.save()
+        if activity_due:self.refresh_activity()
+        if monetization_due:
+            try:self.refresh_monetization()
+            except Exception:pass
 
     def refresh_activity(self):
         data=self.store()
@@ -553,6 +589,7 @@ class Runner:
             try:
                 self.retire_unwanted()
                 self.consume_requested()
+                self.studio_refresh()
                 self.tick()
             except Exception as exc:self.note('Otomasi menunggu pemulihan: '+originals.qc.safe_error_detail(exc))
             self.wakeup.wait(30)

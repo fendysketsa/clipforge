@@ -6,6 +6,7 @@ import { cancelJob, updateJobClipStatus, uploadVideo } from '../../lib/apiClient
 import { facebookRequest, mediaUrl, type FacebookConfig, type FacebookProduction, type FacebookQC, type FacebookSession, type FacebookUpload } from '../../lib/facebook';
 import { FacebookConnection } from './FacebookConnection';
 import { FacebookAutopilotPanel } from './FacebookAutopilotPanel';
+import { FacebookStudioPanel } from './FacebookStudioPanel';
 
 const statusLabel: Record<string,string> = {queued:'Menunggu', running:'Diproses', completed:'Selesai', failed:'Gagal', cancelled:'Dibatalkan', needs_review:'Periksa hasil posting'};
 
@@ -78,6 +79,7 @@ export function FacebookWorkspace() {
       <h1>Ruang untuk karya berikutnya.</h1><p>Buat video, pantau proses, dan upload ke Facebook.</p></div>
       <a className="uiButton" href="https://www.facebook.com/" target="_blank" rel="noreferrer">Buka Facebook ↗</a></div>
     <div className="fbControlGrid"><FacebookAutopilotPanel/><FacebookConnection onChange={sessionChanged}/></div>
+    <FacebookStudioPanel/>
     {error ? <p role="alert" className="fbError">{error}</p> : null}
     <div className="fbColumns">
       <details className="fbManual" id="facebook-manual"><summary><span className="fbManualIcon"><Upload size={18}/></span><span><strong>Gunakan video sendiri</strong><small>Potong rekaman menjadi Reel siap upload</small></span><ChevronRight size={17}/></summary>
