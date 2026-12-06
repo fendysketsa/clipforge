@@ -1,0 +1,18 @@
+{
+  "upload_id": "7398373fce8944c9b8807bccc92871b8",
+  "source_job_id": "72135acc332447f98004fb1b75a7c847",
+  "live_status": "failed",
+  "live_error": "TikTok memulihkan draft yang belum dapat dicocokkan dengan file job ini. Draft tidak dibuang dan upload baru tidak dimulai; periksa editor TikTok agar tidak duplikat.",
+  "source_exists": true,
+  "source_sha256_matches": true,
+  "submission_started": false,
+  "submission_accepted": false,
+  "remote_upload_confirmed": false,
+  "related_attempts": [],
+  "runtime_health": {
+    "status": "ok"
+  },
+  "activation": "pending_sudo_authentication",
+  "remote_post_absence_verified": false,
+  "runtime_records_changed": false
+}

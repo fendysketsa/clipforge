@@ -27,6 +27,11 @@ TIKTOK_BROWSER_UNAVAILABLE = (
     'menunggu koneksi browser pulih. File belum dipilih dan Post belum dikirim.'
 )
 
+TIKTOK_DRAFT_IDENTITY_CONFLICT = (
+    'TikTok memulihkan draft yang belum dapat dicocokkan dengan file job ini. '
+    'Draft tidak dibuang dan upload baru tidak dimulai; periksa editor TikTok agar tidak duplikat.'
+)
+
 
 def tiktok_submission_possible(logs, *, started=False, accepted=False):
     if started or accepted:

@@ -211,6 +211,14 @@ def duplicate_for(platform: str, row: dict, rows: list[dict]) -> dict | None:
     return None
 
 
+def youtube_remote_recovery_stopped(row: dict) -> bool:
+    """A Studio deleted-ID response stops automation without proving deletion."""
+    return ('VIDEO_STATUS_DELETED' in str(row.get('error') or '')
+            or any('VIDEO_STATUS_DELETED' in str(line)
+                   or str(line).startswith('REMOTE_VIDEO_DELETED_CONFIRMED:')
+                   for line in row.get('logs', [])))
+
+
 def decision(platform: str, row: dict, rows: list[dict], *, media_exists: bool, retry_allowed: bool = False,
              claim_confirmed: bool = False, saved: dict | None = None, now: float | None = None) -> dict | None:
     if row.get('attention_archived_at') or row.get('dry_run') or row.get('status') in {'queued', 'running'} or confirmed(platform, row):
@@ -226,6 +234,9 @@ def decision(platform: str, row: dict, rows: list[dict], *, media_exists: bool, 
     if any(word in message for word in (
             'kebijakan nol-klaim', 'copyright', 'content id', 'community guideline', 'pelanggaran', 'content safety')):
         return {**base, 'action': 'hold', 'reason': 'Sumber diblokir oleh pemeriksaan hak atau kebijakan; dilewati otomatis.'}
+    if platform == 'youtube' and youtube_remote_recovery_stopped(row):
+        return {**base, 'action': 'hold',
+                'reason': 'Studio melaporkan ID video tidak tersedia; pemeriksaan berulang dihentikan dan riwayat dipertahankan.'}
     duplicate = duplicate_for(platform, row, rows)
     if duplicate:
         return {**base, 'action': 'reconcile_duplicate', 'duplicate_id': duplicate['id'],

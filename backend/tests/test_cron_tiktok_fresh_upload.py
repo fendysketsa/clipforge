@@ -57,13 +57,14 @@ def test_upload_worker_owns_and_closes_its_page_instead_of_selecting_user_tabs(m
     media=tmp_path/'clip.mp4';media.write_bytes(b'media')
     events=[]
     page=NS(set_default_timeout=lambda *a:None,close=lambda:events.append('own-page-closed'))
-    context=NS(new_page=lambda:page)
+    context=NS(new_page=lambda:pytest.fail('CDP uploads must create a background tab'))
     browser=NS(close=lambda:pytest.fail('Persistent Chrome must stay open'))
     class Playwright:
         def __enter__(self):return NS()
         def __exit__(self,*a):return False
     monkeypatch.setattr(uploader,'import_playwright',lambda:(Playwright,TimeoutError))
     monkeypatch.setattr(uploader,'open_context',lambda *a:(context,browser))
+    monkeypatch.setattr(uploader,'new_background_page',lambda ctx:page if ctx is context else pytest.fail('Wrong browser context'))
     monkeypatch.setattr(uploader,'select_tiktok_page',lambda *a:pytest.fail('Must not select user or audit tabs'))
     monkeypatch.setattr(uploader,'start_background_page_activity',lambda *a:None)
     monkeypatch.setattr(uploader,'validate_target_account',lambda p,*a:events.append('identity') if p is page else pytest.fail('Wrong page'))

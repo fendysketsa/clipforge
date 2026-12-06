@@ -118,3 +118,54 @@ def test_identical_files_on_distinct_remote_ids_require_review_and_are_not_resch
 def test_daily_limit_cannot_be_configured_above_seven(monkeypatch):
     monkeypatch.setenv('YOUTUBE_SHORT_SCHEDULE_DAILY_LIMIT','999')
     assert api.youtube_short_schedule_daily_limit()==7
+
+
+@pytest.mark.parametrize('terminal', ['deleted', 'old_deleted_log', 'released', 'archived', 'claim', 'budget'])
+def test_schedule_reconcile_cannot_revive_terminal_remote_records(monkeypatch, terminal):
+    stale = row(0, 7, status='failed', upload_confirmed=False,
+        logs=['CRON_SCHEDULE_RECONCILE: old attempt', api.YOUTUBE_RESTART_VERIFY_MARKER])
+    if terminal == 'deleted': stale.error = 'Studio reports VIDEO_STATUS_DELETED.'
+    if terminal == 'old_deleted_log':
+        stale.logs += ['USER_ERROR: VIDEO_STATUS_DELETED']
+        stale.error = 'Locator.wait_for: Timeout 30000ms exceeded'
+    if terminal == 'released': stale.logs += [api.YOUTUBE_RESTART_VERIFY_ABSENT_MARKER]
+    if terminal == 'archived': stale.attention_archived_at = NOW.isoformat()
+    if terminal == 'claim': stale.logs += ['CLAIMED_UPLOAD_ABORTED: claim']
+    if terminal == 'budget': stale.schedule_recovery_attempted = True
+    monkeypatch.setattr(api, 'youtube_uploads', {stale.id: stale})
+    monkeypatch.setattr(api, 'scheduled_auto_viral_job_ids', lambda: {stale.source_job_id})
+    monkeypatch.setattr(api, 'queue_youtube_upload_jobs', lambda _: pytest.fail('Terminal video was requeued'))
+    before = stale.model_dump()
+    assert api.reconcile_youtube_cron_schedules() == []
+    assert api.youtube_uploads[stale.id].model_dump() == before
+
+
+def test_schedule_metadata_recovery_has_one_durable_retry_even_after_error_changes(monkeypatch):
+    stale = row(0, 7, status='failed', upload_confirmed=False,
+        logs=['CRON_SCHEDULE_RECONCILE: previous attempt'], error='Date picker timed out')
+    monkeypatch.setattr(api, 'youtube_uploads', {stale.id: stale})
+    monkeypatch.setattr(api, 'scheduled_auto_viral_job_ids', lambda: {stale.source_job_id})
+    queued = []
+    monkeypatch.setattr(api, 'queue_youtube_upload_jobs', lambda rows: queued.extend(rows))
+    assert [r.id for r in api.reconcile_youtube_cron_schedules()] == [stale.id]
+    restored = api.YouTubeUploadJob.model_validate_json(api.youtube_uploads[stale.id].model_dump_json())
+    assert restored.schedule_recovery_attempted
+    restored.status = 'failed'
+    restored.error = 'Another transient timeout'
+    restored.logs = ['CRON_SCHEDULE_RECONCILE: retained while older logs were truncated']
+    api.youtube_uploads[restored.id] = restored
+    assert api.reconcile_youtube_cron_schedules() == []
+    assert len(queued) == 1
+    assert restored.video_url == stale.video_url
+    assert api.parsed_datetime(restored.publish_at) == api.parsed_datetime(stale.publish_at)
+
+
+def test_deleted_checkpoint_loaded_in_queue_stops_before_browser_launch(monkeypatch):
+    stale = row(0, 7, status='queued', upload_confirmed=False,
+        logs=['USER_ERROR: VIDEO_STATUS_DELETED', api.YOUTUBE_RESTART_VERIFY_MARKER])
+    monkeypatch.setattr(api, 'youtube_uploads', {stale.id: stale})
+    monkeypatch.setattr(api, 'build_youtube_restart_verification_command', lambda _: pytest.fail('Browser launch attempted'))
+    api.run_youtube_restart_verification(stale.id)
+    held = api.youtube_uploads[stale.id]
+    assert held.status == 'failed' and held.video_url == stale.video_url
+    assert held.publish_at == stale.publish_at and not held.upload_confirmed

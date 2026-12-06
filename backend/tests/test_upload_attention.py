@@ -49,6 +49,22 @@ def test_missing_file_never_authorizes_retry_but_submission_evidence_requires_ve
     assert decide(row(logs=['UPLOAD_FAILED_BEFORE_FILE_SELECTION: setup']),retry=True)['action']=='hold'
 
 
+@pytest.mark.parametrize('error,logs', [
+    ('Studio reports VIDEO_STATUS_DELETED', []),
+    ('Another timeout', ['USER_ERROR: VIDEO_STATUS_DELETED']),
+    ('', ['REMOTE_VIDEO_DELETED_CONFIRMED:{"video_id":"AbCdEfGh123"}']),
+])
+def test_deleted_id_response_holds_remote_reader_without_asserting_publication_or_deletion(error, logs):
+    upload = row(video_url='https://www.youtube.com/watch?v=AbCdEfGh123', error=error, logs=logs)
+    item = decide(upload, media=False, retry=True)
+    assert item['action'] == 'hold'
+    state = policy.status(item, {'attempts': 41}, 100)
+    assert state['state'] == 'held' and state['next_check_at'] is None
+    assert state['attempts'] == 41
+    assert 'remote_deleted' not in state and 'upload_confirmed' not in state
+    assert not policy.due([state], 100)
+
+
 def test_claim_rejection_wins_over_retry_and_duplicate():
     upload=row(logs=['CLAIMED_UPLOAD_ABORTED: claim'])
     done=row(id='done',status='completed',upload_confirmed=True,video_url='https://youtu.be/AbCdEfGh123')

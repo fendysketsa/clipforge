@@ -25,7 +25,7 @@ import { VIRAL_QUALITY_FLOOR } from "../../lib/constants";
 import { clipDisplayTitle, handleCopyTitle, handleDownload } from "../../lib/utils";
 import type { ClipFile, ClipJob, TikTokUploadJob, YouTubeUploadJob } from "../../types/clip.type";
 import { uploadQueuePosition } from "../../lib/uploadQueue";
-import { tiktokAutomaticRetryLabel, tiktokUploadForClip } from "../../lib/tiktokRetry";
+import { tiktokAutomaticRetryLabel, tiktokDraftRecoveryState, tiktokUploadForClip } from "../../lib/tiktokRetry";
 import { uploadCleanupHold, uploadCleanupCountdown } from "../../lib/uploadCleanup";
 
 const COMPLETED_UPLOAD_STATUS_TTL_MS = 30_000;
@@ -597,6 +597,8 @@ export function ResultsSection({
             const hasPendingTikTokPost = tiktokState.uncertain && !isUploadingToTikTok;
             const tiktokPrivacyPending = latestTikTokUpload?.status === "failed" && Boolean(latestTikTokUpload.error?.toLowerCase().includes("privasi tiktok"));
             const isAlreadyOnTikTok = latestTikTokUpload?.status === "completed" && latestTikTokUpload.upload_confirmed;
+            const draftState = tiktokDraftRecoveryState(latestTikTokUpload);
+            const draftRecoveryState = isLongForm && draftState ? "inspect" : draftState;
             const shouldRetryTikTokUpload = isTikTokFileTransferError(latestTikTokUpload?.error)
               || !tiktokUploadErrorNeedsSessionRepair(latestTikTokUpload?.error);
             const youtubeQueue = uploadQueuePosition(latestUpload, youtubeUploads);
@@ -920,7 +922,7 @@ export function ResultsSection({
                       className={`tiktokUploadButton ${!tiktokEnabled ? "tiktokUploadButton--login" : ""}`}
                       onClick={() => tiktokEnabled ? onUploadClipToTikTok(clip) : onStartTikTokLogin()}
                       disabled={tiktokEnabled
-                        ? !isUploadReady || !uploadReviewConfirmed || isUploadingToTikTok || isAlreadyOnTikTok || hasPendingTikTokPost
+                        ? !isUploadReady || !uploadReviewConfirmed || isUploadingToTikTok || isAlreadyOnTikTok || hasPendingTikTokPost || draftRecoveryState === "inspect"
                         : isTikTokLoginActive}
                       aria-label={!tiktokEnabled
                         ? tiktokStatusMessage
@@ -932,6 +934,8 @@ export function ResultsSection({
                             ? "Centang review konteks, fakta, dan hak penggunaan."
                             : hasPendingTikTokPost
                                 ? "Hasil Post sebelumnya perlu diperiksa sebelum pengiriman berikutnya."
+                                : draftRecoveryState === "inspect"
+                                  ? "Buka editor TikTok untuk memeriksa draft yang ditahan."
                                 : `Kirim ke @${tiktokTargetHandle} sebagai Only you.`}
                     >
                       {tiktokEnabled ? <UploadCloud size={16} /> : <ExternalLink size={16} />}
@@ -947,6 +951,10 @@ export function ResultsSection({
                             ? "Review dulu"
                             : hasPendingTikTokPost
                                 ? "Periksa status TikTok"
+                              : draftRecoveryState === "inspect"
+                                ? "Draft perlu diperiksa"
+                              : draftRecoveryState === "retry"
+                                ? "Pulihkan draft TikTok"
                               : latestTikTokUpload?.status === "queued"
                                 ? "Antrean TikTok"
                                 : latestTikTokUpload?.status === "running"
@@ -1209,9 +1217,11 @@ export function ResultsSection({
                   ) : null}
                   {latestTikTokUpload?.status === "failed" && latestTikTokUpload.error ? (
                     <div className="youtubeUploadError tiktokUploadError" title={latestTikTokUpload.error}>
-                      <strong>{hasPendingTikTokPost ? "Hasil posting perlu diperiksa" : tiktokAutomaticRetryLabel(latestTikTokUpload) ? "TikTok dijadwalkan ulang otomatis" : tiktokPrivacyPending ? "Pengaturan privasi belum selesai" : "Upload TikTok gagal"}</strong>
+                      <strong>{hasPendingTikTokPost ? "Hasil posting perlu diperiksa" : draftRecoveryState ? "Draft TikTok perlu diverifikasi" : tiktokAutomaticRetryLabel(latestTikTokUpload) ? "TikTok dijadwalkan ulang otomatis" : tiktokPrivacyPending ? "Pengaturan privasi belum selesai" : "Upload TikTok gagal"}</strong>
                       <span>{hasPendingTikTokPost ? "Post pernah dicoba, tetapi hasil akhirnya belum terkonfirmasi. Periksa daftar posting sebelum mengirim video yang sama lagi." : tiktokAutomaticRetryLabel(latestTikTokUpload) || friendlyTikTokUploadError(latestTikTokUpload.error, latestTikTokUpload.visibility)}</span>
-                      {hasPendingTikTokPost || isLongForm ? (
+                      {draftRecoveryState === "inspect" && !hasPendingTikTokPost ? (
+                        <a href="https://www.tiktok.com/tiktokstudio/upload" target="_blank" rel="noreferrer">Buka editor TikTok</a>
+                      ) : hasPendingTikTokPost || isLongForm ? (
                         <a href="https://www.tiktok.com/tiktokstudio/content" target="_blank" rel="noreferrer">Buka daftar posting TikTok</a>
                       ) : tiktokAutomaticRetryLabel(latestTikTokUpload) ? (
                         <span>Backend akan memasukkan percobaan baru ke antrean. Anda tidak perlu menekan Ulangi.</span>
@@ -1226,7 +1236,7 @@ export function ResultsSection({
                         <span>{isTikTokLoginActive
                           ? "Selesaikan login..."
                           : shouldRetryTikTokUpload
-                            ? "Ulangi TikTok"
+                            ? draftRecoveryState === "retry" ? "Pulihkan draft yang sama" : "Ulangi TikTok"
                             : "Cek sesi TikTok"}</span>
                       </button>}
                     </div>

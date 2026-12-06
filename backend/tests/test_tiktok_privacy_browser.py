@@ -220,6 +220,32 @@ def test_native_file_input_cannot_reuse_another_jobs_ready_draft(studio_page,tmp
     assert uploader.upload_editor_has_requested_file(studio_page,second_id)
 
 
+def test_truncated_filename_can_be_verified_from_native_file_without_caption(studio_page, tmp_path):
+    identity = tmp_path / ('clipforge-' + 'a' * 64 + '.mp4')
+    identity.write_bytes(b'media')
+    studio_page.set_content('<input type="file"><div>clipforge-aaaa…mp4</div>')
+    studio_page.locator('input').set_input_files(str(identity))
+    assert uploader.upload_editor_has_requested_file(studio_page, identity)
+
+
+def test_selected_other_file_overrides_stale_matching_label(studio_page, tmp_path):
+    identity = tmp_path / ('clipforge-' + 'a' * 64 + '.mp4')
+    other = tmp_path / 'other.mp4'
+    other.write_bytes(b'different')
+    studio_page.set_content(f'<input type="file"><div title="{identity.name}">{identity.name}</div>')
+    studio_page.locator('input').set_input_files(str(other))
+    assert not uploader.upload_editor_has_requested_file(studio_page, identity)
+
+
+@pytest.mark.parametrize('label,expected', [('exact', True), ('prefix', False), ('hidden', False)])
+def test_restored_draft_requires_complete_visible_filename_attribute(studio_page, label, expected):
+    identity = Path('clipforge-' + 'a' * 64 + '.mp4')
+    value = identity.name + ('.other.mp4' if label == 'prefix' else '')
+    style = 'display:none' if label == 'hidden' else ''
+    studio_page.set_content(f'<div title="{value}" style="{style}">clipforge-aaaa…mp4</div>')
+    assert uploader.upload_editor_has_requested_file(studio_page, identity) is expected
+
+
 @pytest.mark.parametrize('confirmation',[False,True])
 def test_cron_draft_prompt_discards_and_proves_empty_picker_without_continue(studio_page,confirmation):
     studio_page.set_content('''<div id="picker" hidden>Select video to upload<input type="file"></div>

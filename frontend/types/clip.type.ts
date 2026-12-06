@@ -618,6 +618,7 @@ export type TikTokUploadJob = {
   auto_retry_reason?: string;
   submission_started?: boolean;
   submission_accepted?: boolean;
+  resume_existing_draft_only?: boolean;
   id: string;
   source_job_id: string;
   clip_url: string;

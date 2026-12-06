@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "rejected_upload_cleanup_version": 1,
+  "autonomous_backlog_version": 1,
+  "tiktok_post_review_version": 1,
+  "tiktok_media_review_version": 1,
+  "terminal_attention_archive": true,
+  "local_reconciliation_during_upload": true,
+  "history_auto_disposition": true,
+  "terminal_claim_action": "DROP_SOURCE",
+  "rejected_upload_archive": true,
+  "enabled": true,
+  "worker_running": true,
+  "items": [
+    {
+      "id": "youtube-027d49235bee415cbd737a0b7ff6a94a",
+      "upload_id": "027d49235bee415cbd737a0b7ff6a94a",
+      "platform": "youtube",
+      "urgent": false,
+      "requires_operator": false,
+      "revision": "61dab4992a16521598fe47b8be50b580a3246512dd97ea8544cd1af9c7dac8e3",
+      "remote_id": "ooch-kVoZUE",
+      "action": "verify_remote",
+      "reason": "Halaman edit ID tersimpan tidak tersedia; hasil remote tetap belum terkonfirmasi.",
+      "state": "waiting",
+      "attempts": 41,
+      "checked_at": 1796555983.7197604,
+      "next_check_at": 1796556883.719766
+    },
+    {
+      "id": "tiktok-7398373fce8944c9b8807bccc92871b8",
+      "upload_id": "7398373fce8944c9b8807bccc92871b8",
+      "platform": "tiktok",
+      "urgent": false,
+      "requires_operator": false,
+      "revision": "564cec4d2ff8e610987d4ae15c060d6178a6a4fdc7b9c934880d8491df8c008d",
+      "remote_id": "",
+      "action": "hold",
+      "reason": "Menunggu bukti QC atau sumber yang memenuhi syarat; tidak diterbitkan otomatis.",
+      "state": "held",
+      "attempts": 0,
+      "checked_at": null,
+      "next_check_at": null
+    }
+  ]
+}

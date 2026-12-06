@@ -1,5 +1,19 @@
 import type { TikTokUploadJob } from "../types/clip.type";
 
+export function tiktokDraftRecoveryState(upload?: TikTokUploadJob): "retry" | "inspect" | null {
+  if (!upload || upload.status !== "failed" || upload.dry_run) return null;
+  const identityConflict = upload.error === "TikTok memulihkan draft yang belum dapat dicocokkan dengan file job ini. Draft tidak dibuang dan upload baru tidak dimulai; periksa editor TikTok agar tidak duplikat.";
+  if (!identityConflict && !upload.resume_existing_draft_only) return null;
+  return identityConflict && !upload.resume_existing_draft_only
+    && !upload.logs.includes("DRAFT_IDENTITY_REPAIR_RESERVED")
+    && (upload.auto_retry_count ?? 0) < 3
+    && !upload.submission_started && !upload.submission_accepted
+    && !upload.upload_confirmed && !upload.profile_url
+    && !upload.logs.some(line => (line.startsWith("POST_") && !line.startsWith("POST_BASELINE_"))
+      || line.startsWith("UPLOAD_CONFIRMED:") || line.startsWith("VIDEO_URL:")
+      || line.toLowerCase().includes("tombol post diklik")) ? "retry" : "inspect";
+}
+
 /** Retry only the persisted attempt; never recreate its caption or privacy. */
 export function createTikTokRetrier(fetcher: typeof fetch, baseUrl: string,
   errorMessage: (response: Response, fallback: string) => Promise<string>) {

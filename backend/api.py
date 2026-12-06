@@ -1336,6 +1336,7 @@ class YouTubeUploadJob(BaseModel):
     file_selection_started: bool = False
     storage_state_verification_attempted: bool = False
     draft_ui_recovery_attempted: bool = False
+    schedule_recovery_attempted: bool = False
     clip_sha256: str | None = None
     queue_position: int | None = None
     queue_total: int | None = None
@@ -5597,6 +5598,11 @@ def reconcile_youtube_cron_schedules(plan: dict[str, str] | None = None) -> list
                          upload.status == "failed" and any(line.startswith("CRON_SCHEDULE_RECONCILE:") for line in upload.logs)
                      )
                  )
+                 and not upload.attention_archived_at
+                 and not upload_attention.youtube_remote_recovery_stopped(upload.model_dump())
+                 and not youtube_restart_verification_released(upload)
+                 and not youtube_upload_was_claimed(upload)
+                 and (upload.status != 'failed' or not upload.schedule_recovery_attempted)
                  and upload.visibility == "public" and upload.video_url and not upload.dry_run
                  and (when := parsed_datetime(upload.publish_at)) is not None and when > current),
                 key=lambda upload: parsed_datetime(upload.publish_at),
@@ -5685,6 +5691,7 @@ def reconcile_youtube_cron_schedules(plan: dict[str, str] | None = None) -> list
                 continue
             set_youtube_upload(
                 upload.id, status="queued", publish_at=slot.isoformat(),
+                schedule_recovery_attempted=upload.schedule_recovery_attempted or upload.status == 'failed',
                 started_at=None, finished_at=None, error=None,
                 logs=[*upload.logs, YOUTUBE_RESTART_VERIFY_MARKER,
                       "CRON_SCHEDULE_RECONCILE: jadwal dirapikan sesuai batas harian dan jarak publikasi; video-id tetap sama."][-160:],
@@ -12279,6 +12286,11 @@ def run_youtube_restart_verification(upload_id: str) -> None:
     with youtube_uploads_lock:
         upload = youtube_uploads.get(upload_id)
     if upload is None:
+        return
+    if upload_attention.youtube_remote_recovery_stopped(upload.model_dump()):
+        set_youtube_upload(upload_id, status='failed', upload_confirmed=False,
+            finished_at=now_iso(),
+            error='Studio sebelumnya melaporkan VIDEO_STATUS_DELETED; pemulihan otomatis dihentikan. Riwayat dan ID video dipertahankan.')
         return
 
     started_perf = time.perf_counter()
@@ -28082,8 +28094,9 @@ def start_tiktok_login() -> YouTubeLoginStatus:
 
 @app.post('/api/tiktok/uploads/{upload_id}/resume-draft', response_model=TikTokUploadJob)
 def resume_tiktok_privacy_draft(upload_id: str, *, repair_banner: bool = False,
-                              repair_caption_collision: bool = False) -> TikTokUploadJob:
-    """One explicit repair of a pre-Post privacy failure, with no new transfer."""
+                              repair_caption_collision: bool = False,
+                              repair_identity: bool = False) -> TikTokUploadJob:
+    """One explicit pre-Post draft repair, without transferring another file."""
     require_tiktok_ready()
     if tiktok_login_is_active():
         raise HTTPException(status_code=409, detail='Selesaikan login TikTok terlebih dahulu.')
@@ -28094,6 +28107,11 @@ def resume_tiktok_privacy_draft(upload_id: str, *, repair_banner: bool = False,
             raise HTTPException(status_code=404, detail='Upload TikTok tidak ditemukan.')
         if upload.upload_confirmed and upload.profile_url:
             return upload
+        identity_repair = bool(repair_identity and upload.status == 'failed'
+            and upload.error == automatic_retry.TIKTOK_DRAFT_IDENTITY_CONFLICT
+            and not upload.resume_existing_draft_only
+            and 'DRAFT_IDENTITY_REPAIR_RESERVED' not in upload.logs
+            and automatic_retry.retry_count(upload) < automatic_retry.MAX_RETRIES)
         # The old direct-text Continue selector could miss a wrapped label,
         # stopping before any draft was opened. One explicit selector repair
         # may re-enter draft-only mode; no Post checkpoint or transfer is reset.
@@ -28113,13 +28131,22 @@ def resume_tiktok_privacy_draft(upload_id: str, *, repair_banner: bool = False,
             return upload
         reason = automatic_retry.tiktok_retry_reason(upload.error, upload.logs,
             started=upload.submission_started, accepted=upload.submission_accepted)
-        if (upload.status != 'failed' or upload.dry_run or upload.visibility != 'only_you'
+        if (upload.status != 'failed' or upload.dry_run or (upload.visibility != 'only_you' and not identity_repair)
                 or upload.profile_url or upload.upload_confirmed
-                or (reason != 'privacy_control_not_ready' and not (banner_repair or caption_repair))
-                or 'PRIVACY_REQUESTED:Only you' not in upload.logs
+                or automatic_retry.tiktok_submission_possible(upload.logs,
+                    started=upload.submission_started, accepted=upload.submission_accepted)
+                or (reason != 'privacy_control_not_ready' and not (banner_repair or caption_repair or identity_repair))
+                or ('PRIVACY_REQUESTED:Only you' not in upload.logs and not identity_repair)
                 or upload.target_handle.casefold().lstrip('@') != tiktok_target_handle().casefold().lstrip('@')
                 or not upload.clip_sha256):
-            raise HTTPException(status_code=409, detail='Draf ini tidak memenuhi pemulihan privasi sebelum Post.')
+            raise HTTPException(status_code=409, detail='Draf ini tidak memenuhi pemulihan sebelum Post; periksa akun, file, dan riwayat percobaannya.')
+        if identity_repair:
+            job, _, _ = find_job_clip(upload.source_job_id, upload.clip_url)
+            if job.request.clip_mode != 'short':
+                raise HTTPException(status_code=409, detail='Pemulihan ini hanya untuk Short, bukan Long.')
+            status = check_tiktok_session()
+            if not status.ok:
+                raise HTTPException(status_code=409, detail=status.error or status.message)
         checked = create_tiktok_upload_record(upload.source_job_id, TikTokUploadRequest(
             clip_url=upload.clip_url, caption=upload.caption, visibility=upload.visibility, dry_run=False))
         media = output_path_from_url(upload.clip_url)
@@ -28132,10 +28159,14 @@ def resume_tiktok_privacy_draft(upload_id: str, *, repair_banner: bool = False,
                 raise HTTPException(status_code=409, detail='Status upload berubah; periksa percobaan yang sama.')
             recovered = live.model_copy(update=dict(status='queued', queued_at=now_iso(),
                 updated_at=now_iso(), error=None, started_at=None, finished_at=None,
-                auto_retry_at=None, auto_retry_reason='privacy_draft_repair_once',
+                auto_retry_at=None,
+                auto_retry_reason='draft_identity_repair_once' if identity_repair else 'privacy_draft_repair_once',
+                auto_retry_count=automatic_retry.retry_count(live)+1 if identity_repair else live.auto_retry_count,
                 resume_existing_draft_only=True,
-                logs=[*live.logs, 'DRAFT_CAPTION_SOURCE_REPAIR_RESERVED' if caption_repair else
+                logs=[*live.logs, 'DRAFT_IDENTITY_REPAIR_RESERVED' if identity_repair else
+                    'DRAFT_CAPTION_SOURCE_REPAIR_RESERVED' if caption_repair else
                     'DRAFT_BANNER_SELECTOR_REPAIR_RESERVED' if banner_repair else 'DRAFT_PRIVACY_REPAIR_RESERVED',
+                    'Draf yang sama diperiksa sekali; satu retry terpakai dan transfer file baru dilarang.' if identity_repair else
                     'Draf yang sama dilanjutkan sekali; penghitung retry tetap dan transfer file baru dilarang.'][-160:]))
             tiktok_uploads[upload.id] = recovered
             save_tiktok_uploads_unlocked()
@@ -28153,6 +28184,10 @@ def retry_failed_tiktok_short(upload_id: str) -> TikTokUploadJob:
         raise HTTPException(status_code=404, detail='Upload TikTok tidak ditemukan.')
     if upload.status in {'queued','running'} or upload.upload_confirmed and upload.profile_url:
         return upload
+    if upload.error == automatic_retry.TIKTOK_DRAFT_IDENTITY_CONFLICT:
+        if upload.resume_existing_draft_only or 'DRAFT_IDENTITY_REPAIR_RESERVED' in upload.logs:
+            raise HTTPException(status_code=409, detail='Identitas draft tetap belum cocok; buka editor TikTok. Draft dipertahankan dan transfer ulang ditahan.')
+        return resume_tiktok_privacy_draft(upload_id, repair_identity=True)
     reason = automatic_retry.tiktok_retry_reason(upload.error, upload.logs,
         started=upload.submission_started, accepted=upload.submission_accepted) or automatic_retry.tiktok_verified_session_recovery_reason(
         upload.error, upload.logs, started=upload.submission_started, accepted=upload.submission_accepted)

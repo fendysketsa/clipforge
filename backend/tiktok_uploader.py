@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from urllib.parse import urlparse
 from tiktok_dialogs import is_cancel_upload_confirmation
-from automatic_retry import TIKTOK_TRANSIENT_NETWORK_ERRORS
+from automatic_retry import TIKTOK_TRANSIENT_NETWORK_ERRORS, TIKTOK_DRAFT_IDENTITY_CONFLICT
 from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
 
 
@@ -696,7 +696,23 @@ def upload_editor_has_requested_file(page, video_path: Path) -> bool:
     except Exception:
         body_text = ""
     requested_names = {video_path.name.casefold(), video_path.stem.casefold()}
-    filename_matches = any(name and name in body_text.casefold() for name in requested_names)
+    filename_matches = any(name and re.search(r'(?<![\w.-])' + re.escape(name) + r'(?![\w.-])',
+        body_text.casefold()) for name in requested_names)
+    try:
+        # Studio truncates long hash filenames visually. The native FileList
+        # remains authoritative while present; text must never override a
+        # different file still selected in the input.
+        selected_names = page.locator('input[type="file"]').evaluate_all(
+            '(inputs) => inputs.flatMap(input => Array.from(input.files || [], file => file.name))')
+        if selected_names:
+            filename_matches = len(selected_names) == 1 and selected_names[0].casefold() == video_path.name.casefold()
+        elif not filename_matches:
+            labels = page.locator('[title], [aria-label]').evaluate_all(
+                '(elements) => elements.filter(el => el.getClientRects().length).flatMap(el => '
+                '[el.getAttribute("title"), el.getAttribute("aria-label")].filter(Boolean))')
+            filename_matches = any(str(label).casefold() in requested_names for label in labels)
+    except Exception:
+        pass
     empty_picker = first_visible(
         page,
         ('text="Select video to upload"', 'text="Pilih video untuk diunggah"'),
@@ -756,10 +772,7 @@ def recover_interrupted_upload_draft(page, video_path: Path) -> bool:
         page.wait_for_timeout(1000)
 
     save_debug(page, "draft-recovered-unverified")
-    raise UploadError(
-        "TikTok memulihkan draft yang belum dapat dicocokkan dengan file job ini. "
-        "Draft tidak dibuang dan upload baru tidak dimulai; periksa editor TikTok agar tidak duplikat."
-    )
+    raise UploadError(TIKTOK_DRAFT_IDENTITY_CONFLICT)
 
 
 def discard_cron_upload_draft(page) -> bool:

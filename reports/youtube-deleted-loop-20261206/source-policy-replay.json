@@ -1,0 +1,9 @@
+{
+  "source_policy_action": "hold",
+  "source_policy_state": "held",
+  "next_check_at": null,
+  "attempts_preserved": 41,
+  "runtime_activated": false,
+  "local_record_delete_executed": false,
+  "approval_review": "rejected_pending_explicit_user_authorization"
+}
