@@ -172,6 +172,7 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
         organizational_learning=True,observed_queue_activity=True,autonomous_repair=True)
     payloads['/api/ai-office']['activity']={'version':1,'available':True}
     payloads['/api/facebook/config']['autonomous_recovery_version']=1
+    payloads['/api/facebook/config']['activity_version']=deploy.FACEBOOK_ACTIVITY_VERSION
     payloads['/api/facebook/config']['terminal_cleanup_version']=1
     payloads['/api/facebook/config']['production_engine']={
         'story_variety_version':1,'full_history_topic_guard':True,'retired_pak_rt':True,
@@ -184,6 +185,11 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
     payloads['/api/long-animate/horror']=horror_capabilities()
     assert deploy.backend_contract('http://local')['cron_enabled'] is False
     assert deploy.backend_contract('http://local')['long_strategy_version'] == 2
+    for wrong_version in (None,deploy.FACEBOOK_ACTIVITY_VERSION-1,deploy.FACEBOOK_ACTIVITY_VERSION+1):
+        payloads['/api/facebook/config']['activity_version']=wrong_version
+        with pytest.raises(RuntimeError,match='Facebook activity contract mismatch'):
+            deploy.backend_contract('http://local')
+    payloads['/api/facebook/config']['activity_version']=deploy.FACEBOOK_ACTIVITY_VERSION
     office = payloads['/api/ai-office']
     office.update(enabled=True, worker_running=True, journal_ready=True,
                   last_tick_at=deploy.datetime.now().astimezone().isoformat(), state='degraded')

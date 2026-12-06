@@ -1,0 +1,79 @@
+{
+  "checked_at": "2026-12-06T14:38:21.977986+07:00",
+  "root_cause": "Facebook API activity_version is 2 while the built healthcheck requires 1",
+  "observed_failure": "Facebook workspace or duration policy is stale",
+  "fix": "Healthcheck imports the authoritative Facebook activity VERSION; explicit mismatch error; all other health gates preserved",
+  "facebook_api_activity_version": 2,
+  "healthcheck_expected_activity_version": 2,
+  "corrected_contract_against_live_api": {
+    "passed": true,
+    "duration_seconds": 0.293,
+    "capabilities": {
+      "duplicate_guard_version": 2,
+      "cron_draft_policy": "discard",
+      "optimization_version": 1,
+      "ai_office_version": 1,
+      "ai_office_running": true,
+      "source_download_version": 1,
+      "upload_attention_version": 1,
+      "rejected_upload_cleanup_version": 1,
+      "upload_attention_running": true,
+      "facebook_workspace_version": 1,
+      "cron_enabled": false,
+      "facebook_story_variety_version": 1,
+      "facebook_storytelling_target_seconds": 120,
+      "facebook_motion_kind": "image_conditioned_3d_video",
+      "facebook_visual_preflight_version": 1,
+      "facebook_graphics_finishing_version": 2,
+      "scheduler_running": false,
+      "director_policy": 4,
+      "source_process_limit": 2,
+      "facebook_autopilot_version": 1,
+      "long_strategy_version": 2,
+      "long_compilation_fallback_version": 1,
+      "long_theme_count": 42,
+      "motlab_version": "0.3.0",
+      "generated_video_engine": "motlab",
+      "horror_cinema_version": 1
+    }
+  },
+  "regression_tests": {
+    "passed": 77,
+    "warnings": 36,
+    "duration_seconds": 2.59,
+    "files": [
+      "backend/tests/test_compose_deployment.py",
+      "backend/tests/test_facebook_activity.py",
+      "backend/tests/test_facebook_autopilot.py"
+    ]
+  },
+  "deployment_records": {
+    "backend": {
+      "release_id": "51962eb0cd21457e33af36b6e289d7f193065cfb9a2b8dce82efc11721cbaf49",
+      "verified": true,
+      "source_verified": true,
+      "prepared_at": 1796541886.718723,
+      "checked_at": null
+    },
+    "backend-health": {
+      "release_id": "d744e1e601870b187a7f28c2a360bd25241638e72fc00289fe7088d49b140531",
+      "verified": true,
+      "source_verified": null,
+      "prepared_at": null,
+      "checked_at": 1796541864.0770411
+    },
+    "telegram-bot": {
+      "release_id": "d744e1e601870b187a7f28c2a360bd25241638e72fc00289fe7088d49b140531",
+      "verified": true,
+      "source_verified": true,
+      "prepared_at": 1796491968.090547,
+      "checked_at": null
+    }
+  },
+  "patched_source_release_id": "4dc1147585d9a8fe85af6819cd0fcfd0cd0b4582e66ebc7427d910027f9afb9f",
+  "runtime_matches_patched_source": false,
+  "docker_mutation_available_without_password": false,
+  "activation_status": "pending_standard_compose_rebuild_and_runtime_verification",
+  "application_state_modified_by_diagnostics": false,
+  "health_records_written_by_diagnostics": false
+}

@@ -1,0 +1,37 @@
+{
+  "checked_at": "2026-12-06T12:17:21.958935+07:00",
+  "status": "blocked_by_host_sudo_authentication",
+  "builder_configuration_valid": true,
+  "builder_creation_verified": false,
+  "image_export_verified": false,
+  "deployment_verified": false,
+  "health": {
+    "status": "ok"
+  },
+  "deployment_records": {
+    "backend": {
+      "release_id": "d744e1e601870b187a7f28c2a360bd25241638e72fc00289fe7088d49b140531",
+      "prepared_at": 1796491954.3940291,
+      "checked_at": null,
+      "verified": true,
+      "source_verified": true
+    },
+    "backend-health": {
+      "release_id": "d744e1e601870b187a7f28c2a360bd25241638e72fc00289fe7088d49b140531",
+      "prepared_at": null,
+      "checked_at": 1796534236.126882,
+      "verified": true,
+      "source_verified": null
+    },
+    "telegram-bot": {
+      "release_id": "d744e1e601870b187a7f28c2a360bd25241638e72fc00289fe7088d49b140531",
+      "prepared_at": 1796491968.090547,
+      "checked_at": null,
+      "verified": true,
+      "source_verified": true
+    }
+  },
+  "application_data_modified": false,
+  "current_source_release_id": "51962eb0cd21457e33af36b6e289d7f193065cfb9a2b8dce82efc11721cbaf49",
+  "runtime_matches_current_source": false
+}

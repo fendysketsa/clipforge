@@ -361,6 +361,15 @@ def test_api_exposes_dedicated_state_and_preserves_native_progress(tmp_path,monk
     assert stored['autopilot']['enabled'] is False
 
 
+def test_deployment_activity_version_matches_actual_api_without_opening_browser(tmp_path,monkeypatch):
+    from deployment_runtime import FACEBOOK_ACTIVITY_VERSION
+    monkeypatch.setattr(api,'JOBS_PATH',tmp_path/'jobs.json')
+    monkeypatch.setattr(browser,'connection',lambda *a,**k:pytest.fail('Config/version check must not open Facebook'))
+    response=TestClient(api.app).get('/api/facebook/config')
+    assert response.status_code==200
+    assert response.json()['activity_version']==activity.VERSION==FACEBOOK_ACTIVITY_VERSION
+
+
 def test_author_outage_never_recycles_an_already_used_script(monkeypatch):
     monkeypatch.setattr(originals.qc,'provider_config',lambda:{'base_url':'','model':''})
     plan=originals.plan('fresh-script-fixture')

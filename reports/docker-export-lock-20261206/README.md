@@ -1,8 +1,15 @@
 # Docker image-export failure — 6 December 2026
 
-Status: diagnosis and isolated-builder configuration prepared; host repair,
-successful image export and runtime activation are **not yet verified**.
-Sudo authentication is unavailable to this agent.
+Update at 14:38 WIB: the operator's latest build log confirms both images
+were exported and loaded successfully with the isolated builder. The export
+failure is superseded by a separate backend readiness failure: Facebook
+activity API version 2 was checked against a hard-coded version 1. The source
+fix and 77 regression tests pass; activation still requires the standard
+rebuild. See [readiness verification](../backend-health-facebook-v2-20261206/verification.json).
+Sudo authentication remains unavailable to this agent.
+
+The diagnosis and builder setup below document the earlier export incident;
+do not recreate a working builder to resolve the new readiness failure.
 
 ## Evidence
 

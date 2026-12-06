@@ -17,6 +17,7 @@ import urllib.request
 
 from ryuundy_editorial_themes import FELIX_SIAUW_THEME
 from upload_attention import TIKTOK_MEDIA_REVIEW_VERSION
+from facebook_activity import VERSION as FACEBOOK_ACTIVITY_VERSION
 
 ROOT = Path(__file__).resolve().parent
 MANIFEST = 'deployment-manifest.json'
@@ -235,8 +236,11 @@ def backend_contract(base: str) -> dict:
             or felix_format.get('short') is not True or felix_format.get('long') is not False):
         raise RuntimeError('Ust. Felix Siauw Shorts theme is missing or has an invalid format')
     facebook = get_json(base + '/api/facebook/config')
+    if facebook.get('activity_version') != FACEBOOK_ACTIVITY_VERSION:
+        raise RuntimeError('Facebook activity contract mismatch: expected '
+                           f'{FACEBOOK_ACTIVITY_VERSION}, got {facebook.get("activity_version")!r}')
     if (facebook.get('version') != 1 or facebook.get('monetization_version') != 1
-            or facebook.get('autopilot_version') != 1 or facebook.get('activity_version') != 1
+            or facebook.get('autopilot_version') != 1
             or facebook.get('bonus_priority_version') != 1
             or facebook.get('creative_policy_version') != 2
             or facebook.get('local_cleanup_version') != 1
