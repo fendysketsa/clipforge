@@ -1,0 +1,144 @@
+{
+  "checked_at": "2026-12-07T01:23:32.506074+07:00",
+  "activation_verified": true,
+  "source_release_id": "b1d7c478759c909bdc18aaf118674e646f0224fc1955edf966636628ca0a09a8",
+  "backend_health_age_seconds": 5.72,
+  "backend_process_seen": true,
+  "bot_process_seen": true,
+  "frontend_source_matches": true,
+  "frontend_assets_checked": 12,
+  "frontend_assets_all_ok": true,
+  "original_jobs_preserved": true,
+  "recoveries": [
+    {
+      "id": "8f2ef465793f4b7ea066d87f0640f2d0",
+      "status": "queued",
+      "retry_reserved": true,
+      "progress": "Menunggu slot worker Short (maksimal 1 job aktif)",
+      "publication_review_required": false
+    },
+    {
+      "id": "6fab4220a24849dabc3e2f7f52dc8fda",
+      "status": "queued",
+      "retry_reserved": true,
+      "progress": "Menunggu slot worker Short (maksimal 1 job aktif)",
+      "publication_review_required": false
+    },
+    {
+      "id": "7875bf33f55047ebb63e61b90bcf1600",
+      "status": "queued",
+      "retry_reserved": true,
+      "progress": "Menunggu slot worker Long Generator (maksimal 1 job aktif)",
+      "publication_review_required": true
+    },
+    {
+      "id": "40e62b633e9247509f1eb9e6be7e1a45",
+      "status": "queued",
+      "retry_reserved": true,
+      "progress": "Menunggu slot worker Short (maksimal 1 job aktif)",
+      "publication_review_required": false
+    },
+    {
+      "id": "f89e7b0baec64a948f69b7d116abb77c",
+      "status": "queued",
+      "retry_reserved": true,
+      "progress": "Menunggu slot worker Long Generator (maksimal 1 job aktif)",
+      "publication_review_required": true
+    },
+    {
+      "id": "6603aa0b0db946f6b67edaf5e2a8b036",
+      "status": "running",
+      "retry_reserved": true,
+      "progress": "Encoding visual, motion, dan subtitle · momen kompilasi 5 dari 8",
+      "publication_review_required": true
+    },
+    {
+      "id": "bf49b3f6f3a944d29be7981a3a1eeea9",
+      "status": "queued",
+      "retry_reserved": true,
+      "progress": "Resource Manager menahan start: heavy limit 1 job already active; RAM available 2494 MB < 3072 MB (1005 dtk menunggu; render aktif tidak dihentikan).",
+      "publication_review_required": false
+    }
+  ],
+  "all_seven_recoveries_completed": false,
+  "rendered_long_parts": [
+    {
+      "name": "part_01.mp4",
+      "bytes": 20051003,
+      "duration": 26.56,
+      "streams": [
+        "video",
+        "audio"
+      ]
+    },
+    {
+      "name": "part_02.mp4",
+      "bytes": 11745236,
+      "duration": 25.333333,
+      "streams": [
+        "video",
+        "audio"
+      ]
+    },
+    {
+      "name": "part_03.mp4",
+      "bytes": 13673015,
+      "duration": 42.9,
+      "streams": [
+        "video",
+        "audio"
+      ]
+    },
+    {
+      "name": "part_04.mp4",
+      "bytes": 10717091,
+      "duration": 38.466667,
+      "streams": [
+        "video",
+        "audio"
+      ]
+    }
+  ],
+  "live_job_counts": {
+    "queued": 11,
+    "running": 1,
+    "completed": 14,
+    "failed": 0
+  },
+  "cron_restored": true,
+  "scheduler_health": {
+    "last_tick_at": "2026-12-06T18:22:46.878565+00:00",
+    "last_checked_at": "2026-12-06T18:22:47.276258+00:00",
+    "phase": "waiting",
+    "last_error": null,
+    "long_production_status": "waiting_for_render"
+  },
+  "cron_upload_recovery": {
+    "last_tick_at": "2026-12-06T18:22:46.904592+00:00",
+    "queued": {
+      "youtube": 0,
+      "tiktok": 0
+    },
+    "errors": {},
+    "enabled": true
+  },
+  "old_youtube": {
+    "id": "youtube-027d49235bee415cbd737a0b7ff6a94a",
+    "upload_id": "027d49235bee415cbd737a0b7ff6a94a",
+    "platform": "youtube",
+    "urgent": false,
+    "requires_operator": false,
+    "revision": "b3ee13b65ab171f606a09f06958feef5ff84d16886da628eb1f5a78a8e824757",
+    "remote_id": "ooch-kVoZUE",
+    "action": "hold",
+    "reason": "Studio melaporkan ID video tidak tersedia; pemeriksaan berulang dihentikan dan riwayat dipertahankan.",
+    "state": "held",
+    "attempts": 57,
+    "checked_at": null,
+    "next_check_at": null
+  },
+  "old_error_tab_present": false,
+  "tiktok_samsul_recovered": false,
+  "tiktok_status": "held: draft identity mismatch",
+  "remote_actions_performed_by_this_check": false
+}

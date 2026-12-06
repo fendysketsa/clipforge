@@ -1,5 +1,17 @@
 # Failed History production recovery — 6 December 2026
 
+Activation update, 7 December: `runtime-verification-20261207.json` confirms
+backend, bot and fresh health records match current source release
+`b1d7c478759c909bdc18aaf118674e646f0224fc1955edf966636628ca0a09a8`.
+The served frontend matches source and all 12 initial assets load. All seven
+original failed IDs were reserved once; six are waiting and one Long is
+rendering part five of eight. Its first four completed parts contain readable
+video and audio. No production job is currently failed, but the seven recoveries
+are not complete. Cron has been restored to its original enabled state, and a
+subsequent scheduler tick has no error. The old YouTube item remains held with
+no next check and no deleted-editor tab. TikTok Samsul remains unresolved.
+These observations supersede the pending-activation/pause status below.
+
 Seven failed production jobs were audited: four Shorts and three Longs. All
 seven have the same native FFmpeg failure, `Parsed_drawbox_*: Position, size or
 thickness out of range`. A progress rectangle used `iw*t/duration` in drawbox
