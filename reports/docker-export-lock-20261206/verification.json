@@ -1,0 +1,23 @@
+{
+  "status": "prepared_not_activated",
+  "toml_parse_passed": true,
+  "compose_config_passed": true,
+  "installed": {
+    "compose": "5.7.0",
+    "buildx": "0.38.0",
+    "docker_executable": "29.7.2",
+    "containerd_executable": "2.3.4"
+  },
+  "observed_cause": "overlay differ unmount failure followed by ingest writer lock during image export",
+  "existing_parallel_limit": 1,
+  "isolated_builder_created": false,
+  "image_export_verified": false,
+  "runtime_activation_verified": false,
+  "blocker": "sudo requires host password",
+  "daemon_restarted": false,
+  "user_data_modified": false,
+  "sources": [
+    "https://docs.docker.com/build/builders/drivers/docker-container/",
+    "https://github.com/moby/buildkit/issues/7166"
+  ]
+}

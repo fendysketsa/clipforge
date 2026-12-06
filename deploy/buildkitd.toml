@@ -1,0 +1,11 @@
+# Dedicated docker-container builder for ClipForge image exports.
+# This config is consumed by Buildx, not by the application's services.
+# Keep the standard Compose deployment command unchanged.
+debug = false
+
+[worker.oci]
+  enabled = true
+  max-parallelism = 1
+
+[worker.containerd]
+  enabled = false
