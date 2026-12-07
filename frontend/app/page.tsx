@@ -211,6 +211,7 @@ export default function HomePage() {
   const [jobs, setJobs] = useState<ClipJob[]>([]);
   const [hasOpenedCreate, setHasOpenedCreate] = useState(false);
   const [dataReady, setDataReady] = useState({ jobs: false, youtube: false, tiktok: false });
+  const [jobsRefreshFailed, setJobsRefreshFailed] = useState(false);
   const [overviewReady, setOverviewReady] = useState(false);
   const [dataError, setDataError] = useState("");
   const [studioView, setStudioView] = useState<StudioView>("overview");
@@ -250,12 +251,14 @@ export default function HomePage() {
   const [isRefreshingData, setIsRefreshingData] = useState(false);
   const [error, setError] = useState("");
   const restoredTabJob = useRef(false);
+  const trackedJobId = useRef<string | undefined>(undefined);
   const cleanupConfirmationTimer = useRef<number | null>(null);
   const reportedFailureIds = useRef(new Set<string>());
   const tiktokSessionCheckInFlight = useRef(false);
   const tiktokLoginStartInFlight = useRef(false);
 
   const activeJobId = activeJob?.id;
+  useEffect(() => { trackedJobId.current = activeJobId; }, [activeJobId]);
   const isTrackedJobBusy = isActiveJob(activeJob);
   const selectedLaneActiveJob = useMemo(() => {
     const candidates = [
@@ -271,12 +274,23 @@ export default function HomePage() {
   const isBusy = Boolean(selectedLaneActiveJob);
   const hasActiveHistoryJobs = jobs.some(isActiveJob);
   const latestActiveHistoryJob = useMemo(
-    () => [...jobs]
-      .filter(isActiveJob)
-      .sort((left, right) => right.updated_at.localeCompare(left.updated_at))[0] ?? null,
-    [jobs],
+    () => {
+      const active = jobs.filter(isActiveJob);
+      if (activeJob && isActiveJob(activeJob)) {
+        const snapshot = jobs.find(item => item.id === activeJob.id);
+        if (!snapshot) active.push(activeJob);
+        else if (activeJob.updated_at > snapshot.updated_at) {
+          const index = active.indexOf(snapshot);
+          if (index !== -1) active[index] = activeJob;
+        }
+      }
+      const recent = active.sort((left, right) => right.updated_at.localeCompare(left.updated_at));
+      return recent.find(item => item.status === "running") ?? recent[0] ?? null;
+    }, [activeJob, jobs],
   );
-  const activityJob = latestActiveHistoryJob ?? (isTrackedJobBusy ? activeJob : job);
+  const activityJob = latestActiveHistoryJob ?? job;
+  const resultJobs = useMemo(() => jobs.filter(item => item.clips.length > 0)
+    .sort((left, right) => (right.finished_at || right.updated_at).localeCompare(left.finished_at || left.updated_at)), [jobs]);
   const latestLogs = useMemo(() => activityJob?.logs.slice(-RECENT_LOG_LIMIT) ?? [], [activityJob]);
   const hasActiveYouTubeUpload = youtubeUploads.some(
     (upload) =>
@@ -383,7 +397,10 @@ export default function HomePage() {
   }, [url, sourceMode, clipMode]);
 
   const loadJobs = useCallback(async () => {
-    const nextJobs = (await getJobs()).filter(item => item.request.target_platform !== 'facebook');
+    const nextJobs = await getJobs().catch((error: unknown) => {
+      setJobsRefreshFailed(true);
+      throw error;
+    });
     const failedJobs = nextJobs.filter(
       (item) => item.status === "failed" || item.status === "cancelled",
     );
@@ -392,16 +409,17 @@ export default function HomePage() {
     );
     // Historical failures remain on their cards. A background job must not
     // replace the current job's error or re-toast on every page visit.
-    const currentFailure = unreportedFailures.find((item) => item.id === activeJobId);
+    const currentFailure = unreportedFailures.find((item) => item.id === trackedJobId.current);
     if (currentFailure) {
       const message = currentFailure.status === "cancelled" ? "Proses dibatalkan." : "Sumber belum menghasilkan klip layak. Detail tersedia di Riwayat.";
       toast.error(message, { id: `job-failure-${currentFailure.id}` });
     }
     unreportedFailures.forEach((item) => reportedFailureIds.current.add(item.id));
     setJobs(nextJobs);
+    setJobsRefreshFailed(false);
     setDataReady(current => ({ ...current, jobs: true }));
     return nextJobs;
-  }, [activeJobId]);
+  }, []);
 
   const loadYouTubeUploads = useCallback(async () => {
     const [, uploads] = await Promise.all([
@@ -464,11 +482,16 @@ export default function HomePage() {
 
   useEffect(() => {
     let current = true;
-    void Promise.allSettled([loadJobs(), loadYouTubeUploads(), loadTikTokUploads(), loadCronSchedule()]).then(results => {
+    const loadInitialState = async () => {
+      const productionResults = await Promise.allSettled([loadJobs(), loadCronSchedule()]);
+      if (!current) return;
+      const uploadResults = await Promise.allSettled([loadYouTubeUploads(), loadTikTokUploads()]);
       if (!current) return;
       setOverviewReady(true);
-      setDataError(results.some(result => result.status === "rejected") ? "Sebagian status belum dapat dimuat." : "");
-    });
+      const failed = [...productionResults, ...uploadResults].some(result => result.status === "rejected");
+      setDataError(failed ? "Sebagian status belum dapat dimuat." : "");
+    };
+    void loadInitialState();
     return () => { current = false; };
   }, [loadCronSchedule, loadJobs, loadTikTokUploads, loadYouTubeUploads]);
 
@@ -516,28 +539,13 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!hasActiveHistoryJobs) return;
-    let cancelled = false;
-    let requestInFlight = false;
-
-    const refreshActiveHistory = async () => {
-      if (requestInFlight || document.hidden) return;
-      requestInFlight = true;
-      try {
-        const nextJobs = (await getJobs()).filter(item => item.request.target_platform !== 'facebook');
-        if (!cancelled) setJobs(nextJobs);
-      } catch {
-        // A temporary polling failure must not interrupt the active backend job.
-      } finally {
-        requestInFlight = false;
-      }
-    };
-
-    const interval = window.setInterval(refreshActiveHistory, ACTIVE_JOB_POLL_INTERVAL_MS);
+    const poll = createPollingTask(async () => { await loadJobs(); }, () => !document.hidden);
+    const interval = window.setInterval(poll.run, 4_000);
     return () => {
-      cancelled = true;
+      poll.stop();
       window.clearInterval(interval);
     };
-  }, [hasActiveHistoryJobs]);
+  }, [hasActiveHistoryJobs, loadJobs]);
 
   useEffect(() => {
     if (!hasActiveTikTokUpload) return;
@@ -1092,9 +1100,9 @@ export default function HomePage() {
 
   useEffect(() => {
     if (studioView !== "results" || job?.clips.length) return;
-    const latestResult = jobs.find(item => item.clips.length > 0);
+    const latestResult = resultJobs[0];
     if (latestResult) setJob(latestResult);
-  }, [studioView, job?.clips.length, jobs]);
+  }, [studioView, job?.clips.length, resultJobs]);
 
   const handleDeleteAll = useCallback(() => {
     toast((item) => (
@@ -1774,7 +1782,24 @@ export default function HomePage() {
       ) : null}
 
       {studioView === "results" || studioView === "history" ? <div>
-      {studioView === "results" && jobs.some(item => item.clips.length) ? <label className="studioResultPicker"><span>Hasil dari produksi</span><select aria-label="Pilih hasil produksi" value={job?.clips.length ? job.id : ""} onChange={event => {const selected = jobs.find(item => item.id === event.target.value);if (selected) handleSelectHistoryJob(selected);}}>{jobs.filter(item => item.clips.length).map(item => <option key={item.id} value={item.id}>{item.source_title || `Produksi ${item.id.slice(0,8)}`} · {item.clips.length} video</option>)}</select></label> : null}
+      {latestActiveHistoryJob ? (
+        <p className="studioProductionStatus" role="status">
+          <strong>{latestActiveHistoryJob.status === "running" ? `Produksi berjalan · ${latestActiveHistoryJob.progress_percent ?? 0}%` : "Produksi mengantre"}</strong>
+          {latestActiveHistoryJob.progress_detail ? <span>{latestActiveHistoryJob.progress_detail}</span> : null}
+          {studioView === "results" ? <a href="/#history">Lihat riwayat</a> : null}
+        </p>
+      ) : cronSchedule?.activity?.state === "running" ? (
+        <p className="studioProductionStatus" role="status">
+          <strong>{cronSchedule.activity.label}</strong><span>{cronSchedule.activity.detail}</span>
+        </p>
+      ) : null}
+      {jobsRefreshFailed && dataReady.jobs ? <p className="studioProductionStatus" role="status">Pembaruan riwayat tertunda. Menampilkan data terakhir.</p> : null}
+      {!dataReady.jobs ? (
+        <div className="studioPanelLoading" role="status">
+          {jobsRefreshFailed ? "Riwayat produksi belum dapat dimuat. Sistem akan mencoba lagi." : "Memuat status produksi dan hasil…"}
+        </div>
+      ) : <>
+      {studioView === "results" && resultJobs.length ? <label className="studioResultPicker"><span>Hasil dari produksi</span><select aria-label="Pilih hasil produksi" value={job?.clips.length ? job.id : ""} onChange={event => {const selected = resultJobs.find(item => item.id === event.target.value);if (selected) handleSelectHistoryJob(selected);}}>{resultJobs.map(item => <option key={item.id} value={item.id}>{item.source_title || `Produksi ${item.id.slice(0,8)}`} · {item.clips.length} video</option>)}</select></label> : null}
       <OutputWorkspace activeView={studioView === "history" ? "history" : "results"}>
         <ResultsSection
           clips={job?.clips ?? []}
@@ -1828,6 +1853,7 @@ export default function HomePage() {
           onToggleJobSelection={handleToggleHistoryJobSelection}
         />
       </OutputWorkspace>
+      </>}
       </div> : null}
     </main>
   );

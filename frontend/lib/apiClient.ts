@@ -310,7 +310,8 @@ export const getSourceUsageLog = async () => {
 };
 
 export const getJobs = async () => {
-  return readRequest<ClipJob[]>(`${CLIENT_API_BASE}/api/jobs`, "Failed to load jobs");
+  const jobs = await readRequest<ClipJob[]>(`${CLIENT_API_BASE}/api/jobs?dashboard=true`, "Riwayat produksi belum dapat dimuat.");
+  return jobs.filter(job => job.request.target_platform !== "facebook");
 };
 
 export const deleteJobs = async () => {

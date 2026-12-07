@@ -30014,9 +30014,12 @@ def create_job(request: ClipJobRequest) -> ClipJob:
 
 
 @app.get("/api/jobs", response_model=list[ClipJob])
-def list_jobs() -> list[ClipJob]:
+def list_jobs(dashboard: bool = False) -> list[ClipJob]:
     with jobs_lock:
-        snapshot = list(jobs.values())
+        snapshot = [
+            job for job in jobs.values()
+            if not dashboard or job.request.target_platform != "facebook"
+        ]
     # History cards do not need 48 telemetry points per job. Live detail polling
     # uses GET /api/jobs/{id}, which includes the complete telemetry snapshot.
     return sorted(

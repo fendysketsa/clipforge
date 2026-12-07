@@ -265,7 +265,7 @@ export function HistorySection({
     if (filter === "tiktok-review") match = tiktokPostsByJob.get(item.id)?.some(post => post.pending) ?? false;
     const niche = isFelixShort(item) ? FELIX_SIAUW_LABEL : "";
     return match && `${sourceLabel(item)} ${item.source_uploader || ""} ${niche}`.toLowerCase().includes(query.toLowerCase());
-  });
+  }).sort((left, right) => Number(right.status === "running") - Number(left.status === "running"));
   const pages = Math.max(1, Math.ceil(filteredJobs.length / 12));
   const currentPage = Math.min(page, pages - 1);
   const visibleJobs = filteredJobs.slice(currentPage * 12, currentPage * 12 + 12);
@@ -454,7 +454,7 @@ export function HistorySection({
                     <span className="jobRow-statusIcon">
                       <Icon className={shownStatus === "running" ? "spin" : ""} size={15} />
                     </span>
-                    <span className="jobRow-statusLabel">{recovery ? recovery.status === "completed" ? "Sumber pulih" : "Sedang dipulihkan" : !isProcessing && deliveryStatus ? deliveryStatus === "running" ? "Sedang mengunggah" : "Antrean upload" : handling?.label || statusCopy[item.status]}</span>
+                    <span className="jobRow-statusLabel">{isProcessing ? statusCopy[item.status] : recovery ? recovery.status === "completed" ? "Sumber pulih" : "Sedang dipulihkan" : deliveryStatus ? deliveryStatus === "running" ? "Sedang mengunggah" : "Antrean upload" : handling?.label || statusCopy[item.status]}</span>
                     {isProcessing ? <span className="jobRow-statusPercent">{progressPercent}%</span> : null}
                   </span>
                   <span className="jobClipCount"><Film size={13} />{count}</span>
