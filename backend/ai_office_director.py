@@ -214,9 +214,10 @@ def build_directives(strategy, state, incidents=()):
              enabled=bool(state.get('cron_enabled') or state.get('generic_enabled')),
              when=lambda s: s['queued'] == 0 or s['uploads'] > 0),
         dict(key='education_qc', department='quality', priority='high',
-             title='Buktikan QC naskah dan video edukasi sebelum publikasi',
-             reason=('Naskah ramah anak, satu pesan moral, dan bebas klaim harus dibuktikan. '
-                     'Tidak ada kelulusan atau bukti QC yang dibuat-buat oleh koordinator.'),
+             title='Periksa izin, konteks, dan kontribusi editorial pada video final',
+             reason=('Untuk video edukasi, periksa kesesuaian usia dan kejelasan pesan. Untuk cuplikan '
+                     'pihak ketiga di YouTube, cek izin per sumber dan catat kontribusi asli pada video final '
+                     'dengan penanda waktu sebelum masuk antrean.'),
              destination='history', action='review_quality',
              skills=['yt-audit', 'yt-retention', 'yt-edit'],
              enabled=bool(state.get('cron_enabled') or facebook.get('enabled')),

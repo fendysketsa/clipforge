@@ -44,6 +44,7 @@ from source_rights import (
     source_media_reuse_rejection_reason,
     source_rights_review_reasons,
     source_rights_risk_reasons,
+    youtube_source_rights_issue,
 )
 from tiktok_strategy import build_tiktok_strategy, tiktok_caption_from_strategy, viral_active
 from whisper_cache import cached_whisper_model_path
@@ -16881,6 +16882,8 @@ def export_clip(
     progress_unit_number: int | None = None,
     progress_unit_count: int | None = None,
     cron_effect_budget: int = 2,
+    editorial_followup_source_id: str = "",
+    editorial_followup_limit: float = 0,
 ) -> Path:
     clips_dir.mkdir(parents=True, exist_ok=True)
     base_name = base_name_override or f"clip_{clip.index:02}_{slugify(clip.title)[:72] or 'auto'}"
@@ -17612,6 +17615,7 @@ def export_clip(
     cron_follow_plan = cron_director_effects.follow_plan(
         clip,clip_segments,cron_accent_plan,
         enabled=bool(cron_accents_enabled and output_format=='vertical_short' and drawtext_supported
+                     and not editorial_followup_source_id
                      and env_enabled('SHORTS_SCHEDULED_SUBSCRIBE_PULSE_ENABLED', True)),
         protected_layout=bool(social_card_selected or reaction_avatar_selected),
         protect_ending=shorts_should_protect_payoff(clip),
@@ -17636,7 +17640,7 @@ def export_clip(
     ) and not social_card_selected and not reaction_avatar_selected
     if cron_accents_enabled and output_format=='vertical_short':
         subscriber_cta_planned = False  # The adaptive plan owns the one permitted invitation.
-    if os.environ.get("CLIPFORGE_FACEBOOK_NICHE"):
+    if editorial_followup_source_id or os.environ.get("CLIPFORGE_FACEBOOK_NICHE"):
         subscriber_cta_planned = subscribe_pulse_planned = False
     applied_edits = list(clip.applied_edits)
     if creative_direction:
@@ -19742,6 +19746,30 @@ def export_clip(
         actual_facebook_duration = probe_media_duration_seconds(out_path)
         if actual_facebook_duration is None or actual_facebook_duration > 55:
             raise UserFacingError("Facebook: durasi encoded melebihi 55 detik; hasil ditahan untuk potong ulang.")
+    if editorial_followup_source_id:
+        from short_editorial_followup import VERSION, append_explanation, direct_followup
+
+        sidecar_payload["editorial_followup"] = {"version": VERSION, "status": "held"}
+        try:
+            if quran_outro_quote is not None or editorial_followup_limit - output_duration < 4:
+                raise ValueError("Belum ada ruang narasi setelah cuplikan dengan penutup utuh.")
+            source_text = " ".join(segment.text for segment in clip_segments)
+            plan = direct_followup(clip.title, source_text, ai_config)
+            evidence = append_explanation(
+                out_path, srt_path, plan, source_id=editorial_followup_source_id,
+                maximum=editorial_followup_limit,
+            )
+            sidecar_payload["editorial_followup"] = evidence
+            output_duration = evidence["output_duration_seconds"]
+            sidecar_payload["output_duration_seconds"] = output_duration
+            sidecar_payload["shorts_policy_compliance"] = shorts_policy_compliance(
+                output_duration, embedded_cover=automatic_short_title,
+            )
+            applied_edits.append("Cuplikan sumber dilanjutkan dengan diagram dan narasi penjelasan asli.")
+        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            reason = str(exc)[:180] if isinstance(exc, ValueError) else type(exc).__name__
+            sidecar_payload["editorial_followup"]["reason"] = reason
+            console.print("[yellow]Bagian penjelasan belum lolos; hasil disimpan untuk review.[/yellow]")
     temp_video_path.unlink(missing_ok=True)
     temp_audio_path.unlink(missing_ok=True)
     temp_cta_audio_path.unlink(missing_ok=True)
@@ -20776,6 +20804,7 @@ def parse_args() -> argparse.Namespace:
         help="Burned caption vertical position",
     )
     parser.add_argument("--cron-long-strategy", action="store_true", help="Require grounded Long-specific story review before cron rendering")
+    parser.add_argument("--editorial-followup", action="store_true", help="Append an original narrated explanation to a licensed YouTube Short")
     parser.add_argument("--retention-series", default="", help="Series key used to load measured retention guidance")
     parser.add_argument("--caption-color", default="#FFFFFF", help="Burned caption text color, hex e.g. #FFFFFF")
     parser.add_argument("--caption-font", default=DEFAULT_FONT, help="Burned caption font family")
@@ -21897,6 +21926,19 @@ def main() -> int:
         console.print("[red]Invalid duration range.[/red]")
         return 2
 
+    editorial_followup_source_id = ""
+    editorial_followup_limit = args.max
+    if args.editorial_followup:
+        if args.clip_mode != "short" or not args.url or args.source_file or args.slow_motion_no_voice or args.no_burn_subtitles:
+            console.print("[red]Penjelasan editorial memerlukan Short YouTube bersuara dan bersubtitle.[/red]")
+            return 2
+        if issue := youtube_source_rights_issue(args.url):
+            console.print("[red]" + issue + "[/red]")
+            return 2
+        editorial_followup_source_id = source_download.source_id(args.url)
+        if args.max - args.min >= 14:
+            args.max -= 12
+
     if args.clip_mode == "long_animate" and not args.script_file:
         console.print("[red]Long Animate membutuhkan --script-file.[/red]")
         return 2
@@ -22580,6 +22622,8 @@ def main() -> int:
                     ),
                     progress_unit_number=export_index,
                     progress_unit_count=total_candidates,
+                    editorial_followup_source_id=editorial_followup_source_id,
+                    editorial_followup_limit=editorial_followup_limit,
                 )
             )
             render_done = 68 + round((export_index / max(1, total_candidates)) * 25)

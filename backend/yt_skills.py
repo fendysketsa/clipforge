@@ -5,9 +5,20 @@ operator settings, invents analytics or fabricates QC evidence.
 """
 from __future__ import annotations
 
+import math
 import re
 
 VERSION = 1
+EDITORIAL_REVIEW_VERSION = 1
+EDITORIAL_REVIEW_STEPS = (
+    'Tetapkan satu pertanyaan penonton dan jawaban berdasarkan sumber.',
+    'Susun analisis, narasi, atau penjelasan visual milik channel sebagai inti. '
+    'Gunakan cuplikan seperlunya untuk mendukung poin yang dijelaskan.',
+    'Pertahankan syarat, konteks, dan batas kesimpulan sumber. Cocokkan judul dan thumbnail dengan isi.',
+    'Periksa video final dan catat waktu kontribusi asli serta kesimpulannya. '
+    'Periksa izin audio dan visual secara terpisah.',
+)
+SUBSTANTIVE_CONTRIBUTIONS = ('spoken_analysis', 'original_narrative', 'visual_explanation')
 SKILL_IDS = (
     'yt-script', 'yt-package', 'yt-edit', 'yt-comment', 'yt-plan', 'yt-viral',
     'yt-retention', 'yt-shorts', 'yt-seo', 'yt-chapters', 'yt-audit',
@@ -33,6 +44,37 @@ def _text(payload, key, *, minimum=3, maximum=200):
     if not isinstance(value, str) or not minimum <= len(value.strip()) <= maximum:
         raise ValueError(f'{key} wajib berupa teks {minimum}–{maximum} karakter.')
     return re.sub(r'\s+', ' ', value).strip()
+
+
+def editorial_observation_seconds(observation: object) -> float | None:
+    if not isinstance(observation, dict):
+        return None
+    evidence = observation.get('evidence')
+    if not isinstance(evidence, str) or not evidence.strip():
+        return None
+    seconds = observation.get('seconds')
+    if type(seconds) not in (int, float) or not 0 <= seconds < 86400 or not math.isfinite(seconds):
+        return None
+    return seconds
+
+
+def missing_editorial_evidence(review: object) -> list[str]:
+    if not isinstance(review, dict):
+        return ['editorial_review']
+    required_text = ('reviewer', 'editorial_angle', 'source_context', 'transcript_reference')
+    missing = [key for key in required_text if not isinstance(review.get(key), str) or not review[key].strip()]
+    if review.get('decision') != 'PASS_UPLOAD' or review.get('revoked'):
+        missing.append('decision')
+    if review.get('final_cut_checked') is not True:
+        missing.append('final_cut_checked')
+    contribution = review.get('contribution')
+    contribution_seconds = editorial_observation_seconds(contribution)
+    if contribution_seconds is None or contribution.get('method') not in SUBSTANTIVE_CONTRIBUTIONS:
+        missing.append('contribution')
+    payoff_seconds = editorial_observation_seconds(review.get('payoff'))
+    if payoff_seconds is None or payoff_seconds == contribution_seconds:
+        missing.append('payoff')
+    return missing
 
 
 def yt_script(payload):
@@ -67,7 +109,8 @@ def yt_edit(payload):
         raise ValueError('Naskah terlalu pendek untuk direncanakan.')
     weights = [round(60 * value / total, 1) for value in words]
     return dict(stage_seconds=weights, total_seconds=60, holds=[i for i, value in enumerate(weights) if value > 20],
-                captions='stabil', transitions='seluruh_klip', note='Rencana biru; bukan bukti render atau QC.')
+                captions='stabil', transitions='seluruh_klip', editorial_review_steps=EDITORIAL_REVIEW_STEPS,
+                note='Periksa hasil render dan QC secara terpisah dari rencana ini.')
 
 
 def yt_comment(payload):
@@ -153,6 +196,8 @@ def yt_audit(payload):
         raise ValueError('Bukti audit wajib berupa objek.')
     required = ('qc_pass', 'media_integrity', 'rights', 'context_safe', 'remote_identity_confirmed')
     missing = [key for key in required if checks.get(key) is not True]
+    if payload.get('source_kind') == 'third_party':
+        missing.extend(missing_editorial_evidence(payload.get('editorial_review')))
     return dict(verdict='hold' if missing else 'ready', missing=missing,
                 note='Audit hanya membaca bukti yang diberikan; tidak membuat kelulusan.',
                 publication_allowed=not missing)
@@ -169,7 +214,8 @@ SKILLS = {
 def snapshot():
     rows = [dict(id=identity, name=LABELS[identity], applied=callable(SKILLS.get(identity)))
             for identity in SKILL_IDS]
-    return dict(version=VERSION, total=len(rows), applied=sum(row['applied'] for row in rows), skills=rows)
+    return dict(version=VERSION, editorial_review_version=EDITORIAL_REVIEW_VERSION,
+                total=len(rows), applied=sum(row['applied'] for row in rows), skills=rows)
 
 
 def run(skill_id, payload=None):

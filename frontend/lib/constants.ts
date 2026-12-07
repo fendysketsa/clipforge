@@ -51,6 +51,7 @@ export const LOCAL_LLM_PRESETS = [
 ] as const;
 
 export const statusCopy: Record<JobStatus, string> = {
+  awaiting_approval: "Kantor AI",
   queued: "Queued",
   running: "Processing",
   completed: "Completed",
@@ -59,6 +60,7 @@ export const statusCopy: Record<JobStatus, string> = {
 };
 
 export const statusIcon: Record<JobStatus, LucideIcon> = {
+  awaiting_approval: Clock3,
   queued: Clock3,
   running: Loader2,
   completed: CheckCircle2,

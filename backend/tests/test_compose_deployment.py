@@ -137,11 +137,13 @@ def test_bot_preparation_requires_verified_frontend(project,tmp_path,monkeypatch
 def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
     from horror_cinema import capabilities as horror_capabilities
     payloads={'/api/ai-office':{'version':1,'enabled':False,'worker_running':False,'director':{'model':'digital_leader','skills_applied':11,'skills_total':11,'learning':{'index_fresh':True,'total':7}},'capabilities':dict(supervised_workers=True,persisted_decisions=True,operator_settings_preserved=True,publication_gates_preserved=True,no_parallel_production_owner=True)},'/api/runtime/source-download':{'version':1,'transport_retry_delays':[2,5],'bounded_transport_retries':True,'redacted_diagnostics':True,'same_strategy_partial_resume':True,'rights_and_auth_gates_preserved':True},'/api/uploads/attention':{'version':1,'rejected_upload_cleanup_version':1,'terminal_claim_action':'DROP_SOURCE','rejected_upload_archive':True,'autonomous_backlog_version':1,'terminal_attention_archive':True,'local_reconciliation_during_upload':True,'history_auto_disposition':True,'enabled':True,'worker_running':True},'/api/health':{'status':'ok'},'/api/tiktok/config':{'duplicate_guard_version':2,'cron_draft_policy':'discard'},
-      '/api/ai-office/yt-skills':{'version':1,'total':11,'applied':11,'skills':[
+      '/api/ai-office/yt-skills':{'version':1,'editorial_review_version':1,'total':11,'applied':11,'skills':[
           {'id':key,'name':key,'applied':True} for key in (
               'yt-script','yt-package','yt-edit','yt-comment','yt-plan','yt-viral',
               'yt-retention','yt-shorts','yt-seo','yt-chapters','yt-audit')]},
-      '/api/runtime/optimization':{'version':1,'dashboard_upload_view':True,
+      '/api/ai-office/youtube-decisions':[],
+      '/api/runtime/optimization':{'version':1,'dashboard_upload_view':True,'youtube_source_rights_by_video':True,'youtube_ai_operator_decision':True,
+          'youtube_short_editorial_followup':True,
           'full_upload_evidence_preserved':True,'owned_render_sessions':True,
           'native_checkpoint_json':True,'daily_plan_projection':True,
           'cleanup_prerequisite_hold':True,'cleanup_retry_deadline':True,

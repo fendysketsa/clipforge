@@ -162,17 +162,22 @@ def backend_contract(base: str) -> dict:
                                            or not -30 <= office_age <= 180))):
         raise RuntimeError('AI office coordinator is not ready')
     skills = get_json(base + '/api/ai-office/yt-skills')
-    if (skills.get('version') != 1 or skills.get('total') != 11 or skills.get('applied') != 11
+    if (skills.get('version') != 1 or skills.get('editorial_review_version') != 1
+            or skills.get('total') != 11 or skills.get('applied') != 11
             or {row.get('id') for row in skills.get('skills', [])} != {
                 'yt-script', 'yt-package', 'yt-edit', 'yt-comment', 'yt-plan', 'yt-viral',
                 'yt-retention', 'yt-shorts', 'yt-seo', 'yt-chapters', 'yt-audit'}):
         raise RuntimeError('YouTube content skills are not ready')
     optimization = get_json(base + '/api/runtime/optimization')
     if (optimization.get('version') != 1 or any(optimization.get(key) is not True for key in (
-            'dashboard_upload_view', 'full_upload_evidence_preserved', 'owned_render_sessions',
+            'dashboard_upload_view', 'youtube_source_rights_by_video', 'youtube_ai_operator_decision',
+            'youtube_short_editorial_followup',
+            'full_upload_evidence_preserved', 'owned_render_sessions',
             'native_checkpoint_json', 'daily_plan_projection', 'cleanup_prerequisite_hold',
             'cleanup_retry_deadline', 'youtube_thumbnail_selected_class', 'youtube_navigation_dialog_guard'))):
         raise RuntimeError('Runtime optimization policy is stale')
+    if not isinstance(get_json(base + '/api/ai-office/youtube-decisions'), list):
+        raise RuntimeError('YouTube operator decisions are not ready')
     source_download = get_json(base + '/api/runtime/source-download')
     if (source_download.get('version') != 1 or source_download.get('transport_retry_delays') != [2,5]
             or any(source_download.get(key) is not True for key in ('bounded_transport_retries',

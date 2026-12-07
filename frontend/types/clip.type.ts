@@ -1,4 +1,4 @@
-export type JobStatus = "queued" | "running" | "completed" | "failed" | "cancelled";
+export type JobStatus = "awaiting_approval" | "queued" | "running" | "completed" | "failed" | "cancelled";
 export type YouTubeVisibility = "private" | "unlisted" | "public";
 export type CropMode = "center" | "person" | "streamer";
 export type VideoQuality = "standard" | "high" | "max";

@@ -5,6 +5,9 @@ import api
 
 @pytest.fixture
 def draft(monkeypatch):
+    # These cases exercise Studio recovery after content clearance. Exact
+    # source and draft fingerprint gates have their own integration tests.
+    monkeypatch.setattr(api, "youtube_upload_content_issue", lambda *_: None)
     row = api.YouTubeUploadJob(
         id="orphan-draft", source_job_id="removed-job", clip_url="/outputs/removed-job/long.mp4",
         clip_name="resume_cerita_long.mp4", title="Existing reviewed title", description="Reviewed description",

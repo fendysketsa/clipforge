@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi import HTTPException
 
+import api
 from api import (
     ClipCandidate,
     ClipFile,
@@ -95,6 +96,13 @@ def isolate_openrouter_env(monkeypatch):
     monkeypatch.delenv("OPENROUTER_BASE_URL", raising=False)
     monkeypatch.delenv("OPENROUTER_MODEL", raising=False)
     monkeypatch.delenv("YOUTUBE_CHANNEL_RECOVERY_MODE", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def assume_content_review_is_complete(monkeypatch):
+    """Keep transport, cadence, and metadata tests independent of editorial fixtures."""
+    monkeypatch.setattr(api, "youtube_job_source_rights_issue", lambda *_: None)
+    monkeypatch.setattr(api, "youtube_upload_content_issue", lambda *_: None)
 
 
 def make_clip(index: int) -> ClipFile:

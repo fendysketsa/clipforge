@@ -48,6 +48,36 @@ export const requestAIOfficeCheck = async (): Promise<{ accepted: boolean; messa
   return response.json();
 };
 
+export type AIOfficeYouTubeDecision = {
+  id: string;
+  title: string;
+  clip_url: string;
+  visibility: "private" | "unlisted" | "public";
+  publish_at: string | null;
+  target_channel: string;
+  dry_run: boolean;
+  plan_key: string;
+  review: {
+    decision?: "PASS_UPLOAD" | "REPAIR_ONCE" | "DROP_SOURCE" | "hold";
+    reason?: string;
+    roles?: Record<"editorial" | "direksi" | "presdireksi", { decision: string; evidence: string; seconds: number }>;
+  };
+};
+
+export function getAIOfficeYouTubeDecisions() {
+  return readRequest<AIOfficeYouTubeDecision[]>(`${CLIENT_API_BASE}/api/ai-office/youtube-decisions`,
+    "Keputusan YouTube belum tersedia", 10_000);
+}
+
+export async function decideAIOfficeYouTube(row: AIOfficeYouTubeDecision, decision: "yes" | "no") {
+  const response = await fetch(`${CLIENT_API_BASE}/api/ai-office/youtube-decisions/${encodeURIComponent(row.id)}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ decision, plan_key: row.plan_key }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!response.ok) throw new Error(await responseErrorMessage(response, "Keputusan belum dicatat"));
+}
+
 export const setAIOfficeEnabled = async (enabled: boolean): Promise<{ enabled: boolean; message?: string }> => {
   const response = await fetch(`${CLIENT_API_BASE}/api/ai-office/enabled`, {
     method: "POST",

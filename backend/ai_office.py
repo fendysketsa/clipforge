@@ -110,6 +110,7 @@ class OfficeService:
         self.wakeup = threading.Event()
         self.stop = threading.Event()
         self.thread = None
+        self.youtube_review_thread = None
         self.loaded = False
         self.tasks = []
         self.assignments = {}
@@ -468,6 +469,12 @@ class OfficeService:
                     self._save()
             state = self.context()
             self._plan_directives(state)
+            review = getattr(self.api, "review_next_youtube_office_candidate", None)
+            if callable(review) and not alive(self.youtube_review_thread):
+                self.youtube_review_thread = threading.Thread(
+                    target=review, daemon=True, name="ai-office-youtube-review",
+                )
+                self.youtube_review_thread.start()
             owners = [('cron', 'production', state['cron_enabled'], state['cron_alive']),
                       ('generic', 'distribution', state['generic_enabled'], state['generic_alive']),
                       ('retry', 'recovery', state['retry_enabled'], state['retry_alive']),

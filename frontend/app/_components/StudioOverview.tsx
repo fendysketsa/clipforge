@@ -4,7 +4,7 @@ import { Activity, ArrowRight, BookOpen, CheckCircle2, Clapperboard, Clock3, Fil
 import { useMemo } from "react";
 import type { AutoViralScheduleStatus, ClipJob, TikTokUploadJob, YouTubeUploadJob } from "../../types/clip.type";
 import { studioQueueItems, queueDate } from "../../lib/studioQueue";
-const statusLabel = { queued: "Mengantre", running: "Diproses", completed: "Selesai", failed: "Perlu perhatian", cancelled: "Dibatalkan" };
+const statusLabel = { awaiting_approval: "Menunggu keputusan", queued: "Mengantre", running: "Diproses", completed: "Selesai", failed: "Perlu perhatian", cancelled: "Dibatalkan" };
 
 const formats = [
   { icon: Scissors, title: "Short", description: "Momen terbaik dalam format vertikal.", meta: "9:16 · Video pendek", mode: "short" },

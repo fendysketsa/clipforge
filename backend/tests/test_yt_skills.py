@@ -11,6 +11,7 @@ EXPECTED = ['yt-script', 'yt-package', 'yt-edit', 'yt-comment', 'yt-plan', 'yt-v
 def test_all_eleven_requested_skills_are_applied():
     result = yt_skills.snapshot()
     assert result['version'] == yt_skills.VERSION
+    assert result['editorial_review_version'] == yt_skills.EDITORIAL_REVIEW_VERSION
     assert result['total'] == result['applied'] == 11
     assert [row['id'] for row in result['skills']] == EXPECTED
     assert all(row['applied'] and row['name'] for row in result['skills'])
@@ -28,6 +29,7 @@ def test_edit_retention_chapters_and_audit_are_bounded_and_do_not_fabricate():
     stages = [{'text': 'satu dua tiga empat lima enam tujuh delapan sembilan sepuluh'} for _ in range(3)]
     edit = yt_skills.run('yt-edit', {'stages': stages})
     assert edit['total_seconds'] == 60 and len(edit['stage_seconds']) == 3
+    assert edit['editorial_review_steps'] == yt_skills.EDITORIAL_REVIEW_STEPS
     retention = yt_skills.run('yt-retention', {'stages': stages})
     assert retention['measured'] is False
     chapters = yt_skills.run('yt-chapters', {'stage_seconds': [10, 20], 'titles': ['Pertanyaan', 'Jawaban']})
@@ -37,6 +39,15 @@ def test_edit_retention_chapters_and_audit_are_bounded_and_do_not_fabricate():
     ready = yt_skills.run('yt-audit', {'checks': dict(qc_pass=True, media_integrity=True, rights=True,
         context_safe=True, remote_identity_confirmed=True)})
     assert ready['verdict'] == 'ready' and ready['publication_allowed'] is True
+
+
+def test_third_party_audit_needs_editorial_evidence_even_with_all_basic_checks():
+    checks = dict(qc_pass=True, media_integrity=True, rights=True,
+                  context_safe=True, remote_identity_confirmed=True)
+    audit = yt_skills.run('yt-audit', {'source_kind': 'third_party', 'checks': checks})
+    assert audit['verdict'] == 'hold'
+    assert audit['missing'] == ['editorial_review']
+    assert audit['publication_allowed'] is False
 
 
 def test_comment_plan_viral_shorts_and_seo_respect_guards():

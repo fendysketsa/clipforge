@@ -47,6 +47,7 @@ from source_rights import (
     is_trusted_source_channel,
     source_rights_review_reasons,
     source_rights_risk_reasons,
+    youtube_source_rights_issue,
 )
 from tiktok_strategy import build_tiktok_strategy, tiktok_caption_from_strategy, viral_active, TIKTOK_STRATEGY_VERSION
 from telemetry import ProcessTelemetrySampler
@@ -80,6 +81,7 @@ import ryuundy_reference_catalog
 from motlab_story_renderer import rendering_capabilities
 import automatic_retry
 import source_download
+import youtube_office_review
 import upload_attention
 import autonomous_history
 import cron_life_story
@@ -581,6 +583,7 @@ class ClipJobRequest(BaseModel):
     # cron can request a more human editorial pass and licensed contextual
     # audio without silently changing operator-led renders.
     scheduled_human_editor: bool = False
+    editorial_followup: bool = False
     scheduled_director_effects: bool = False
     scheduled_contextual_audio: bool = False
     scheduled_social_card_layout: bool = False
@@ -1311,7 +1314,10 @@ class YouTubeUploadJob(BaseModel):
     source_job_id: str
     clip_url: str
     clip_name: str
-    status: Literal["queued", "running", "completed", "failed", "cancelled"]
+    status: Literal["awaiting_approval", "queued", "running", "completed", "failed", "cancelled"]
+    office_review: dict[str, Any] | None = None
+    office_decision: Literal["", "yes", "no"] = ""
+    office_target_channel_id: str = ""
     created_at: str
     updated_at: str
     started_at: str | None = None
@@ -4444,12 +4450,14 @@ def enrich_job_for_display(job: "ClipJob") -> "ClipJob":
     if not callable(preflight):
         return attach_job_telemetry(enriched)
 
+    source_rights_issue = youtube_job_source_rights_issue(enriched)
     clips: list[ClipFile] = []
     changed = False
     for clip in enriched.clips:
         issue = preflight(enriched, clip)
         long_hold = long_upload_review_hold(enriched, clip)
         issue = long_hold or issue
+        youtube_issue = source_rights_issue or issue
         sidecar = clip_sidecar_payload(clip)
         render_qc = sidecar.get("render_quality_qc")
         religious_review = sidecar.get("religious_claim_review")
@@ -4465,12 +4473,12 @@ def enrich_job_for_display(job: "ClipJob") -> "ClipJob":
         )
         updates = {
             "render_qc_blocking": render_qc_blocking if isinstance(render_qc_blocking, bool) else None,
-            "youtube_upload_ready": issue is None,
-            "youtube_upload_issue": issue,
+            "youtube_upload_ready": youtube_issue is None,
+            "youtube_upload_issue": youtube_issue,
             "tiktok_upload_issue": issue,
             "automatic_repair_available": automatic_repair_available,
             "monetization_strategy": codex_monetization_strategy(
-                enriched, clip, issue
+                enriched, clip, youtube_issue
             ),
             "tiktok_series_id": str(tiktok_strategy["series_id"]),
             "tiktok_series_label": str(tiktok_strategy["series_label"]),
@@ -5517,7 +5525,7 @@ def queue_youtube_private_buffer_promotions_once() -> int:
         with youtube_uploads_lock:
             private_uploads = sorted(
                 (upload for upload in youtube_uploads.values()
-                 if upload.cron_private_buffer and upload.visibility == "private"
+                 if upload.cron_private_buffer and upload.visibility == "private" and not upload.office_decision
                  and upload.status == "completed" and upload.upload_confirmed
                  and upload.video_url and not upload.dry_run
                  and not youtube_upload_was_claimed(upload)),
@@ -8965,6 +8973,9 @@ def reusable_youtube_upload(
     ]
     for upload in matches:
         exact_clip = upload.source_job_id == job_id and upload.clip_url == clip_url
+        if (clip_sha256 and upload.clip_sha256 == clip_sha256
+                and (upload.status == "awaiting_approval" or upload.office_decision == "no")):
+            return upload
         if exact_clip and upload.status in {"queued", "running"}:
             return upload
     for upload in matches:
@@ -9467,7 +9478,7 @@ def active_youtube_uploads_for_job(job_id: str, clip_urls: set[str] | None = Non
             upload
             for upload in youtube_uploads.values()
             if upload.source_job_id == job_id
-            and upload.status in {"queued", "running"}
+            and upload.status in {"awaiting_approval", "queued", "running"}
             and (clip_urls is None or upload.clip_url in clip_urls)
         ]
 
@@ -9578,6 +9589,193 @@ def youtube_uploads_with_queue_positions(
     return positioned
 
 
+def youtube_job_source_rights_issue(job: ClipJob | None, recorded_url: str = "") -> str | None:
+    """Require exact-source evidence again when admitting or resuming an upload."""
+    if job is not None and not job.request.url.strip():
+        return None if not recorded_url else youtube_source_rights_issue(recorded_url)
+    identity_url = recorded_url or (job.request.url if job is not None else "")
+    if recorded_url and job is not None and (
+        normalize_youtube_video_url(recorded_url) != normalize_youtube_video_url(job.request.url)
+    ):
+        return "Upload YouTube ditahan: ID sumber tidak cocok dengan catatan produksi."
+    return youtube_source_rights_issue(identity_url)
+
+
+def youtube_followup_issue(job: ClipJob, clip: ClipFile) -> str | None:
+    if job.request.clip_mode != "short" or not job.request.editorial_followup:
+        return None
+    from short_editorial_followup import has_rendered_timeline
+
+    sidecar = clip_sidecar_payload(clip)
+    if not has_rendered_timeline(sidecar.get("editorial_followup"), source_download.source_id(job.request.url)):
+        return "Upload ditahan sampai bagian penjelasan asli berhasil dirender dan diperiksa."
+    return None
+
+
+def youtube_upload_content_issue(upload: YouTubeUploadJob) -> str | None:
+    with jobs_lock:
+        job = jobs.get(upload.source_job_id)
+    if issue := youtube_job_source_rights_issue(job, upload.source_video_url):
+        return issue
+    if issue := youtube_office_review.approval_issue(upload):
+        return issue
+    if upload.office_target_channel_id != office_youtube_channel_id():
+        return "Channel tujuan berubah. Diperlukan keputusan baru."
+    if youtube_upload_has_remote_checkpoint(upload):
+        return None
+    try:
+        if youtube_office_review_files(upload) != upload.office_review.get("files"):
+            return "Bukti hasil final atau thumbnail berubah. Diperlukan review dan keputusan baru."
+    except (OSError, ValueError):
+        return "Bukti hasil final belum dapat diperiksa kembali."
+    return None
+
+
+def office_youtube_channel_id() -> str:
+    return os.environ.get("YOUTUBE_TARGET_CHANNEL_ID", DEFAULT_YOUTUBE_TARGET_CHANNEL_ID).strip()
+
+
+def youtube_office_review_files(upload: YouTubeUploadJob) -> dict[str, str]:
+    media = output_path_from_url(upload.clip_url)
+    thumbnail = output_path_from_url(upload.thumbnail_url) if upload.thumbnail_url else None
+    if media is None or thumbnail is None:
+        raise ValueError("Video atau thumbnail belum tersedia.")
+    return {key: file_sha256(path) for key, path in (
+        ("media", media), ("thumbnail", thumbnail),
+        ("sidecar", media.with_suffix(".json")), ("subtitles", media.with_suffix(".srt")),
+    )}
+
+
+def save_youtube_office_candidate_unlocked(row: YouTubeUploadJob, **updates: Any) -> None:
+    youtube_uploads[row.id] = row.model_copy(update={**updates, "updated_at": now_iso()})
+    try:
+        save_youtube_uploads_unlocked()
+    except OSError:
+        youtube_uploads[row.id] = row
+        raise
+
+
+def review_next_youtube_office_candidate() -> None:
+    with youtube_uploads_lock:
+        row = next((item for item in youtube_uploads.values()
+                    if item.status == "awaiting_approval" and (not item.office_review or (
+                        item.office_review.get("retry_at", "") and item.office_review["retry_at"] <= now_iso()))
+                    and not item.attention_archived_at), None)
+    if row is None:
+        return
+    key = youtube_office_review.plan_key(row)
+    try:
+        job, clip, _ = find_job_clip(row.source_job_id, row.clip_url)
+        if issue := youtube_job_source_rights_issue(job, row.source_video_url):
+            raise ValueError(issue)
+        if issue := youtube_followup_issue(job, clip):
+            raise ValueError(issue)
+        if issue := youtube_monetization_preflight_issue(job, clip):
+            raise ValueError(issue)
+        if youtube_clip_claim_block(job.id, clip.url, row.clip_sha256 or "") is not None:
+            raise ValueError("Ada klaim yang belum terselesaikan untuk video ini.")
+        files = youtube_office_review_files(row)
+        if files["media"] != row.clip_sha256:
+            raise ValueError("File final berbeda dari kandidat yang diminta.")
+        media = output_path_from_url(row.clip_url)
+        sidecar = clip_sidecar_payload(clip)
+        if row.source_video_url:
+            parts = sidecar.get("parts")
+            source_quotes = [str(part.get("text") or "")[:1500] for part in parts if isinstance(part, dict)] if parts else []
+            if not source_quotes:
+                anchor = sidecar.get("start")
+                source_quotes = [
+                    line.text[:1500] for line in job.candidates
+                    if isinstance(anchor, (int, float)) and abs(line.start - anchor) <= 3
+                ][:6]
+            source_quotes = [quote for quote in source_quotes if quote.strip()]
+            if not source_quotes:
+                raise ValueError("Kutipan transkrip sumber untuk menguji konteks belum tersedia.")
+        else:
+            source_quotes = []
+        report = youtube_office_review.review(media, sidecar, {
+            "title": row.title, "description": row.description, "source_url": row.source_video_url,
+            "source_quotes": source_quotes,
+            "thumbnail_path": output_path_from_url(row.thumbnail_url),
+        })
+        if youtube_office_review_files(row) != files:
+            raise ValueError("File audit berubah saat review.")
+        review = dict(report, version=youtube_office_review.VERSION, plan_key=key, files=files)
+    except Exception as exc:
+        reason = str(exc) if isinstance(exc, ValueError) and not isinstance(exc, json.JSONDecodeError) else type(exc).__name__
+        review = {"version": youtube_office_review.VERSION, "decision": "hold", "reason": reason[:260]}
+        attempts = int((row.office_review or {}).get("attempts", 0)) + 1
+        if attempts < 3 and (isinstance(exc, (TimeoutError, ConnectionError, urllib.error.URLError))
+                             and (not isinstance(exc, urllib.error.HTTPError) or exc.code == 429 or exc.code >= 500)):
+            review.update(attempts=attempts, retry_at=(datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat())
+    with youtube_uploads_lock:
+        current = youtube_uploads.get(row.id)
+        if current and current.status == "awaiting_approval" and youtube_office_review.plan_key(current) == key:
+            save_youtube_office_candidate_unlocked(current, office_review=review)
+
+
+@app.get("/api/ai-office/youtube-decisions")
+def list_youtube_office_decisions() -> list[dict[str, Any]]:
+    with youtube_uploads_lock:
+        rows = [row for row in youtube_uploads.values()
+                if row.status == "awaiting_approval" and not row.attention_archived_at]
+    rows.sort(key=lambda row: ((row.office_review or {}).get("decision") != "PASS_UPLOAD", row.created_at))
+    return [{
+        "id": row.id, "title": row.title, "clip_url": row.clip_url, "visibility": row.visibility,
+        "publish_at": row.publish_at, "target_channel": row.target_channel, "dry_run": row.dry_run,
+        "plan_key": youtube_office_review.plan_key(row),
+        "review": {key: value for key, value in (row.office_review or {}).items() if key in ("decision", "roles", "reason")},
+    } for row in rows[:30]]
+
+
+class YouTubeOfficeDecision(BaseModel):
+    decision: Literal["yes", "no"]
+    plan_key: str
+
+
+@app.post("/api/ai-office/youtube-decisions/{upload_id}")
+def decide_youtube_office_upload(upload_id: str, request: YouTubeOfficeDecision) -> dict[str, str]:
+    with youtube_upload_creation_lock:
+        with youtube_uploads_lock:
+            row = youtube_uploads.get(upload_id)
+        if row is None or row.attention_archived_at:
+            raise HTTPException(404, "Kandidat upload tidak ditemukan.")
+        if youtube_office_review.plan_key(row) != request.plan_key:
+            raise HTTPException(409, "Rencana video berubah. Segarkan Kantor AI.")
+        if row.office_decision == request.decision:
+            return {"status": row.status}
+        if row.status != "awaiting_approval":
+            raise HTTPException(409, "Keputusan untuk video ini sudah dicatat.")
+        if request.decision == "yes":
+            candidate = row.model_copy(update={"office_decision": "yes"})
+            if issue := youtube_upload_content_issue(candidate):
+                raise HTTPException(409, issue)
+            job, clip, _ = find_job_clip(row.source_job_id, row.clip_url)
+            if issue := youtube_monetization_preflight_issue(job, clip):
+                raise HTTPException(409, issue)
+            if youtube_clip_claim_block(job.id, clip.url, row.clip_sha256 or "") is not None:
+                raise HTTPException(409, "Klaim terdeteksi. Kandidat ditahan.")
+            approved_at = parsed_datetime(row.publish_at)
+            if row.publish_at and (approved_at is None or approved_at <= datetime.now(timezone.utc) + timedelta(
+                minutes=max(30, min(1440, env_int("YOUTUBE_SCHEDULE_MIN_LEAD_MINUTES", 90))),
+            )):
+                raise HTTPException(409, "Jadwal perlu disiapkan ulang sebelum keputusan Ya.")
+            require_youtube_ready()
+        status = "queued" if request.decision == "yes" else "cancelled"
+        with youtube_uploads_lock:
+            current = youtube_uploads.get(upload_id)
+            if (not current or current.status != "awaiting_approval" or
+                    youtube_office_review.plan_key(current) != request.plan_key):
+                raise HTTPException(409, "Kandidat berubah saat pemeriksaan.")
+            save_youtube_office_candidate_unlocked(
+                current, status=status, office_decision=request.decision,
+                logs=[*current.logs, "Keputusan operator Kantor AI: " + request.decision][-160:],
+            )
+    if status == "queued":
+        start_youtube_worker_if_needed()
+    return {"status": status}
+
+
 def reuse_youtube_remote_draft(job_id: str, request: YouTubeUploadRequest) -> YouTubeUploadJob | None:
     """Resume a recorded remote ID even when its local job/file was cleaned up."""
     if request.dry_run:
@@ -9588,6 +9786,8 @@ def reuse_youtube_remote_draft(job_id: str, request: YouTubeUploadRequest) -> Yo
     recovery = recoverable_failed_youtube_upload(job_id, request.clip_url)
     if recovery is None or not youtube_upload_has_remote_checkpoint(recovery):
         return None
+    if issue := youtube_upload_content_issue(recovery):
+        raise HTTPException(status_code=409, detail=issue)
     if youtube_upload_was_claimed(recovery):
         raise HTTPException(status_code=409, detail="Draft berklaim ditahan; tidak dipublikasikan otomatis.")
     set_youtube_upload(
@@ -9612,9 +9812,11 @@ def queue_youtube_draft_recoveries_once(*, source_job_ids: set[str] | None = Non
             return 0
         now = datetime.now(timezone.utc)
         for row in sorted(rows, key=lambda item: item.updated_at):
-            if row.attention_archived_at:
+            if row.attention_archived_at or row.status != "failed" or not youtube_upload_has_remote_checkpoint(row):
                 continue
             if source_job_ids is not None and row.source_job_id not in source_job_ids:
+                continue
+            if youtube_upload_content_issue(row):
                 continue
             # The previous worker could inspect a loading/hidden dialog before
             # its exact-ID surface was ready. One retry resumes only that
@@ -9746,6 +9948,10 @@ def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> 
             if recovery is not None:
                 return recovery
         raise
+    if issue := youtube_job_source_rights_issue(job):
+        raise HTTPException(status_code=409, detail=issue)
+    if issue := youtube_followup_issue(job, clip):
+        raise HTTPException(status_code=409, detail=issue)
     plan_private = bool(daily_cron_plan_enabled() and job.request.cron_daily_lane == "private_short")
     if plan_private:
         request = request.model_copy(update={"visibility": "private", "publish_at": None, "cron_private_buffer": False})
@@ -9827,6 +10033,8 @@ def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> 
         existing = None
     if existing is not None:
         exact_clip = existing.source_job_id == job_id and existing.clip_url == clip.url
+        if existing.status == "awaiting_approval" or existing.office_decision == "no":
+            return existing
         if exact_clip or existing.status in {"queued", "running"}:
             if (
                 existing.growth_target_views != growth_target_views
@@ -10076,7 +10284,7 @@ def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> 
         source_job_id=job_id,
         clip_url=clip.url,
         clip_name=clip.name,
-        status="queued",
+        status="awaiting_approval",
         created_at=now,
         updated_at=now,
         title=packaged_title,
@@ -10092,6 +10300,7 @@ def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> 
         tags=tags,
         playlist=playlist,
         target_channel=request.target_channel,
+        office_target_channel_id=office_youtube_channel_id(),
         dry_run=request.dry_run,
         clip_sha256=clip_fingerprint,
         growth_series=(
@@ -10321,6 +10530,8 @@ def queue_youtube_upload_jobs(uploads: list[YouTubeUploadJob]) -> None:
         schedule_completed_upload_cleanup(upload_id)
     if has_queued:
         start_youtube_worker_if_needed()
+    if any(row.status == "awaiting_approval" for row in uploads):
+        ai_office_service.wakeup.set()
 
 
 def auto_queue_youtube_uploads_for_job(job_id: str, logs: list[str]) -> None:
@@ -12529,12 +12740,20 @@ def run_youtube_upload(upload_id: str) -> None:
         upload = youtube_uploads.get(upload_id)
     if upload is None or upload.attention_archived_at:
         return
+    if issue := youtube_upload_content_issue(upload):
+        hold_marker = "YOUTUBE_SOURCE_RIGHTS_HOLD" if "ID video sumber" in issue else "YOUTUBE_OFFICE_HOLD"
+        set_youtube_upload(
+            upload_id, status="failed", error=issue, finished_at=now_iso(),
+            logs=[*upload.logs, f"{hold_marker}: {issue}"][-160:],
+        )
+        return
 
     publish_at = parsed_datetime(upload.publish_at)
     if (
         publish_at is None
         and upload.visibility == "public"
         and not upload.dry_run
+        and not upload.office_decision
         and youtube_auto_schedule_enabled()
         and youtube_upload_belongs_to_scheduled_run(upload)
     ):
@@ -12575,6 +12794,10 @@ def run_youtube_upload(upload_id: str) -> None:
         short_issue = youtube_short_schedule_issue(publish_at, source_url=upload.source_video_url,
             exclude_upload_id=upload.id) if not youtube_upload_is_long_form(upload) else None
         if publish_at < now + schedule_lead or short_issue:
+            if upload.office_decision == "yes":
+                set_youtube_upload(upload_id, status="failed", finished_at=now_iso(),
+                                   error="Slot yang disetujui sudah tidak tersedia. Siapkan rencana jadwal baru.")
+                return
             is_long_form = upload.clip_name.casefold().startswith(
                 ("highlight_5menit_", "resume_cerita_", "long_animate_")
             )
@@ -12631,6 +12854,10 @@ def run_youtube_upload(upload_id: str) -> None:
         )
     )
     if worker_visibility != upload.visibility:
+        if upload.office_decision == "yes":
+            set_youtube_upload(upload_id, status="failed", finished_at=now_iso(),
+                               error="Visibilitas yang disetujui sedang dibatasi. Siapkan rencana baru.")
+            return
         visibility_reason = cadence_hold or (
             "auto-public dinonaktifkan atau channel sedang dalam mode pemulihan"
         )
@@ -16707,6 +16934,8 @@ def build_clipper_command(
         )
     if request.clip_mode == "highlight_5m" and request.cron_long_strategy:
         command.append("--cron-long-strategy")
+    if request.clip_mode == "short" and request.editorial_followup:
+        command.append("--editorial-followup")
     if request.clip_mode == "highlight_5m":
         retention_series = (getattr(request, "growth_series", "")
                             or getattr(request, "scheduled_theme_key", ""))
@@ -21886,6 +22115,9 @@ def create_auto_viral_clip_job(
     request: AutoViralRequest,
     scheduled: bool = False,
 ) -> ClipJob:
+    if scheduled and request.auto_upload_youtube:
+        if issue := youtube_source_rights_issue(str(source.get("url") or "")):
+            raise RuntimeError(issue)
     if scheduled and request.cron_theme_key == FELIX_SIAUW_THEME:
         editorial_rejection = ryuundy_editorial_themes.source_rejection_reason(source, request.cron_theme_key)
         if editorial_rejection:
@@ -21925,6 +22157,11 @@ def create_auto_viral_clip_job(
         require_creative_commons=request.require_creative_commons,
         auto_upload_youtube=False,
         scheduled_public_source_credit=scheduled,
+        editorial_followup=bool(
+            scheduled and request.auto_upload_youtube and request.burn_subtitles
+            and not request.slow_motion_no_voice and not islamic_cron_theme
+            and not ryuundy_editorial_themes.requires_manual_review(request.cron_theme_key)
+        ),
         publication_review_required=scheduled and ryuundy_editorial_themes.requires_manual_review(request.cron_theme_key),
         scheduled_director_effects=scheduled,
         scheduled_news_hot=news_hot,
@@ -22867,14 +23104,14 @@ class UploadCheckpointMissing(RuntimeError):
 
 
 def wait_for_uploads(upload_ids: list[str], timeout_seconds: int = 7200) -> list[YouTubeUploadJob]:
-    terminal = {"completed", "failed", "cancelled"}
+    settled_for_this_run = {"awaiting_approval", "completed", "failed", "cancelled"}
     deadline = time.time() + timeout_seconds
     while time.time() < deadline:
         with youtube_uploads_lock:
             uploads = [youtube_uploads[upload_id] for upload_id in upload_ids if upload_id in youtube_uploads]
         if len(uploads) != len(upload_ids):
             raise UploadCheckpointMissing("Catatan upload YouTube hilang; hasil remote perlu verifikasi, bukan upload ulang.")
-        if len(uploads) == len(upload_ids) and all(upload.status in terminal for upload in uploads):
+        if all(upload.status in settled_for_this_run for upload in uploads):
             return uploads
         time.sleep(5)
     raise RuntimeError("Upload YouTube belum selesai sampai batas waktu")
@@ -23125,6 +23362,7 @@ def scheduled_run_started_in_current_boot(
 
 AUTO_VIRAL_UPLOAD_HOLD_STATUSES = frozenset(
     {
+        "office_approval_required",
         "manual_review_required",
         "ai_review_failed",
         "copyright_claimed",
@@ -24445,6 +24683,15 @@ def upload_auto_viral_processed_jobs(
                 ),
             )
             continue
+        if any(
+            row.get("status") == "awaiting_approval"
+            for key in ("youtube_uploads", "paired_long_youtube_uploads")
+            for row in item.get(key, [])
+        ):
+            hold_auto_viral_upload_item(item, "Menunggu keputusan Ya atau Tidak di Kantor AI.",
+                                        status="office_approval_required")
+            update_auto_viral_run(run_id, processed=processed, progress_current=position)
+            continue
         if failures:
             failure_reason = (
                 "Upload otomatis gagal dan tidak akan dicoba ulang: "
@@ -25428,12 +25675,15 @@ def run_auto_viral_campaign(run_id: str) -> None:
                         }
                         for upload in finished_uploads
                     ]
-                    if not finished_uploads or any(upload.status != "completed" for upload in finished_uploads):
+                    if any(upload.status == "awaiting_approval" for upload in finished_uploads):
+                        hold_auto_viral_upload_item(item, "Menunggu keputusan Ya atau Tidak di Kantor AI.",
+                                                    status="office_approval_required")
+                    elif not finished_uploads or any(upload.status != "completed" for upload in finished_uploads):
                         failed = [upload.error or upload.status for upload in finished_uploads if upload.status != "completed"]
                         raise RuntimeError("Upload belum sukses semua: " + "; ".join(failed))
-
-                    cleanup = delete_all_job_clips(finished_job.id)
-                    item["cleanup"] = f"{cleanup.removed_clips} clip dihapus"
+                    else:
+                        cleanup = delete_all_job_clips(finished_job.id)
+                        item["cleanup"] = f"{cleanup.removed_clips} clip dihapus"
                 elif deferred_background_upload:
                     item["status"] = "awaiting_upload"
                     item["cleanup"] = "menunggu upload headless terjadwal"
@@ -28048,6 +28298,9 @@ def health() -> dict[str, str]:
 @app.get("/api/runtime/optimization")
 def runtime_optimization() -> dict[str, Any]:
     return {"version": 1, "dashboard_upload_view": True,
+            "youtube_source_rights_by_video": True,
+            "youtube_ai_operator_decision": True,
+            "youtube_short_editorial_followup": True,
             "full_upload_evidence_preserved": True, "owned_render_sessions": True,
             "native_checkpoint_json": True, "daily_plan_projection": True,
             "cleanup_prerequisite_hold": True, "cleanup_retry_deadline": True,

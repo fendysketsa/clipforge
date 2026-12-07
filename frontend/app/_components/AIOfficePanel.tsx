@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, CheckCheck, Clock3, Loader2, Radio, RefreshCw, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import toast from "react-hot-toast";
-import { deleteAIOfficeReview, getAIOffice, requestAIOfficeCheck, retryAIOfficeReview } from "../../lib/apiClient";
+import { API_BASE, decideAIOfficeYouTube, deleteAIOfficeReview, getAIOffice, getAIOfficeYouTubeDecisions, requestAIOfficeCheck, retryAIOfficeReview, type AIOfficeYouTubeDecision } from "../../lib/apiClient";
 import { officeActivityStatus, officeAgentWork, officeEmoticon, officeIncidents, officeMoodLabel, officeTime, officeTodos, officeWorkLabel, type AIOfficeSnapshot } from "../../lib/aiOffice";
 import { createPollingTask } from "../../lib/pollTask";
 import { OfficeLiveDesk } from "./OfficeLiveDesk";
@@ -12,9 +12,14 @@ export function AIOfficePanel() {
   const [snapshot, setSnapshot] = useState<AIOfficeSnapshot | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false), [requesting, setRequesting] = useState(false);
   const [reviewBusy, setReviewBusy] = useState("");
+  const [decisions, setDecisions] = useState<AIOfficeYouTubeDecision[]>([]);
+  const [decisionBusy, setDecisionBusy] = useState("");
   const [now, setNow] = useState(Date.now), [department, setDepartment] = useState("all");
   useEffect(() => {
     const poll = createPollingTask(async current => {
+      void getAIOfficeYouTubeDecisions().then(result => {
+        if (current()) setDecisions(result);
+      }).catch(() => {});
       try { const result = await getAIOffice(); if (current()) { setSnapshot(result); setRefreshFailed(false); setNow(Date.now()); } }
       catch { if (current()) { setRefreshFailed(true); setNow(Date.now()); } }
     }, () => !document.hidden);
@@ -23,6 +28,19 @@ export function AIOfficePanel() {
     window.addEventListener("focus", poll.run); document.addEventListener("visibilitychange", poll.run);
     return () => { poll.stop(); window.clearInterval(timer); window.clearInterval(clock); window.removeEventListener("focus", poll.run); document.removeEventListener("visibilitychange", poll.run); };
   }, []);
+  const decide = async (row: AIOfficeYouTubeDecision, choice: "yes" | "no") => {
+    if (decisionBusy) return;
+    setDecisionBusy(row.id);
+    try {
+      await decideAIOfficeYouTube(row, choice);
+      setDecisions(rows => rows.filter(item => item.id !== row.id));
+      toast.success(choice === "yes" ? "Video masuk antrean YouTube." : "Video tidak dikirim ke YouTube.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Keputusan belum berhasil.");
+    } finally {
+      setDecisionBusy("");
+    }
+  };
   const check = async () => {
     if (requesting) return;
     setRequesting(true);
@@ -58,6 +76,24 @@ export function AIOfficePanel() {
     <header className="officeHQHeading"><div><span className="studioEyebrow">RYUUNDY / OPERATIONS</span><h1 id="ai-office-title">Kantor AI</h1></div>
       <button className="officeCommand" type="button" disabled={requesting || !snapshot?.enabled} onClick={() => void check()}>{requesting ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}{requesting ? "Memeriksa…" : "Periksa sistem"}</button></header>
     <div className={`officeHQStatus${!status.fresh ? " is-stale" : ""}`} role="status">{status.fresh ? <Radio size={14} /> : <Clock3 size={14} />}<strong>{status.fresh ? `${totals.running} bekerja · ${totals.queued} mengantre` : snapshot?.activity ? "Menunggu pembaruan aktivitas" : "Membaca antrean sistem…"}</strong><span>{status.observedAt ? `Diperbarui ${officeTime(status.observedAt)}` : ""}</span></div>
+    {decisions.length > 0 && <section className="officeWorkBoard" aria-labelledby="office-youtube-decisions">
+      <header className="officeSectionHead"><h3 id="office-youtube-decisions">Keputusan upload YouTube</h3></header>
+      <ol className="officeWorkList">{decisions.map(row => <li key={row.id}>
+        <span className="officeWorkState"><Clock3 size={14} />{row.review.decision === "PASS_UPLOAD" ? "Siap diputuskan" : row.review.decision ? "Ditahan AI" : "Diperiksa AI"}</span>
+        <div>
+          <a href={API_BASE + row.clip_url} target="_blank" rel="noreferrer">{row.title}<ArrowUpRight size={12} /></a>
+          <p>{row.target_channel} · {row.dry_run ? "Uji upload" : row.visibility}{row.publish_at ? ` · ${new Date(row.publish_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB` : ""}</p>
+          {row.review.roles ? <details><summary>Catatan AI</summary>
+            {(["editorial", "direksi", "presdireksi"] as const).map(role =>
+              <p key={role}>{role === "editorial" ? "Editorial" : role === "direksi" ? "Direksi AI" : "Presdireksi AI"} · {row.review.roles?.[role].evidence}</p>)}
+          </details> : row.review.reason && <p>{row.review.reason}</p>}
+        </div>
+        <span className="officeReviewActions">
+          <button type="button" disabled={Boolean(decisionBusy) || row.review.decision !== "PASS_UPLOAD"} onClick={() => void decide(row, "yes")}>Ya, upload</button>
+          <button type="button" disabled={Boolean(decisionBusy)} onClick={() => void decide(row, "no")}>Tidak</button>
+        </span>
+      </li>)}</ol>
+    </section>}
     {snapshot?.departments.length ? <><OfficeLiveDesk snapshot={snapshot} now={now} refreshFailed={refreshFailed} selected={department} onSelect={setDepartment} /><OfficeStudioFloor snapshot={snapshot} now={now} refreshFailed={refreshFailed} selected={department} onSelect={setDepartment} /></> : <div className="officeFloor officeFloorLoading"><Loader2 size={22} /><h3>{refreshFailed ? "Kantor belum dapat dihubungi" : "Menyiapkan kantor…"}</h3></div>}
     <nav className="officeWorkTools" aria-label="Alat kerja studio"><a href="/#quick-start-title">Buat video <ArrowUpRight size={13} /></a><a href="/#results">Hasil video <ArrowUpRight size={13} /></a><a href="/#history">Riwayat produksi <ArrowUpRight size={13} /></a><a href="/#facebook">Facebook Studio <ArrowUpRight size={13} /></a><a href="/#settings">Koneksi platform <ArrowUpRight size={13} /></a></nav>
     <section className="officeWorkBoard" aria-labelledby="office-work-title"><header className="officeSectionHead"><h3 id="office-work-title">Antrean & pekerjaan{department !== "all" ? ` · ${names.get(department) || department}` : ""}</h3>{department !== "all" ? <button className="officeQuietButton" type="button" onClick={() => setDepartment("all")}>Semua bagian</button> : <span className="officeTotal">{status.fresh ? `${work.length} terlihat` : "Data belum mutakhir"}</span>}</header>

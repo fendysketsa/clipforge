@@ -1,9 +1,66 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import json
 import os
+from pathlib import Path
 import re
 from typing import Any
 from urllib.parse import parse_qs, urlparse
+
+from source_download import source_id
+
+
+YOUTUBE_RIGHTS_RECORDS = Path(__file__).resolve().parent / "data" / "youtube_source_rights.json"
+YOUTUBE_RIGHTS_HOLD = (
+    "Upload YouTube ditahan: perlu bukti hak komersial audio dan visual "
+    "yang dicatat operator untuk ID video sumber ini."
+)
+
+
+def youtube_source_rights_issue(
+    url: str, *, records_path: Path | None = None, now: datetime | None = None,
+) -> str | None:
+    """Check operator-recorded evidence for one exact reused source.
+
+    The version-1 ledger maps YouTube video IDs under "sources". An entry
+    records channel_id, basis (ownership, written_permission, or verified_license),
+    evidence_reference, audio_visual_commercial=true, platforms containing
+    youtube, optional UTC/offset expires_at, and optional revoked=true.
+    A public CC label, a checkbox, and an editorial score are not evidence here.
+    """
+    identity = source_id(url)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{11}", identity):
+        return YOUTUBE_RIGHTS_HOLD
+    try:
+        data = json.loads((records_path or YOUTUBE_RIGHTS_RECORDS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return YOUTUBE_RIGHTS_HOLD
+    sources = data.get("sources") if isinstance(data, dict) and data.get("version") == 1 else None
+    entry = sources.get(identity) if isinstance(sources, dict) else None
+    if not isinstance(entry, dict) or entry.get("revoked"):
+        return YOUTUBE_RIGHTS_HOLD
+    reference = entry.get("evidence_reference")
+    platforms = entry.get("platforms")
+    channel_id = entry.get("channel_id")
+    if (
+        entry.get("basis") not in ("ownership", "written_permission", "verified_license")
+        or not isinstance(reference, str) or not reference.strip()
+        or entry.get("audio_visual_commercial") is not True
+        or not isinstance(platforms, list) or "youtube" not in platforms
+        or not isinstance(channel_id, str) or not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", channel_id)
+        or channel_id in reference_only_source_channel_ids() | NO_MEDIA_REUSE_CHANNEL_IDS
+    ):
+        return YOUTUBE_RIGHTS_HOLD
+    expires = entry.get("expires_at")
+    if expires is not None:
+        try:
+            expires_at = datetime.fromisoformat(expires)
+        except (TypeError, ValueError):
+            return YOUTUBE_RIGHTS_HOLD
+        if expires_at.utcoffset() is None or expires_at <= (now or datetime.now(timezone.utc)):
+            return YOUTUBE_RIGHTS_HOLD
+    return None
 
 
 SOURCE_RIGHTS_REUPLOAD_PATTERNS = (
