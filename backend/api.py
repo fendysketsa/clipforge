@@ -37,6 +37,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator, model_validator
 from yt_dlp import YoutubeDL
 
+import channel_safety
 from llm import AIConfig, chat_completion, extract_json
 from islamic_text import (
     public_title_has_complete_ending,
@@ -390,6 +391,9 @@ def safe_youtube_visibility(
 ) -> Literal["private", "unlisted", "public"]:
     value = (requested or os.environ.get("YOUTUBE_DEFAULT_VISIBILITY", "private")).strip().lower()
     visibility = value if value in {"private", "unlisted", "public"} else "private"
+    # A live copyright strike makes Private-first non-negotiable: a claim on a
+    # public upload can escalate to a removal request and a second strike.
+    visibility = channel_safety.guard_forced_visibility(visibility)
     if visibility == "public" and (
         youtube_channel_recovery_mode()
         or not env_bool("YOUTUBE_ALLOW_PUBLIC_AUTO_UPLOAD", False)
@@ -9591,6 +9595,10 @@ def youtube_uploads_with_queue_positions(
 
 def youtube_job_source_rights_issue(job: ClipJob | None, recorded_url: str = "") -> str | None:
     """Require exact-source evidence again when admitting or resuming an upload."""
+    if channel_safety.strike_guard_active():
+        guarded_url = (recorded_url or (job.request.url if job is not None else "")).strip()
+        if guarded_url and youtube_source_rights_issue(guarded_url):
+            return channel_safety.guard_source_reason()
     if job is not None and not job.request.url.strip():
         return None if not recorded_url else youtube_source_rights_issue(recorded_url)
     identity_url = recorded_url or (job.request.url if job is not None else "")
@@ -12735,6 +12743,27 @@ def youtube_short_auto_comment_pin(upload: YouTubeUploadJob) -> dict | None:
     return dict(status=proof.get('status'), comment_id=proof.get('comment_id'), pinned=bool(proof.get('pinned')))
 
 
+def youtube_guard_visibility_updates(upload: YouTubeUploadJob) -> dict[str, object]:
+    """Demote a queued Public/scheduled upload recorded before the guard.
+
+    ``safe_youtube_visibility`` covers new records; this covers the ones already
+    sitting in the queue, including a Studio schedule that would publish a
+    video while the channel is under a live strike.
+    """
+    if upload.dry_run or not channel_safety.strike_guard_active():
+        return {}
+    if upload.visibility == "private" and not upload.publish_at:
+        return {}
+    return {
+        "visibility": "private",
+        "publish_at": None,
+        "logs": [
+            *upload.logs,
+            "STRIKE_GUARD: visibility dipaksa Private dan jadwal publikasi dibatalkan.",
+        ][-160:],
+    }
+
+
 def run_youtube_upload(upload_id: str) -> None:
     with youtube_uploads_lock:
         upload = youtube_uploads.get(upload_id)
@@ -12747,6 +12776,11 @@ def run_youtube_upload(upload_id: str) -> None:
             logs=[*upload.logs, f"{hold_marker}: {issue}"][-160:],
         )
         return
+
+    if guard_updates := youtube_guard_visibility_updates(upload):
+        set_youtube_upload(upload_id, **guard_updates)
+        with youtube_uploads_lock:
+            upload = youtube_uploads.get(upload_id) or upload
 
     publish_at = parsed_datetime(upload.publish_at)
     if (
@@ -28030,12 +28064,25 @@ def auto_viral_scheduler_loop() -> None:
                                 schedule_candidate.id,
                                 claim_campaign_slot=True,
                             )
+                            retry_not_before = None
+                        elif channel_safety.strike_guard_active():
+                            # Every scheduled campaign starts from a third-party
+                            # source, so the guard makes discovery pointless:
+                            # skip instead of searching and failing once per run.
+                            print(
+                                "STRIKE_GUARD: cron Auto Viral dijeda karena strike hak cipta "
+                                "aktif; produksi harus memakai naskah dan aset orisinal.",
+                                flush=True,
+                            )
+                            retry_not_before = now + timedelta(hours=6)
+                            with auto_viral_scheduler_lock:
+                                auto_viral_scheduler_health["last_error"] = "strike_guard_active"
                         else:
                             create_and_start_auto_viral_campaign(
                                 scheduled_auto_viral_request(),
                                 trigger="schedule",
                             )
-                        retry_not_before = None
+                            retry_not_before = None
                     except HTTPException as exc:
                         if exc.status_code != 409:
                             print(f"Auto Viral scheduler gagal membuat run: {exc.detail}", flush=True)
@@ -28743,6 +28790,12 @@ def create_tiktok_upload_batch(job_id: str, request: TikTokBatchUploadRequest) -
         queue_tiktok_upload_jobs(uploads)
     current = {item.id: item for item in list_tiktok_uploads()}
     return [current.get(item.id, item) for item in uploads]
+
+
+@app.get("/api/channel-safety/status")
+def get_channel_safety_status() -> dict[str, object]:
+    """Read-only view of the active copyright strike guard."""
+    return channel_safety.guard_status()
 
 
 @app.get("/api/youtube/config", response_model=YouTubeConfig)

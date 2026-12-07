@@ -8,6 +8,8 @@ import re
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+import channel_safety
+
 from source_download import source_id
 
 
@@ -297,4 +299,14 @@ def source_rights_risk_reasons(info: dict[str, Any]) -> list[str]:
             "sumber cocok dengan daftar program/pemegang hak berisiko Content ID: "
             + ", ".join(matched_terms[:3])
         )
+    if channel_safety.strike_guard_active():
+        reasons.insert(0, channel_safety.guard_source_reason())
+        guard_terms = channel_safety.blocked_term_matches(info)
+        if guard_terms:
+            reasons.insert(
+                1,
+                "guard strike aktif: sumber cocok daftar klaim berisiko ("
+                + ", ".join(guard_terms[:3])
+                + ")",
+            )
     return list(dict.fromkeys(reasons))

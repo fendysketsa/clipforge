@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import imageio_ffmpeg
 from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
+import channel_safety
 from youtube_playlists import classify_youtube_playlist
 
 from islamic_text import (
@@ -122,6 +123,7 @@ def recovery_short_max_seconds() -> float:
 
 def safe_upload_visibility(requested: str) -> str:
     visibility = requested if requested in {"private", "unlisted", "public"} else "private"
+    visibility = channel_safety.guard_forced_visibility(visibility)
     if visibility == "public" and (
         env_bool("YOUTUBE_CHANNEL_RECOVERY_MODE", False)
         or not env_bool("YOUTUBE_ALLOW_PUBLIC_AUTO_UPLOAD", False)

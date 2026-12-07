@@ -1052,6 +1052,40 @@ systemctl --user disable --now clipforge-git-auto-sync.timer
 
 Fendy Clipper is intended for local workflows and content you are allowed to process. Make sure you have rights or permission to download, transform, and republish source videos. Follow YouTube terms and applicable copyright law.
 
+### Copyright Strike Guard
+
+A live copyright strike is not an editorial preference. Set these values in the
+host `.env` (they survive rebuilds and are passed through `docker-compose.yml`):
+
+```bash
+CHANNEL_STRIKE_GUARD=true
+CHANNEL_STRIKE_COUNT=1
+CHANNEL_STRIKE_DATE=2026-12-07
+CHANNEL_STRIKE_CLAIMANT=Dunia Farash ROBLOX
+CHANNEL_STRIKE_EXPIRES_AT=2027-03-07      # 90 hari; guard mati sendiri setelah tanggal ini
+CHANNEL_STRIKE_GUARD_PRIVATE_FIRST=true
+CHANNEL_STRIKE_GUARD_BLOCK_TERMS=roblox,dunia farash
+```
+
+While the guard is active:
+
+- `source_rights_risk_reasons()` refuses third-party media before download,
+  including Creative Commons uploads without recorded chain-of-title.
+  Only channels in `YOUTUBE_TRUSTED_SOURCE_CHANNEL_IDS` or sources with a
+  valid entry in `backend/data/youtube_source_rights.json` pass.
+- `safe_youtube_visibility()` and `safe_upload_visibility()` force Private for
+  every requested Public/Unlisted upload, in the API and in the uploader.
+- Queued uploads re-check the guard at admission, so a hold added today also
+  stops work created yesterday. Existing Public/scheduled records are demoted
+  to Private with `publish_at` cleared right before the uploader starts.
+  Original-only jobs (`long_animate`, story renders with no source URL) are
+  unaffected.
+- `GET /api/channel-safety/status` returns the state (`off`, `active`,
+  `expired`), remaining days, claimant and policy without touching renders.
+
+Leave `CHANNEL_STRIKE_GUARD=false` on a healthy channel: the normal rights gate
+still applies, but own/licensed sources are not blocked.
+
 Do not expose the backend publicly without authentication, rate limits, request validation, quotas, and cleanup. The backend accepts URLs and runs expensive jobs.
 
 ## Project Structure

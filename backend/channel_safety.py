@@ -1,0 +1,175 @@
+"""Operator-set copyright strike guard for the channel under enforcement.
+
+One active strike is a hard publishing constraint, not an editorial preference:
+reuse of third-party media is paused, every upload stays Private-first, and
+sources without recorded chain-of-title are refused before download. The guard
+is read-only here; it never edits renders, uploads, or operator settings.
+
+Activation is explicit through the environment (``CHANNEL_STRIKE_GUARD``), which
+is persisted in the host ``.env`` and therefore survives container rebuilds.
+Expiry is evaluated at read time from ``CHANNEL_STRIKE_EXPIRES_AT`` so the guard
+never blocks forever because a date was forgotten, while still refusing to
+guess: an expired guard reports ``expired`` and the operator must re-check the
+strike before switching it off.
+"""
+from __future__ import annotations
+
+import os
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Any
+
+# Defaults reflect the claimant list observed on the RYUUNDY strike. Callers can
+# override with CHANNEL_STRIKE_GUARD_BLOCK_TERMS; matching is conservative and
+# substring-based on the source title/uploader, never a legal determination.
+DEFAULT_BLOCK_TERMS = ("roblox", "dunia farash")
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def strike_guard_configured() -> bool:
+    """True when the operator deliberately turned the guard on."""
+    return _env_bool("CHANNEL_STRIKE_GUARD", False)
+
+
+def strike_guard_private_first() -> bool:
+    """Private-first is part of the guard unless the operator opts out."""
+    return _env_bool("CHANNEL_STRIKE_GUARD_PRIVATE_FIRST", True)
+
+
+def strike_count() -> int:
+    return max(0, _env_int("CHANNEL_STRIKE_COUNT", 0))
+
+
+def strike_claimant() -> str:
+    return os.environ.get("CHANNEL_STRIKE_CLAIMANT", "").strip()
+
+
+def strike_date() -> str:
+    return os.environ.get("CHANNEL_STRIKE_DATE", "").strip()
+
+
+def strike_expires_at() -> datetime | None:
+    """Parse the recorded strike expiry as an aware UTC instant.
+
+    Accepts ``YYYY-MM-DD`` (treated as 23:59:59 UTC of that day, the moment the
+    90-day window closes) or a full ISO timestamp. Malformed input returns
+    ``None``: a broken date must not silently disable the guard.
+    """
+    raw = os.environ.get("CHANNEL_STRIKE_EXPIRES_AT", "").strip()
+    if not raw:
+        return None
+    try:
+        if len(raw) == 10:
+            parsed_date = date.fromisoformat(raw)
+            return datetime.combine(parsed_date, time(23, 59, 59), tzinfo=timezone.utc)
+        parsed = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def guard_expired(now: datetime | None = None) -> bool:
+    expires = strike_expires_at()
+    if expires is None:
+        return False
+    return (now or _now()) >= expires
+
+
+def strike_guard_active(now: datetime | None = None) -> bool:
+    """Guard blocks reuse and public publishing while the strike is live."""
+    if not strike_guard_configured():
+        return False
+    return not guard_expired(now)
+
+
+def guard_block_terms() -> tuple[str, ...]:
+    raw = os.environ.get("CHANNEL_STRIKE_GUARD_BLOCK_TERMS", "")
+    values = [
+        term.strip().casefold()
+        for term in (raw.split(",") if raw.strip() else DEFAULT_BLOCK_TERMS)
+        if term.strip()
+    ]
+    return tuple(dict.fromkeys(values))
+
+
+def blocked_term_matches(info: dict[str, Any]) -> list[str]:
+    """Return guard block terms found in a source's title or uploader name."""
+    combined = " ".join(
+        str(info.get(key) or "") for key in ("title", "uploader", "channel")
+    ).casefold()
+    return [term for term in guard_block_terms() if term and term in combined]
+
+
+def guard_source_reason() -> str:
+    return (
+        "Guard strike hak cipta aktif: pemakaian ulang media pihak ketiga "
+        "dihentikan sampai masa strike berakhir. Pakai rekaman milik sendiri, "
+        "atau sumber yang punya bukti izin komersial audio dan visual yang "
+        "tercatat untuk ID video tersebut."
+    )
+
+
+def guard_forced_visibility(visibility: str, now: datetime | None = None) -> str:
+    """Demote a requested public/unlisted upload to Private while guarded."""
+    if strike_guard_active(now) and strike_guard_private_first():
+        return "private"
+    return visibility
+
+
+def days_remaining(now: datetime | None = None) -> int | None:
+    expires = strike_expires_at()
+    if expires is None:
+        return None
+    delta = expires - (now or _now())
+    if delta <= timedelta(0):
+        return 0
+    return max(1, delta.days)
+
+
+def guard_status(now: datetime | None = None) -> dict[str, Any]:
+    """Read-only status for operators, dashboards and readiness checks."""
+    moment = now or _now()
+    active = strike_guard_active(moment)
+    expires = strike_expires_at()
+    if not strike_guard_configured():
+        state = "off"
+    elif active:
+        state = "active"
+    elif expires is not None:
+        state = "expired"
+    else:
+        state = "inactive"
+    return {
+        "state": state,
+        "active": active,
+        "configured": strike_guard_configured(),
+        "private_first": strike_guard_private_first(),
+        "strike_count": strike_count(),
+        "strike_date": strike_date(),
+        "claimant": strike_claimant(),
+        "expires_at": expires.isoformat() if expires else None,
+        "days_remaining": days_remaining(moment),
+        "block_terms": list(guard_block_terms()),
+        "enforced_visibility": "private" if active and strike_guard_private_first() else "configured",
+        "source_policy": (
+            "owned_or_recorded_license_only" if active else "default_rights_gate"
+        ),
+    }
