@@ -30,6 +30,7 @@ import cron_director_effects
 import clip_liveliness
 import cron_short_director
 import cron_long_strategy
+import editorial_elevation
 import retention_loop
 from timeline_graphics import animated_box_filter, progress_filter
 
@@ -13144,6 +13145,8 @@ def virtual_camera_angle_cues(
     limit: int = 5,
     min_gap: float = 5.2,
     target_cadence: float = 9.5,
+    reserve_payoff: bool = True,
+    zoom_scale: float = 1.0,
 ) -> list[CameraAngleCue]:
     """Plan sparse face-safe medium/close cuts on meaningful speech boundaries.
 
@@ -13198,7 +13201,16 @@ def virtual_camera_angle_cues(
         limit,
         max(1, int(duration // max(2.0, target_cadence))),
     )
+    if reserve_payoff and duration >= 12.0:
+        # A payoff beat in the last third is what separates a "cut every N
+        # seconds" edit from a directed one. Reserve it before cadence fill so
+        # a strong closing line cannot lose its slot to earlier candidates.
+        desired_count = min(limit, max(2, desired_count))
     selected: list[tuple[int, float, float, str]] = []
+    if reserve_payoff and duration >= 12.0:
+        late = [candidate for candidate in candidates if candidate[1] >= duration * 0.55]
+        if late:
+            selected.append(max(late, key=lambda item: (item[0], item[1])))
     for candidate in sorted(candidates, key=lambda item: (-item[0], item[1])):
         if candidate[0] <= 1 and len(selected) >= max(1, desired_count // 2):
             continue
@@ -13224,6 +13236,7 @@ def virtual_camera_angle_cues(
         ("medium", 30, -8, 2),
     )
     cues: list[CameraAngleCue] = []
+    safe_zoom = max(0.6, min(1.3, float(zoom_scale)))
     for index, (_, start, end, trigger) in enumerate(sorted(selected, key=lambda item: item[1])):
         kind, zoom_pixels, x_offset, y_offset = angle_cycle[
             (max(0, clip.index - 1) + index) % len(angle_cycle)
@@ -13233,7 +13246,7 @@ def virtual_camera_angle_cues(
                 kind=kind,
                 start=round(start, 3),
                 end=round(end, 3),
-                zoom_pixels=zoom_pixels,
+                zoom_pixels=max(16, min(60, int(round(zoom_pixels * safe_zoom)))),
                 x_offset=x_offset,
                 y_offset=y_offset,
                 trigger=trigger,
@@ -14084,9 +14097,11 @@ def topic_motion_overlay_filters(
     duration: float,
     profile: dict[str, str],
     emphasis_times: list[float] | None = None,
+    emphasis_limit: int | None = None,
 ) -> list[str]:
     """Create lightweight, source-grounded motion without third-party assets."""
     safe_duration = max(0.1, duration)
+    beat_limit = max(1, min(4, int(emphasis_limit))) if emphasis_limit else 2
     style = profile.get("motion_style", "editorial_clean")
     accent = profile.get("accent", "#FACC15")
     secondary = profile.get("accent_secondary", "#22D3EE")
@@ -14147,7 +14162,7 @@ def topic_motion_overlay_filters(
     # Brief edge pulses follow strong transcript beats for every theme. They are
     # procedural and do not imply facts that the speaker did not say.
     if style in {"civic_context", "conversation_pulse", "historical_timeline", "practical_guidance"}:
-        for timestamp in sorted(emphasis_times or [])[:2]:
+        for timestamp in sorted(emphasis_times or [])[:beat_limit]:
             pulse_end = min(safe_duration, timestamp + 0.22)
             filters.append(
                 animated_box_filter(120, 4, f'{secondary}@0.82', x='930', y='118',
@@ -14978,9 +14993,11 @@ def clean_detail_edit_filter(
     social_card_mode: bool = False,
     preserve_source_geometry: bool = False,
     portrait_presentation: dict | None = None,
+    emphasis_limit: int | None = None,
 ) -> str:
     """Keep source detail clean while adding sparse, story-timed visual rhythm."""
     safe_duration = max(0.1, duration)
+    beat_limit = max(1, min(4, int(emphasis_limit))) if emphasis_limit else editorial_elevation.emphasis_limit()
     profile = theme_profile or {
         "theme": "knowledge",
         "accent": "#FACC15",
@@ -15036,7 +15053,11 @@ def clean_detail_edit_filter(
     if detail_filter:
         filters.append(detail_filter)
     if not social_card_mode and not preserve_source_geometry:
-        filters.extend(topic_motion_overlay_filters(safe_duration, profile, emphasis_times))
+        filters.extend(
+            topic_motion_overlay_filters(
+                safe_duration, profile, emphasis_times, emphasis_limit=beat_limit
+            )
+        )
 
     if show_text_overlays and preserve_source_geometry:
         presented = (portrait_presentation or {}).get('layout') in {'source_context_stage','source_context_detail','source_caption_clearance'}
@@ -15141,7 +15162,7 @@ def clean_detail_edit_filter(
 
     # A short edge cue marks only the strongest transcript beats. It adds
     # rhythm without a card, vignette, gradient, or element over the face.
-    for timestamp in sorted(emphasis_times or [])[:2]:
+    for timestamp in sorted(emphasis_times or [])[:beat_limit]:
         pulse_end = min(safe_duration, timestamp + 0.24)
         filters.extend(
             [
@@ -17222,7 +17243,12 @@ def export_clip(
     )
     dialogue_gain = env_audio_gain("SHORTS_DIALOGUE_GAIN", 0.8)
     music_gain = env_audio_gain("SHORTS_BACKGROUND_MUSIC_GAIN", 0.2)
-    emphasis_times = emphasis_timestamps(clip, clip_segments)
+    editorial_profile = editorial_elevation.resolve_profile()
+    emphasis_times = editorial_elevation.select_beats(
+        emphasis_timestamps(clip, clip_segments),
+        duration,
+        limit=editorial_elevation.emphasis_limit(editorial_profile),
+    )
     if creative_surprise_beat is not None:
         surprise_start = float(creative_surprise_beat["start"])
         if not any(abs(value - surprise_start) < 1.0 for value in emphasis_times):
@@ -17236,48 +17262,44 @@ def export_clip(
         and output_format == "vertical_short"
         else None
     )
-    camera_angle_cues = (
-        virtual_camera_angle_cues(
+    camera_angle_cues = []
+    if enhanced_edit and output_format == "vertical_short":
+        camera_profile = editorial_elevation.resolve_profile()
+        camera_cadence = float(
+            visual_restraint.get("target_reframe_cadence_seconds", 9.5)
+        )
+        if auto_visual_accent == "story_punchline":
+            requested_gap = 2.2
+        elif auto_visual_accent == "payoff_teaser":
+            requested_gap = 2.6
+        elif auto_visual_accent == "banter_payoff":
+            requested_gap = 3.4
+        elif auto_visual_accent == "claim_rebuttal":
+            requested_gap = 4.8
+        elif auto_visual_accent in {"restrained_authority", "reverent_focus"}:
+            requested_gap = 9.0
+        else:
+            requested_gap = max(3.2, camera_cadence * 0.72)
+        camera_angle_cues = virtual_camera_angle_cues(
             clip,
             clip_segments,
-            limit=int(
-                visual_restraint.get(
-                    "maximum_virtual_camera_cuts",
-                    5,
-                )
+            limit=editorial_elevation.camera_cut_limit(
+                int(visual_restraint.get("maximum_virtual_camera_cuts", 5)),
+                camera_profile,
             ),
-            min_gap=(
-                2.2
-                if auto_visual_accent == "story_punchline"
-                else 2.6
-                if auto_visual_accent == "payoff_teaser"
-                else 3.4
-                if auto_visual_accent == "banter_payoff"
-                else 4.8
-                if auto_visual_accent == "claim_rebuttal"
-                else 9.0
-                if auto_visual_accent in {"restrained_authority", "reverent_focus"}
-                else max(
-                    3.2,
-                    float(
-                        visual_restraint.get(
-                            "target_reframe_cadence_seconds",
-                            9.5,
-                        )
-                    )
-                    * 0.72,
-                )
+            min_gap=editorial_elevation.camera_min_gap(
+                requested_gap, camera_profile
             ),
-            target_cadence=float(
-                visual_restraint.get(
-                    "target_reframe_cadence_seconds",
-                    9.5,
-                )
+            target_cadence=editorial_elevation.camera_target_cadence(
+                camera_cadence, camera_profile
             ),
+            reserve_payoff=(
+                editorial_elevation.payoff_anchor_enabled(camera_profile)
+                and auto_visual_accent
+                not in {"restrained_authority", "reverent_focus"}
+            ),
+            zoom_scale=editorial_elevation.camera_zoom_scale(camera_profile),
         )
-        if enhanced_edit and output_format == "vertical_short"
-        else []
-    )
     if (
         enhanced_edit
         and output_format == "vertical_short"

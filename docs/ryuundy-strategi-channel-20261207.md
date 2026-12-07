@@ -60,6 +60,10 @@ Aturan produksi:
 - Tidak ada "reaction" ke video orang, tidak ada kompilasi, tidak ada potongan
   podcast/TV/streamer, tidak ada gameplay orang lain.
 - Judul harus selesai dan spesifik; hindari clickbait yang tidak dibayar isi.
+- Atur intensitas editorial lewat `POST /api/editorial/elevation`. Default
+  `standard`; pakai `expressive` untuk cerita bertenaga, `calm` untuk nasihat
+  reflektif. Nilai ini tersimpan di `backend/data/` dan tidak hilang saat
+  rebuild. Jangan mengubahnya per video sebelum 3 video pembanding selesai.
 
 **Ritme harian operator (15–25 menit):**
 

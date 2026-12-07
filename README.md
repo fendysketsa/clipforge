@@ -1088,6 +1088,37 @@ still applies, but own/licensed sources are not blocked.
 
 Do not expose the backend publicly without authentication, rate limits, request validation, quotas, and cleanup. The backend accepts URLs and runs expensive jobs.
 
+## Editorial Elevation
+
+Clip presentation has an operator-tunable intensity profile. It controls only
+how much of the existing editing vocabulary a clip may use — never the source
+clock, captions, audio, or facts.
+
+| Intensity | Camera budget | Cadence | Payoff anchor | Edge beats |
+|---|---|---|---|---|
+| `calm` | 0.8× requested cuts | slower | off | 2 |
+| `standard` | 1.0× | unchanged | on | 2 |
+| `expressive` | 1.25× (max 8) | faster | on | 3 |
+
+- **Payoff anchor**: while the profile allows it, the planner reserves one
+  camera beat in the final third of the clip so the closing line is not left on
+  a static crop. Restrained accents (`restrained_authority`, `reverent_focus`)
+  keep their stillness.
+- **Zoom scaling** is applied to the existing medium/close cue vocabulary and
+  clamped to 16–60 px. No new motion primitives are introduced.
+- Everything is bounded and deterministic: an invalid setting falls back to
+  `standard` instead of failing a render.
+
+Configure it through the environment or at runtime (persisted in
+`backend/data/editorial_profile.json`, so it survives rebuilds):
+
+```bash
+curl -s http://127.0.0.1:8010/api/editorial/elevation
+curl -s -X POST http://127.0.0.1:8010/api/editorial/elevation \
+  -H 'Content-Type: application/json' \
+  -d '{"intensity":"expressive"}'
+```
+
 ## Project Structure
 
 ```text

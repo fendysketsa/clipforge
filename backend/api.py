@@ -38,6 +38,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from yt_dlp import YoutubeDL
 
 import channel_safety
+import editorial_elevation
 from llm import AIConfig, chat_completion, extract_json
 from islamic_text import (
     public_title_has_complete_ending,
@@ -28796,6 +28797,26 @@ def create_tiktok_upload_batch(job_id: str, request: TikTokBatchUploadRequest) -
 def get_channel_safety_status() -> dict[str, object]:
     """Read-only view of the active copyright strike guard."""
     return channel_safety.guard_status()
+
+
+@app.get("/api/editorial/elevation")
+def get_editorial_elevation() -> dict[str, object]:
+    """Current editorial intensity used by the clip planners."""
+    return editorial_elevation.resolve_profile()
+
+
+@app.post("/api/editorial/elevation")
+def set_editorial_elevation(payload: dict[str, Any]) -> dict[str, object]:
+    """Persist a bounded editorial intensity override (survives rebuilds)."""
+    try:
+        return editorial_elevation.save_profile(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Profil editorial tidak dapat disimpan: {exc}",
+        ) from exc
 
 
 @app.get("/api/youtube/config", response_model=YouTubeConfig)
