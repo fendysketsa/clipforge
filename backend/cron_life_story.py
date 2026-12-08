@@ -229,7 +229,7 @@ def preflight(sidecar: dict, expected_script: str | None = None, *, recovery=Fal
         if (local.get('version') != 1 or provider not in {'ollama_loopback','clipforge_local_episode'}
                 or (provider == 'ollama_loopback' and local.get('model') != MODEL)
                 or local.get('external_providers_used') is not False
-                or section('video_generation').get('engine') != 'motlab_vector_2d'
+                or section('video_generation').get('engine') != 'motlab_cinematic_3d'
                 or local.get('visual_review', {}).get('passed') is not True
                 or local.get('visual_review', {}).get('method') not in {
                     'decoded_frames_and_planned_contacts','decoded_frames_and_local_vision'}

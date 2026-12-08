@@ -112,7 +112,7 @@ def validate(contract, plan):
         raise ValueError('Kontrak produksi tidak dikenal.')
     if contract.get('topic') != plan['custom_topic'] or contract.get('engine') != 'motlab':
         raise ValueError('Topik atau engine berubah.')
-    if contract.get('visual_style') != 'authored_2d_cartoon':
+    if contract.get('visual_style') not in ('authored_2d_cartoon', 'authored_3d_cartoon'):
         raise ValueError('Gaya ini memerlukan engine yang belum tersedia.')
     analysis = contract.get('analysis')
     if not isinstance(analysis, dict) or analysis.get('category') not in CATEGORIES or analysis.get('structure') not in STRUCTURES:

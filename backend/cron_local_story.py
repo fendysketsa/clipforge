@@ -292,7 +292,7 @@ def compile_plan(topic, identity, payload):
                scene['object']['from_y'] != scene['object']['to_y'] for scene in scenes):
         raise ValueError('Cerita membutuhkan interaksi properti yang menghasilkan perubahan terlihat.')
     source = stories.plan(identity, 'reel', topic=topic, style='cerita_orisinal')
-    contract = dict(version=production.VERSION, topic=source['custom_topic'], engine='motlab', visual_style='authored_2d_cartoon',
+    contract = dict(version=production.VERSION, topic=source['custom_topic'], engine='motlab', visual_style='authored_3d_cartoon',
                     analysis=dict(category='moral_story', structure='story', meaning=payload['meaning'],
                                   message=payload['meaning'], audience='Penonton umum'), characters=cast, scenes=scenes)
     result = production.assemble(source, dict(title=payload['title'], caption=payload['caption'], narration=lines,
@@ -591,14 +591,14 @@ def render(script: str, root: Path, progress):
     length=master['video_seconds']
     sidecar=dict(title=plan['title'], text=' '.join(s['text'] for s in plan['stages']), start=0, end=length, duration=length,
                  output_duration_seconds=length, aspect_ratio='9:16', narrative_arc_complete=True,
-                 reason='Kartun 2D orisinal dengan properti dan karakter yang bergerak sesuai narasi.',
+                 reason='Kartun sinematik 3D orisinal dengan kamera berlapis, volume bercahaya, dan karakter yang bergerak sesuai narasi.',
                  final_qc=dict(master, resolution='1080x1920', fps=30),
                  render_quality_qc=provenance['render_quality_qc'],
                  narration_quality=dict(passed=True, provider='espeak_ng_local_id', timestamps='measured_phrase_and_pcm_phonemes'),
                  cold_open_contract=dict(quality_gate_passed=review['passed'] and contact['passed']),
                  dynamic_captions=dict(presentation='stable_phrase_no_active_word_flicker'),
                  rights=dict(third_party_video_used=False, third_party_music_used=False, source_voice_cloned=False),
-                 video_generation=dict(subject_motion_enabled=True, engine='motlab_vector_2d'),
+                 video_generation=dict(subject_motion_enabled=True, engine='motlab_cinematic_3d'),
                  local_production=dict(metadata, media_sha256=master['media_sha256'], visual_review=review,
                                        contacts=contact, character_motion=character_motion, scene_cache=stamp['scene_cache'],
                                        elapsed_seconds=round(elapsed,2),
@@ -607,8 +607,8 @@ def render(script: str, root: Path, progress):
                      entries=[dict(asset_class='script', provider=provider,
                                    proof_reference=metadata.get('model_license') or 'Episode orisinal ClipForge'),
                               dict(asset_class='voice', provider='espeak_ng_local_id', proof_reference=VOICE_LICENSE),
-                              dict(asset_class='visuals_and_foley', provider='clipforge_procedural_2d',
-                                   proof_reference='Original repository-authored geometry and synthesized foley.')]))
+                              dict(asset_class='visuals_and_foley', provider='clipforge_procedural_3d',
+                                   proof_reference='Original repository-authored 3D geometry, lighting and synthesized foley.')]))
     clip_dir.mkdir(parents=True,exist_ok=True)
     new_media = work/'clip_01_cron_life_story.mp4'
     staged = clip_dir/'.cron-final.tmp'
