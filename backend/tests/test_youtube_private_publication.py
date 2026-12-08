@@ -108,6 +108,25 @@ def test_does_not_overwrite_existing_native_schedule(setup):
     assert not remote.changes
 
 
+def test_channel_strike_leaves_external_schedule_until_exact_hold_is_recorded(setup, monkeypatch):
+    queue, remote, holds = setup
+    existing = NOW + timedelta(days=6)
+    remote.remote[VID]["status"]["publishAt"] = existing.isoformat()
+    approve(queue, remote)
+    queue.tick()
+    monkeypatch.setenv("CHANNEL_STRIKE_GUARD", "true")
+    monkeypatch.setenv("CHANNEL_STRIKE_COUNT", "1")
+    queue.tick(NOW + timedelta(minutes=5))
+    assert publication.parse(queue.read()[VID]["scheduled_at"]) == existing
+    assert not remote.changes
+
+    holds[VID] = "Video berada dalam daftar hold hak cipta operator."
+    queue.copyright_hold = holds.__contains__
+    queue.tick(NOW + timedelta(minutes=10))
+    assert queue.read()[VID]["state"] == "BLOCKED"
+    assert remote.changes == [(VID, None, False)]
+
+
 def test_worker_reserves_100_approved_ids_without_arming_all_remote_schedules(setup):
     queue, remote, _ = setup
     approve(queue, remote)
@@ -153,7 +172,7 @@ def test_known_hold_blocks_approval_and_unconfirmed_private_is_only_audit(setup)
     assert not remote.changes
 
 
-def test_guard_holds_new_approval_and_cancels_only_its_existing_native_schedule(setup, monkeypatch):
+def test_guard_blocks_new_schedules_and_preserves_existing_native_schedule(setup, monkeypatch):
     queue, remote, _ = setup
     approve(queue, remote)
     monkeypatch.setenv("CHANNEL_STRIKE_GUARD", "true")
@@ -165,9 +184,9 @@ def test_guard_holds_new_approval_and_cancels_only_its_existing_native_schedule(
     monkeypatch.setenv("CHANNEL_STRIKE_GUARD", "true")
     queue.tick(NOW + timedelta(minutes=5))
     assert queue.read()[VID]["state"] == "SCHEDULED"
-    assert not queue.read()[VID]["native_confirmed"]
-    assert remote.changes[-1] == (VID, None, False)
-    assert "publishAt" not in remote.video(VID)["status"]
+    assert queue.read()[VID]["native_confirmed"]
+    assert len(remote.changes) == 1
+    assert "publishAt" in remote.video(VID)["status"]
 
 
 def test_administrator_removing_native_schedule_blocks_rebooking(setup):

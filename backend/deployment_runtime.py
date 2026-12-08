@@ -294,7 +294,8 @@ def backend_contract(base: str) -> dict:
         raise RuntimeError('YouTube Community scheduler or publication guard is not ready')
     safety = get_json(base + '/api/channel-safety/status')
     if (safety.get('recovery_policy_version') != 1
-            or safety.get('recovery_plan', {}).get('human_approval_required') is not True):
+            or safety.get('recovery_plan', {}).get('human_approval_required') is not True
+            or safety.get('scheduled_demotion', {}).get('scope') != 'copyright_hold_video_ids'):
         raise RuntimeError('YouTube recovery policy is stale')
     publisher = get_json(base + '/api/youtube/private-publication')
     if publisher.get('version') != 1 or publisher.get('worker_running') is not True:

@@ -10,6 +10,7 @@ Untuk video Private yang belum pernah Publik, ClipForge memasang jadwal native k
 
 - Persetujuan video tersimpan untuk ID, rencana editorial, dan data status yang diperiksa. Video yang masuk daftar hold operator, klaim, atau takedown ditahan. Perubahan metadata memerlukan pemeriksaan ulang.
 - Guard strike dan emergency stop menahan aktivasi jadwal serta perubahan Public. Status channel diperiksa di Studio karena API video tidak menyediakan verifikasi lengkap atas strike dan YouTube Checks. Satu verifikasi channel berlaku untuk antrean hingga 24 jam. Jika masa verifikasi habis, slot tetap tercatat dan worker melanjutkan antrean setelah verifikasi channel diperbarui.
+- Worker pemulihan hanya menerapkan Private pada ID yang ada di ledger insiden channel tujuan dan memiliki referensi bukti langsung dari Studio atau kecocokan ID sumber. Hold lama tanpa bukti tetap menghalangi publikasi baru. Jadwal yang sudah ada di luar daftar insiden tetap di YouTube.
 - ClipForge dapat membatalkan jadwal native yang tepat selama OAuth dan YouTube dapat dijangkau. Jadwal yang sudah disimpan berjalan di sisi YouTube ketika ClipForge offline. Jika ada masalah hak cipta saat koneksi gagal, periksa jadwal langsung di Studio.
 - Worker memeriksa antrean setiap lima menit saat sehat. Kegagalan API memicu jeda percobaan ulang. Antrean dan catatan verifikasi disimpan di `backend/data/youtube_private_publication*.json`. Notifikasi terbit dikirim ke pemilik Telegram yang dikonfigurasi setelah bukti publikasi diterima.
 

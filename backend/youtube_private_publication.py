@@ -225,10 +225,12 @@ class ChannelReview(BaseModel):
 
 
 class Queue:
-    def __init__(self, path, *, client, local_hold, local_reservations, notify=None, local_stages=None):
+    def __init__(self, path, *, client, local_hold, local_reservations, notify=None, local_stages=None,
+                 copyright_hold=None):
         self.path = Path(path)
         self.client = client
         self.local_hold = local_hold
+        self.copyright_hold = copyright_hold or (lambda _: False)
         self.local_reservations = local_reservations
         self.notify = notify
         self.wakeup = threading.Event()
@@ -414,13 +416,15 @@ class Queue:
         expected = parse(row.get("scheduled_at"))
         status = (video or {}).get("status", {})
         remote_at = parse(status.get("publishAt"))
-        if issue or hold:
-            if (row.get("external_native") and not issue
-                    and not channel_safety.strike_guard_configured() and not channel_safety.emergency_stop_active()):
-                row["reason"] = hold
+        external_schedule = row.get("external_native") or remote_at != expected
+        if remote_at and (external_schedule or issue or hold):
+            if not self.copyright_hold(row["id"]):
+                row.update(state="SCHEDULED", scheduled_at=remote_at.isoformat(), native_confirmed=True,
+                           external_native=bool(external_schedule), reason=issue or hold)
                 return
-            # Cancel only a schedule tied to our exact reservation. An
-            # unrelated schedule with a different time is never overwritten.
+            expected = remote_at
+        if issue or hold:
+            # Cancel a saved schedule only for an exact, verified incident ID.
             if remote_at and expected == remote_at and status.get("privacyStatus") == "private":
                 if issue := remote_issue(video):
                     raise ValueError(issue)
@@ -446,11 +450,6 @@ class Queue:
             return
         if status.get("privacyStatus") == "public":
             row.update(state="PUBLISHED", published_at=now.isoformat(), public_verified=True, reason="")
-            return
-        if remote_at and remote_at != expected:
-            # A schedule assigned outside ClipForge already owns its slot.
-            row.update(state="SCHEDULED", scheduled_at=remote_at.isoformat(),
-                       native_confirmed=True, external_native=True, reason="")
             return
         if row.get("write_intent") == "public":
             row.update(state="BLOCKED", reason="Hasil perubahan Public belum pasti. Cocokkan video di Studio.")
@@ -618,6 +617,7 @@ def install(app, api):
     worker = Queue(api.JOBS_PATH.parent / "youtube_private_publication.json",
                    client=lambda: DataAPI(api.office_youtube_channel_id()),
                    local_hold=local_hold, local_reservations=local_reservations,
+                   copyright_hold=lambda identity: identity in api.strike_guard_hold_video_ids(incident_verified=True),
                    notify=lambda message: api.send_telegram_alert(message, owner_only=True),
                    local_stages=local_stages)
 

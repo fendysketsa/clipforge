@@ -1,5 +1,6 @@
-"""The live strike guard demotes schedules that were saved before it existed."""
+"""The live strike guard only changes existing video IDs on copyright hold."""
 from datetime import datetime, timedelta, timezone
+import json
 
 import api
 
@@ -35,10 +36,10 @@ def upload(upload_id="up", *, publish_at=FUTURE, video_url=VIDEO_URL, logs=(), s
     )
 
 
-def install_records(monkeypatch, *rows):
+def install_records(monkeypatch, *rows, held=()):
     monkeypatch.setattr(api, "youtube_uploads", {row.id: row for row in rows})
     monkeypatch.setattr(api, "save_youtube_uploads_unlocked", lambda: None)
-    monkeypatch.setattr(api, "strike_guard_hold_video_ids", lambda: set())
+    monkeypatch.setattr(api, "strike_guard_hold_video_ids", lambda **_: set(held))
 
 
 def test_guard_off_never_selects_scheduled_uploads(monkeypatch):
@@ -47,11 +48,12 @@ def test_guard_off_never_selects_scheduled_uploads(monkeypatch):
     assert api.youtube_strike_guard_demotion_candidates() == []
 
 
-def test_future_schedule_is_selected_while_guard_is_live(monkeypatch):
+def test_future_schedule_is_left_alone_unless_exact_id_is_held(monkeypatch):
     enable_guard(monkeypatch)
     install_records(monkeypatch, upload())
-    candidates = api.youtube_strike_guard_demotion_candidates()
-    assert [row.id for row in candidates] == ["up"]
+    assert api.youtube_strike_guard_demotion_candidates() == []
+    monkeypatch.setattr(api, "strike_guard_hold_video_ids", lambda **_: {VIDEO_ID})
+    assert [row.id for row in api.youtube_strike_guard_demotion_candidates()] == ["up"]
 
 
 def test_past_schedule_is_left_alone(monkeypatch):
@@ -64,7 +66,7 @@ def test_hold_ledger_video_without_schedule_is_selected(monkeypatch, tmp_path):
     enable_guard(monkeypatch)
     record = upload(publish_at=None)
     install_records(monkeypatch, record)
-    monkeypatch.setattr(api, "strike_guard_hold_video_ids", lambda: {VIDEO_ID})
+    monkeypatch.setattr(api, "strike_guard_hold_video_ids", lambda **_: {VIDEO_ID})
     assert [row.id for row in api.youtube_strike_guard_demotion_candidates()] == ["up"]
 
 
@@ -76,6 +78,21 @@ def test_hold_ledger_reads_operator_file(monkeypatch, tmp_path):
         encoding="utf-8",
     )
     assert api.strike_guard_hold_video_ids() == {"AbCdEfGhIjK"}
+    assert api.strike_guard_hold_video_ids(incident_verified=True) == set()
+
+
+def test_remote_edit_requires_proof_for_current_incident_and_channel(monkeypatch, tmp_path):
+    enable_guard(monkeypatch)
+    monkeypatch.setattr(api, "YOUTUBE_UPLOADS_PATH", tmp_path / "youtube_uploads.json")
+    record = {"strike_evidence_type": "matching_source_video_id", "strike_evidence_reference": "Studio roster plus source ID"}
+    payload = {"channel_id": api.office_youtube_channel_id(), "incident": "copyright_takedown_2026-12-07",
+               "videos": {VIDEO_ID: record, "AbCdEfGhIjL": {"state": "private_confirmed"}}}
+    path = tmp_path / "copyright_hold_20261207.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    assert api.strike_guard_hold_video_ids(incident_verified=True) == {VIDEO_ID}
+    payload["channel_id"] = "different-channel"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    assert api.strike_guard_hold_video_ids(incident_verified=True) == set()
 
 
 def test_already_confirmed_demotion_is_not_repeated(monkeypatch):
@@ -95,7 +112,7 @@ def test_operator_hold_is_rechecked_after_its_last_private_verification(monkeypa
         f"{api.STRIKE_GUARD_DEMOTION_CONFIRMED}: {VIDEO_ID}",
         f"{api.STRIKE_GUARD_HOLD_CHECKED}: {VIDEO_ID} {checked.isoformat()}",
     ]))
-    monkeypatch.setattr(api, "strike_guard_hold_video_ids", lambda: {VIDEO_ID})
+    monkeypatch.setattr(api, "strike_guard_hold_video_ids", lambda **_: {VIDEO_ID})
     assert api.youtube_strike_guard_demotion_candidates(now) == []
     assert [row.id for row in api.youtube_strike_guard_demotion_candidates(now + timedelta(hours=2))] == ["up"]
 
@@ -106,7 +123,7 @@ def test_recent_failure_parks_the_video_for_a_cooldown(monkeypatch):
         f"{api.STRIKE_GUARD_DEMOTION_FAILED}: {VIDEO_ID} "
         f"{datetime.now(timezone.utc).isoformat()} studio locked"
     ]
-    install_records(monkeypatch, upload(logs=logs))
+    install_records(monkeypatch, upload(logs=logs), held={VIDEO_ID})
     assert api.youtube_strike_guard_demotion_candidates() == []
 
 
@@ -116,13 +133,13 @@ def test_stale_failure_is_retried_instead_of_abandoned(monkeypatch):
     logs = [
         f"{api.STRIKE_GUARD_DEMOTION_FAILED}: {VIDEO_ID} {stale.isoformat()} studio locked"
     ] * (api.STRIKE_GUARD_DEMOTION_MAX_ATTEMPTS + 1)
-    install_records(monkeypatch, upload(logs=logs))
+    install_records(monkeypatch, upload(logs=logs), held={VIDEO_ID})
     assert [row.id for row in api.youtube_strike_guard_demotion_candidates()] == ["up"]
 
 
 def test_pending_upload_is_not_touched_mid_run(monkeypatch):
     enable_guard(monkeypatch)
-    install_records(monkeypatch, upload(status="queued"))
+    install_records(monkeypatch, upload(status="queued"), held={VIDEO_ID})
     assert api.youtube_strike_guard_demotion_candidates() == []
 
 
@@ -153,7 +170,7 @@ def install_runner(monkeypatch, monitor):
 
 def test_confirmed_remote_demotion_cancels_the_local_schedule(monkeypatch):
     enable_guard(monkeypatch)
-    install_records(monkeypatch, upload())
+    install_records(monkeypatch, upload(), held={VIDEO_ID})
 
     def monitor(process, on_line, **kwargs):
         on_line(f"{api.STRIKE_GUARD_DEMOTION_CONFIRMED}: {VIDEO_ID}")
@@ -174,7 +191,7 @@ def test_confirmed_remote_demotion_cancels_the_local_schedule(monkeypatch):
 
 def test_unconfirmed_remote_change_keeps_the_local_schedule(monkeypatch):
     enable_guard(monkeypatch)
-    install_records(monkeypatch, upload())
+    install_records(monkeypatch, upload(), held={VIDEO_ID})
 
     def monitor(process, on_line, **kwargs):
         on_line("Percobaan Private 1/3 gagal: radio tidak ditemukan")
@@ -195,7 +212,7 @@ def test_batch_limit_is_enforced(monkeypatch):
         upload(f"up{i}", video_url=f"https://www.youtube.com/watch?v=AbCdEfGhI{i}K")
         for i in range(4)
     ]
-    install_records(monkeypatch, *rows)
+    install_records(monkeypatch, *rows, held={api.youtube_upload_demotion_video_id(row) for row in rows})
 
     calls = []
 

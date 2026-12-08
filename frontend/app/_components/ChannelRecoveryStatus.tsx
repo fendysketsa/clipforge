@@ -10,7 +10,7 @@ type RecoveryStatus = {
   strike_count: number;
   emergency_stop?: boolean;
   recovery_plan?: { daily_targets: { private_short: number } };
-  scheduled_demotion?: { pending: number; failed?: number; sweeper_running: boolean };
+  scheduled_demotion?: { pending: number; failed?: number; sweeper_running: boolean; scope?: string };
 };
 
 export function ChannelRecoveryStatus() {
@@ -49,7 +49,9 @@ export function ChannelRecoveryStatus() {
         : "Perlindungan pemulihan tidak aktif."}</p>
       {status ? <p>Teguran tercatat {status.strike_count} · verifikasi melalui Studio</p> : null}
       {status?.scheduled_demotion?.sweeper_running ? <p>
-        {status.scheduled_demotion.pending} jadwal menunggu pemeriksaan Private.
+        {status.scheduled_demotion.scope === "copyright_hold_video_ids"
+          ? `${status.scheduled_demotion.pending} video terkait teguran menunggu pemeriksaan Private.`
+          : `${status.scheduled_demotion.pending} jadwal menunggu pemeriksaan Private pada worker versi lama.`}
         {status.scheduled_demotion.failed ? ` ${status.scheduled_demotion.failed} percobaan terakhir belum berhasil.` : ""}
       </p> : null}
       {status?.recovery_plan && status.active ? <p>

@@ -12854,11 +12854,12 @@ def strike_guard_demotion_retry_hold(upload: YouTubeUploadJob, now: datetime) ->
     return (now - newest).total_seconds() < cooldown
 
 
-def strike_guard_hold_video_ids() -> set[str]:
+def strike_guard_hold_video_ids(*, incident_verified: bool = False) -> set[str]:
     """Operator-declared copyright hold IDs, read from the durable ledger.
 
     The ledger only marks videos the operator already put on hold; it is never
-    used as proof of rights. A missing ledger simply leaves the set empty.
+    used as proof of rights. Remote edits require a verified link to the
+    current incident in the ledger for the target channel.
     """
     ids: set[str] = set()
     try:
@@ -12873,7 +12874,21 @@ def strike_guard_hold_video_ids() -> set[str]:
         videos = payload.get("videos") if isinstance(payload, dict) else None
         if not isinstance(videos, dict):
             continue
-        for video_id in videos:
+        if incident_verified and (
+            not channel_safety.strike_date()
+            or payload.get("channel_id") != office_youtube_channel_id()
+            or payload.get("incident") != "copyright_takedown_" + channel_safety.strike_date()
+        ):
+            continue
+        for video_id, entry in videos.items():
+            if incident_verified and not (
+                isinstance(entry, dict)
+                and entry.get("state") != "removed_confirmed"
+                and entry.get("strike_evidence_type") in {"studio_removed_video", "matching_source_video_id"}
+                and isinstance(entry.get("strike_evidence_reference"), str)
+                and entry["strike_evidence_reference"].strip()
+            ):
+                continue
             if re.fullmatch(r"[A-Za-z0-9_-]{6,}", str(video_id)):
                 ids.add(str(video_id))
     return ids
@@ -12888,16 +12903,11 @@ def youtube_upload_demotion_video_id(upload: YouTubeUploadJob) -> str:
 def youtube_strike_guard_demotion_candidates(
     now: datetime | None = None,
 ) -> list[YouTubeUploadJob]:
-    """Confirmed future-public uploads that the live strike guard must demote.
-
-    Only schedules still ahead of the clock and the operator's explicit hold
-    list are selected. Historical Public videos are outside this scope: nobody
-    may mass-Private a channel's existing catalogue from a strike fallback.
-    """
+    """Recheck only confirmed videos explicitly listed in the copyright hold."""
     if not channel_safety.strike_guard_active(now):
         return []
     moment = now or datetime.now(timezone.utc)
-    hold_ids = strike_guard_hold_video_ids()
+    hold_ids = strike_guard_hold_video_ids(incident_verified=True)
     with youtube_uploads_lock:
         uploads = list(youtube_uploads.values())
     candidates: list[YouTubeUploadJob] = []
@@ -12910,11 +12920,9 @@ def youtube_strike_guard_demotion_candidates(
         if upload_attention.youtube_remote_recovery_stopped(upload.model_dump()):
             continue
         video_id = youtube_upload_demotion_video_id(upload)
-        if not video_id or video_id in seen:
+        if video_id not in hold_ids or video_id in seen:
             continue
         if any(line.startswith(STRIKE_GUARD_DEMOTION_CONFIRMED) for line in upload.logs):
-            if video_id not in hold_ids:
-                continue
             last_check = next((
                 parsed_datetime(line.rsplit(" ", 1)[-1]) for line in reversed(upload.logs)
                 if line.startswith(f"{STRIKE_GUARD_HOLD_CHECKED}: {video_id} ")
@@ -12922,10 +12930,6 @@ def youtube_strike_guard_demotion_candidates(
             if last_check is not None and moment < last_check + timedelta(days=1):
                 continue
         if strike_guard_demotion_retry_hold(upload, moment):
-            continue
-        publish_at = parsed_datetime(upload.publish_at)
-        scheduled_ahead = publish_at is not None and publish_at > moment
-        if not scheduled_ahead and video_id not in hold_ids:
             continue
         seen.add(video_id)
         candidates.append(upload)
@@ -12969,7 +12973,7 @@ def build_youtube_private_demotion_command(upload: YouTubeUploadJob) -> list[str
 
 
 def run_strike_guard_private_demotion_once(*, limit: int | None = None) -> dict[str, object]:
-    """Demote at most one small batch of scheduled uploads to Private.
+    """Set at most one small batch of exact copyright hold IDs to Private.
 
     Every remote change is proven by the uploader's reload verification before
     the local record is marked ``cancelled``. A failed attempt keeps the local
@@ -29338,6 +29342,7 @@ def get_channel_safety_status() -> dict[str, object]:
     }
     status["scheduled_demotion"] = {
         **strike_guard_demotion_status,
+        "scope": "copyright_hold_video_ids",
         "pending": len(youtube_strike_guard_demotion_candidates()),
         "sweeper_running": bool(
             strike_guard_demotion_thread is not None and strike_guard_demotion_thread.is_alive()
