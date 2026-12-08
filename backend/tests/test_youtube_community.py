@@ -33,8 +33,10 @@ def runner(tmp_path, monkeypatch):
         saved = worker.store.read()
         assert any(row['submission_started'] for row in saved['posts'].values())
         events.append('submit')
-        remote_identity(REMOTE)
-        return dict(upload_confirmed=True, post_url=REMOTE, target_channel_id=community.TARGET_ID)
+        count = events.count('submit')
+        url = REMOTE if count == 1 else REMOTE + str(count)
+        remote_identity(url)
+        return dict(upload_confirmed=True, post_url=url, target_channel_id=community.TARGET_ID)
     worker = community.Runner(api, community.Store(tmp_path/'data/youtube_community.json'),
         publisher=publish, verifier=lambda url, caption:
         dict(upload_confirmed=True, post_url=url, target_channel_id=community.TARGET_ID))
@@ -69,14 +71,27 @@ def test_publish_checkpoint_precedes_click_and_confirmed_identity_advances_once(
     assert runner.store.read()['next_due_at'] == '2026-12-05T07:00:00+07:00'
 
 
-def test_late_scheduler_does_not_create_catchup_burst(runner):
-    runner.tick(due(runner) + timedelta(days=40))
+@pytest.mark.parametrize('late_days', [1, 2])
+def test_daily_catch_up_keeps_slots_and_waits_one_hour_per_late_day(runner, late_days):
+    runner.configure(dict(interval_days=1, post_time='09:00'))
+    slot = due(runner)
+    current = slot + timedelta(days=late_days)
+    runner.tick(current)
     assert len(runner.history(runner.store.read())) == 1
-    runner.tick(due(runner) - timedelta(seconds=1))
+    assert community.parse(runner.store.read()['next_due_at']) == slot + timedelta(days=1)
+    restart = community.Runner(runner.api, runner.store, publisher=runner.publisher, verifier=runner.verifier)
+    gap = timedelta(hours=late_days)
+    restart.tick(current + gap - timedelta(seconds=1))
     assert len(runner.events) == 2
+    for index in range(1, late_days + 1):
+        restart.tick(current + gap * index)
+    assert len(runner.history(runner.store.read())) == late_days + 1
+    assert 'catch_up' not in runner.store.read()
+    assert community.parse(runner.store.read()['next_due_at']) == current + timedelta(days=1)
 
 
-def test_unknown_submission_blocks_retry_and_all_future_slots_after_restart(runner):
+def test_unknown_submission_is_held_after_restart_but_other_due_topics_continue(runner):
+    dummy_publisher = runner.publisher
     def uncertain(path, caption, *, before_submit, remote_identity):
         before_submit()
         raise TimeoutError('Response timed out')
@@ -86,10 +101,17 @@ def test_unknown_submission_blocks_retry_and_all_future_slots_after_restart(runn
     saved = runner.store.read()
     row = next(iter(saved['posts'].values()))
     assert row['status'] == 'needs_review' and row['submission_started']
-    replacement = community.Runner(runner.api, runner.store, publisher=lambda *a, **k:
-                                  pytest.fail('Never retry an uncertain Post'), verifier=runner.verifier)
-    replacement.tick(stamp + timedelta(days=30))
+    def publish_other_topic(path, caption, **callbacks):
+        assert caption != row['caption']
+        return dummy_publisher(path, caption, **callbacks)
+    replacement = community.Runner(runner.api, runner.store, publisher=publish_other_topic, verifier=runner.verifier)
+    replacement.tick(stamp + timedelta(days=2))
     assert len(replacement.store.read()['posts']) == 1
+    replacement.tick(stamp + timedelta(days=3))
+    records = replacement.store.read()['posts']
+    assert len(records) == 2
+    assert records[row['id']]['status'] == 'needs_review'
+    assert records[row['id']]['attempts'] == 1
 
 
 def test_known_remote_identity_is_preserved_when_post_verification_times_out(runner):
@@ -106,6 +128,25 @@ def test_known_remote_identity_is_preserved_when_post_verification_times_out(run
     next_due = runner.store.read()['next_due_at']
     runner.reconcile(row['id'])
     assert runner.store.read()['next_due_at'] == next_due
+
+
+def test_remote_match_completes_overdue_post_without_sending_it_again(runner):
+    stamp = due(runner)
+    data = runner.store.read()
+    old = next(iter(data['posts'].values()))
+    old.update(submission_started=True, submitted_at=stamp.isoformat(), status='needs_review')
+    runner.store.save(data)
+
+    def find(caption, known_urls):
+        assert caption == old['caption'] and REMOTE not in known_urls
+        return dict(upload_confirmed=True, post_url=REMOTE, target_channel_id=community.TARGET_ID)
+
+    runner.finder = find
+    runner.tick(stamp + timedelta(days=3))
+    saved = runner.store.read()
+    assert saved['posts'][old['id']]['post_url'] == REMOTE
+    assert saved['catch_up']['interval_hours'] == 3
+    assert runner.events == []
 
 
 def test_pre_submission_errors_have_bounded_retries_and_a_quiet_period(runner):

@@ -87,6 +87,7 @@ import youtube_office_review
 import upload_attention
 import autonomous_history
 import cron_life_story
+import cron_niche_production
 import automatic_output_cleanup
 import ryuundy_growth_learning
 import runtime_cache
@@ -2693,6 +2694,7 @@ class AutoViralRequest(BaseModel):
     cron_trend_lane: bool = False
     cron_humor_lane: bool = False
     cron_original_story: bool = False
+    cron_niche_trial: bool = False
     director_source_recovery: bool = False
     cron_editorial_tone: str = Field(default="", max_length=480)
     cron_short_role: str = Field(default="", max_length=800)
@@ -2865,6 +2867,7 @@ class AutoViralRun(BaseModel):
     progress_total: int = Field(default=0, ge=0)
     search_provider: str | None = None
     director_source_search_attempted: bool = False
+    niche_production: dict[str, Any] = Field(default_factory=dict)
     selected_sources: list[dict[str, Any]] = Field(default_factory=list)
     processed: list[dict[str, Any]] = Field(default_factory=list)
     retry_count: int = Field(default=0, ge=0)
@@ -2874,6 +2877,7 @@ class AutoViralRun(BaseModel):
 
 class AutoViralScheduleStatus(BaseModel):
     cron_life_story: dict[str, Any] = Field(default_factory=dict)
+    niche_permission_drafts: list[dict[str, str]] = Field(default_factory=list)
     short_schedule_policy_version: int = 1
     short_schedule_daily_limit: int = Field(default_factory=lambda: youtube_short_schedule_daily_limit())
     short_schedule_timezone: str = "Asia/Jakarta"
@@ -6612,6 +6616,13 @@ def youtube_source_attribution(job: ClipJob) -> str:
     if not job.request.url.strip() and not job.source_url:
         return ""
     metadata = metadata_for_job(job)
+    if job.request.scheduled_editorial_context.get("niche_trial"):
+        if credit := cron_niche_production.attribution({
+            **metadata, "url": job.request.url,
+            "title": metadata.get("title") or job.source_title,
+            "uploader": metadata.get("uploader") or job.source_uploader,
+        }):
+            return credit
     is_scheduled = scheduled_public_source_credit_required(job)
     is_creative_commons = is_creative_commons_info(metadata)
     if not is_creative_commons and not is_scheduled:
@@ -8791,6 +8802,8 @@ def create_tiktok_upload_record(
     if not request.dry_run:
         ensure_no_archived_upload_resubmission("tiktok", job_id, request.clip_url, "")
     job, clip, index = find_job_clip(job_id, request.clip_url)
+    if job.request.scheduled_editorial_context.get("niche_trial"):
+        raise HTTPException(status_code=409, detail="Pemeriksaan izin untuk cuplikan niche ini mencakup YouTube.")
     if daily_cron_plan_enabled() and job.request.cron_daily_lane == "private_short":
         request = request.model_copy(update={"visibility": "only_you"})
     if not clip.is_correct and not allow_audited_automation:
@@ -9607,6 +9620,11 @@ def youtube_job_source_rights_issue(job: ClipJob | None, recorded_url: str = "")
         normalize_youtube_video_url(recorded_url) != normalize_youtube_video_url(job.request.url)
     ):
         return "Upload YouTube ditahan: ID sumber tidak cocok dengan catatan produksi."
+    if job is not None and job.request.scheduled_editorial_context.get("niche_trial"):
+        source = {**metadata_for_job(job), "url": identity_url}
+        basis = cron_niche_production.reuse_basis(source)
+        if not basis or (basis == "cc_by" and not youtube_source_attribution(job).startswith("Atribusi CC BY\n")):
+            return cron_niche_production.HOLD
     return youtube_source_rights_issue(identity_url)
 
 
@@ -9626,6 +9644,10 @@ def youtube_upload_content_issue(upload: YouTubeUploadJob) -> str | None:
         job = jobs.get(upload.source_job_id)
     if issue := youtube_job_source_rights_issue(job, upload.source_video_url):
         return issue
+    if job is not None and job.request.scheduled_editorial_context.get("niche_trial"):
+        credit = youtube_source_attribution(job)
+        if credit.startswith("Atribusi CC BY\n") and credit not in upload.description:
+            return "Atribusi CC BY pada rencana upload perlu diperbarui."
     if issue := youtube_office_review.approval_issue(upload):
         return issue
     if upload.office_target_channel_id != office_youtube_channel_id():
@@ -12763,6 +12785,303 @@ def youtube_guard_visibility_updates(upload: YouTubeUploadJob) -> dict[str, obje
             "STRIKE_GUARD: visibility dipaksa Private dan jadwal publikasi dibatalkan.",
         ][-160:],
     }
+
+
+STRIKE_GUARD_DEMOTION_CONFIRMED = "STRIKE_GUARD_PRIVATE_CONFIRMED"
+STRIKE_GUARD_DEMOTION_ATTEMPT = "STRIKE_GUARD_DEMOTION_ATTEMPT"
+STRIKE_GUARD_DEMOTION_FAILED = "STRIKE_GUARD_DEMOTION_FAILED"
+STRIKE_GUARD_DEMOTION_MAX_ATTEMPTS = 3
+STRIKE_GUARD_DEMOTION_RETRY_COOLDOWN_SECONDS = 1800
+STRIKE_GUARD_DEMOTION_SLOW_RETRY_SECONDS = 21600
+strike_guard_demotion_lock = threading.Lock()
+strike_guard_demotion_thread: threading.Thread | None = None
+strike_guard_demotion_status: dict[str, object] = {}
+
+
+def strike_guard_demotion_retry_hold(upload: YouTubeUploadJob, now: datetime) -> bool:
+    """Back off a repeatedly failing video without ever abandoning it.
+
+    A Studio session can break for an hour (expired SSO, locked account) while
+    the schedule stays public. Retrying the same three videos every tick would
+    hammer Studio and starve the rest of the queue, so a failed attempt parks
+    that video for a cooldown. After ``STRIKE_GUARD_DEMOTION_MAX_ATTEMPTS`` it
+    is still retried, just far less often: safety is never dropped, only paced.
+    """
+    timestamps: list[datetime] = []
+    for line in upload.logs:
+        if not line.startswith(STRIKE_GUARD_DEMOTION_FAILED):
+            continue
+        parts = line.split(maxsplit=3)
+        if len(parts) < 3:
+            continue
+        moment = parsed_datetime(parts[2])
+        if moment is not None:
+            timestamps.append(moment)
+    if not timestamps:
+        return False
+    cooldown = (
+        STRIKE_GUARD_DEMOTION_SLOW_RETRY_SECONDS
+        if len(timestamps) >= STRIKE_GUARD_DEMOTION_MAX_ATTEMPTS
+        else STRIKE_GUARD_DEMOTION_RETRY_COOLDOWN_SECONDS
+    )
+    newest = max(timestamps)
+    return (now - newest).total_seconds() < cooldown
+
+
+def strike_guard_hold_video_ids() -> set[str]:
+    """Operator-declared copyright hold IDs, read from the durable ledger.
+
+    The ledger only marks videos the operator already put on hold; it is never
+    used as proof of rights. A missing ledger simply leaves the set empty.
+    """
+    ids: set[str] = set()
+    try:
+        paths = sorted(YOUTUBE_UPLOADS_PATH.parent.glob("copyright_hold_*.json"))
+    except OSError:
+        return ids
+    for path in paths:
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        videos = payload.get("videos") if isinstance(payload, dict) else None
+        if not isinstance(videos, dict):
+            continue
+        for video_id in videos:
+            if re.fullmatch(r"[A-Za-z0-9_-]{6,}", str(video_id)):
+                ids.add(str(video_id))
+    return ids
+
+
+def youtube_upload_demotion_video_id(upload: YouTubeUploadJob) -> str:
+    if not upload.video_url:
+        return ""
+    return youtube_video_id_from_url(upload.video_url) or ""
+
+
+def youtube_strike_guard_demotion_candidates(
+    now: datetime | None = None,
+) -> list[YouTubeUploadJob]:
+    """Confirmed future-public uploads that the live strike guard must demote.
+
+    Only schedules still ahead of the clock and the operator's explicit hold
+    list are selected. Historical Public videos are outside this scope: nobody
+    may mass-Private a channel's existing catalogue from a strike fallback.
+    """
+    if not channel_safety.strike_guard_active(now):
+        return []
+    moment = now or datetime.now(timezone.utc)
+    hold_ids = strike_guard_hold_video_ids()
+    with youtube_uploads_lock:
+        uploads = list(youtube_uploads.values())
+    candidates: list[YouTubeUploadJob] = []
+    seen: set[str] = set()
+    for upload in uploads:
+        if upload.dry_run or not upload.upload_confirmed or not upload.video_url:
+            continue
+        if upload.status in {"queued", "running"}:
+            continue
+        if upload_attention.youtube_remote_recovery_stopped(upload.model_dump()):
+            continue
+        video_id = youtube_upload_demotion_video_id(upload)
+        if not video_id or video_id in seen:
+            continue
+        if any(line.startswith(STRIKE_GUARD_DEMOTION_CONFIRMED) for line in upload.logs):
+            continue
+        if strike_guard_demotion_retry_hold(upload, moment):
+            continue
+        publish_at = parsed_datetime(upload.publish_at)
+        scheduled_ahead = publish_at is not None and publish_at > moment
+        if not scheduled_ahead and video_id not in hold_ids:
+            continue
+        seen.add(video_id)
+        candidates.append(upload)
+    candidates.sort(
+        key=lambda upload: parsed_datetime(upload.publish_at)
+        or datetime.max.replace(tzinfo=timezone.utc)
+    )
+    return candidates
+
+
+def build_youtube_private_demotion_command(upload: YouTubeUploadJob) -> list[str]:
+    if not upload.video_url:
+        raise RuntimeError("Video URL is missing")
+    command = [
+        sys.executable,
+        "youtube_uploader.py",
+        "make-private",
+        "--state",
+        str(YOUTUBE_PLAYWRIGHT_STATE),
+        "--video-url",
+        upload.video_url,
+        "--timeout",
+        os.environ.get("YOUTUBE_STRIKE_DEMOTION_TIMEOUT_SECONDS", "180"),
+        "--target-channel",
+        upload.target_channel or os.environ.get("YOUTUBE_TARGET_CHANNEL", "ryuundyofficial"),
+    ]
+    target_email = os.environ.get("YOUTUBE_TARGET_EMAIL", DEFAULT_YOUTUBE_TARGET_EMAIL).strip()
+    if target_email:
+        command.extend(["--target-email", target_email])
+    target_channel_id = os.environ.get("YOUTUBE_TARGET_CHANNEL_ID", DEFAULT_YOUTUBE_TARGET_CHANNEL_ID).strip()
+    if target_channel_id:
+        command.extend(["--target-channel-id", target_channel_id])
+    studio_url = os.environ.get("YOUTUBE_STUDIO_URL", "").strip()
+    if studio_url:
+        command.extend(["--studio-url", studio_url])
+    if youtube_upload_prefers_cdp():
+        command.extend(["--use-cdp", "--cdp-url", YOUTUBE_CDP_URL])
+    elif not env_bool("YOUTUBE_HEADLESS", True):
+        command.append("--no-headless")
+    return command
+
+
+def run_strike_guard_private_demotion_once(*, limit: int | None = None) -> dict[str, object]:
+    """Demote at most one small batch of scheduled uploads to Private.
+
+    Every remote change is proven by the uploader's reload verification before
+    the local record is marked ``cancelled``. A failed attempt keeps the local
+    schedule visible and is retried a bounded number of times, so the dashboard
+    never claims a demotion that Studio did not confirm.
+    """
+    result: dict[str, object] = {"checked": 0, "demoted": 0, "failed": 0, "busy": False}
+    if not channel_safety.strike_guard_active():
+        return result
+    if not strike_guard_demotion_lock.acquire(blocking=False):
+        result["busy"] = True
+        return result
+    try:
+        batch = max(1, env_int("YOUTUBE_STRIKE_DEMOTION_BATCH", 3)) if limit is None else max(1, limit)
+        candidates = youtube_strike_guard_demotion_candidates()[:batch]
+        result["checked"] = len(candidates)
+        for upload in candidates:
+            video_id = youtube_upload_demotion_video_id(upload)
+            attempt_logs = [
+                *upload.logs,
+                f"{STRIKE_GUARD_DEMOTION_ATTEMPT}: {video_id} {now_iso()}",
+            ][-160:]
+            set_youtube_upload(upload.id, logs=attempt_logs)
+            try:
+                confirmed = _demote_one_youtube_upload(upload, attempt_logs)
+            except Exception as exc:  # a broken subprocess must not stop the batch
+                confirmed = False
+                failure = f"{type(exc).__name__}: {exc}"
+            else:
+                failure = ""
+            if confirmed:
+                with youtube_uploads_lock:
+                    current = youtube_uploads.get(upload.id)
+                confirmed_logs = list(current.logs) if current is not None else list(upload.logs)
+                set_youtube_upload(
+                    upload.id,
+                    status="cancelled",
+                    visibility="private",
+                    publish_at=None,
+                    cron_private_buffer=False,
+                    error=None,
+                    logs=[
+                        *confirmed_logs,
+                        f"STRIKE_GUARD: video {video_id} di YouTube sudah Private tanpa jadwal; "
+                        "slot publikasi dibatalkan dan tidak akan dipasang ulang.",
+                    ][-160:],
+                )
+                result["demoted"] = int(result["demoted"]) + 1
+                continue
+            with youtube_uploads_lock:
+                current = youtube_uploads.get(upload.id)
+            current_logs = list(current.logs) if current is not None else attempt_logs
+            if failure:
+                current_logs.append(
+                    f"{STRIKE_GUARD_DEMOTION_FAILED}: {video_id} {now_iso()} {failure}"[:800]
+                )
+            set_youtube_upload(upload.id, logs=current_logs[-160:])
+            result["failed"] = int(result["failed"]) + 1
+        strike_guard_demotion_status.update(
+            last_tick_at=now_iso(),
+            checked=result["checked"],
+            demoted=result["demoted"],
+            failed=result["failed"],
+        )
+        return result
+    finally:
+        strike_guard_demotion_lock.release()
+
+
+def _demote_one_youtube_upload(upload: YouTubeUploadJob, attempt_logs: list[str]) -> bool:
+    """Run the uploader demotion for one record and return proven success."""
+    video_id = youtube_upload_demotion_video_id(upload)
+    command = build_youtube_private_demotion_command(upload)
+    process = subprocess.Popen(
+        command,
+        cwd=BASE_DIR,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        bufsize=1,
+    )
+    with process_lock:
+        youtube_upload_processes[upload.id] = process
+    logs = list(attempt_logs)
+    confirmed = False
+    attempt_marker_index = len(logs)
+
+    def record_demotion_log(cleaned: str) -> None:
+        nonlocal confirmed
+        if cleaned.startswith(STRIKE_GUARD_DEMOTION_CONFIRMED):
+            confirmed = True
+        logs.append(cleaned)
+        set_youtube_upload(upload.id, logs=logs[-160:])
+
+    try:
+        code, stalled = monitor_youtube_upload_process(
+            process,
+            record_demotion_log,
+            stall_timeout_seconds=max(
+                60,
+                env_int("YOUTUBE_STRIKE_DEMOTION_STALL_TIMEOUT_SECONDS", 240),
+            ),
+        )
+    finally:
+        with process_lock:
+            youtube_upload_processes.pop(upload.id, None)
+    if code == 0 and confirmed:
+        return True
+    error = (
+        "Proses Private tidak mengirim progres."
+        if stalled
+        else youtube_upload_error_from_logs(logs[attempt_marker_index:])
+        or f"youtube_uploader.py make-private exited with code {code}"
+    )
+    logs.append(f"{STRIKE_GUARD_DEMOTION_FAILED}: {video_id} {now_iso()} {error}"[:800])
+    set_youtube_upload(upload.id, logs=logs[-160:])
+    return False
+
+
+def strike_guard_demotion_loop() -> None:
+    interval = max(30, env_int("YOUTUBE_STRIKE_DEMOTION_INTERVAL_SECONDS", 120))
+    while True:
+        try:
+            if channel_safety.strike_guard_active():
+                outcome = run_strike_guard_private_demotion_once()
+                if outcome.get("demoted") or outcome.get("failed"):
+                    print(f"Strike guard demotion: {outcome}", flush=True)
+        except Exception as exc:
+            print(f"Strike guard demotion ditunda: {type(exc).__name__}", flush=True)
+        time.sleep(interval)
+
+
+@app.on_event("startup")
+def start_strike_guard_demotion_sweeper() -> None:
+    global strike_guard_demotion_thread
+    if strike_guard_demotion_thread is not None and strike_guard_demotion_thread.is_alive():
+        return
+    strike_guard_demotion_thread = threading.Thread(
+        target=strike_guard_demotion_loop,
+        daemon=True,
+        name="strike-guard-demotion",
+    )
+    strike_guard_demotion_thread.start()
 
 
 def run_youtube_upload(upload_id: str) -> None:
@@ -17310,6 +17629,12 @@ def clipper_worker_environment(request: ClipJobRequest) -> dict[str, str]:
     job running beside it.
     """
     environment = os.environ.copy()
+    environment.pop("CLIPFORGE_CRON_NICHE_REUSE", None)
+    if request.url and request.scheduled_editorial_context.get("niche_trial"):
+        environment["CLIPFORGE_CRON_NICHE_REUSE"] = "true"
+        environment["SHORTS_BACKGROUND_MUSIC_ENABLED"] = "false"
+        environment["SHORTS_ALLOW_THIRD_PARTY_MUSIC"] = "false"
+        environment["QURAN_OUTRO_ENABLED"] = "false"
     for key in ('CLIPFORGE_CRON_LIFE_STORY', 'CLIPFORGE_CRON_LIFE_STORY_TITLE'):
         environment.pop(key, None)
     if request.scheduled_original_story:
@@ -22150,6 +22475,9 @@ def create_auto_viral_clip_job(
     request: AutoViralRequest,
     scheduled: bool = False,
 ) -> ClipJob:
+    niche_trial = scheduled and request.cron_niche_trial
+    if niche_trial and not cron_niche_production.reuse_basis(source):
+        raise RuntimeError(cron_niche_production.HOLD)
     if scheduled and request.auto_upload_youtube:
         if issue := youtube_source_rights_issue(str(source.get("url") or "")):
             raise RuntimeError(issue)
@@ -22192,7 +22520,7 @@ def create_auto_viral_clip_job(
         require_creative_commons=request.require_creative_commons,
         auto_upload_youtube=False,
         scheduled_public_source_credit=scheduled,
-        editorial_followup=bool(
+        editorial_followup=niche_trial or bool(
             scheduled and request.auto_upload_youtube and request.burn_subtitles
             and not request.slow_motion_no_voice and not islamic_cron_theme
             and not ryuundy_editorial_themes.requires_manual_review(request.cron_theme_key)
@@ -22203,7 +22531,8 @@ def create_auto_viral_clip_job(
         scheduled_theme_key=request.cron_theme_key if scheduled else "",
         scheduled_editorial_context=({"slot":request.cron_editorial_slot,
             "month":request.cron_editorial_month, "season":request.cron_season_key,
-            "monthly_niche_id":request.cron_monthly_niche_id, "speaker_seed":request.cron_speaker_seed} if scheduled else {}),
+            "monthly_niche_id":request.cron_monthly_niche_id, "speaker_seed":request.cron_speaker_seed,
+            "niche_trial":niche_trial} if scheduled else {}),
         scheduled_human_editor=bool(
             scheduled
             and env_bool("AUTO_VIRAL_SCHEDULE_HUMAN_EDITOR_ENABLED", True)
@@ -22228,8 +22557,11 @@ def create_auto_viral_clip_job(
             scheduled
             and env_bool("AUTO_VIRAL_SCHEDULE_SUBSCRIBE_PULSE_ENABLED", True)
         ),
-        confirm_source_rights=request.source_rights_confirmed,
-        source_rights_evidence=request.source_rights_evidence,
+        confirm_source_rights=request.source_rights_confirmed or niche_trial,
+        source_rights_evidence=(
+            "Izin edit dan hak komersial audio visual diperiksa untuk ID sumber di catatan hak YouTube."
+            if niche_trial else request.source_rights_evidence
+        ),
         creator_perspective=perspective[:4000],
         ai_enabled=request.ai_enabled,
         ai_base_url=request.ai_base_url,
@@ -23025,6 +23357,8 @@ def queue_review_long_once() -> dict[str, Any]:
         options.sort(key=lambda option: cron_long_strategy.source_profile(option_source(option))["rank"], reverse=True)
         selection = []
         for run, item in options:
+            if run.request.cron_niche_trial:
+                continue
             if RYUUNDY_CRON_THEME_PROFILES.get(run.request.cron_theme_key, {}).get("short_only"):
                 continue
             short_id = str(item.get("job_id") or "")
@@ -25163,7 +25497,7 @@ def discover_auto_viral_campaign_sources(
                 ),
             )
         )
-    if not sources:
+    if not sources and not request.cron_niche_trial:
         # Last resort when every on-theme result is already used. Only the
         # editorial search surface widens: rights checks, QC and the processed
         # source exclusion are unchanged. No already-used URL can re-enter.
@@ -25335,6 +25669,36 @@ def discover_director_replacement(request: AutoViralRequest, run_id: str,
     return []
 
 
+def cleared_niche_sources(
+    request: AutoViralRequest, run_id: str, excluded_sources: set[str],
+) -> list[dict[str, Any]]:
+    """Revisit a previously selected source once its permission is recorded."""
+    with auto_viral_lock:
+        history = list(auto_viral_runs.values())
+    checked: set[str] = set()
+    for prior in reversed(history):
+        if (
+            prior.request.cron_theme_key != request.cron_theme_key
+            or prior.request.cron_monthly_niche_id != request.cron_monthly_niche_id
+        ):
+            continue
+        draft = prior.niche_production.get("permission_draft") or {}
+        url = draft.get("source_url")
+        if not url or url in excluded_sources or url in checked:
+            continue
+        checked.add(url)
+        if not cron_niche_production.reuse_basis({"url": url, "channel_id": draft.get("channel_id")}):
+            continue
+        try:
+            pinned = request.model_copy(update={"source_urls": [url]})
+            sources = resolve_selected_auto_viral_sources(pinned, run_id)
+            return preflight_scheduled_sources(sources, request, run_id)
+        except (HTTPException, RuntimeError, ValueError, OSError) as exc:
+            append_auto_viral_log(run_id, f"Sumber yang baru berizin perlu diperiksa lagi ({type(exc).__name__}).")
+            return []
+    return []
+
+
 def run_auto_viral_campaign(run_id: str) -> None:
     global auto_viral_active_run_id
     try:
@@ -25342,7 +25706,13 @@ def run_auto_viral_campaign(run_id: str) -> None:
             run = auto_viral_runs[run_id]
             run_secret = auto_viral_secrets.get(run_id, "")
         run_request = run.request.model_copy(update={"ai_api_key": run_secret})
+        niche_trial = run.trigger == "schedule" and run_request.cron_niche_trial
         if run.trigger == 'schedule' and run_request.cron_original_story:
+            if niche_trial:
+                update_auto_viral_run(run_id, status="running", niche_production={
+                    "route": "original", "theme": run_request.cron_theme_key,
+                    "monthly_niche_id": run_request.cron_monthly_niche_id,
+                })
             cron_life_story.run(sys.modules[__name__], run_id, run_request)
             return
         deferred_background_upload = bool(
@@ -25365,6 +25735,13 @@ def run_auto_viral_campaign(run_id: str) -> None:
             ),
         )
         append_auto_viral_log(run_id, "Automation dimulai")
+        if niche_trial and channel_safety.strike_guard_active():
+            update_auto_viral_run(run_id, status="completed", finished_at=now_iso(),
+                progress_percent=100, progress_stage="niche_rights_hold",
+                message="Eksperimen niche ditahan oleh guard strike. Produksi orisinal menunggu kesiapan aset atau slot.",
+                niche_production={"route": "hold", "reason": "active_strike",
+                                  "theme": run_request.cron_theme_key})
+            return
         if run_request.auto_upload_youtube or run_request.auto_publish_paired_long_video:
             try:
                 require_youtube_ready()
@@ -25410,15 +25787,35 @@ def run_auto_viral_campaign(run_id: str) -> None:
                     else f"Mengecualikan {len(excluded_sources)} sumber yang sudah pernah masuk proses clipping"
                 ),
             )
-            sources = discover_auto_viral_campaign_sources(
-                run_request,
-                run_id,
-                excluded_sources,
-                source_pool_target,
-            )
+            sources = cleared_niche_sources(run_request, run_id, excluded_sources) if niche_trial else []
+            if not sources:
+                sources = discover_auto_viral_campaign_sources(
+                    run_request, run_id, excluded_sources, source_pool_target,
+                )
         if run_request.cron_theme_key == NEWS_HOT_THEME:
             # A reserved News slot renders at most one source/one Short.
             sources = sources[:1]
+        if niche_trial:
+            ensure_auto_viral_campaign_not_cancelled(run_id)
+            candidates = [(source, cron_niche_production.reuse_basis(source)) for source in sources]
+            allowed = [(source, basis) for source, basis in candidates if basis]
+            allowed.sort(key=lambda pair: pair[1] != "cc_by")
+            if not allowed:
+                draft = next((draft for source, _ in candidates if (
+                    draft := cron_niche_production.permission_draft(source, run_request.theme_focus)
+                )), {})
+                update_auto_viral_run(run_id, status="completed", finished_at=now_iso(),
+                    progress_percent=100, progress_stage="niche_rights_hold",
+                    message=("Draf permintaan izin tersedia. Sumber belum diproses."
+                             if draft else "Niche menunggu sumber dengan bukti izin atau produksi orisinal."),
+                    niche_production={"route": "hold", "reason": "no_verified_source",
+                                      "theme": run_request.cron_theme_key, "permission_draft": draft})
+                return
+            sources = [{**source, "rights_verified": True, "rights_basis": basis} for source, basis in allowed]
+            update_auto_viral_run(run_id, niche_production={
+                "route": "licensed_clip", "theme": run_request.cron_theme_key,
+                "rights_bases": sorted({basis for _, basis in allowed}),
+            })
         if not sources:
             raise RuntimeError(
                 "Tidak menemukan kandidat aman setelah pencarian diperluas; "
@@ -25823,7 +26220,7 @@ def run_auto_viral_campaign(run_id: str) -> None:
                 append_auto_viral_log(run_id, f"Pembersihan kartu gagal ditunda: {type(exc).__name__}")
             if (run.trigger == 'schedule' and source_index == len(sources)
                     and completed_count < run_request.video_count and weak_story_item
-                    and not director_discovery_used):
+                    and not director_discovery_used and not niche_trial):
                 director_discovery_used = True
                 update_auto_viral_run(run_id, director_source_search_attempted=True)
                 ensure_auto_viral_campaign_not_cancelled(run_id)
@@ -26134,7 +26531,7 @@ def create_and_start_auto_viral_campaign(
 ) -> AutoViralRun:
     global auto_viral_active_run_id
     if trigger != 'schedule':
-        request = request.model_copy(update={'cron_original_story': False})
+        request = request.model_copy(update={'cron_original_story': False, 'cron_niche_trial': False})
     if request.max_duration <= request.min_duration:
         raise HTTPException(status_code=400, detail="max_duration must be greater than min_duration")
     if request.min_duration >= SHORT_GROWTH_MAX_SECONDS:
@@ -26684,18 +27081,17 @@ def scheduled_cron_life_story_request() -> AutoViralRequest | None:
         theme_focus=cron_life_story.SERIES, video_count=1, clips_per_video=1, top=1,
         min_duration=60, max_duration=120, create_paired_long_video=False,
         auto_upload_youtube=env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE', False),
-        auto_upload_tiktok=env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', False))
+        auto_upload_tiktok=(env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', False)
+                            and not channel_safety.strike_guard_active()))
 
 
 def scheduled_auto_viral_request() -> AutoViralRequest:
-    if scheduled_news_hot_due():
+    strike_active = channel_safety.strike_guard_active()
+    if not strike_active and scheduled_news_hot_due():
         request = scheduled_news_hot_request()
         if daily_cron_plan_enabled():
             request = request.model_copy(update={"cron_daily_lane": "scheduled_short", "cron_production_day": datetime.now(ZoneInfo("Asia/Jakarta")).date().isoformat()})
         return request
-    story_request = scheduled_cron_life_story_request()
-    if story_request is not None:
-        return story_request
     youtube_upload_requested = env_bool(
         "AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE", False
     )
@@ -26763,6 +27159,14 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
                 {key:profile for key,profile in RYUUNDY_CRON_THEME_PROFILES.items() if drama_lane_enabled(key)})
         except (OSError, ValueError, TypeError) as exc:
             print(f"Pemilihan niche dinamis ditunda: {type(exc).__name__}", flush=True)
+    with auto_viral_lock:
+        previously_scheduled = any(
+            run.trigger == "schedule" and run.request.cron_theme_key == theme_key
+            and not run.request.cron_niche_trial
+            for run in auto_viral_runs.values()
+        )
+    niche_trial = bool(theme_profile.get("new_lane_trial") or
+                       editorial_context.get("monthly_niche_id") or not previously_scheduled)
     if theme_key == "podcast_conversation":
         clips_per_video = max(
             1,
@@ -26854,6 +27258,7 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
         cron_editorial_month=editorial_context.get("month_key", ""),
         cron_season_key=editorial_context.get("season_key", ""),
         cron_monthly_niche_id=editorial_context.get("monthly_niche_id", ""),
+        cron_niche_trial=niche_trial,
         cron_speaker_seed=editorial_context.get("speaker_seed", ""),
         cron_editorial_queries=theme_queries[:20] if editorial_context or theme_key == FELIX_SIAUW_THEME else [],
         cron_trend_lane=trend_expansion_enabled,
@@ -26903,6 +27308,28 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
             and not youtube_channel_recovery_mode()
         ),
     )
+    if niche_trial:
+        request = request.model_copy(update={
+            "video_count": 1, "clips_per_video": 1, "top": 1,
+            "require_creative_commons": False,  # Both CC BY and explicit licenses use the exact-source gate.
+            "create_paired_long_video": False, "auto_publish_paired_long_video": False,
+            "paired_long_video_count": 0, "auto_upload_tiktok": False,
+        })
+        if theme_key in cron_niche_production.FICTION_TOPICS and daily_lane == "scheduled_short":
+            original = scheduled_cron_life_story_request()
+            if original is not None:
+                return original.model_copy(update={
+                    "cron_niche_trial": True, "cron_theme_key": theme_key,
+                    "cron_editorial_slot": request.cron_editorial_slot,
+                    "cron_editorial_month": request.cron_editorial_month,
+                    "cron_monthly_niche_id": request.cron_monthly_niche_id,
+                    "auto_upload_youtube": request.auto_upload_youtube,
+                    "auto_upload_tiktok": False,
+                })
+    if not niche_trial or strike_active:
+        story_request = scheduled_cron_life_story_request()
+        if story_request is not None:
+            return story_request
     if (theme_key in DRAMA_THEME_PROFILES or theme_key in ryuundy_editorial_themes.PROFILES
             or theme_profile.get("performance_winner") or theme_profile.get("dynamic_editorial")):
         request = request.model_copy(update={'queries': merge_unique_queries([theme_focus], theme_queries)})
@@ -27407,6 +27834,15 @@ def auto_viral_schedule_status() -> AutoViralScheduleStatus:
     with auto_viral_lock:
         active_id = auto_viral_active_run_id
         active_run = auto_viral_runs.get(active_id)
+        campaigns = list(auto_viral_runs.values())
+    drafts: dict[str, dict[str, str]] = {}
+    for campaign in sorted(campaigns, key=lambda row: row.created_at, reverse=True):
+        draft = campaign.niche_production.get("permission_draft") or {}
+        if url := draft.get("source_url"):
+            if not cron_niche_production.reuse_basis({"url": url, "channel_id": draft.get("channel_id")}):
+                drafts.setdefault(url, draft)
+        if len(drafts) == 3:
+            break
     if not enabled:
         reason = "disabled"
         message = "Cron nonaktif dari kontrol frontend; proses yang sudah berjalan tetap diselesaikan."
@@ -27416,6 +27852,9 @@ def auto_viral_schedule_status() -> AutoViralScheduleStatus:
     elif not scheduler_running:
         reason = "worker_unavailable"
         message = "Scheduler diaktifkan tetapi worker belum berjalan."
+    elif channel_safety.strike_guard_active() and not scheduled_request.cron_original_story:
+        reason = "rights_hold"
+        message = "Guard strike menahan pencarian cuplikan. Cron menunggu bukti izin provider atau slot produksi orisinal."
     elif scheduled_request.cron_theme_key == NEWS_HOT_THEME:
         reason = "scheduled"
         message = "Sisipan News Hot menunggu giliran render; hasil disimpan untuk review sebelum upload ke playlist News."
@@ -27492,6 +27931,7 @@ def auto_viral_schedule_status() -> AutoViralScheduleStatus:
         jobs=active_jobs, uploads=active_uploads, runtime=scheduler_health)
     return AutoViralScheduleStatus(
         cron_life_story=cron_life_story_status(),
+        niche_permission_drafts=list(drafts.values()),
         daily_plan=daily_plan,
         activity=activity,
         scheduler_health=scheduler_health,
@@ -28066,24 +28506,16 @@ def auto_viral_scheduler_loop() -> None:
                                 claim_campaign_slot=True,
                             )
                             retry_not_before = None
-                        elif channel_safety.strike_guard_active():
-                            # Every scheduled campaign starts from a third-party
-                            # source, so the guard makes discovery pointless:
-                            # skip instead of searching and failing once per run.
-                            print(
-                                "STRIKE_GUARD: cron Auto Viral dijeda karena strike hak cipta "
-                                "aktif; produksi harus memakai naskah dan aset orisinal.",
-                                flush=True,
-                            )
-                            retry_not_before = now + timedelta(hours=6)
-                            with auto_viral_scheduler_lock:
-                                auto_viral_scheduler_health["last_error"] = "strike_guard_active"
                         else:
-                            create_and_start_auto_viral_campaign(
-                                scheduled_auto_viral_request(),
-                                trigger="schedule",
-                            )
-                            retry_not_before = None
+                            request = scheduled_auto_viral_request()
+                            if channel_safety.strike_guard_active() and not request.cron_original_story:
+                                # Original assets can still use the normal worker and Private-first review.
+                                retry_not_before = now + timedelta(hours=6)
+                                with auto_viral_scheduler_lock:
+                                    auto_viral_scheduler_health["last_error"] = "strike_guard_active"
+                            else:
+                                create_and_start_auto_viral_campaign(request, trigger="schedule")
+                                retry_not_before = None
                     except HTTPException as exc:
                         if exc.status_code != 409:
                             print(f"Auto Viral scheduler gagal membuat run: {exc.detail}", flush=True)
@@ -28347,6 +28779,7 @@ def health() -> dict[str, str]:
 def runtime_optimization() -> dict[str, Any]:
     return {"version": 1, "dashboard_upload_view": True,
             "youtube_source_rights_by_video": True,
+            "cron_niche_production_by_rights": True,
             "youtube_ai_operator_decision": True,
             "youtube_short_editorial_followup": True,
             "full_upload_evidence_preserved": True, "owned_render_sessions": True,
@@ -28796,7 +29229,15 @@ def create_tiktok_upload_batch(job_id: str, request: TikTokBatchUploadRequest) -
 @app.get("/api/channel-safety/status")
 def get_channel_safety_status() -> dict[str, object]:
     """Read-only view of the active copyright strike guard."""
-    return channel_safety.guard_status()
+    status = channel_safety.guard_status()
+    status["scheduled_demotion"] = {
+        **strike_guard_demotion_status,
+        "pending": len(youtube_strike_guard_demotion_candidates()),
+        "sweeper_running": bool(
+            strike_guard_demotion_thread is not None and strike_guard_demotion_thread.is_alive()
+        ),
+    }
+    return status
 
 
 @app.get("/api/editorial/elevation")

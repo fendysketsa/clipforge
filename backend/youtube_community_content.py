@@ -116,15 +116,18 @@ def caption_for(topic: dict) -> str:
                '#PengingatKebaikan #RenunganIslami #RYUUNDY')
 
 
-def plan(published=()) -> dict:
+def plan(published=(), *, excluded=()) -> dict:
     history = list(published)
     category = CATEGORIES[len(history) % len(CATEGORIES)]
     seen = [row.get('topic_key') for row in history]
-    candidates = [row for row in TOPICS if row['category'] == category]
+    available = [row for row in TOPICS if row['key'] not in excluded]
+    if not available:
+        raise ValueError('Topik Community menunggu pencocokan posting sebelumnya.')
+    candidates = [row for row in available if row['category'] == category] or available
     topic = min(candidates, key=lambda row: seen.count(row['key']))
     result = deepcopy(topic)
     caption = caption_for(topic)
-    result.update(label=LABELS[category], caption=caption,
+    result.update(label=LABELS[topic['category']], caption=caption,
                   content_hash=hashlib.sha256(caption.encode()).hexdigest())
     return result
 

@@ -22070,6 +22070,16 @@ def main() -> int:
         refusal = source_media_reuse_rejection_reason({**metadata, "original_url": args.url})
         if refusal and args.clip_mode != "original_rebuild":
             raise UserFacingError("Sumber ditolak sebelum download: " + refusal)
+        licensed_file = None
+        if os.environ.get("CLIPFORGE_CRON_NICHE_REUSE") == "true":
+            import cron_niche_production
+
+            source_plan = cron_niche_production.source_plan({**metadata, "url": args.url})
+            if source_plan is None:
+                raise UserFacingError(cron_niche_production.HOLD)
+            _, grant, licensed_file = source_plan
+            if licensed_file is not None and file_sha256(licensed_file) != grant["local_media_sha256"]:
+                raise UserFacingError("File berizin berubah sejak dicatat oleh operator.")
         if args.clip_mode == "highlight_5m" and args.cron_long_strategy:
             profile = cron_long_strategy.source_profile(metadata)
             if not profile["eligible"]:
@@ -22097,7 +22107,10 @@ def main() -> int:
         work_dir = root / slugify(title)[:80]
         work_dir.mkdir(parents=True, exist_ok=True)
 
-        if args.review_only:
+        if licensed_file is not None:
+            final_video_path = licensed_file
+            emit_progress(16, "source", "Memakai file asli yang diserahkan pemegang hak")
+        elif args.review_only:
             console.print("[bold]Fetching analysis audio only...[/bold]")
             review_metadata = metadata
             final_video_path, downloaded_metadata = download_review_audio(

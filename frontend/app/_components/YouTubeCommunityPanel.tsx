@@ -48,7 +48,8 @@ export function YouTubeCommunityPanel() {
       <p>Sahabat Nabi, pesan Al-Qur’an, dan pengingat kebaikan.</p></div></header>
     <div className="communityStatus" role="status">
       <span>{!state ? 'Menunggu koneksi backend' : !state.config.enabled ? 'Dijeda' :
-        uncertain ? 'Menunggu pencocokan posting' : state.scheduler_running ? 'Jadwal aktif' : 'Worker belum berjalan'}</span>
+        !state.scheduler_running ? 'Worker belum berjalan' :
+        state.catch_up_interval_hours ? 'Jadwal susulan aktif' : 'Jadwal aktif'}</span>
       {state ? <button type="button" className="uiButton" disabled={busy} onClick={() => action('/settings', {
         ...state.config, enabled: !state.config.enabled,
       })}>{state.config.enabled ? <Pause size={13}/> : <Play size={13}/>}{state.config.enabled ? 'Jeda' : 'Aktifkan'}</button> : null}
@@ -65,7 +66,9 @@ export function YouTubeCommunityPanel() {
         disabled={busy || state?.engagement_version !== 1} onChange={event => setAutoEngagement(event.target.checked)}/>
         <span>Setelah terbit: like, komentar, dan sematkan otomatis{state && state.engagement_version !== 1 ? ' · menunggu pembaruan backend' : ''}</span></label>
     </form>
-    {state ? <p className="communityNext">Posting berikutnya <strong>{dateLabel(state.next_due_at)} WIB</strong></p> : null}
+    {state ? <p className="communityNext">Posting berikutnya <strong>{dateLabel(state.next_attempt_at || state.next_due_at)} WIB</strong>
+      {state.catch_up_interval_hours ? <> · Jeda susulan {state.catch_up_interval_hours} jam</> : null}
+    </p> : null}
     {post?.image_url ? <div className="communityPreview">
       <a href={communityImage(post.image_url)} target="_blank" rel="noreferrer" aria-label="Lihat gambar posting ukuran penuh">
         {/* The backend serves the original poster and its own small preview. */}

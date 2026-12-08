@@ -33,9 +33,11 @@ Semua ini ditegakkan mesin oleh `CHANNEL_STRIKE_GUARD` (lihat README
 - Selesaikan **Copyright School**. Tanpa ini strike tidak hilang pada 7 Mar 2027.
 - Audit katalog: bagi semua video jadi `milik sendiri` / `lisensi jelas` /
   `tidak jelas`. Yang tidak jelas → Private.
-- Buka Studio → Content → filter **Scheduled**. Batalkan jadwal publikasi atau
-  ubah ke Private; guard hanya mengatur upload dari ClipForge, bukan jadwal
-  yang sudah tersimpan di YouTube.
+- Buka Studio → Content → filter **Scheduled**. Sejak 8 Des 2026 backend juga
+  menjalankan penyapu guard: setiap jadwal publik yang tersimpan otomatis
+  dipaksa Private lewat video-id yang sama (tanpa upload ulang, tanpa hapus),
+  lalu diverifikasi dengan reload. Operator tetap mengecek
+  `GET /api/channel-safety/status` → `scheduled_demotion`.
 - Pastikan `YOUTUBE_ALLOW_PUBLIC_AUTO_UPLOAD=false` selama masa ini. Guard sudah
   memaksa Private, tetapi dua lapis lebih aman.
 - Catat hasil audit di `backend/data/` supaya tidak hilang saat rebuild.
@@ -124,6 +126,7 @@ menambah jumlah upload.
 |---|---|---|
 | Menolak sumber pihak ketiga | **Otomatis** | `source_rights_risk_reasons` + guard |
 | Memaksa upload Private | **Otomatis** | `safe_youtube_visibility`, `safe_upload_visibility`, dan demosi upload yang sudah antre |
+| Membatalkan jadwal publik yang sudah tersimpan | **Otomatis** | `run_strike_guard_private_demotion_once` → `youtube_uploader.py make-private` (Private + verifikasi reload) |
 | Menjeda cron sourcing | **Otomatis** | Scheduler berhenti membuat kampanye sumber selama guard aktif |
 | Mencatat strike & tanggalnya | **Otomatis** | `.env` + `GET /api/channel-safety/status` |
 | Laporan mingguan status guard | **Otomatis** | Automation "Laporan mingguan guard strike RYUUNDY" (Senin 09.00 WIB) |
@@ -143,6 +146,7 @@ dibiarkan manual. Itu bukan kekurangan implementasi, melainkan pengaman.
 | Aturan guard | `backend/channel_safety.py` |
 | Gate sumber | `backend/source_rights.py` (`strike_guard_active`) |
 | Paksa Private | `backend/api.py:safe_youtube_visibility`, `backend/youtube_uploader.py:safe_upload_visibility` |
+| Paksa Private + batal jadwal tersimpan | `backend/api.py:run_strike_guard_private_demotion_once`, `backend/youtube_uploader.py:make_existing_video_private` |
 | Cek saat admission upload | `backend/api.py:youtube_job_source_rights_issue` |
 | Konfigurasi | `.env`, `docker-compose.yml` |
-| Test | `backend/tests/test_channel_strike_guard.py` |
+| Test | `backend/tests/test_channel_strike_guard.py`, `backend/tests/test_strike_guard_schedule_demotion.py` |

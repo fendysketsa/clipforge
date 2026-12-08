@@ -147,21 +147,20 @@ def populate(page, image_path: Path, caption: str):
     return post
 
 
-def matching_post(page, caption):
+def matching_posts(page, caption):
     renderers = page.locator(RENDERERS)
+    expected = normalized(caption)
     for index in range(min(100, renderers.count())):
         row = renderers.nth(index)
-        if not author_matches(row):
-            continue
-        more = row.locator('tp-yt-paper-button#more')
-        if more.count() and more.first.is_visible():
-            more.first.click(timeout=3000)
         text = row.locator('#content-text').first
-        if not text.count() or normalized(text.inner_text()) != normalized(caption):
+        if not text.count() or normalized(text.text_content() or '') != expected or not author_matches(row):
             continue
         if row.locator('ytd-backstage-image-renderer img, ytd-post-multi-image-renderer img').count():
-            return row
-    return None
+            yield row
+
+
+def matching_post(page, caption):
+    return next(matching_posts(page, caption), None)
 
 
 def verify_page(page, post_url, caption):
@@ -169,12 +168,10 @@ def verify_page(page, post_url, caption):
         raise ValueError('URL posting Community tidak valid.')
     page.goto(post_url, wait_until='domcontentloaded', timeout=30000)
     page.wait_for_selector(RENDERERS, timeout=15000)
-    row = matching_post(page, caption)
-    if row is None:
+    observed_ids = {row.evaluate('el => el.data?.postId || ""') for row in matching_posts(page, caption)}
+    if not observed_ids:
         raise RuntimeError('Post remote belum cocok dengan penulis, caption, dan gambar target.')
-    # Read the identity from this renderer, not the requested URL alone.
-    observed = row.evaluate('el => el.data?.postId || ""')
-    if observed != urlparse(post_url).path.rsplit('/', 1)[-1]:
+    if urlparse(post_url).path.rsplit('/', 1)[-1] not in observed_ids:
         raise RuntimeError('Identitas post remote berbeda; pengiriman ulang ditahan.')
     return dict(upload_confirmed=True, post_url=post_url, target_channel_id=TARGET_ID)
 
@@ -182,6 +179,17 @@ def verify_page(page, post_url, caption):
 def verify(post_url, caption):
     with connection() as page:
         return verify_page(page, post_url, caption)
+
+
+def find_published(caption, known_urls=()):
+    with connection() as page:
+        page.goto(f'https://www.youtube.com/channel/{TARGET_ID}/posts',
+                  wait_until='domcontentloaded', timeout=30000)
+        page.wait_for_selector(RENDERERS, timeout=15000)
+        urls = {'https://www.youtube.com/post/' + row.evaluate('el => el.data?.postId || ""')
+                for row in matching_posts(page, caption)}
+        candidates = [url for url in urls if valid_post_url(url) and url not in known_urls]
+        return verify_page(page, candidates[0], caption) if len(candidates) == 1 else None
 
 
 def publish(image_path, caption, *, before_submit, remote_identity):
@@ -195,10 +203,6 @@ def publish(image_path, caption, *, before_submit, remote_identity):
         response = pending.value
         if response.ok:
             identifier = response_post_id(response.json())
-        if not identifier:
-            row = matching_post(page, caption)
-            if row is not None:
-                identifier = row.evaluate('el => el.data?.postId || ""')
         if not POST_ID.fullmatch(identifier):
             raise RuntimeError('Post mungkin terkirim; identitas remote belum didapat. Jangan kirim ulang.')
         url = 'https://www.youtube.com/post/' + identifier

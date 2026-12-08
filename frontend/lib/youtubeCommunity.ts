@@ -11,6 +11,8 @@ export type CommunityPost = {
 export type CommunityState = {
   version: number; target_handle: string; target_url: string; scheduler_running: boolean;
   engagement_version?: number;
+  catch_up_interval_hours?: number;
+  next_attempt_at?: string;
   config: {enabled: boolean; interval_days: 1 | 3; post_time: string; timezone: string; auto_engagement?: boolean};
   next_due_at: string; next_post: CommunityPost | null; posts: CommunityPost[]; message: string;
 };

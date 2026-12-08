@@ -96,6 +96,16 @@ def test_cron_selection_and_missing_provider_evidence_are_explicit(configured,mo
     assert status['state']=='waiting_for_provider_rights' and not status['provider_rights_ready']
 
 
+def test_strike_allows_original_short_without_tiktok_distribution(configured, monkeypatch):
+    monkeypatch.setenv('CHANNEL_STRIKE_GUARD', 'true')
+    monkeypatch.delenv('CHANNEL_STRIKE_EXPIRES_AT', raising=False)
+    monkeypatch.setenv('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', 'true')
+    request = api.scheduled_cron_life_story_request()
+    assert request.cron_original_story
+    assert request.cron_daily_lane == 'scheduled_short'
+    assert not request.auto_upload_tiktok
+
+
 def test_worker_flags_and_short_format_do_not_leak_into_manual_jobs(monkeypatch):
     monkeypatch.setenv('CLIPFORGE_CRON_LIFE_STORY','true')
     manual=api.ClipJobRequest(clip_mode='long_animate')

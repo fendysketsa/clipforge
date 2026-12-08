@@ -171,6 +171,7 @@ def backend_contract(base: str) -> dict:
     optimization = get_json(base + '/api/runtime/optimization')
     if (optimization.get('version') != 1 or any(optimization.get(key) is not True for key in (
             'dashboard_upload_view', 'youtube_source_rights_by_video', 'youtube_ai_operator_decision',
+            'cron_niche_production_by_rights',
             'youtube_short_editorial_followup',
             'full_upload_evidence_preserved', 'owned_render_sessions',
             'native_checkpoint_json', 'daily_plan_projection', 'cleanup_prerequisite_hold',
@@ -285,6 +286,7 @@ def backend_contract(base: str) -> dict:
             or community.get('target_channel_id') != 'UCAOZF9Qzj6DYoXKtLnP4UUQ'
             or community.get('scheduler_running') is not True
             or community.get('duplicate_guard') is not True
+            or community.get('catch_up_version') != 1
             or community.get('original_images') is not True
             or community.get('image_style_version') != 2
             or community.get('engagement_version') != 1

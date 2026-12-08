@@ -79,7 +79,7 @@ def due(state: dict, plan: dict, limit: int, now=None) -> bool:
                 and attempts < max(0, min(2, limit)) and (attempts == 0 or lane.get('used', 0) >= 6))
 
 
-def reserve(path: Path, run_id: str, day: str, limit: int) -> dict:
+def reserve(path: Path, run_id: str, day: str, limit: int, topic_seed: str = "") -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.with_suffix('.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -93,7 +93,11 @@ def reserve(path: Path, run_id: str, day: str, limit: int) -> dict:
         choices = [topic for topic in TOPICS if topic not in recent]
         if not choices:
             raise ValueError('Topik segar cerita cron belum tersedia')
-        topic = choices[int(hashlib.sha256(run_id.encode()).hexdigest(), 16) % len(choices)]
+        topic = topic_seed if topic_seed and topic_seed not in recent else ""
+        if topic_seed and not topic:
+            raise ValueError('Topik orisinal niche sudah dicoba pekan ini')
+        if not topic:
+            topic = choices[int(hashlib.sha256(run_id.encode()).hexdigest(), 16) % len(choices)]
         row = dict(day=day, topic=topic, status='reserved')
         state['episodes'][run_id] = row
         write_json(path, state)
@@ -210,9 +214,19 @@ def run(api, run_id: str, request):
         owner = api.auto_viral_runs[run_id]
     if owner.trigger != 'schedule' or not request.cron_original_story:
         raise ValueError('Seri cerita ini khusus cron')
+    proof = api.os.environ.get('AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE', '').strip()
+    if len(proof.split()) < 3:
+        raise ValueError('Bukti izin provider cerita cron belum dikonfigurasi')
+    topic_seed = ''
+    if request.cron_niche_trial:
+        from cron_niche_production import FICTION_TOPICS
+        topic_seed = FICTION_TOPICS.get(request.cron_theme_key, '')
+        if not topic_seed:
+            raise ValueError('Tema ini membutuhkan produksi dan penelitian terpisah')
     api.ensure_auto_viral_campaign_not_cancelled(run_id)
     path = api.JOBS_PATH.parent / 'cron_life_stories.json'
-    episode = reserve(path, run_id, request.cron_production_day, api.env_int('AUTO_VIRAL_CRON_LIFE_STORY_DAILY_LIMIT', 2))
+    episode = reserve(path, run_id, request.cron_production_day,
+                      api.env_int('AUTO_VIRAL_CRON_LIFE_STORY_DAILY_LIMIT', 2), topic_seed)
     # Never restart a render or invent a new child for an interrupted reservation.
     if episode.get('status') != 'reserved':
         raise ValueError('Episode sudah memiliki percobaan; gunakan checkpoint yang sama')
@@ -235,13 +249,11 @@ def run(api, run_id: str, request):
     narration = ' '.join(scene['narration'] for scene in payload['scenes'])
     update(path, run_id, status='script_ready', title=title, narration=narration,
            script_sha256=hashlib.sha256(script.encode()).hexdigest())
-    proof = api.os.environ.get('AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE', '').strip()
-    if len(proof.split()) < 3:
-        raise ValueError('Bukti izin provider cerita cron belum dikonfigurasi')
     job_request = api.ClipJobRequest(clip_mode='long_animate', script_text=script, top=1,
         compilation_target_seconds=100, min_duration=60, max_duration=120, story_aspect_ratio='9:16',
-        scheduled_original_story=True, scheduled_theme_key=THEME,
-        scheduled_editorial_context={'series': SERIES, 'run_id': run_id, 'title': title},
+        scheduled_original_story=True, scheduled_theme_key=request.cron_theme_key if topic_seed else THEME,
+        scheduled_editorial_context={'series': SERIES, 'run_id': run_id, 'title': title,
+                                     'monthly_niche_id': request.cron_monthly_niche_id},
         cron_daily_lane='scheduled_short', cron_production_day=request.cron_production_day,
         creator_perspective=BRIEF, provider_rights_evidence=proof, confirm_long_animate_rights=True,
         auto_upload_youtube=False, require_creative_commons=False, required_hashtags=['CeritaKehidupan', 'LangkahKecil', 'ShortsIndonesia'],

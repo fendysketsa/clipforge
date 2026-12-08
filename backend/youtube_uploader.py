@@ -7861,6 +7861,355 @@ def schedule_saved_video(page, video_url: str, publish_at: str) -> str:
     return normalized_url
 
 
+STRIKE_GUARD_PRIVATE_CONFIRMED = "STRIKE_GUARD_PRIVATE_CONFIRMED"
+
+
+def force_studio_render(page, timeout_ms: int = 8000) -> None:
+    """Paint one Studio frame so overlay layouts are measurable.
+
+    Studio keeps the visibility pop-up at a zero-sized layout until a frame is
+    produced. A CDP browser on an occluded host window never runs
+    ``requestAnimationFrame``, so element rectangles stay ``0x0`` and coordinate
+    clicks miss. Disabling animations makes the screenshot return as soon as a
+    single frame is painted, without depending on ``requestAnimationFrame``.
+    """
+    try:
+        page.screenshot(animations="disabled", timeout=timeout_ms)
+    except Exception:
+        # The screenshot is only a paint trigger. A slow capture must not fail
+        # the demotion when the layout has already been produced.
+        pass
+
+
+def visibility_popup_model(page) -> dict[str, object] | None:
+    try:
+        model = page.evaluate(
+            "() => { const element = document.querySelector('ytcp-video-visibility-select');"
+            " return element && element.model ? element.model : null; }"
+        )
+    except Exception:
+        return None
+    return model if isinstance(model, dict) else None
+
+
+def _visible_rect(page, selector: str) -> dict[str, float] | None:
+    try:
+        rect = page.evaluate(
+            """(selector) => {
+                 const element = document.querySelector(selector);
+                 if (!element) return null;
+                 const rect = element.getBoundingClientRect();
+                 if (rect.width <= 0 || rect.height <= 0) return null;
+                 return {x: rect.x, y: rect.y, w: rect.width, h: rect.height};
+               }""",
+            selector,
+        )
+    except Exception:
+        return None
+    return rect if isinstance(rect, dict) else None
+
+
+def _visible_text_rect(page, labels: tuple[str, ...]) -> dict[str, float] | None:
+    try:
+        rect = page.evaluate(
+            """(labels) => {
+                 for (const element of document.querySelectorAll('p,span,div')) {
+                   const text = (element.textContent || '').trim();
+                   if (!labels.includes(text)) continue;
+                   const rect = element.getBoundingClientRect();
+                   if (rect.width > 0 && rect.height > 0) {
+                     return {x: rect.x, y: rect.y, w: rect.width, h: rect.height};
+                   }
+                 }
+                 return null;
+               }""",
+            list(labels),
+        )
+    except Exception:
+        return None
+    return rect if isinstance(rect, dict) else None
+
+
+def _visibility_radio_rects(page) -> list[dict[str, object]]:
+    try:
+        radios = page.evaluate(
+            """() => [...document.querySelectorAll('ytcp-video-visibility-select [name]')].map((element) => {
+                 const rect = element.getBoundingClientRect();
+                 return {
+                   name: element.getAttribute('name'),
+                   checked: !!element.checked || element.getAttribute('aria-checked') === 'true',
+                   x: rect.x, y: rect.y, w: rect.width, h: rect.height,
+                 };
+               })"""
+        )
+    except Exception:
+        return []
+    return radios if isinstance(radios, list) else []
+
+
+def _click_rect(page, rect: dict[str, float]) -> None:
+    page.mouse.click(rect["x"] + rect["w"] / 2, rect["y"] + rect["h"] / 2)
+
+
+def open_visibility_popup(page) -> None:
+    for _ in range(3):
+        if visibility_popup_model(page) is None:
+            page.evaluate(
+                "() => { const button = document.querySelector('ytcp-video-metadata-visibility #select-button');"
+                " if (button) button.click(); }"
+            )
+        page.wait_for_timeout(1200)
+        force_studio_render(page)
+        if visibility_popup_model(page) is not None:
+            return
+    raise UploadError(
+        "Pop-up visibilitas YouTube Studio tidak terbuka; perubahan Private ditahan."
+    )
+
+
+def expand_visibility_choices(page) -> None:
+    """Expand the Private/Unlisted/Public choices, leaving them expanded."""
+    for _ in range(3):
+        if any(radio["w"] > 0 for radio in _visibility_radio_rects(page)):
+            return
+        header = _visible_text_rect(page, ("Simpan atau publikasikan", "Save or publish"))
+        if header is None:
+            header = _visible_rect(page, "ytcp-video-visibility-select #first-container #visibility-title")
+        if header is None:
+            header = _visible_rect(page, "ytcp-video-visibility-select #first-container")
+        if header is not None:
+            _click_rect(page, header)
+            page.wait_for_timeout(900)
+            force_studio_render(page)
+    if not any(radio["w"] > 0 for radio in _visibility_radio_rects(page)):
+        raise UploadError(
+            "Pilihan visibilitas Privat/Tidak publik/Publik tidak tampil di Studio."
+        )
+
+
+def select_visibility_radio(page, name: str) -> bool:
+    expected = {"private": "PRIVATE", "unlisted": "UNLISTED", "public": "PUBLIC"}[name]
+    for _ in range(3):
+        radio = next(
+            (item for item in _visibility_radio_rects(page) if item["name"] == expected and item["w"] > 0),
+            None,
+        )
+        if radio is None:
+            expand_visibility_choices(page)
+            radio = next(
+                (item for item in _visibility_radio_rects(page) if item["name"] == expected and item["w"] > 0),
+                None,
+            )
+        if radio is None:
+            return False
+        _click_rect(page, radio)
+        page.wait_for_timeout(800)
+        force_studio_render(page)
+        model = visibility_popup_model(page) or {}
+        if model.get("visibility") == expected:
+            return True
+    return False
+
+
+def save_visibility_editor(page, *, action: str) -> None:
+    """Confirm the pop-up with Done, then persist with the editor Save button."""
+
+    def save_rect() -> dict[str, object] | None:
+        return page.evaluate(
+            """() => {
+                 for (const button of document.querySelectorAll('button')) {
+                   if (!/^(Simpan|Save)$/i.test((button.innerText || '').trim())) continue;
+                   const rect = button.getBoundingClientRect();
+                   if (rect.width <= 0 || rect.height <= 0) continue;
+                   return {disabled: !!button.disabled, x: rect.x, y: rect.y, w: rect.width, h: rect.height};
+                 }
+                 return null;
+               }"""
+        )
+
+    done = _visible_text_rect(page, ("Selesai", "Done"))
+    if done is None:
+        raise UploadError(f"Tombol Selesai tidak ditemukan saat {action}; perubahan Private ditahan.")
+    _click_rect(page, done)
+    page.wait_for_timeout(1200)
+    force_studio_render(page)
+    save = save_rect()
+    if not save or save["disabled"]:
+        # Done applies the pop-up model asynchronously; one retry is enough.
+        _click_rect(page, done)
+        page.wait_for_timeout(1500)
+        force_studio_render(page)
+        save = save_rect()
+    if not save or save["disabled"]:
+        raise UploadError(
+            "Tombol Simpan tidak aktif setelah status Private dipilih; perubahan tidak dikirim."
+        )
+    with page.expect_response(
+        lambda response: "/video_manager/metadata_update" in response.url,
+        timeout=60000,
+    ) as saved:
+        _click_rect(page, save)
+    response = saved.value
+    if response.status != 200:
+        raise UploadError(f"Penyimpanan status Private ditolak Studio (HTTP {response.status}).")
+    try:
+        payload = response.json()
+    except Exception:
+        payload = None
+    if isinstance(payload, dict) and (payload.get("error") or payload.get("errors")):
+        raise UploadError("Penyimpanan status Private ditolak Studio; video belum dianggap aman.")
+    page.wait_for_timeout(2000)
+    force_studio_render(page)
+
+
+def make_existing_video_private(page, video_url: str, *, attempts: int = 3) -> dict[str, str]:
+    """Force one saved video Private and cancel its public schedule.
+
+    Strike-guard remediation for a Studio schedule created before the guard
+    existed. It never uploads, never edits title/description, and never deletes
+    the video: it only removes the future public publish and verifies the saved
+    state on the same remote ID.
+    """
+    normalized_url = normalize_youtube_video_url(video_url)
+    match = re.search(r"[?&]v=([A-Za-z0-9_-]{6,})", normalized_url or "")
+    if not match:
+        raise UploadError("Status Private membutuhkan video-id YouTube yang valid.")
+    video_id = match.group(1)
+    edit_url = f"https://studio.youtube.com/video/{video_id}/edit"
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            safe_goto(page, edit_url, timeout=30000)
+            ensure_logged_in(page)
+            page.wait_for_timeout(1200)
+            force_studio_render(page)
+            if page.url.split("?", 1)[0].rstrip("/") != edit_url:
+                raise UploadError("Halaman video berubah saat status Private diterapkan; perubahan ditahan.")
+            open_visibility_popup(page)
+            model = visibility_popup_model(page) or {}
+            already_private = (
+                model.get("visibility") == "PRIVATE"
+                and not model.get("scheduleType")
+                and not model.get("schedulingDate")
+            )
+            if not already_private:
+                expand_visibility_choices(page)
+                if not select_visibility_radio(page, "unlisted"):
+                    log("Radio Tidak publik tidak berubah; melanjutkan ke Private.")
+                expand_visibility_choices(page)
+                if not select_visibility_radio(page, "private"):
+                    raise UploadError("Radio Privat tidak berhasil dipilih di Studio.")
+                pending = visibility_popup_model(page) or {}
+                if pending.get("visibility") != "PRIVATE" or pending.get("scheduleType"):
+                    raise UploadError("Model visibilitas belum Private tanpa jadwal; penyimpanan ditahan.")
+                save_visibility_editor(page, action="menerapkan Private")
+            # Verify the persisted state by reloading the exact same remote ID.
+            safe_goto(page, edit_url, timeout=30000)
+            ensure_logged_in(page)
+            page.wait_for_timeout(1500)
+            force_studio_render(page)
+            open_visibility_popup(page)
+            verified = visibility_popup_model(page) or {}
+            if (
+                verified.get("visibility") != "PRIVATE"
+                or verified.get("scheduleType")
+                or verified.get("schedulingDate")
+            ):
+                detail = json.dumps(
+                    {
+                        "visibility": verified.get("visibility"),
+                        "scheduleType": verified.get("scheduleType"),
+                        "schedulingDate": verified.get("schedulingDate"),
+                    },
+                    ensure_ascii=False,
+                )
+                raise UploadError(f"Status tersimpan belum Private tanpa jadwal: {detail}")
+            log(f"{STRIKE_GUARD_PRIVATE_CONFIRMED}: {video_id}")
+            return {"video_id": video_id, "video_url": normalized_url}
+        except Exception as exc:
+            last_error = exc
+            log(f"Percobaan Private {attempt}/{attempts} gagal: {exc}")
+            page.wait_for_timeout(1500)
+    raise UploadError(f"Video {video_id} belum berhasil dibuat Private: {last_error}")
+
+
+def run_make_private(args: argparse.Namespace) -> None:
+    """Persist Private on a saved video without re-uploading or editing metadata."""
+    sync_playwright, _ = import_playwright()
+    state_path = Path(args.state).expanduser().resolve()
+    if not args.use_cdp and not state_path.is_file():
+        raise UploadError(f"File sesi YouTube belum ada: {state_path}")
+    headless = args.headless if args.headless is not None else env_bool("YOUTUBE_HEADLESS", True)
+    slow_mo = int(os.environ.get("YOUTUBE_BROWSER_SLOW_MO_MS", "0"))
+    with sync_playwright() as playwright:
+        using_cdp = bool(args.use_cdp)
+        browser = None
+        if using_cdp:
+            log(f"Private paksa memakai Chrome remote debugging: {args.cdp_url}")
+            browser = playwright.chromium.connect_over_cdp(args.cdp_url, no_defaults=True, timeout=15000)
+            contexts = browser.contexts or [browser.new_context()]
+            for existing_context in contexts:
+                install_context_dialog_guard(existing_context)
+            close_idle_fendy_clipper_upload_tabs(
+                item for existing_context in contexts for item in existing_context.pages
+            )
+            studio_pages = [
+                item
+                for existing_context in contexts
+                for item in existing_context.pages
+                if "studio.youtube.com" in item.url.lower()
+            ]
+            target_page = next(
+                (
+                    item
+                    for item in studio_pages
+                    if page_url_matches_channel_id(item, args.target_channel_id)
+                ),
+                studio_pages[0] if studio_pages else None,
+            )
+            context = target_page.context if target_page is not None else contexts[0]
+            page = new_background_page(context)
+            mark_fendy_clipper_upload_tab(page)
+        else:
+            browser = playwright.chromium.launch(
+                headless=headless,
+                slow_mo=slow_mo,
+                args=chromium_launch_args(),
+                **chromium_executable_kwargs(),
+            )
+            context = browser.new_context(
+                locale=os.environ.get("YOUTUBE_BROWSER_LOCALE", "en-US"),
+                storage_state=str(state_path),
+                viewport={"width": 1440, "height": 1000},
+                timezone_id=os.environ.get("YOUTUBE_PUBLISH_TIMEZONE", "Asia/Jakarta"),
+            )
+            page = context.new_page()
+        install_context_dialog_guard(context)
+        install_browser_dialog_guard(page)
+        page_activity = None
+        try:
+            if using_cdp:
+                page_activity = start_background_page_activity(page)
+            goto_studio(page, studio_url=args.studio_url)
+            ensure_logged_in(page)
+            ensure_target_identity(
+                page,
+                args.target_channel,
+                args.target_email,
+                args.target_channel_id,
+            )
+            result = make_existing_video_private(page, args.video_url)
+            page.context.storage_state(path=str(state_path))
+        finally:
+            stop_background_page_activity(page_activity)
+            if using_cdp:
+                close_upload_tab(page, force=True)
+            else:
+                context.close()
+                browser.close()
+    log(f"VIDEO_URL: {result['video_url']}")
+
+
 def run_verify_upload(args: argparse.Namespace) -> None:
     """Recover a post-save upload without selecting the local file again."""
     require_reviewed_upload_metadata(args.title, getattr(args, 'description', ''))
@@ -8586,6 +8935,21 @@ def build_parser() -> argparse.ArgumentParser:
     verify_upload.add_argument("--timeout", type=int, default=120)
     verify_upload.add_argument("--headless", action=argparse.BooleanOptionalAction, default=None)
 
+    make_private = subparsers.add_parser(
+        "make-private",
+        help="Paksa video tersimpan menjadi Private dan batalkan jadwal publikasinya.",
+    )
+    make_private.add_argument("--video-url", required=True)
+    make_private.add_argument("--state", default=str(DEFAULT_STATE_PATH))
+    make_private.add_argument("--target-channel", default=os.environ.get("YOUTUBE_TARGET_CHANNEL", "ryuundyofficial"))
+    make_private.add_argument("--target-email", default=DEFAULT_TARGET_EMAIL)
+    make_private.add_argument("--target-channel-id", default=DEFAULT_TARGET_CHANNEL_ID)
+    make_private.add_argument("--studio-url", default=DEFAULT_STUDIO_URL)
+    make_private.add_argument("--use-cdp", action="store_true")
+    make_private.add_argument("--cdp-url", default=DEFAULT_CDP_URL)
+    make_private.add_argument("--timeout", type=int, default=180)
+    make_private.add_argument("--headless", action=argparse.BooleanOptionalAction, default=None)
+
     upload = subparsers.add_parser("upload", help="Upload satu file video ke YouTube Studio.")
     upload.add_argument("video")
     upload.add_argument("--state", default=str(DEFAULT_STATE_PATH))
@@ -8653,6 +9017,8 @@ def main() -> int:
             run_check_login(args)
         elif args.command == "verify-upload":
             run_verify_upload(args)
+        elif args.command == "make-private":
+            run_make_private(args)
         elif args.command == "upload":
             run_upload(args)
         else:  # pragma: no cover

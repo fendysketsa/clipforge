@@ -64,6 +64,16 @@ export function CronActivity({ schedule, receivedAt, refreshFailed }: Props) {
             </div>
           ) : null}
           {schedule && !schedule.enabled && view.busy ? <p>Peluncuran cron baru nonaktif; pekerjaan ini tetap diselesaikan.</p> : null}
+          {schedule?.niche_permission_drafts?.map(draft => (
+            <details key={draft.source_url} className="cronActivityDetails">
+              <summary>Draf izin cuplikan · {draft.source_url.split("v=")[1]} <ChevronDown size={13} aria-hidden="true" /></summary>
+              <div>
+                <strong>{draft.subject}</strong>
+                <p>{draft.body}</p>
+                <a href={draft.channel_contact_page} target="_blank" rel="noreferrer">Halaman kontak kanal sumber</a>
+              </div>
+            </details>
+          ))}
           <details className="cronActivityDetails">
             <summary>Detail pemeriksaan <ChevronDown size={13} aria-hidden="true" /></summary>
             <div>

@@ -23,6 +23,7 @@ import youtube_community_content as content
 import youtube_community_engagement as engagement
 
 VERSION = 1
+CATCH_UP_VERSION = 1
 TARGET_ID = 'UCAOZF9Qzj6DYoXKtLnP4UUQ'
 TARGET_HANDLE = 'ryuundy88'
 TARGET_URL = f'https://www.youtube.com/@{TARGET_HANDLE}/community'
@@ -59,6 +60,14 @@ def following_slot(config, current):
         hour=hour, minute=minute, second=0, microsecond=0).isoformat()
 
 
+def catch_up_hours(data, current):
+    saved = data.get('catch_up')
+    if saved:
+        return saved['interval_hours']
+    original_day = parse(data['next_due_at']).astimezone(ZONE).date()
+    return max(0, (current.astimezone(ZONE).date() - original_day).days)
+
+
 class Store:
     def __init__(self, path):
         self.path = Path(path)
@@ -87,6 +96,12 @@ class Store:
             raise ValueError('Ledger Community tidak valid; jangan hapus identitas remote.')
         settings(data['config'])
         parse(data['next_due_at'])
+        if 'catch_up' in data:
+            recovery = data['catch_up']
+            if (not isinstance(recovery, dict) or type(recovery.get('interval_hours')) is not int
+                    or recovery['interval_hours'] < 1 or not isinstance(recovery.get('not_before'), str)):
+                raise ValueError('Jadwal susulan Community tidak valid; publikasi ditahan.')
+            parse(recovery['not_before'])
         for key, row in data['posts'].items():
             if not re.fullmatch(r'[a-f0-9]{24}', key) or not isinstance(row, dict):
                 raise ValueError('Identitas slot Community tidak valid.')
@@ -107,13 +122,15 @@ class Store:
 
 
 class Runner:
-    def __init__(self, api, store, *, publisher=None, verifier=None, engager=None):
+    def __init__(self, api, store, *, publisher=None, verifier=None, finder=None, engager=None):
         self.api, self.store = api, store
         if publisher is None or verifier is None:
             import youtube_community_browser as browser
             publisher = publisher or browser.publish
             verifier = verifier or browser.verify
+            finder = finder or browser.find_published
         self.publisher, self.verifier = publisher, verifier
+        self.finder = finder
         self.engager = engager
         self.stop = threading.Event()
         self.thread = None
@@ -141,9 +158,15 @@ class Runner:
         posts = sorted(data['posts'].values(), key=lambda row: row['due_at'], reverse=True)
         next_post = next((row for row in posts if row['due_at'] == data['next_due_at']
                           and row['status'] not in {'published', 'rescheduled'}), None)
+        recovery = data.get('catch_up') or {}
+        next_attempt = max(parse(data['next_due_at']), parse(recovery.get('not_before', data['next_due_at'])))
+        if next_post and next_post.get('retry_at') and not next_post.get('submission_started'):
+            next_attempt = max(next_attempt, parse(next_post['retry_at']))
         return dict(version=VERSION, platform='youtube', target_handle=TARGET_HANDLE,
                     target_channel_id=TARGET_ID, target_url=TARGET_URL,
                     config=settings(data['config']), next_due_at=data['next_due_at'],
+                    catch_up_version=CATCH_UP_VERSION, next_attempt_at=next_attempt.isoformat(),
+                    catch_up_interval_hours=catch_up_hours(data, now()),
                     scheduler_running=bool(self.thread and self.thread.is_alive()),
                     message=self.message, reference_count=len(content.TOPICS),
                     duplicate_guard=True, original_images=True,
@@ -176,7 +199,9 @@ class Runner:
             if row.get('submission_started'):
                 raise ValueError('Aset kiriman belum terkonfirmasi hilang; cocokkan remote terlebih dahulu.')
         if row is None:
-            planned = content.plan(self.history(data))
+            pending = {old.get('topic_key') for old in data['posts'].values()
+                       if old.get('submission_started') and not old.get('upload_confirmed')}
+            planned = content.plan(self.history(data), excluded=pending)
             row = dict(id=key, due_at=data['next_due_at'], created_at=now().isoformat(),
                        topic_key=planned['key'], title=planned['title'],
                        caption=planned['caption'], content=planned, status='rendering',
@@ -204,20 +229,34 @@ class Runner:
                     if row['due_at'] == data['next_due_at'] and not row.get('submission_started'):
                         row['status'] = 'rescheduled'
                 data['next_due_at'] = following_slot(config, now())
+                data.pop('catch_up', None)
             data['config'] = config
             self.store.save(data)
         return self.state()
 
+    def advance_calendar(self, data, slot, current, last_submission):
+        hours = catch_up_hours(data, current)
+        next_due = following_slot(settings(data['config']), slot)
+        resume_at = last_submission + timedelta(hours=hours)
+        data['next_due_at'] = next_due
+        if hours and parse(next_due) <= max(current, resume_at):
+            data['catch_up'] = {'interval_hours': hours, 'not_before': resume_at.isoformat()}
+        else:
+            data.pop('catch_up', None)
+
     def complete(self, data, row, result, current):
         from youtube_community_browser import valid_post_url
         if (not row.get('submission_started') or result.get('upload_confirmed') is not True or not valid_post_url(result.get('post_url', ''))
-                or result.get('target_channel_id') != TARGET_ID):
+                or result.get('target_channel_id') != TARGET_ID
+                or any(other['id'] != row['id'] and other.get('post_url') == result['post_url']
+                       for other in data['posts'].values())):
             raise ValueError('Bukti posting Community belum lengkap; jangan kirim ulang.')
         row.update(status='published', upload_confirmed=True, post_url=result['post_url'],
                    published_at=current.isoformat(), message='Posting terkonfirmasi di channel target.')
         if row.get('engagement', {}).get('version') == engagement.VERSION:
             row['engagement']['post_url'] = result['post_url']
-        data['next_due_at'] = following_slot(settings(data['config']), current)
+        if row['due_at'] == data['next_due_at']:
+            self.advance_calendar(data, parse(row['due_at']), current, current)
         self.store.save(data)
 
     def reconcile(self, key, post_url=''):
@@ -238,6 +277,7 @@ class Runner:
             return self.public_row(row)
 
     def tick(self, current=None):
+        live_tick = current is None
         current = current or now()
         with self.store.exclusive():
             data = self.store.read()
@@ -249,15 +289,45 @@ class Runner:
                     self.prepare_locked(data)
                 self.message = 'Otomasi Community dijeda.'
                 return
+            checked_remote = False
             for old in data['posts'].values():
                 if old.get('submission_started') and not old.get('upload_confirmed'):
-                    old['status'] = 'needs_review'
-                    self.store.save(data)
-                    self.message = 'Cocokkan posting yang belum terkonfirmasi sebelum kiriman berikutnya.'
-                    return
+                    if old.get('status') != 'needs_review':
+                        old['status'] = 'needs_review'
+                        self.store.save(data)
+                    can_verify = old.get('post_url') or self.finder is not None
+                    if (can_verify and not checked_remote
+                            and (not old.get('verification_retry_at') or current >= parse(old['verification_retry_at']))):
+                        checked_remote = True
+                        try:
+                            with self.api.social_upload_turn():
+                                if old.get('post_url'):
+                                    result = self.verifier(old['post_url'], old['caption'])
+                                else:
+                                    known_urls = {row.get('post_url') for row in data['posts'].values()}
+                                    result = self.finder(old['caption'], known_urls)
+                            if result:
+                                self.complete(data, old, result, now() if live_tick else current)
+                                self.message = 'Posting sebelumnya berhasil diverifikasi di YouTube. Jadwal dilanjutkan.'
+                                return
+                        except Exception as exc:
+                            old['message'] = str(exc)[:500]
+                        old['verification_retry_at'] = (current + timedelta(minutes=30)).isoformat()
+                        self.store.save(data)
+                    if old['due_at'] == data['next_due_at']:
+                        slot = parse(old['due_at'])
+                        if current < parse(following_slot(settings(data['config']), slot)):
+                            self.message = 'Menunggu pencocokan posting sebelumnya atau jadwal berikutnya.'
+                            return
+                        submitted_at = parse(old['submitted_at']) if old.get('submitted_at') else current
+                        self.advance_calendar(data, slot, current, submitted_at)
+                        self.store.save(data)
             row = self.prepare_locked(data)
             if current < parse(data['next_due_at']):
                 self.message = 'Gambar dan caption siap. Menunggu jadwal WIB.'
+                return
+            if (recovery := data.get('catch_up')) and current < parse(recovery['not_before']):
+                self.message = f"Jadwal susulan menunggu jeda {recovery['interval_hours']} jam."
                 return
             if row.get('attempts', 0) >= 3:
                 self.message = 'Tiga percobaan sebelum Post gagal. Periksa sesi YouTube.'
@@ -273,7 +343,7 @@ class Runner:
 
             def before_submit():
                 # Must reach disk before clicking Post, including uncertain network outcomes.
-                row.update(submission_started=True, submitted_at=current.isoformat())
+                row.update(submission_started=True, submitted_at=(now() if live_tick else current).isoformat())
                 self.store.save(data)
 
             def remote_identity(url):
@@ -284,7 +354,7 @@ class Runner:
                 with self.api.social_upload_turn():
                     result = self.publisher(path, row['caption'], before_submit=before_submit,
                                             remote_identity=remote_identity)
-                self.complete(data, row, result, current)
+                self.complete(data, row, result, now() if live_tick else current)
                 self.message = 'Posting Community terkonfirmasi.'
             except Exception as exc:
                 row.update(status='needs_review' if row['submission_started'] else 'retry_wait',

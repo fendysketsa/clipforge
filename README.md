@@ -1080,6 +1080,17 @@ While the guard is active:
   to Private with `publish_at` cleared right before the uploader starts.
   Original-only jobs (`long_animate`, story renders with no source URL) are
   unaffected.
+- A saved Studio schedule that already went live is not fixed by admission
+  checks. While the guard is active the backend runs a resumable sweep
+  (`run_strike_guard_private_demotion_once`) over confirmed uploads whose
+  `publish_at` is still ahead of the clock or whose video id is listed in
+  `backend/data/copyright_hold_*.json`. Each item is demoted with
+  `youtube_uploader.py make-private` on the same video id, verified by reload,
+  and only then marked `cancelled` with `publish_at` cleared. It never
+  re-uploads, never edits metadata and never deletes a video.
+  `GET /api/channel-safety/status` → `scheduled_demotion` shows the current
+  batch counters; `YOUTUBE_STRIKE_DEMOTION_BATCH` and
+  `YOUTUBE_STRIKE_DEMOTION_INTERVAL_SECONDS` bound the load.
 - `GET /api/channel-safety/status` returns the state (`off`, `active`,
   `expired`), remaining days, claimant and policy without touching renders.
 

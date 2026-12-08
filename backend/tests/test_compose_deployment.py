@@ -143,6 +143,7 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
               'yt-retention','yt-shorts','yt-seo','yt-chapters','yt-audit')]},
       '/api/ai-office/youtube-decisions':[],
       '/api/runtime/optimization':{'version':1,'dashboard_upload_view':True,'youtube_source_rights_by_video':True,'youtube_ai_operator_decision':True,
+          'cron_niche_production_by_rights':True,
           'youtube_short_editorial_followup':True,
           'full_upload_evidence_preserved':True,'owned_render_sessions':True,
           'native_checkpoint_json':True,'daily_plan_projection':True,
@@ -152,6 +153,7 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
       '/api/facebook/config':{'version':1,'monetization_version':1,'autopilot_version':1,'activity_version':1,'bonus_priority_version':1,'creative_policy_version':2,'local_cleanup_version':1,'educational_motion_version':1,'originals_request_version':1,'original_renderer':{'engine':'motlab','version':1},'education_catalogue_version':1,'upload_retry_policy_version':1,'target_seconds':120,'max_seconds':130,'target_email':'fendysketsa@gmail.com'},
       '/api/facebook/autopilot':{'version':1,'scheduler_running':True},
       '/api/youtube/community':{'version':1,'platform':'youtube',
+          'catch_up_version':1,
           'target_channel_id':'UCAOZF9Qzj6DYoXKtLnP4UUQ','scheduler_running':True,
           'duplicate_guard':True,'original_images':True,'image_style_version':2,
           'engagement_version':1,'engagement_duplicate_guard':True},
@@ -254,7 +256,7 @@ fs.writeFileSync('.next/BUILD_ID','build-a');
 const js='jobDirectorRecovery history-four-columns jobPlatformQueue /reconcile dijadwalkan ulang otomatis pengaturan privasi tertunda jobAutomaticHandling Percepat pemeriksaan Terjadwal otomatis cronActivityHeading Detail pemeriksaan cronDailyLanes studioSidebar studioQueueRow connectionCard studioThemeToggle fbWorkspace facebook/uploads Facebook Reels fbControlGrid fbAutopilot facebook/autopilot facebook/storage/cleanup fbStorage Antrean produksi & upload Buat Reel baru Tonton preview fbSeriesPicker Tema animasi Gunakan tema untuk jadwal overviewMetrics overviewRecentRow Semua produksi, satu tempat. Buka navigasi Penanganan otomatis aktif /api/uploads/attention Sedang dipulihkan Rincian percobaan sebelumnya Klip yang ditolak dibersihkan otomatis officeHQ /api/ai-office officeFloorRooms officeIncidentBoard officeWorkBoard officeWorkTools AI Office 3D office3dFloor officeWalker officeDioramaStage officePersonLabel officeSpeech Antrean langsung RYUUNDY / CREATIVE STUDIO officeTodoBoard officeTodoList officeTodoMood To-do kantor data-urgency worldX worldZ Aktifkan gerak';
 const css='.outputWorkspacePane .jobList{grid-template-columns:repeat(4,minmax(0,1fr))}.clipGrid{grid-template-columns:repeat(3,minmax(0,1fr))}:root[data-theme=light]{color-scheme:light}';
 const shell='studioSidebar overviewMetrics Buka navigasi';
-const panels=js+' cacheMaintenancePanel /api/runtime/cache/cleanup felix_siauw_short Ust. Felix Siauw · Shorts jobTikTokPostReview Verifikasi posting ini';
+const panels=js+' cacheMaintenancePanel /api/runtime/cache/cleanup felix_siauw_short Ust. Felix Siauw · Shorts jobTikTokPostReview Verifikasi posting ini Jeda susulan';
 fs.writeFileSync('.next/static/app.js',shell);fs.writeFileSync('.next/static/panels.js',panels);fs.writeFileSync('.next/static/app.css',css);
 const deploy=require('./scripts/deployment-health.cjs');
 deploy.build();deploy.prepare();

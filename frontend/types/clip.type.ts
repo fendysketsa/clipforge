@@ -882,6 +882,12 @@ export type AutoViralScheduleStatus = {
   upload_queue?: Record<"youtube" | "tiktok", { queued: number; running: number }>;
   last_run_status?: string | null;
   last_run_message?: string | null;
+  niche_permission_drafts?: {
+    source_url: string;
+    channel_contact_page: string;
+    subject: string;
+    body: string;
+  }[];
   enabled: boolean;
   interval_hours: number;
   run_on_startup: boolean;

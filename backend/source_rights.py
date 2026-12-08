@@ -31,17 +31,23 @@ def youtube_source_rights_issue(
     youtube, optional UTC/offset expires_at, and optional revoked=true.
     A public CC label, a checkbox, and an editorial score are not evidence here.
     """
+    return None if youtube_source_rights_record(url, records_path=records_path, now=now) else YOUTUBE_RIGHTS_HOLD
+
+
+def youtube_source_rights_record(
+    url: str, *, records_path: Path | None = None, now: datetime | None = None,
+) -> dict[str, Any] | None:
     identity = source_id(url)
-    if not re.fullmatch(r"[A-Za-z0-9_-]{11}", identity):
-        return YOUTUBE_RIGHTS_HOLD
+    if not re.fullmatch(r"[A-Za-z0-9_-]{11}", identity) or identity in NO_MEDIA_REUSE_VIDEO_IDS:
+        return None
     try:
         data = json.loads((records_path or YOUTUBE_RIGHTS_RECORDS).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return YOUTUBE_RIGHTS_HOLD
+        return None
     sources = data.get("sources") if isinstance(data, dict) and data.get("version") == 1 else None
     entry = sources.get(identity) if isinstance(sources, dict) else None
     if not isinstance(entry, dict) or entry.get("revoked"):
-        return YOUTUBE_RIGHTS_HOLD
+        return None
     reference = entry.get("evidence_reference")
     platforms = entry.get("platforms")
     channel_id = entry.get("channel_id")
@@ -53,16 +59,16 @@ def youtube_source_rights_issue(
         or not isinstance(channel_id, str) or not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", channel_id)
         or channel_id in reference_only_source_channel_ids() | NO_MEDIA_REUSE_CHANNEL_IDS
     ):
-        return YOUTUBE_RIGHTS_HOLD
+        return None
     expires = entry.get("expires_at")
     if expires is not None:
         try:
             expires_at = datetime.fromisoformat(expires)
         except (TypeError, ValueError):
-            return YOUTUBE_RIGHTS_HOLD
+            return None
         if expires_at.utcoffset() is None or expires_at <= (now or datetime.now(timezone.utc)):
-            return YOUTUBE_RIGHTS_HOLD
-    return None
+            return None
+    return entry
 
 
 SOURCE_RIGHTS_REUPLOAD_PATTERNS = (

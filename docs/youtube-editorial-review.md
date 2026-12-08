@@ -23,6 +23,16 @@ Simpan bukti di direktori privat `backend/data`. Simpan dokumen izin asli secara
 
 - `youtube_source_rights.json` memakai `version: 1` dan peta `sources` dengan ID video sumber sebagai kunci. Untuk tiap sumber isi `channel_id`, `basis` (`ownership`, `written_permission`, atau `verified_license`), `evidence_reference`, `audio_visual_commercial: true`, dan `platforms` yang memuat `youtube`. Jika berlaku, isi `expires_at` dengan zona waktu atau set `revoked: true`.
 
+## Eksperimen niche cron
+
+Cron menguji satu Short saat pertama mencoba tema atau mengambil subniche dari radar bulanan. Untuk tema yang sesuai dengan fiksi, Agent mengutamakan naskah, visual, dan audio baru dari generator cerita. Slot yang tersedia dan bukti komersial provider pada `AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE` menentukan kesiapan jalur ini.
+
+Cuplikan memerlukan catatan izin per video dengan `allow_derivatives: true` dan ID kanal yang cocok dengan metadata. Untuk `verified_license`, isi `license_url` dengan URL CC BY, misalnya `https://creativecommons.org/licenses/by/4.0/`. Catat bukti bahwa lisensi berlaku atas materi audio dan visual yang dipakai. Untuk sumber berlisensi standar, `written_permission` memerlukan izin edit, publikasi ulang, dan monetisasi YouTube dari pemegang hak. Agent menambahkan atribusi CC BY dan merender penjelasan orisinal. Hasil tetap mengikuti QC dan keputusan upload di Kantor AI.
+
+Jika pemegang hak memberikan file asli, simpan sebagai `backend/data/niche_source_media/<ID-video>.mp4` dan catat SHA-256 file pada `local_media_sha256`. Worker mencocokkan hash sebelum memakai file. Pengambilan otomatis lewat jalur YouTube memerlukan `youtube_download_evidence_reference` yang merujuk bukti otorisasi unduhan sesuai ketentuan layanan YouTube.
+
+Saat guard strike aktif, jalur cuplikan eksperimen ditahan. Jika guard mengizinkan pencarian dan bukti belum tersedia, Agent menyimpan draf dan halaman kontak kanal di Aktivitas Cron. Izin tertulis yang diterima dapat dicatat di ledger agar sumber bisa dinilai lagi pada giliran berikutnya.
+
 Keputusan tersimpan di catatan upload. Jika hasil final, thumbnail, metadata, tujuan, atau jadwal berubah, kandidat memerlukan review dan keputusan baru. Pemeriksaan Studio dan kebijakan YouTube tetap berlaku untuk tiap video dan channel.
 
 [Hak Cipta di YouTube](https://support.google.com/youtube/answer/2797466?hl=id) · [Kebijakan monetisasi YouTube](https://support.google.com/youtube/answer/1311392?hl=id)
