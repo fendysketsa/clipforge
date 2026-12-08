@@ -85,6 +85,26 @@ def test_broken_graph_is_repaired_without_dangling_relations():
     assert all(edge['from'] in ids and edge['to'] in ids for edge in scene['relations'])
 
 
+def test_scene_drops_decorative_moon_and_keeps_the_actual_mechanism():
+    sentence = 'Selama dua bulan, pompa mengalirkan air ke tangki, termasuk pada malam hari.'
+    raw = {'objects': [{'id': 'moon', 'kind': 'moon'}, {'id': 'pump', 'kind': 'gear', 'label': 'Pompa'},
+                       {'id': 'tank', 'kind': 'box', 'label': 'Tangki'}], 'focus': 'moon',
+           'relations': [{'from': 'moon', 'to': 'pump'}, {'from': 'pump', 'to': 'tank', 'label': 'aliran air'}]}
+    scene = presenter.validate_presenter_scene(raw, visual='machine', sentence=sentence, source=sentence)
+    assert [obj['id'] for obj in scene['objects']] == ['pump', 'tank']
+    assert scene['relations'] == [{'from': 'pump', 'to': 'tank', 'label': 'aliran air', 'kind': 'flow'}]
+    assert scene['focus'] == 'pump'
+
+
+def test_scene_keeps_the_moon_when_the_source_discusses_its_orbit():
+    sentence = 'Bulan mengorbit Bumi dan memantulkan sinar Matahari.'
+    raw = {'objects': [{'id': 'moon', 'kind': 'moon'}, {'id': 'earth', 'kind': 'globe'},
+                       {'id': 'sun', 'kind': 'sun'}], 'focus': 'moon'}
+    scene = presenter.validate_presenter_scene(raw, visual='concept', sentence=sentence, source=sentence)
+    assert [obj['kind'] for obj in scene['objects']] == ['moon', 'globe', 'sun']
+    assert scene['focus'] == 'moon'
+
+
 def test_model_failure_falls_back_without_losing_article_conclusion(monkeypatch):
     def fail(*_args, **_kwargs):
         raise ConnectionError('offline')

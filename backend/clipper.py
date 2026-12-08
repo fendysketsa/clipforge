@@ -21891,6 +21891,7 @@ def render_animated_script(
 
 def main() -> int:
     args = parse_args()
+    local_cron_story = os.environ.get('CLIPFORGE_CRON_LIFE_STORY') == 'true'
     if os.environ.get("CLIPFORGE_FACEBOOK_NICHE"):
         args.clip_mode = "short"
         args.min, args.max = 25.0, min(55.0, max(26.0, args.max))
@@ -21981,7 +21982,7 @@ def main() -> int:
         )
         os.environ["LONG_ANIMATE_TARGET_DURATION_SECONDS"] = f"{target_duration:g}"
         os.environ["LONG_ANIMATE_OUTPUT_ASPECT_RATIO"] = "9:16" if quick_hypit else args.long_animate_output_aspect
-        if not quick_hypit and (
+        if not local_cron_story and not quick_hypit and (
             not args.ai_enabled or not args.ai_base_url or not args.ai_model
         ):
             console.print(
@@ -22043,6 +22044,12 @@ def main() -> int:
             console.print("[red]File naskah Long Animate tidak ditemukan.[/red]")
             return 2
         script = script_path.read_text(encoding="utf-8").strip()
+        if local_cron_story:
+            from cron_local_story import render as render_local_cron_story
+            output = render_local_cron_story(script, root, emit_progress)
+            emit_progress(100, "complete", "Cerita cron lokal lolos QC dan siap masuk review ClipForge")
+            console.print(f"[green]Done.[/green] Exported: {output}")
+            return 0
         if not is_hypit_quick_prompt(script) and (len(script) < 60 or len(script.split()) < 12):
             console.print(
                 "[red]Jalan cerita terlalu pendek. Gunakan minimal 60 karakter dan 12 kata.[/red]"

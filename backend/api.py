@@ -492,11 +492,7 @@ def daily_cron_plan_enabled() -> bool:
 
 
 def daily_cron_targets() -> dict[str, int]:
-    if channel_safety.strike_guard_active():
-        return {"scheduled_short": 0, "private_short": 2, "long": 0}
-    return {"scheduled_short": max(0, min(30, env_int("AUTO_VIRAL_DAILY_SCHEDULED_SHORT_TARGET", 24))),
-            "private_short": max(0, min(10, env_int("AUTO_VIRAL_DAILY_PRIVATE_SHORT_TARGET", 4))),
-            "long": max(0, min(3, env_int("AUTO_VIRAL_DAILY_LONG_UPLOAD_TARGET", 2)))}
+    return daily_cron_plan.targets(recovery=channel_safety.strike_guard_active())
 
 
 def youtube_public_daily_limit() -> int:
@@ -7324,6 +7320,11 @@ def youtube_monetization_preflight_issue(job: ClipJob, clip: ClipFile) -> str | 
         )
         if story_issue:
             return story_issue
+        if job.request.scheduled_editorial_context.get('local_production'):
+            proof = sidecar.get('local_production') or {}
+            path = output_path_from_url(clip.url)
+            if not proof or path is None or not path.is_file() or proof.get('media_sha256') != file_sha256(path):
+                return 'Hasil cerita cron lokal berubah setelah QC atau belum mempunyai bukti digital.'
     if job.request.scheduled_director_effects:
         accents = sidecar.get("cron_director_effects") or {}
         if not (accents.get("rendered") is True and isinstance(accents.get("cue_count"), int)
@@ -18215,6 +18216,7 @@ def run_job(job_id: str) -> None:
                 failure_reason = friendly_error or f"clipper.py exited with code {code}"
             preserve_partial_render = (
                 had_rendered_clips
+                or request.scheduled_original_story
                 or (
                     request.clip_mode == "long_animate"
                     and is_hypit_quick_prompt(request.script_text)
@@ -18247,6 +18249,7 @@ def run_job(job_id: str) -> None:
         preserve_director_recovery_evidence(job_id, output_root)
         preserve_partial_render = (
             any(output_root.rglob("clips/*.mp4"))
+            or request.scheduled_original_story
             or (
                 request.clip_mode == "long_animate"
                 and is_hypit_quick_prompt(request.script_text)
@@ -27130,27 +27133,26 @@ def get_cron_editorial_policy() -> dict[str, Any]:
 def cron_life_story_status() -> dict[str, Any]:
     enabled = env_bool('AUTO_VIRAL_CRON_LIFE_STORY_ENABLED', False)
     recovery = channel_safety.strike_guard_active()
-    proof = os.environ.get('AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE', '').strip()
-    motion_configured = os.environ.get("LONG_ANIMATE_STORYBOARD_VIDEO_PROVIDER", "").strip().casefold() == "free_hybrid"
+    from cron_local_story import MODEL, capabilities
+    local = capabilities() if enabled else {'ready': False, 'reason': 'disabled'}
     try:
         state = cron_life_story.read(JOBS_PATH.parent / 'cron_life_stories.json')
         error = None
     except (OSError, ValueError, TypeError):
         state, error = {'episodes': {}}, 'ledger_unavailable'
-    status = "ready"
-    if recovery and not motion_configured:
-        status = "waiting_for_original_motion"
-    if len(proof.split()) < 3:
-        status = "waiting_for_provider_rights"
-    return dict(version=1, scope='cron_only', enabled=enabled,
-        series=cron_life_story.SERIES, provider_rights_ready=len(proof.split()) >= 3,
-        original_motion_configured=motion_configured,
-        state='disabled' if not enabled else error or status,
+    unused = len(cron_life_story.unused_local_episodes(state))
+    ready = bool(local['ready'] and (unused or local.get('adaptive_model_ready')))
+    reason = 'waiting_for_local_ollama' if local['ready'] and not ready else local['reason']
+    return dict(version=1, scope='cron_only', enabled=enabled, local_only=True,
+        series=cron_life_story.SERIES, provider_rights_ready=ready, unused_local_episodes=unused,
+        original_motion_configured=local['ready'], local_model=MODEL,
+        adaptive_model_ready=local.get('adaptive_model_ready', False),
+        vision_review_enabled=local.get('vision_review_enabled', False),
+        state='disabled' if not enabled else error or reason,
         daily_attempt_limit=max(0, min(2, env_int('AUTO_VIRAL_CRON_LIFE_STORY_DAILY_LIMIT', 2))),
         attempts_today=sum(r.get('day') == cron_life_story.today() for r in state['episodes'].values()),
         quota_lane='private_short' if recovery else 'scheduled_short', manual_requests_modified=False,
-        automatic_fallback='standard_cron' if enabled and len(proof.split())<3 and not recovery else None,
-        fallback_active=bool(enabled and len(proof.split())<3 and auto_viral_schedule_enabled() and not recovery),
+        automatic_fallback=None, fallback_active=False,
         restart_duplicate_guard=True, upload_quality_gates_preserved=True)
 
 
@@ -27169,10 +27171,11 @@ def scheduled_cron_life_story_request() -> AutoViralRequest | None:
     state = cron_life_story.read(JOBS_PATH.parent / 'cron_life_stories.json')
     if not cron_life_story.due(state, plan, status['daily_attempt_limit'], lane=status['quota_lane']):
         return None
+    from cron_local_story import MIN_SECONDS, MAX_SECONDS
     return AutoViralRequest(cron_original_story=True, cron_theme_key=cron_life_story.THEME,
         cron_daily_lane=status['quota_lane'], cron_production_day=plan['day'],
         theme_focus=cron_life_story.SERIES, video_count=1, clips_per_video=1, top=1,
-        min_duration=25 if recovery else 60, max_duration=60 if recovery else 120,
+        min_duration=MIN_SECONDS, max_duration=MAX_SECONDS,
         create_paired_long_video=False,
         auto_upload_youtube=(env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE', False)
                              and not channel_safety.emergency_stop_active()),

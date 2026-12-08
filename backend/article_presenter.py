@@ -17,6 +17,14 @@ OBJECT_KINDS = frozenset({
 })
 LAYOUTS = frozenset({"process", "cause_effect", "comparison", "cycle", "focus", "ecosystem"})
 ACTIONS = frozenset({"idle", "pulse", "sway", "grow", "shake", "float", "rotate", "fade"})
+SKY_OBJECT_CONTEXT = {
+    "sun": re.compile(r"\b(?:matahari|daylight|sunlight|solar|cahaya surya)\b", re.I),
+    "moon": re.compile(
+        r"\b(?:moon|lunar|gerhana bulan|(?:fase|permukaan|cahaya|orbit) bulan|"
+        r"bulan (?:purnama|sabit|mengorbit|terbit|tampak|dan bumi)|bumi dan bulan)\b", re.I,
+    ),
+    "cloud": re.compile(r"\b(?:awan|clouds?|mendung|hujan|kondensasi)\b", re.I),
+}
 
 PRESENTER_INSTRUCTION = """Anda presenter edukasi dan sutradara ilustrasi. Ubah ARTIKEL menjadi
 presentasi visual yang menjelaskan dengan jelas, bukan membaca artikel atau menempelkan paragraf.
@@ -28,10 +36,13 @@ persis dari artikel minimal tiga kata. Hubungkan penjelasan seperti seorang pres
 Judul adegan 2-6 kata. Hook mengantar topik; payoff merangkum jawaban, tanpa ajakan like/komentar wajib.
 
 Untuk setiap ide, tentukan subjek, kondisi awal, perubahan yang terlihat, hasil, dan fokus penonton.
-scene adalah gambar penjelas dengan 2-5 objek yang saling berhubungan. Jangan gunakan tumpukan kartu
-teks atau simbol bintang generik. Pertahankan identitas objek ketika kondisinya berubah. Misalnya
-daun menyerap gas: tampilkan daun dan gas, hubungkan panah masuk/keluar; RAM penuh: tampilkan chip
-dan aplikasi yang membebani; hujan malam: awan, air, bulan, dan tumbuhan bergerak sesuai situasi.
+Tentukan tempat, waktu, atau fase proses jika sumber menyebutnya atau jika fase itu menjelaskan urutan.
+Gunakan penanda dari situasi tersebut dan tampilkan tahap perubahan saat narasi membahasnya.
+Scene adalah gambar penjelas dengan 2-5 objek yang saling berhubungan. Pertahankan identitas dan posisi
+objek saat kondisinya berubah. Daun dan partikel gas bisa menunjukkan arah pertukaran gas. Chip dan
+aplikasi bisa menunjukkan beban memori. Utamakan benda yang membantu penonton memahami prosesnya.
+Tampilkan bulan hanya jika adegan benar-benar membahas bulan. Kata 'malam' sendiri cukup ditunjukkan
+lewat waktu atau cahaya tempat tersebut. Pakai latar dan cuaca hanya selama menjelaskan isi sumber.
 Pilih layout process, cause_effect, comparison, cycle, focus, atau ecosystem. Pilih kind objek dari:
 leaf, tree, sun, moon, cloud, water, gas, energy, phone, chip, battery, storage, app, server, network,
 person, group, house, school, book, car, gear, factory, coin, shield, clock, magnifier, globe, flower,
@@ -58,6 +69,8 @@ SCENE_INSTRUCTION = """Anda ilustrator presentasi edukasi. Buat SATU gambar penj
 NARASI yang diberikan, bukan naskah video. Narasi adalah satu-satunya sumber klaim adegan ini.
 Pilih 2-5 objek dan hubungkan panah yang menunjukkan tepat apa yang masuk, keluar, berubah,
 atau terpengaruh. Nama gas, arah gerak, objek, dan tindakan harus sesuai narasi, bukan contoh lain.
+Tunjukkan tempat, waktu, atau fase yang relevan dengan penanda dari narasi. Pakai objek yang dibutuhkan
+untuk melihat aksi. Bulan, matahari, dan awan harus relevan dengan topik adegan ini.
 Pakai kind dari: """ + ', '.join(sorted(OBJECT_KINDS)) + """.
 Objek custom memerlukan svg inert viewBox='0 0 160 160' berisi bentuk/path saja, tanpa teks,
 URL, script, event, gambar eksternal atau foreignObject. Objek biasa tidak perlu SVG.
@@ -119,7 +132,7 @@ def _fallback_scene(visual: str, sentence: str) -> dict:
     templates = {
         "photosynthesis": ([('sun', 'Matahari'), ('leaf', 'Daun'), ('gas', 'Karbon dioksida'), ('gas', 'Oksigen')], [(0, 1, 'cahaya'), (2, 1, 'masuk'), (1, 3, 'keluar')], 'ecosystem'),
         "plant_respiration": ([('gas', 'Oksigen'), ('tree', 'Tumbuhan'), ('energy', 'Energi')], [(0, 1, 'digunakan'), (1, 2, 'menghasilkan')], 'process'),
-        "plant_day_night": ([('sun', 'Siang'), ('tree', 'Tumbuhan'), ('moon', 'Malam')], [(0, 1, 'tetap bernapas'), (2, 1, 'tetap bernapas')], 'ecosystem'),
+        "plant_day_night": ([('clock', 'Siang'), ('tree', 'Tumbuhan'), ('clock', 'Malam')], [(0, 1, 'tetap bernapas'), (2, 1, 'tetap bernapas')], 'ecosystem'),
         "stomata": ([('leaf', 'Daun'), ('stomata', 'Stomata'), ('gas', 'Pertukaran gas')], [(0, 1, 'permukaan'), (1, 2, 'melalui pori')], 'process'),
         "plant_life": ([('tree', 'Tumbuhan'), ('leaf', 'Daun')], [(0, 1, '')], 'ecosystem'),
         "phone": ([('phone', 'Ponsel'), ('storage', 'Penyimpanan')], [(0, 1, '')], 'focus'),
@@ -146,6 +159,7 @@ def validate_presenter_scene(raw: object, *, visual: str, sentence: str, source:
         return fallback
     objects = []
     seen = set()
+    grounded_context = f"{sentence} {source}"
     for item in raw['objects'][:5]:
         if not isinstance(item, dict):
             continue
@@ -153,6 +167,8 @@ def validate_presenter_scene(raw: object, *, visual: str, sentence: str, source:
         kind = str(item.get('kind', ''))
         svg = sanitize_object_svg(item.get('svg'))
         if not re.fullmatch(r'[a-zA-Z][\w-]{0,31}', identifier) or identifier in seen or kind not in OBJECT_KINDS or (kind == 'custom' and not svg):
+            continue
+        if kind in SKY_OBJECT_CONTEXT and not SKY_OBJECT_CONTEXT[kind].search(grounded_context):
             continue
         label = re.sub(r'\s+', ' ', str(item.get('label', ''))).strip()[:40]
         if _number_tokens(label) - _number_tokens(source):

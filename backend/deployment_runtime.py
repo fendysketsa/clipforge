@@ -15,6 +15,7 @@ import tempfile
 import time
 import urllib.request
 
+from daily_cron_plan import targets as cron_targets
 from ryuundy_editorial_themes import FELIX_SIAUW_THEME
 from upload_attention import TIKTOK_MEDIA_REVIEW_VERSION
 from facebook_activity import VERSION as FACEBOOK_ACTIVITY_VERSION
@@ -197,15 +198,26 @@ def backend_contract(base: str) -> dict:
             or (attention.get('enabled') and attention.get('worker_running') is not True)):
         raise RuntimeError('Automatic upload attention worker is not ready')
     config = get_json(base + '/api/tiktok/config')
+    safety = get_json(base + '/api/channel-safety/status')
+    recovery_active = safety.get('active')
+    recovery_plan = safety.get('recovery_plan') or {}
+    if (safety.get('recovery_policy_version') != 1 or type(recovery_active) is not bool
+            or recovery_plan.get('active') is not recovery_active
+            or recovery_plan.get('human_approval_required') is not True
+            or safety.get('scheduled_demotion', {}).get('scope') != 'copyright_hold_video_ids'):
+        raise RuntimeError('YouTube recovery policy is stale')
     schedule = get_json(base + '/api/automation/viral-cc/schedule')
-    if os.environ.get('AUTO_VIRAL_CRON_LIFE_STORY_ENABLED', '').lower() == 'true':
-        story = schedule.get('cron_life_story') or {}
+    story = schedule.get('cron_life_story') or {}
+    if story.get('enabled') or os.environ.get('AUTO_VIRAL_CRON_LIFE_STORY_ENABLED', '').strip().lower() in {'true', '1', 'yes', 'on'}:
+        expected_lane = 'private_short' if recovery_active else 'scheduled_short'
         if (story.get('version') != 1 or story.get('scope') != 'cron_only'
+                or story.get('local_only') is not True
                 or story.get('manual_requests_modified') is not False
-                or story.get('quota_lane') != 'scheduled_short'
+                or story.get('quota_lane') != expected_lane
                 or story.get('restart_duplicate_guard') is not True
-                or story.get('upload_quality_gates_preserved') is not True):
-            raise RuntimeError('Cron original life-story policy is stale')
+                or story.get('upload_quality_gates_preserved') is not True
+                or story.get('automatic_fallback') is not None or story.get('fallback_active') is not False):
+            raise RuntimeError(f'Cron original life-story policy is stale (expected lane: {expected_lane})')
     if schedule.get('activity_version') != 1 or not schedule.get('activity', {}).get('state'):
         raise RuntimeError('Cron activity reporting is stale')
     if schedule.get('daily_plan_version') != 1:
@@ -215,12 +227,17 @@ def backend_contract(base: str) -> dict:
             or schedule.get('short_schedule_timezone') != 'Asia/Jakarta'):
         raise RuntimeError('Seven-Short daily scheduling policy is stale')
     plan = schedule.get('daily_plan') or {}
-    if os.environ.get('AUTO_VIRAL_DAILY_PLAN_ENABLED', '').lower() == 'true' and (
-            not plan.get('enabled') or plan.get('timezone') != 'Asia/Jakarta'
-            or plan.get('total_target') != sum(int(os.environ.get(key, default)) for key, default in (
-                ('AUTO_VIRAL_DAILY_SCHEDULED_SHORT_TARGET', '24'),
-                ('AUTO_VIRAL_DAILY_PRIVATE_SHORT_TARGET', '0'), ('AUTO_VIRAL_DAILY_LONG_UPLOAD_TARGET', '3')))):
-        raise RuntimeError('Daily cron plan differs from Compose settings')
+    configured_plan = os.environ.get('AUTO_VIRAL_DAILY_PLAN_ENABLED')
+    if configured_plan is not None and plan.get('enabled') is not (configured_plan.strip().lower() in {'true', '1', 'yes', 'on'}):
+        raise RuntimeError('Daily cron plan activation differs from Compose settings')
+    if plan.get('enabled'):
+        reported_targets = {lane: details.get('target') for lane, details in (plan.get('lanes') or {}).items()}
+        expected_targets = (cron_targets(recovery=recovery_active) if recovery_active or configured_plan is not None
+                            else recovery_plan.get('daily_targets'))
+        if (not expected_targets or reported_targets != expected_targets or plan.get('timezone') != 'Asia/Jakarta'
+                or plan.get('total_target') != sum(expected_targets.values())
+                or (recovery_active and plan.get('long_production_enabled') is not False)):
+            raise RuntimeError(f'Daily cron targets differ from active policy (recovery={recovery_active})')
     expected = {'duplicate_guard_version': 2, 'cron_draft_policy': 'discard'}
     if any(config.get(key) != value for key, value in expected.items()):
         raise RuntimeError('TikTok duplicate or cron draft guard is stale')
@@ -292,11 +309,6 @@ def backend_contract(base: str) -> dict:
             or community.get('engagement_version') != 1
             or community.get('engagement_duplicate_guard') is not True):
         raise RuntimeError('YouTube Community scheduler or publication guard is not ready')
-    safety = get_json(base + '/api/channel-safety/status')
-    if (safety.get('recovery_policy_version') != 1
-            or safety.get('recovery_plan', {}).get('human_approval_required') is not True
-            or safety.get('scheduled_demotion', {}).get('scope') != 'copyright_hold_video_ids'):
-        raise RuntimeError('YouTube recovery policy is stale')
     publisher = get_json(base + '/api/youtube/private-publication')
     if publisher.get('version') != 1 or publisher.get('worker_running') is not True:
         raise RuntimeError('YouTube Private publication worker is not ready')
@@ -323,6 +335,7 @@ def backend_contract(base: str) -> dict:
             'rejected_upload_cleanup_version': attention['rejected_upload_cleanup_version'],
             'upload_attention_running': attention['worker_running'],
             'facebook_workspace_version': facebook['version'], 'cron_enabled': schedule.get('enabled'),
+            'channel_recovery_active': recovery_active,
             'facebook_story_variety_version': facebook['production_engine']['story_variety_version'],
             'facebook_storytelling_target_seconds':facebook['production_engine']['storytelling_target_seconds'],
             'facebook_motion_kind':facebook['production_engine']['default_story_engine']['motion_kind'],

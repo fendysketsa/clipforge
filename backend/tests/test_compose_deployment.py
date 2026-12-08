@@ -134,8 +134,11 @@ def test_bot_preparation_requires_verified_frontend(project,tmp_path,monkeypatch
         deploy.prepare('telegram-bot',['python','telegram_bot.py'])
 
 
-def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
+@pytest.fixture
+def backend_payloads(monkeypatch):
     from horror_cinema import capabilities as horror_capabilities
+    monkeypatch.delenv('AUTO_VIRAL_CRON_LIFE_STORY_ENABLED', raising=False)
+    monkeypatch.delenv('AUTO_VIRAL_DAILY_PLAN_ENABLED', raising=False)
     payloads={'/api/ai-office':{'version':1,'enabled':False,'worker_running':False,'director':{'model':'digital_leader','skills_applied':11,'skills_total':11,'learning':{'index_fresh':True,'total':7}},'capabilities':dict(supervised_workers=True,persisted_decisions=True,operator_settings_preserved=True,publication_gates_preserved=True,no_parallel_production_owner=True)},'/api/runtime/source-download':{'version':1,'transport_retry_delays':[2,5],'bounded_transport_retries':True,'redacted_diagnostics':True,'same_strategy_partial_resume':True,'rights_and_auth_gates_preserved':True},'/api/uploads/attention':{'version':1,'rejected_upload_cleanup_version':1,'terminal_claim_action':'DROP_SOURCE','rejected_upload_archive':True,'autonomous_backlog_version':1,'terminal_attention_archive':True,'local_reconciliation_during_upload':True,'history_auto_disposition':True,'enabled':True,'worker_running':True},'/api/health':{'status':'ok'},'/api/tiktok/config':{'duplicate_guard_version':2,'cron_draft_policy':'discard'},
       '/api/ai-office/yt-skills':{'version':1,'editorial_review_version':1,'total':11,'applied':11,'skills':[
           {'id':key,'name':key,'applied':True} for key in (
@@ -157,7 +160,8 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
           'target_channel_id':'UCAOZF9Qzj6DYoXKtLnP4UUQ','scheduler_running':True,
           'duplicate_guard':True,'original_images':True,'image_style_version':2,
           'engagement_version':1,'engagement_duplicate_guard':True},
-      '/api/channel-safety/status':{'recovery_policy_version':1,'recovery_plan':{'human_approval_required':True},
+      '/api/channel-safety/status':{'recovery_policy_version':1,'active':False,
+                                     'recovery_plan':{'active':False,'human_approval_required':True},
                                      'scheduled_demotion':{'scope':'copyright_hold_video_ids'}},
       '/api/youtube/private-publication':{'version':1,'worker_running':True},
       '/api/generation/rendering':{'version':1,'motlab_version':'0.3.0','motlab_installed':True,
@@ -190,6 +194,13 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
             'visual_preflight_version':1,'graphics_finishing_version':2}}
     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
     payloads['/api/long-animate/horror']=horror_capabilities()
+    return payloads
+
+
+def test_backend_contract_does_not_resume_disabled_cron(monkeypatch, backend_payloads):
+    payloads = backend_payloads
+    monkeypatch.setenv('AUTO_VIRAL_DAILY_PLAN_ENABLED', 'false')
+    payloads['/api/automation/viral-cc/schedule']['daily_plan'] = {'enabled': False}
     assert deploy.backend_contract('http://local')['cron_enabled'] is False
     assert deploy.backend_contract('http://local')['long_strategy_version'] == 2
     for wrong_version in (None,deploy.FACEBOOK_ACTIVITY_VERSION-1,deploy.FACEBOOK_ACTIVITY_VERSION+1):
@@ -219,6 +230,50 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
     felix_format['long'] = False
     payloads['/api/tiktok/config']['duplicate_guard_version']=1
     with pytest.raises(RuntimeError,match='guard is stale'):deploy.backend_contract('http://local')
+
+
+@pytest.mark.parametrize('recovery', [False, True])
+def test_readiness_accepts_the_effective_plan_for_each_compose_mode(monkeypatch, backend_payloads, recovery):
+    monkeypatch.setenv('AUTO_VIRAL_CRON_LIFE_STORY_ENABLED', 'true')
+    monkeypatch.setenv('AUTO_VIRAL_DAILY_PLAN_ENABLED', 'true')
+    monkeypatch.setenv('AUTO_VIRAL_DAILY_SCHEDULED_SHORT_TARGET', '24')
+    monkeypatch.setenv('AUTO_VIRAL_DAILY_PRIVATE_SHORT_TARGET', '0')
+    monkeypatch.setenv('AUTO_VIRAL_DAILY_LONG_UPLOAD_TARGET', '3')
+    safety = backend_payloads['/api/channel-safety/status']
+    safety['active'] = recovery
+    targets = {'scheduled_short': 0, 'private_short': 2, 'long': 0} if recovery else {
+        'scheduled_short': 24, 'private_short': 0, 'long': 3}
+    safety['recovery_plan'].update(active=recovery, daily_targets=targets)
+    schedule = backend_payloads['/api/automation/viral-cc/schedule']
+    story = dict(enabled=True, version=1, scope='cron_only', manual_requests_modified=False, local_only=True,
+                 state='waiting_for_local_ollama', quota_lane='private_short' if recovery else 'scheduled_short',
+                 restart_duplicate_guard=True, upload_quality_gates_preserved=True,
+                 automatic_fallback=None, fallback_active=False)
+    plan = dict(enabled=True, timezone='Asia/Jakarta', long_production_enabled=not recovery,
+                total_target=sum(targets.values()), lanes={lane: {'target': target} for lane, target in targets.items()})
+    schedule.update(daily_plan=plan, cron_life_story=story)
+
+    assert deploy.backend_contract('http://local')['channel_recovery_active'] is recovery
+    # Telegram uses the same backend readiness contract with no copy of cron settings.
+    monkeypatch.delenv('AUTO_VIRAL_DAILY_PLAN_ENABLED')
+    monkeypatch.delenv('AUTO_VIRAL_CRON_LIFE_STORY_ENABLED')
+    assert deploy.backend_contract('http://local')['channel_recovery_active'] is recovery
+
+    story['quota_lane'] = 'scheduled_short' if recovery else 'private_short'
+    with pytest.raises(RuntimeError, match='Cron original life-story policy'):
+        deploy.backend_contract('http://local')
+    story['quota_lane'] = 'private_short' if recovery else 'scheduled_short'
+    if recovery:
+        story['fallback_active'] = True
+        with pytest.raises(RuntimeError, match='Cron original life-story policy'):
+            deploy.backend_contract('http://local')
+        story['fallback_active'] = False
+
+    # A correct daily total cannot hide a target in the wrong lane.
+    scheduled, private = plan['lanes']['scheduled_short'], plan['lanes']['private_short']
+    scheduled['target'], private['target'] = private['target'], scheduled['target']
+    with pytest.raises(RuntimeError, match='Daily cron targets differ'):
+        deploy.backend_contract('http://local')
 
 
 def test_compose_command_includes_all_readiness_gates_and_shared_bot_image(tmp_path):

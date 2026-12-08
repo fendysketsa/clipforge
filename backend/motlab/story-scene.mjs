@@ -336,8 +336,10 @@ export function createStoryRenderer(ctx, data) {
   function person(x,y,t,mood,shirt,scale=1,look={}){
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     const acting=look.gait!==undefined;
+    const performance=look.performance;
     if(!acting)ctx.rotate(Math.sin(t*1.5)*.014+(mood==='cough'?Math.sin(t*19)*.015:0));
-    const sy=acting?Math.sin(t*2.2+(look.seed||0))*2-Math.abs(look.gait)*3
+    const sy=performance?performance.breath-Math.abs(performance.weight):
+      acting?Math.sin(t*2.2+(look.seed||0))*2-Math.abs(look.gait)*3
       :3*Math.sin(t*2.1)+Math.sin(t*3.4+(look.seed||0))*5;
     const shadow=ctx.createRadialGradient(0,sy+150,10,0,sy+150,96);
     shadow.addColorStop(0,'rgba(35,45,40,.35)');shadow.addColorStop(1,'rgba(35,45,40,0)');
@@ -345,7 +347,15 @@ export function createStoryRenderer(ctx, data) {
     const stride=acting?look.gait*27:look.pose==='walk'?Math.sin(t*9)*22:0;
     const leftFoot=acting?132-14*Math.max(0,look.gait):sy+132;
     const rightFoot=acting?132-14*Math.max(0,-look.gait):sy+132;
-    if(acting){
+    if(performance){
+      performance.feet.forEach(([footX,lift],index)=>{
+        const hipX=index===0?-20:20;
+        const ankleY=132-lift;
+        const kneeX=hipX+(footX-hipX)*.48+performance.weight*.58;
+        path([[hipX,sy+64],[kneeX,(sy+64+ankleY)*.5-lift*.20],[footX,ankleY]],'#3b4a47',16);
+        rect(footX-16,ankleY-6,32,14,6,'#2b3633');
+      });
+    }else if(acting){
       path([[-20,sy+64],[-26+stride*.4,sy+99],[-30+stride,leftFoot]],'#3b4a47',16);
       path([[20,sy+64],[26-stride*.4,sy+99],[30-stride,rightFoot]],'#3b4a47',16);
       rect(-45+stride,leftFoot-6,32,14,6,'#2b3633');rect(14-stride,rightFoot-6,32,14,6,'#2b3633');
@@ -354,7 +364,7 @@ export function createStoryRenderer(ctx, data) {
       rect(-34+stride,sy+126,30,14,6,'#2b3633');rect(4-stride,sy+126,30,14,6,'#2b3633');
     }
     const torso=ctx.createLinearGradient(-50,sy-20,50,sy+80);
-    torso.addColorStop(0,shirt);torso.addColorStop(1,'rgba(0,0,0,.22)');
+    torso.addColorStop(0,shirt);torso.addColorStop(1,performance?shirt:'rgba(0,0,0,.22)');
     rect(-48,sy-16,96,96,30,torso);
     polygon([[-46,sy-14],[-10,sy+8],[-46,sy+34]],'rgba(255,255,255,.14)');
     if(look.apron){
@@ -378,8 +388,10 @@ export function createStoryRenderer(ctx, data) {
     }
     if(look.pose==='work'){armR[0]=74+Math.sin(t*5)*12;armR[1]=sy+25+Math.cos(t*5)*12;}
     if(acting){
-      armL[0]=-63-stride*.55;armR[0]=63+stride*.55;
+      const swing=performance?performance.weight*3.2:stride*.55;
+      armL[0]=-63-swing;armR[0]=63+(performance?-swing:swing);
       armL[1]=armR[1]=sy+40;
+      if(performance){armL[1]-=swing*.55;armR[1]+=swing*.55;}
       const weight=look.gesture;
       if(look.hand){
         const [x,y]=look.hand, sign=x<0?-1:1, arm=sign<0?armL:armR;
@@ -396,6 +408,12 @@ export function createStoryRenderer(ctx, data) {
       for(let f=0;f<3;f++)path([[hx+ (f-1)*5,hy+5],[hx+(f-1)*7,hy+16]],SKIN,3);
     }
     const hair=look.hair||HAIR, hs=look.hairStyle||'neat', expr=look.expression||'';
+    if(performance){
+      ctx.save();
+      ctx.translate(0,sy-22);
+      ctx.rotate(performance.tilt*Math.PI/180);
+      ctx.translate(0,22-sy);
+    }
     if(hs==='wild'){
       for(let i=0;i<9;i++){
         const a=Math.PI+i*Math.PI/8;
@@ -419,13 +437,15 @@ export function createStoryRenderer(ctx, data) {
     ellipse(-53,sy-70,13,24,hair);ellipse(53,sy-70,13,24,hair);
     if(look.cap){ellipse(0,sy-112,62,26,hair);rect(24,sy-116,58,10,5,hair);}
     const blink=acting?1+5*Math.min(1,Math.abs((t+(look.seed||0)*.63)%4.4-.1)/.1):t%4.4<.12?1:6;
-    const eye=expr==='wide'&&!acting?14:mood==='cough'?3:expr==='angry'?(acting?Math.min(4,blink):4):blink;
+    const eye=performance?Math.max(1,performance.blink*(6+Math.abs(performance.tension)*2)):
+      expr==='wide'&&!acting?14:mood==='cough'?3:expr==='angry'?(acting?Math.min(4,blink):4):blink;
     const pupil=expr==='wide'?3.4:2.6;
     ellipse(-17,sy-79,6,eye,'#fff');ellipse(17,sy-79,6,eye,'#fff');
     const gaze=look.gaze||0;
     ellipse(-17+gaze,sy-79,pupil,Math.max(acting?1.1:1.6,eye*.45),'#263a35');
     ellipse(17+gaze,sy-79,pupil,Math.max(acting?1.1:1.6,eye*.45),'#263a35');
-    const brow=expr==='angry'?.24:expr==='wide'?-.22:expr==='sad'?.2:
+    const brow=performance?(performance.tension>0?.16:.04)*performance.tension:
+      expr==='angry'?.24:expr==='wide'?-.22:expr==='sad'?.2:
       (mood==='cough'||mood==='worried')?.14:-.05;
     path([[-28,sy-96+brow*40],[-8,sy-98-brow*40]],'#3a3a35',expr==='angry'?6:4);
     path([[8,sy-98-brow*40],[28,sy-96+brow*40]],'#3a3a35',expr==='angry'?6:4);
@@ -439,7 +459,25 @@ export function createStoryRenderer(ctx, data) {
     if(look.cup){ellipse(72,sy+26,17,13,'#F7F3E8');path([[86,sy+20],[96,sy+32]],'#F7F3E8',5);}
     if(look.phone){rect(56,sy-48,24,44,5,'#33454E');rect(59,sy-42,18,30,3,'#DCEDE6');}
     if(look.n)text(look.n,-34,sy+172,70,18,'rgba(255,255,255,.8)',false,1);
-    if(look.pose==='talk'&&(!acting||look.gesture>.2)){
+    if(performance){
+      const [opening,rounding,spread]=performance.mouth;
+      const center=sy-48+opening*3;
+      if(performance.speaking&&opening>.10){
+        const width=11+spread*9-rounding*5;
+        const height=2+opening*10;
+        ellipse(0,center,width,height,'#924f50');
+        ellipse(0,center+1,width*.75,height*.66,'#542e30');
+        if(opening>.55&&rounding<.55)ellipse(0,center+height*.39,width*.42,height*.24,'#c4777e');
+      }else{
+        const width=performance.speaking?12+spread*8:14;
+        const curve=performance.speaking?0:2-performance.tension*6;
+        ctx.beginPath();
+        ctx.moveTo(-width,center-curve*.22);
+        ctx.quadraticCurveTo(0,center+curve*2,width,center-curve*.22);
+        ctx.strokeStyle='#7c5750';ctx.lineWidth=3.7;ctx.lineCap='round';ctx.stroke();
+      }
+      ctx.restore();
+    }else if(look.pose==='talk'&&(!acting||look.gesture>.2)){
       ellipse(0,sy-48,10,4+Math.abs(Math.sin(t*10))*6,'#8d4f4d');
     }else if(mood==='cough'||mood==='gasp'||expr==='wide'){
       ellipse(0,sy-48,15,expr==='wide'?17:mood==='cough'?14:11,'#8d4f4d');
@@ -708,7 +746,8 @@ export function createStoryRenderer(ctx, data) {
     const detail=direction.camera==='insert', close=direction.camera==='close';
     const groupX=scene.actors.reduce((sum,actor)=>sum+actor.x,0)/scene.actors.length;
     const tracking=direction.camera==='tracking';
-    const focusX=detail?obj.x:close||tracking?lead.x:groupX;
+    const focusX=detail?obj.x:close?lead.x:tracking
+      ?data.localCinematic?groupX+(lead.x-groupX)*.26:lead.x:groupX;
     const cameraX=Math.max(230,Math.min(850,focusX));
     const parallaxX=540-cameraX;
     const drift=(direction.shot_progress-.5)*(detail?14:26);
@@ -730,6 +769,30 @@ export function createStoryRenderer(ctx, data) {
       const scale=Math.max(1260/image.width,1460/image.height);
       const width=image.width*scale, height=image.height*scale;
       ctx.drawImage(image,(1080-width)/2,(1320-height)/2,width,height);
+    }else if(data.localCinematic&&indoors){
+      rect(-100,535,1280,705,4,night?'#4e6263':'#ddc6a6');
+      if(scene.setting==='home'){
+        path([[-100,601],[160,456],[600,422],[1150,579]],night?'#313a44':'#725647',49);
+        rect(77,583,24,657,5,'#876d53');
+        rect(754,584,24,657,5,'#876d53');
+        rect(197,646,224,273,4,night?'#a39771':'#9ab8b8','#866c55',11);
+        path([[309,650],[309,916]],'#886d55',6);
+        rect(853,665,169,532,6,night?'#514c45':'#91735b');
+      }else if(scene.setting==='school'){
+        rect(172,629,690,285,8,'#526762','#a1835e',13);
+        path([[221,715],[444,715],[704,715]],'rgba(230,230,212,.27)',3);
+        rect(75,986,235,20,6,'#846e55');rect(99,1004,13,137,4,'#846e55');
+      }else if(scene.setting==='canteen'){
+        rect(-60,584,1190,73,6,night?'#886454':'#ab7053');
+        for(let i=0;i<8;i++)rect(158*i,584,74,73,0,'#dfccae');
+        rect(87,868,850,45,6,'#8e7254');rect(110,910,804,326,4,'#a88c62');
+        for(const x of [200,270,352])rect(x,819,32,48,7,'#d7cab1');
+      }else{
+        rect(177,592,484,277,9,night?'#62737a':'#96b9bf','#eee2c8',9);
+        path([[420,596],[420,865]],'#e9ddc7',9);
+        rect(804,809,157,89,9,'#405656');rect(866,896,25,35,5,'#405656');
+        rect(725,930,318,29,6,'#94795e');rect(748,957,16,241,3,'#94795e');
+      }
     }else for(let i=-1;i<5;i++){
       const x=i*285, y=660+(i%2)*45;
       rect(x,y,245,575,8,night?'#364859':indoors?'#d4b68d':'#9ba798');
@@ -748,6 +811,7 @@ export function createStoryRenderer(ctx, data) {
     ctx.fillStyle=ground;ctx.fillRect(-1650,1190,4300,1200);
     for(let i=-5;i<9;i++)path([[540+(i-2)*80,1190],[540+(i-2)*245,1820]],
       night?'#3d4b57':'rgba(80,68,53,.23)',2);
+    let gripPoint=null;
     for(const actor of scene.actors){
       const index=scene.characters.findIndex(person=>person.id===actor.id);
       const bible=scene.characters[index];
@@ -759,15 +823,29 @@ export function createStoryRenderer(ctx, data) {
       // A watching receiver can meet the prop only when it comes within reach.
       const reach=Math.max(0,Math.min(1,(140-Math.abs(obj.x-actor.x))/42));
       const receiving=scene.actors.some(other=>other.motion==='give')&&reach>0;
-      const hand=touch||receiving?[obj.x-actor.x,obj.y-1230]:null;
-      const gesture=hand?(touch?Math.max(direction.gesture*.5,reach):reach):direction.gesture;
+      const grip=data.localCinematic&&obj.owner===actor.id;
+      const gripWidth={book:37,box:42,phone:23,coin:30,cup:21,broom:12,sign:42,lamp:10,cards:27}[obj.kind]||18;
+      if(grip)gripPoint=[obj.x+Math.sign(actor.x-obj.x)*gripWidth,obj.y+11];
+      const hand=data.localCinematic?(grip?[gripPoint[0]-actor.x,gripPoint[1]-1230]:null)
+        :(touch||receiving?[obj.x-actor.x,obj.y-1230]:null);
+      const gesture=grip?1:hand?(touch?Math.max(direction.gesture*.5,reach):reach):direction.gesture;
       const expression=actor===lead?direction.expression:bible.expression;
-      const look={...lookFrom({},bible,index),pose:actor.motion,gait,hand,gesture,
-        gaze:Math.sign((obj.kind==='none'?groupX:obj.x)-actor.x)*2.2,
+      const performance=data.localCinematic?actor.body_pose:undefined;
+      const objectGaze=Math.sign((obj.kind==='none'?groupX:obj.x)-actor.x);
+      const partnerGaze=Math.sign((scene.actors.find(other=>other.id!==actor.id)?.x??groupX)-actor.x);
+      const attention=performance?.attention??0;
+      const look={...lookFrom({},bible,index),pose:actor.motion,gait,hand,gesture,performance,
+        gaze:(objectGaze+(partnerGaze-objectGaze)*attention)*2.2,
         expression:expression==='focused'?'curious':expression};
       person(actor.x,1230,t,expression==='worried'?'worried':'calm',bible.shirt,1,look);
     }
+    if(data.localCinematic&&obj.table_y){
+      rect(436,obj.table_y,164,13,5,night?'#8a735c':'#926e53');
+      rect(446,obj.table_y+11,12,81,4,'#64523f');
+      rect(580,obj.table_y+11,12,81,4,'#64523f');
+    }
     if(obj.kind!=='none')object(obj.x,obj.y,obj.kind,pal.accent);
+    if(gripPoint)ellipse(gripPoint[0],gripPoint[1],10,10,SKIN);
     ctx.restore();
     ctx.save();ctx.translate(parallaxX*1.25+drift*1.4,0);
     const edge=night?'#162537':indoors?'#6f5949':'#496553';
@@ -865,6 +943,15 @@ export function createStoryRenderer(ctx, data) {
       productionScene(model,t,pal,data);
       comicText('RYUUNDY  /  CERITA',80,90,920,44,'#FFFFFF','#173B45',1);
       comicText(data.title,80,152,920,40,'#FFF6E2','#173B45',2);
+      if(data.localCinematic){
+        const {setting,time_of_day}=model.production_scene;
+        const place={home:'Teras rumah',school:'Ruang sekolah',canteen:'Kantin',office:'Kantor',street:'Lingkungan jalan'}[setting];
+        const when={day:'Siang',dusk:'Sore',night:'Malam',dawn:'Pagi'}[time_of_day];
+        if(place&&when){
+          rect(80,254,340,49,14,'rgba(23,59,69,.83)');
+          text(place+' · '+when,96,264,313,27,'#FFF6E2',true,1);
+        }
+      }
       return;
     }
     if(model.scene==='pocong_ronda'){

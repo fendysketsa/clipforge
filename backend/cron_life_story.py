@@ -1,6 +1,6 @@
 """Owner-directed original life stories, admitted only by the scheduled campaign.
 
-Reservations precede paid generation and survive restarts. Rendering and platform
+Reservations precede local generation and survive restarts. Rendering and platform
 submission retain their existing QC, license, identity and publication gates.
 """
 from __future__ import annotations
@@ -110,7 +110,15 @@ def due(state: dict, plan: dict, limit: int, now=None, *, lane='scheduled_short'
                 and (lane == 'private_short' or attempts == 0 or budget.get('used', 0) >= 6))
 
 
-def reserve(path: Path, run_id: str, day: str, limit: int, topic_seed: str = "", *, recovery=False) -> dict:
+def unused_local_episodes(state):
+    from cron_local_episodes import EPISODES
+
+    used = {row.get('topic') for row in state['episodes'].values()}
+    return {topic: kind for topic, (kind, _) in EPISODES.items() if topic not in used}
+
+
+def reserve(path: Path, run_id: str, day: str, limit: int, topic_seed: str = "", *, recovery=False,
+            catalog_only=False) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.with_suffix('.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -125,9 +133,14 @@ def reserve(path: Path, run_id: str, day: str, limit: int, topic_seed: str = "",
         if recovery:
             index = sum(row.get('genre') in RECOVERY_TOPICS for row in state['episodes'].values())
             genre = RECOVERY_GENRES[index % len(RECOVERY_GENRES)]
-        choices = [topic for topic in RECOVERY_TOPICS.get(genre, TOPICS) if topic not in recent]
+        catalog = unused_local_episodes(state)
+        ready = [topic for topic, kind in catalog.items() if kind == (genre or 'life')]
+        generated = [topic for topic in RECOVERY_TOPICS.get(genre, TOPICS) if topic not in recent]
+        choices = ready or (list(catalog) if catalog_only else generated)
         if not choices:
             raise ValueError('Topik segar cerita cron belum tersedia')
+        if topic_seed and catalog_only and topic_seed not in catalog:
+            raise ValueError('Niche ini memerlukan model pengarahan lokal yang belum siap.')
         topic = topic_seed if topic_seed and topic_seed not in recent else ""
         if topic_seed and not topic:
             raise ValueError('Topik orisinal niche sudah dicoba pekan ini')
@@ -135,7 +148,7 @@ def reserve(path: Path, run_id: str, day: str, limit: int, topic_seed: str = "",
             topic = choices[int(hashlib.sha256(run_id.encode()).hexdigest(), 16) % len(choices)]
         row = dict(day=day, topic=topic, status='reserved')
         if genre:
-            row['genre'] = genre
+            row['genre'] = catalog.get(topic, genre)
         state['episodes'][run_id] = row
         write_json(path, state)
         return dict(row)
@@ -209,7 +222,30 @@ def preflight(sidecar: dict, expected_script: str | None = None, *, recovery=Fal
         duration = float(sidecar.get('duration') or 0)
     except (TypeError, ValueError):
         duration = 0
-    minimum, maximum = (25, 60) if recovery else (60, 180)
+    local = section('local_production')
+    if local:
+        from cron_local_story import MIN_SECONDS, MAX_SECONDS, MODEL
+        provider = local.get('provider')
+        if (local.get('version') != 1 or provider not in {'ollama_loopback','clipforge_local_episode'}
+                or (provider == 'ollama_loopback' and local.get('model') != MODEL)
+                or local.get('external_providers_used') is not False
+                or section('video_generation').get('engine') != 'motlab_vector_2d'
+                or local.get('visual_review', {}).get('passed') is not True
+                or local.get('visual_review', {}).get('method') not in {
+                    'decoded_frames_and_planned_contacts','decoded_frames_and_local_vision'}
+                or local.get('contacts', {}).get('passed') is not True
+                or local.get('media_sha256') != section('final_qc').get('media_sha256')):
+            return 'Bukti produksi lokal dan QC visual cerita cron belum sah.'
+        if ('character_motion' in local
+                or section('narration_quality').get('timestamps') == 'measured_phrase_and_pcm_phonemes'):
+            from local_character_motion import VERSION as MOTION_VERSION
+            motion = local.get('character_motion')
+            if (not isinstance(motion, dict) or motion.get('version') != MOTION_VERSION
+                    or motion.get('passed') is not True):
+                return 'Bukti sinkronisasi dialog dan gerak tokoh belum sah.'
+        minimum, maximum = MIN_SECONDS, MAX_SECONDS
+    else:
+        minimum, maximum = (25, 60) if recovery else (60, 180)
     if (sidecar.get('aspect_ratio') != '9:16' or not math.isfinite(duration) or not minimum <= duration <= maximum
             or section('final_qc').get('passed') is not True
             or section('narration_quality').get('passed') is not True
@@ -219,14 +255,14 @@ def preflight(sidecar: dict, expected_script: str | None = None, *, recovery=Fal
     ledger = section('asset_license_ledger')
     if ledger.get('complete') is not True:
         return 'Bukti izin provider gambar, suara dan musik cerita cron belum lengkap.'
-    if recovery and (
+    if (recovery or local) and (
         section('video_generation').get('subject_motion_enabled') is not True
         or section('rights').get('third_party_video_used') is not False
         or (section('rights').get('third_party_music_used') is not False
             and str(section('rights').get('third_party_music_license') or '').casefold() not in {'cc0', 'cc0-1.0'})
     ):
         return 'Short pemulihan perlu bukti gerak subjek orisinal dan audio serta visual tanpa aset pihak ketiga.'
-    if recovery and (section('final_qc').get('resolution') != '1080x1920'
+    if (recovery or local) and (section('final_qc').get('resolution') != '1080x1920'
                      or section('final_qc').get('fps') != 30):
         return 'Short pemulihan harus terverifikasi 1080 × 1920 pada 30 FPS.'
     return None
@@ -243,12 +279,14 @@ def mark_render(path: Path, sidecar: dict, script: str, title: str) -> Path:
             source = path.with_name(path.stem + suffix)
             if source.is_file():
                 shutil.copy2(source, target.with_name(target.stem + suffix))
+    local_motion = bool(sidecar.get('local_production'))
     sidecar.update(title=title or sidecar.get('title'), output_format='portrait_short',
         cron_life_story=dict(version=VERSION, series=SERIES, fiction=True,
             owner_direction_sha256=hashlib.sha256(BRIEF.encode()).hexdigest(),
             script_sha256=hashlib.sha256(script.encode()).hexdigest(),
             source_media_reused=False, reference_used_for_structure_only=True,
-            motion_recipe='original_illustrated_scenes_with_camera', subject_motion_claimed=False))
+            motion_recipe='local_semantic_character_and_prop_motion' if local_motion else 'original_illustrated_scenes_with_camera',
+            subject_motion_claimed=local_motion))
     return target
 
 
@@ -265,9 +303,7 @@ def run(api, run_id: str, request):
     if owner.trigger != 'schedule' or not request.cron_original_story:
         raise ValueError('Seri cerita ini khusus cron')
     recovery = request.cron_daily_lane == 'private_short'
-    proof = api.os.environ.get('AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE', '').strip()
-    if len(proof.split()) < 3:
-        raise ValueError('Bukti izin provider cerita cron belum dikonfigurasi')
+    from cron_local_story import MAX_SECONDS, MIN_SECONDS, RIGHTS, author, capabilities
     topic_seed = ''
     if request.cron_niche_trial:
         from cron_niche_production import FICTION_TOPICS
@@ -275,51 +311,39 @@ def run(api, run_id: str, request):
         if not topic_seed:
             raise ValueError('Tema ini membutuhkan produksi dan penelitian terpisah')
     api.ensure_auto_viral_campaign_not_cancelled(run_id)
+    runtime = capabilities()
+    if not runtime['ready']:
+        raise ValueError('Produksi cerita menunggu renderer dan kapasitas lokal.')
     path = api.JOBS_PATH.parent / 'cron_life_stories.json'
     episode = reserve(path, run_id, request.cron_production_day,
-                      api.env_int('AUTO_VIRAL_CRON_LIFE_STORY_DAILY_LIMIT', 2), topic_seed, recovery=recovery)
+                      api.env_int('AUTO_VIRAL_CRON_LIFE_STORY_DAILY_LIMIT', 2), topic_seed, recovery=recovery,
+                      catalog_only=not runtime.get('adaptive_model_ready'))
     # Never restart a render or invent a new child for an interrupted reservation.
     if episode.get('status') != 'reserved':
         raise ValueError('Episode sudah memiliki percobaan; gunakan checkpoint yang sama')
     update(path, run_id, status='generating')
     api.update_auto_viral_run(run_id, progress_stage='story_writing', message='Menyusun cerita kehidupan orisinal RYUUNDY')
     state = read(path)
-    config = api.AIConfig(enabled=request.ai_enabled, base_url=request.ai_base_url,
-        model=request.ai_model, api_key=request.ai_api_key, timeout=120)
-    recovery_brief = (
-        f" Genre episode pemulihan: {episode['genre']}. Bangun konflik, pilihan, dan klimaks "
-        "yang khas topik ini. Untuk misteri, gunakan ketegangan tanpa kekerasan grafis. "
-        "Pilih aksi adegan yang menggerakkan tubuh atau objek. Jangan meniru karakter, plot, atau dialog karya tertentu."
-        if recovery else ""
-    )
-    raw = api.chat_completion(config, [dict(role='system', content=BRIEF + recovery_brief +
-        ' Kembalikan JSON: title, character_bible (wajah, pakaian, warna, usia konsisten), '
-        'scenes (tepat enam objek role, narration, visual). Role berurutan: ' + ', '.join(ROLES)
-        + ('. Total narasi 65–120 kata Indonesia, 6–26 kata per adegan. '
-           if recovery else '. Total narasi 150–240 kata Indonesia, 12–48 kata per adegan. ') +
-        'Visual minimal sepuluh kata, karakter sama melakukan aksi berbeda. '
-        'Jangan memasukkan label arahan dalam narasi.'),
-        dict(role='user', content='Topik: ' + episode['topic'] + '\nEpisode lama yang tidak boleh diulang: ' +
-             json.dumps([r.get('title') for r in state['episodes'].values() if r.get('title')][-30:], ensure_ascii=False))], temperature=.7)
-    payload = api.extract_json(raw)
-    title, script = validate(
-        payload, [r['narration'] for r in state['episodes'].values() if r.get('narration')], recovery=recovery,
-    )
+    try:
+        title, script, narration = author(episode['topic'], run_id, list(state['episodes'].values())[-30:])
+    except (OSError, ValueError, TypeError):
+        update(path, run_id, status='planning_failed')
+        raise
     api.ensure_auto_viral_campaign_not_cancelled(run_id)
-    narration = ' '.join(scene['narration'] for scene in payload['scenes'])
     update(path, run_id, status='script_ready', title=title, narration=narration,
            script_sha256=hashlib.sha256(script.encode()).hexdigest())
     job_request = api.ClipJobRequest(clip_mode='long_animate', script_text=script, top=1,
-        compilation_target_seconds=50 if recovery else 100,
-        min_duration=25 if recovery else 60, max_duration=60 if recovery else 120, story_aspect_ratio='9:16',
+        compilation_target_seconds=45,
+        min_duration=MIN_SECONDS, max_duration=MAX_SECONDS, story_aspect_ratio='9:16',
         scheduled_original_story=True, scheduled_theme_key=request.cron_theme_key if topic_seed else THEME,
         scheduled_editorial_context={'series': SERIES, 'run_id': run_id, 'title': title,
-                                     'monthly_niche_id': request.cron_monthly_niche_id, 'recovery': recovery},
+                                     'monthly_niche_id': request.cron_monthly_niche_id, 'recovery': recovery,
+                                     'local_production': True},
         cron_daily_lane='private_short' if recovery else 'scheduled_short',
         cron_production_day=request.cron_production_day,
-        creator_perspective=BRIEF, provider_rights_evidence=proof, confirm_long_animate_rights=True,
+        creator_perspective=BRIEF, provider_rights_evidence=RIGHTS, confirm_long_animate_rights=True,
         auto_upload_youtube=False, require_creative_commons=False, required_hashtags=['CeritaKehidupan', 'LangkahKecil', 'ShortsIndonesia'],
-        ai_enabled=request.ai_enabled, ai_base_url=request.ai_base_url, ai_model=request.ai_model, ai_api_key=request.ai_api_key)
+        ai_enabled=False, ai_base_url='', ai_model='', ai_api_key='')
     job = api.queue_auto_viral_clip_job(job_request)
     update(path, run_id, status='rendering', job_id=job.id)
     item = dict(job_id=job.id, job_status='queued', status='clipping', title=title, original_story=True)

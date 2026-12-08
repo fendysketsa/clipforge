@@ -512,7 +512,9 @@ def frame(plan,t,cues):
     return legacy_frame(plan,t,cues)
 
 
-def render(plan,folder: Path,progress=lambda *args:None) -> Path:
+def render(plan,folder: Path,progress=lambda *args:None, *, offline_voice=None) -> Path:
+    if offline_voice is not None and plan.get('render_engine') != motlab.ENGINE:
+        raise ValueError('Produksi offline memerlukan renderer Motlab lokal.')
     if plan.get('render_engine') == film.ENGINE:
         return film.render(plan, folder, progress)
     # Persisted legacy plans keep their renderer. New plans select Motlab and
@@ -527,7 +529,9 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
             stories.verify_plan(plan)
     folder.mkdir(parents=True,exist_ok=True)
     (folder/'source-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2))
-    if plan.get('education'):
+    if offline_voice is not None:
+        narration,segments,length=offline_voice(plan['stages'],folder,progress)
+    elif plan.get('education'):
         education.verify_plan(plan)
         narration,segments,length=voice(plan['stages'],folder,progress,
             voice_name=plan['narration_voice'],rate='-5%')
@@ -567,7 +571,10 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
     subtitle.write_text('\n\n'.join(f'{i}\n{srt_time(a)} --> {srt_time(b)}\n{text}' for i,(a,b,text) in enumerate(cues,1))+'\n')
     renderer_stamp=None
     if use_motlab:
-        silent,renderer_stamp=motlab.render(plan,cues,length,folder,state,progress)
+        if offline_voice is None:
+            silent,renderer_stamp=motlab.render(plan,cues,length,folder,state,progress)
+        else:
+            silent,renderer_stamp=motlab.render(plan,cues,length,folder,state,progress,local_only=True)
         command=['ffmpeg','-v','error','-y','-i',str(silent),'-i',str(narration)]
     else:
         command=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r',str(fps),
@@ -582,7 +589,10 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
     else:graph+=';[1:a]loudnorm=I=-16:TP=-1.5:LRA=9[a]'
     command+=['-filter_complex',graph,'-map','[v]','-map','[a]',
         '-c:v','libx264','-preset','fast','-crf','21','-threads','2','-pix_fmt','yuv420p',
-        '-c:a','aac','-b:a','128k','-ar','48000','-t',str(length),'-movflags','+faststart',str(media)]
+        '-c:a','aac','-b:a','192k' if offline_voice is not None else '128k','-ar','48000']
+    if offline_voice is not None:
+        command+=['-ac','2']
+    command+=['-t',str(length),'-movflags','+faststart',str(media)]
     log=folder/'render.log'
     try:
         with log.open('wb') as errors:
@@ -619,7 +629,7 @@ def render(plan,folder: Path,progress=lambda *args:None) -> Path:
         source_provenance={'kind':'authored_topic_story' if plan.get('story') else
                                    'authored_educational_animation' if plan.get('education') else
                                    'authored_original_simulation','original_script_and_visuals':True,
-                           'third_party_video':False,'music':False,'neural_narration':True,
+                           'third_party_video':False,'music':False,'neural_narration':offline_voice is None,
                            'original_sound_effects':audio_design is not None},
         growth_readiness={'measured_retention':None,'predicted_score':None,'not_a_monetization_approval':True})
     if audio_design:

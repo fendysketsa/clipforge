@@ -119,6 +119,12 @@ def detect(api, context):
                 'worker_supervision', automatic=True, severity='critical')
     if hasattr(api, 'cron_life_story_status'):
         story = api.cron_life_story_status()
+        if story.get('enabled') and story.get('local_only') and story.get('state') in {
+            'waiting_for_local_renderer', 'waiting_for_local_ollama', 'waiting_for_local_resources',
+        }:
+            add('worker:local-story', 'quality', 'Cerita cron lokal menunggu kesiapan',
+                'Cek renderer lokal, model Ollama dan ruang render. Slot cerita tidak beralih ke layanan luar.',
+                'local_story_readiness', automatic=False, severity='warning')
         if story.get('enabled') and story.get('state') == 'waiting_for_provider_rights':
             add('policy:story-rights', 'quality', 'Cerita memakai jalur cron cadangan',
                 'Bukti izin provider cerita belum tersedia. Eksperimen ini dilewati; slot tetap diisi sumber cron yang memenuhi syarat. Izin provider tidak diasumsikan.',

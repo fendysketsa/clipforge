@@ -203,8 +203,14 @@ STORYBOARD_SYSTEM_PROMPT = (
     "Every scene must materially advance the narrative. "
     "The first scene is a cold-open contract: show the concrete conflict, risk, result, or visual question immediately; "
     "never spend the opening on a logo, greeting, generic establishing shot, or context that does not prove the title promise. "
-    "Treat the user's script as the only source of truth. Use a consistent visual world but vary composition, "
-    "scale, palette, symbolic objects, and camera motion. "
+    "Treat the user's script as the only source of truth. Vary composition, scale, and camera around the scene's actual action. "
+    "For every shot, establish where and when the action takes place using a recognizable feature of that location, "
+    "motivated light, or a story-supported time cue. Make flashbacks and returns recognizable through those cues. "
+    "Use a recurring prop to connect its state before and after the action. Show who handles it, how they interact "
+    "with it, and what changes. Keep its appearance continuous. Whole-location views establish geography; close-ups "
+    "show a specific action or change and cut back to the same place. "
+    "Leave the sky and backgrounds quiet unless weather, celestial objects, or landmarks matter to that exact shot. "
+    "Night alone calls for the location's practical light and visibility, not a decorative moon. "
     "For an explicit narrated process, on_screen_text may name two or three concrete objects in source order "
     "separated by an arrow (Air → Turbin → Listrik), only when every label occurs verbatim in that narration "
     "and the relationship is actually explained. This enables a word-timed animated diagram. "
@@ -1197,7 +1203,8 @@ def _scene_director_direction(text: str, camera_motion: str) -> str:
         f"Stage this exact action: {literal_action}. Camera: {composition}. Block the principal subject in a physically "
         "believable relationship to the required workspace and properties; preserve eyelines, travel direction, and "
         "foreground-midground-background depth. Use motivated practical or natural light appropriate to the stated "
-        "time and weather. The location and action must read before facial glamour; avoid a generic portrait.",
+        "time and weather. Show a recognizable location or time cue and the working part of each important prop. "
+        "Show the change caused by the action. Keep incidental scenery out of the action's foreground.",
         900,
     )
 

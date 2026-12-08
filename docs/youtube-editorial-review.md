@@ -25,7 +25,7 @@ Simpan bukti di direktori privat `backend/data`. Simpan dokumen izin asli secara
 
 ## Eksperimen niche cron
 
-Cron menguji satu Short saat pertama mencoba tema atau mengambil subniche dari radar bulanan. Untuk tema yang sesuai dengan fiksi, Agent mengutamakan naskah, visual, dan audio baru dari generator cerita. Slot yang tersedia dan bukti komersial provider pada `AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE` menentukan kesiapan jalur ini.
+Cron menguji satu Short saat pertama mencoba tema atau mengambil subniche dari radar bulanan. Untuk tema fiksi, Agent mengutamakan naskah, visual, dan audio baru dari jalur Ollama lokal, Motlab, eSpeak NG dan FFmpeg. Kesiapan model dan slot terlihat di `/api/automation/viral-cc/life-stories`. Bukti asal naskah, media dan lisensi komponen disimpan bersama hasil render.
 
 Cuplikan memerlukan catatan izin per video dengan `allow_derivatives: true` dan ID kanal yang cocok dengan metadata. Untuk `verified_license`, isi `license_url` dengan URL CC BY, misalnya `https://creativecommons.org/licenses/by/4.0/`. Catat bukti bahwa lisensi berlaku atas materi audio dan visual yang dipakai. Untuk sumber berlisensi standar, `written_permission` memerlukan izin edit, publikasi ulang, dan monetisasi YouTube dari pemegang hak. Agent menambahkan atribusi CC BY dan merender penjelasan orisinal. Hasil tetap mengikuti QC dan keputusan upload di Kantor AI.
 

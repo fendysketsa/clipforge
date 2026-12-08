@@ -6,10 +6,29 @@ its own slot; only a verified remote upload is reported as uploaded.
 from __future__ import annotations
 
 from datetime import datetime
+import os
 from typing import Any
 from zoneinfo import ZoneInfo
 
 LANES = {"scheduled_short": "Short terjadwal", "private_short": "Short Private", "long": "Long clip"}
+
+
+def targets(*, recovery: bool) -> dict[str, int]:
+    if recovery:
+        return {"scheduled_short": 0, "private_short": 2, "long": 0}
+
+    def bounded_target(key: str, default: int, limit: int) -> int:
+        try:
+            configured = int(os.environ.get(key, str(default)))
+        except ValueError:
+            configured = default
+        return max(0, min(limit, configured))
+
+    return {
+        "scheduled_short": bounded_target("AUTO_VIRAL_DAILY_SCHEDULED_SHORT_TARGET", 24, 30),
+        "private_short": bounded_target("AUTO_VIRAL_DAILY_PRIVATE_SHORT_TARGET", 4, 10),
+        "long": bounded_target("AUTO_VIRAL_DAILY_LONG_UPLOAD_TARGET", 2, 3),
+    }
 
 
 def wib_day(value: str) -> str | None:

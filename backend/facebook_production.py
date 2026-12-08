@@ -229,6 +229,10 @@ def author(source_plan, previous=(), config=None):
         '(target 75-85 kata untuk suara sekitar 30 detik). Hitung sebelum membalas. '
         'Narasi HARUS menjelaskan persis tindakan yang tampak, menyebut contoh/cerita/langkah. '
         'Jangan menulis kalimat pengisi generik atau mengklaim peristiwa rekaan sebagai fakta. '
+        'Tetapkan tempat dan waktu dari topik. Narasi konteks dan tampilan awal harus membantu penonton mengenali '
+        'keduanya. Pilih properti yang memicu aksi atau membuktikan hasil, letakkan cukup besar untuk terbaca, dan '
+        'tunjukkan keadaannya sebelum dan sesudah aksi. Pakai latar dan cahaya sesuai tempat dan waktu, dengan '
+        'ornamen langit hanya jika berperan langsung dalam cerita. '
         'Character Bible mengunci rambut, baju, aksesori dan kepribadian sepanjang film. '
         'Semua tokoh hadir di keempat scene; actors harus urut sama dengan characters. '
         'Pakai satu objek dari enum yang sama sepanjang film. Tiap scene meneruskan end_state sebelumnya '
@@ -376,7 +380,8 @@ def action_tracks(plan, segments):
         obj = scene['object']
         distance = max(abs(obj['to_x'] - obj['from_x']),
                        *(abs(actor['to_x'] - actor['from_x']) for actor in scene['actors']))
-        active_length = min(span * .65, max(.75, distance / 135))
+        local_walk = stage.get('speech_frames') and any(actor['motion']=='walk' for actor in scene['actors'])
+        active_length = min(span * .65, max(1.15 if local_walk else .75, distance / 135))
         direction = scene.get('direction', {})
         phrase = direction.get('action_cue', '').strip().casefold()
         cue = next((cue.start for cue in segments if phrase and
@@ -384,8 +389,10 @@ def action_tracks(plan, segments):
         action_start = cue if cue is not None else start + min(span * .12, .35)
         action_end = min(end - span * .08, action_start + active_length)
         action_start = min(action_start, action_end - min(active_length, .2))
-        lead = next((actor for actor in scene['actors']
-                     if actor['motion'] in OBJECT_ACTIONS or actor['motion'] == 'walk'), None)
+        lead = next((actor for actor in scene['actors'] if actor['id'] == scene.get('lead_actor')), None)
+        if lead is None:
+            lead = next((actor for actor in scene['actors']
+                         if actor['motion'] in OBJECT_ACTIONS or actor['motion'] == 'walk'), None)
         if lead is None:
             text = scene['narration'].casefold()
             named = []
@@ -442,11 +449,24 @@ def scene_at(plan, phase, t):
         )
     scene['progress'] = q
     scene['characters'] = plan['production']['characters']
-    for actor in scene['actors']:
+    for index, actor in enumerate(scene['actors']):
         actor['x'] = round(actor['from_x'] + (actor['to_x']-actor['from_x'])*q, 3)
+        if stage.get('speech_frames') and scene.get('direction_frame'):
+            from local_character_motion import pose
+            actor['body_pose'] = pose(scene, actor, index, stage, t, q)
     obj = scene['object']
     obj['x'] = round(obj['from_x'] + (obj['to_x']-obj['from_x'])*q, 3)
     obj['y'] = round(obj['from_y'] + (obj['to_y']-obj['from_y'])*q, 3)
+    if contact := scene.get('prop_contact'):
+        owner = (contact['before'] if q <= 0 else contact['after'] if q >= 1
+                 else contact['after'] if q > .5 and any(a['motion'] == 'give' for a in scene['actors'])
+                 else contact['active'])
+        if owner:
+            actor = next(a for a in scene['actors'] if a['id'] == owner)
+            if abs(obj['x'] - actor['x']) > HAND_REACH:
+                raise ValueError('Kontak tangan dan properti di luar jangkauan pada timeline.')
+        obj['owner'] = owner
+        obj['table_y'] = contact['table_y']
     return scene
 
 

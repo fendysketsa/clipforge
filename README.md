@@ -1095,12 +1095,14 @@ While the guard is active:
 - `GET /api/channel-safety/status` returns the state (`off`, `active`,
   `awaiting_studio_verification`), remaining days, claimant and policy.
 - The recovery cron reserves up to two original Shorts per Jakarta day in the
-  Private lane. It requires provider rights evidence from
-  `AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE` and the local
-  `free_hybrid` motion recipe selected through `LONG_ANIMATE_STORYBOARD_VIDEO_PROVIDER`.
-  The upload path requires 25–60 seconds, verified 1080×1920 at 30 FPS, subject
-  motion, and the existing AI Office approval. The operator releases a video
-  in Studio after reviewing YouTube Checks.
+  Private lane. The original episode library, eSpeak NG, Motlab and FFmpeg run
+  offline. Ollama `qwen3-vl:4b-instruct-q4_K_M` can direct fresh topics when there
+  is enough memory. Decoded video and prop-contact checks run for every Short.
+  Enable `AUTO_VIRAL_CRON_LOCAL_VISION_ENABLED` for an additional local image
+  review when memory allows. The normal Compose build installs the renderer and voice.
+  Check `/api/automation/viral-cc/life-stories` for its readiness. Each Short must
+  pass 26–55 seconds, 1080×1920 at 30 FPS, subject and prop motion, and the existing
+  AI Office approval. The operator releases the video after reviewing YouTube Checks.
 - A recorded second or third strike, or `CHANNEL_RECOVERY_EMERGENCY_STOP=true`,
   holds YouTube video and Community submissions. The backend records the
   Telegram alert to the configured owner against the incident identity.

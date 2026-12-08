@@ -8,6 +8,7 @@ import pytest
 
 import api
 import cron_life_story as story
+import cron_local_story as local_story
 
 def plan(used=0):
     return dict(enabled=True, day=story.today(), lanes={'scheduled_short': dict(used=used, remaining=17-used)})
@@ -82,32 +83,33 @@ def test_script_validation_does_not_silently_fill_missing_or_unsafe_evidence(ris
 def configured(monkeypatch):
     monkeypatch.setenv('AUTO_VIRAL_DAILY_PLAN_ENABLED','true')
     monkeypatch.setenv('AUTO_VIRAL_CRON_LIFE_STORY_ENABLED','true')
-    monkeypatch.setenv('AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE','Operator license document for configured image voice providers')
+    monkeypatch.delenv('AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE', raising=False)
+    monkeypatch.setattr(local_story, 'capabilities', lambda: {'ready':True,'reason':'ready'})
     monkeypatch.setattr(api,'daily_cron_plan_status',lambda:plan())
 
 
-def test_cron_selection_and_missing_provider_evidence_are_explicit(configured,monkeypatch):
+def test_cron_selection_and_missing_local_model_are_explicit(configured,monkeypatch):
     request=api.scheduled_cron_life_story_request()
     assert request.cron_original_story and request.cron_daily_lane=='scheduled_short'
     assert not request.create_paired_long_video and request.video_count==1
-    monkeypatch.delenv('AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE')
+    monkeypatch.setattr(local_story, 'capabilities', lambda: {'ready':False,'reason':'waiting_for_local_ollama'})
     assert api.scheduled_cron_life_story_request() is None
     status=api.get_cron_life_stories()
-    assert status['state']=='waiting_for_provider_rights' and not status['provider_rights_ready']
+    assert status['state']=='waiting_for_local_ollama' and not status['provider_rights_ready']
+    assert status['local_only'] and status['automatic_fallback'] is None
 
 
 def test_strike_allows_original_short_without_tiktok_distribution(configured, monkeypatch):
     monkeypatch.setenv('CHANNEL_STRIKE_GUARD', 'true')
     monkeypatch.delenv('CHANNEL_STRIKE_EXPIRES_AT', raising=False)
     monkeypatch.setenv('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', 'true')
-    monkeypatch.setenv('LONG_ANIMATE_STORYBOARD_VIDEO_PROVIDER', 'free_hybrid')
     private_plan = plan()
     private_plan['lanes']['private_short'] = dict(remaining=2, used=0)
     monkeypatch.setattr(api, 'daily_cron_plan_status', lambda: private_plan)
     request = api.scheduled_cron_life_story_request()
     assert request.cron_original_story
     assert request.cron_daily_lane == 'private_short'
-    assert (request.min_duration, request.max_duration) == (25, 60)
+    assert (request.min_duration, request.max_duration) == (local_story.MIN_SECONDS, local_story.MAX_SECONDS)
     assert not request.auto_upload_tiktok
 
 
@@ -159,7 +161,8 @@ def test_completed_episode_checkpoints_same_child_then_uses_existing_uploader(co
     request=api.scheduled_cron_life_story_request()
     run=api.AutoViralRun(id='episode',trigger='schedule',status='running',created_at=api.now_iso(),updated_at=api.now_iso(),request=request)
     api.auto_viral_runs[run.id]=run
-    monkeypatch.setattr(api,'chat_completion',lambda *args,**kw:json.dumps(draft()))
+    monkeypatch.setattr(local_story,'author',lambda *args,**kw:('Judul lokal','Naskah lokal tersimpan','Narasi lokal terukur'))
+    monkeypatch.setattr(api,'chat_completion',lambda *args,**kw:pytest.fail('Cloud LLM may not be used for this cron'))
     calls=[]
     def render(job_id,*args):
         assert api.auto_viral_runs[run.id].processed[0]['job_id']==job_id
@@ -175,6 +178,8 @@ def test_completed_episode_checkpoints_same_child_then_uses_existing_uploader(co
     assert calls==[child] and api.auto_viral_runs[run.id].status=='completed'
     assert api.jobs[child].request.cron_daily_lane=='scheduled_short'
     assert not api.jobs[child].request.auto_upload_youtube
+    assert not api.jobs[child].request.ai_enabled
+    assert api.jobs[child].request.scheduled_editorial_context['local_production'] is True
     with pytest.raises(ValueError,match='checkpoint'):
         story.run(api,run.id,request)
     assert len(api.jobs)==1 and calls==[child]

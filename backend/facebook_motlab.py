@@ -86,7 +86,7 @@ def background_plate(plan, project):
     return cached
 
 
-def write_project(plan, cues, length, folder, state):
+def write_project(plan, cues, length, folder, state, *, local_only=False):
     if (not math.isfinite(length) or not 0 < length <= 55
             or plan.get('motion_version') != motion.VERSION):
         raise ValueError('Timeline animasi Facebook Motlab belum valid.')
@@ -106,6 +106,8 @@ def write_project(plan, cues, length, folder, state):
                    captionFontSize=plan.get('caption_font_size', 48),
                    captionCues=[dict(start=a, end=b, text=text) for a, b, text in cues],
                    frames=frames)
+    if local_only:
+        payload['localCinematic'] = True
     if plan.get('education'):
         education.verify_plan(plan)
         payload['education']=plan['education']
@@ -114,7 +116,7 @@ def write_project(plan, cues, length, folder, state):
         stories.verify_plan(plan)
         payload['story']=plan['story']
         shutil.copyfile(STORY_SCENE,project/'story-scene.mjs')
-    plate = background_plate(plan, project) if plan.get('action_tracks') else {}
+    plate = background_plate(plan, project) if plan.get('action_tracks') and not local_only else {}
     if plate:
         payload['backgroundPlate'] = plate
     manifest = project / 'film.json'
@@ -159,20 +161,20 @@ def inspect_directed_media(media):
     return dict(black_intervals=0, frozen_intervals=0, max_audio_dbfs=peak)
 
 
-def render(plan, cues, length, folder, state, progress):
-    page, stamp = write_project(plan, cues, length, folder, state)
+def render(plan, cues, length, folder, state, progress, *, local_only=False):
+    page, stamp = write_project(plan, cues, length, folder, state, local_only=local_only)
     output = folder / 'motlab_silent.mp4'
     def report(percent, stage, message):
         progress(40 + max(0, min(40, (percent - 82) * 6)), stage, message)
     if plan.get('production'):
-        stamp['scene_cache']=render_scenes(plan,page,output,folder,report)
+        stamp['scene_cache']=render_scenes(plan,page,output,folder,report,local_only=local_only)
     else:
         render_canvas_with_motlab(page=page, output=output, duration=length,
             width=1080, height=1920, scene_dir=folder, progress=report)
     return output, stamp
 
 
-def render_scenes(plan,page,output,folder,progress):
+def render_scenes(plan,page,output,folder,progress,*,local_only=False):
     """Render/reuse exact scene chunks; a changed scene never rerenders its peers."""
     from deployment_runtime import write_json
     payload=json.loads((page.parent/'film.json').read_text())
@@ -196,15 +198,45 @@ def render_scenes(plan,page,output,folder,progress):
         try:cached=json.loads(receipt.read_text())
         except (OSError,ValueError):pass
         reuse=media.is_file() and cached.get('identity')==identity and cached.get('media_sha256')==sha(media)
+
+        def verify_chunk():
+            subprocess.run(['ffmpeg','-v','error','-xerror','-threads','1','-i',str(media),'-f','null','-'],
+                check=True,capture_output=True,timeout=60)
+
+        if local_only and reuse and cached.get('decoded') is not True:
+            try:
+                verify_chunk()
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                reuse=False
+            else:
+                cached.update(decoded=True,repair_attempted=cached.get('repair_attempted') is True)
+                write_json(receipt,cached)
         if not reuse:
             write_json(chunk/'film.json',value)
             for name in ('film.html','scene.mjs','story-scene.mjs','project.json'):
                 shutil.copyfile(page.parent/name,chunk/name)
             if value.get('backgroundPlate'):
                 shutil.copyfile(page.parent/PLATE_NAME, chunk/PLATE_NAME)
-            render_canvas_with_motlab(page=chunk/'film.html',output=media,duration=value['durationSeconds'],
-                width=1080,height=1920,scene_dir=chunk,progress=progress)
+            def render_chunk():
+                render_canvas_with_motlab(page=chunk/'film.html',output=media,duration=value['durationSeconds'],
+                    width=1080,height=1920,scene_dir=chunk,progress=progress)
+                if local_only:
+                    verify_chunk()
+
+            repaired = cached.get('identity')==identity and cached.get('repair_attempted') is True
+            if local_only and repaired and cached.get('decoded') is False:
+                raise ValueError('Adegan lokal sudah memakai satu percobaan perbaikan; media ditahan.')
+            try:
+                render_chunk()
+            except (ValueError, RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                if not local_only or repaired:
+                    raise
+                repaired=True
+                write_json(receipt,dict(identity=identity,repair_attempted=True,decoded=False))
+                render_chunk()
             cached=dict(identity=identity,media_sha256=sha(media))
+            if local_only:
+                cached.update(decoded=True, repair_attempted=repaired)
             write_json(receipt,cached)
         records.append(dict(scene_id=f'SCENE_{index+1:03}',**cached))
     # Generated paths only; use a relative concat list, never model-provided paths.
