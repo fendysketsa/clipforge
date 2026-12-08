@@ -1,0 +1,60 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { ShieldCheck } from "lucide-react";
+import { API_BASE } from "../../lib/apiClient";
+
+type RecoveryStatus = {
+  active: boolean;
+  state: string;
+  strike_count: number;
+  emergency_stop?: boolean;
+  recovery_plan?: { daily_targets: { private_short: number } };
+  scheduled_demotion?: { pending: number; failed?: number; sweeper_running: boolean };
+};
+
+export function ChannelRecoveryStatus() {
+  const [status, setStatus] = useState<RecoveryStatus | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const refresh = async () => {
+      try {
+        const response = await fetch(`${API_BASE}/api/channel-safety/status`, {
+          cache: "no-store", signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Status pemulihan tidak tersedia");
+        const data: RecoveryStatus = await response.json();
+        if (!controller.signal.aborted) setStatus(data);
+      } catch {
+        if (!controller.signal.aborted) setStatus(null);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 30_000);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  return (
+    <section className="connectionCard" aria-label="Pemulihan RYUUNDY">
+      <header>
+        <span className="connectionLogo isYoutube"><ShieldCheck size={22} /></span>
+        <div><h2>Pemulihan RYUUNDY</h2><p>Perlindungan publikasi dan status jadwal YouTube.</p></div>
+      </header>
+      <p>{!status ? "Status belum tersedia." : status.emergency_stop ? "Pengiriman YouTube dihentikan."
+        : status.state === "awaiting_studio_verification" ? "Perlindungan aktif sambil menunggu verifikasi di Studio."
+        : status.active ? "Perlindungan aktif. Upload baru masuk Private."
+        : "Perlindungan pemulihan tidak aktif."}</p>
+      {status ? <p>Teguran tercatat {status.strike_count} · verifikasi melalui Studio</p> : null}
+      {status?.scheduled_demotion?.sweeper_running ? <p>
+        {status.scheduled_demotion.pending} jadwal menunggu pemeriksaan Private.
+        {status.scheduled_demotion.failed ? ` ${status.scheduled_demotion.failed} percobaan terakhir belum berhasil.` : ""}
+      </p> : null}
+      {status?.recovery_plan && status.active ? <p>
+        Target {status.recovery_plan.daily_targets.private_short} Short orisinal Private per hari. Publikasi menunggu persetujuan operator.
+      </p> : null}
+    </section>
+  );
+}

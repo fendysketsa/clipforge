@@ -292,6 +292,13 @@ def backend_contract(base: str) -> dict:
             or community.get('engagement_version') != 1
             or community.get('engagement_duplicate_guard') is not True):
         raise RuntimeError('YouTube Community scheduler or publication guard is not ready')
+    safety = get_json(base + '/api/channel-safety/status')
+    if (safety.get('recovery_policy_version') != 1
+            or safety.get('recovery_plan', {}).get('human_approval_required') is not True):
+        raise RuntimeError('YouTube recovery policy is stale')
+    publisher = get_json(base + '/api/youtube/private-publication')
+    if publisher.get('version') != 1 or publisher.get('worker_running') is not True:
+        raise RuntimeError('YouTube Private publication worker is not ready')
     rendering = get_json(base + '/api/generation/rendering')
     if (rendering.get('version') != 1 or rendering.get('motlab_version') != '0.3.0'
             or rendering.get('motlab_installed') is not True

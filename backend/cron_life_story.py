@@ -40,6 +40,36 @@ TOPICS = (
     'Pekerja baru takut bertanya, mencatat instruksi dan mengonfirmasi tugas sebelum melakukan kesalahan',
     'Teman salah paham tentang pinjaman barang, mengembalikan barang dan menyepakati batas dengan jujur',
 )
+RECOVERY_GENRES = (
+    'life', 'mystery', 'emotion', 'comedy', 'life', 'mystery', 'emotion', 'moral',
+    'life', 'mystery', 'comedy', 'emotion', 'life', 'mystery', 'emotion', 'life',
+    'comedy', 'mystery', 'life', 'moral',
+)
+RECOVERY_TOPICS = {
+    'life': TOPICS,
+    'mystery': (
+        'Di perpustakaan yang sudah tutup, bunyi halaman terus terdengar. Penjaga mengikuti petunjuk kecil dan menemukan asalnya.',
+        'Urutan lampu koridor berubah setiap malam. Penghuni mencatat polanya dan menemukan alasan yang menyentuh.',
+        'Sebuah jam berhenti pada menit yang sama di rumah kosong. Dua tetangga menguji petunjuk yang berbeda.',
+        'Lonceng terdengar di pasar yang sepi. Seorang pedagang mengikuti bunyinya dan menemukan benda peninggalan yang terlupakan.',
+        'Pintu gudang kebun bergerak tanpa ada orang. Penjaga memperhatikan jejaknya dan mengambil tindakan yang masuk akal.',
+    ),
+    'emotion': (
+        'Seorang penjahit menemukan catatan ucapan terima kasih dari pelanggan yang dulu ia bantu.',
+        'Dua saudara berdamai setelah memahami alasan masing-masing menyimpan barang peninggalan yang sama.',
+        'Seorang teman kembali ke tempat latihan yang dulu ia tinggalkan dan meminta kesempatan memperbaiki kesalahpahaman.',
+        'Warga mengira tetangganya ingin menyendiri sampai mereka memahami satu kebiasaan kecil yang berarti baginya.',
+    ),
+    'comedy': (
+        'Dua panitia membawa dua kotak berlabel sama ke acara yang berbeda dan harus mengatasi pertukaran itu.',
+        'Seorang penghuni memasang petunjuk untuk kurir. Tetangganya membaca petunjuk itu dengan cara yang tidak ia duga.',
+        'Tiga relawan berlatih peran yang sama untuk pertunjukan lingkungan dan menemukan cara memakai kekacauan itu.',
+    ),
+    'moral': (
+        'Penjaga perpustakaan menghadapi buku rusak dan menunjukkan bagaimana mengakui kesalahan serta memperbaikinya.',
+        'Seorang pegawai menemukan catatan pembayaran ganda dan mencari cara mengembalikannya dengan sopan.',
+    ),
+}
 BRIEF = (
     'Arahan seri yang disetujui pemilik RYUUNDY: cerita kehidupan orisinal Indonesia, '
     'situasi konkret -> konflik -> keputusan -> tindakan -> konsekuensi -> penyelesaian. '
@@ -69,17 +99,18 @@ def today(now=None) -> str:
     return (now or datetime.now(ZoneInfo('Asia/Jakarta'))).astimezone(ZoneInfo('Asia/Jakarta')).date().isoformat()
 
 
-def due(state: dict, plan: dict, limit: int, now=None) -> bool:
-    lane = plan.get('lanes', {}).get('scheduled_short', {})
+def due(state: dict, plan: dict, limit: int, now=None, *, lane='scheduled_short') -> bool:
+    budget = plan.get('lanes', {}).get(lane, {})
     day = today(now)
     attempts = sum(row.get('day') == day for row in state['episodes'].values())
     # Two experiments fit inside the existing 17; space the second after six
     # occupied slots. Failed attempts consume this feature's daily budget too.
-    return bool(plan.get('enabled') and plan.get('day') == day and lane.get('remaining', 0) > 0
-                and attempts < max(0, min(2, limit)) and (attempts == 0 or lane.get('used', 0) >= 6))
+    return bool(plan.get('enabled') and plan.get('day') == day and budget.get('remaining', 0) > 0
+                and attempts < max(0, min(2, limit))
+                and (lane == 'private_short' or attempts == 0 or budget.get('used', 0) >= 6))
 
 
-def reserve(path: Path, run_id: str, day: str, limit: int, topic_seed: str = "") -> dict:
+def reserve(path: Path, run_id: str, day: str, limit: int, topic_seed: str = "", *, recovery=False) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.with_suffix('.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -90,7 +121,11 @@ def reserve(path: Path, run_id: str, day: str, limit: int, topic_seed: str = "")
             raise ValueError('Jatah eksperimen cerita cron hari ini sudah terpakai')
         cutoff = (datetime.fromisoformat(day) - timedelta(days=7)).date().isoformat()
         recent = {row.get('topic') for row in state['episodes'].values() if row.get('day', '') >= cutoff}
-        choices = [topic for topic in TOPICS if topic not in recent]
+        genre = None
+        if recovery:
+            index = sum(row.get('genre') in RECOVERY_TOPICS for row in state['episodes'].values())
+            genre = RECOVERY_GENRES[index % len(RECOVERY_GENRES)]
+        choices = [topic for topic in RECOVERY_TOPICS.get(genre, TOPICS) if topic not in recent]
         if not choices:
             raise ValueError('Topik segar cerita cron belum tersedia')
         topic = topic_seed if topic_seed and topic_seed not in recent else ""
@@ -99,6 +134,8 @@ def reserve(path: Path, run_id: str, day: str, limit: int, topic_seed: str = "")
         if not topic:
             topic = choices[int(hashlib.sha256(run_id.encode()).hexdigest(), 16) % len(choices)]
         row = dict(day=day, topic=topic, status='reserved')
+        if genre:
+            row['genre'] = genre
         state['episodes'][run_id] = row
         write_json(path, state)
         return dict(row)
@@ -116,7 +153,7 @@ def tokens(text: str) -> set[str]:
     return set(re.findall(r'\w+', text.casefold()))
 
 
-def validate(payload: dict, previous: list[str]) -> tuple[str, str]:
+def validate(payload: dict, previous: list[str], *, recovery=False) -> tuple[str, str]:
     if not isinstance(payload, dict):
         raise ValueError('Naskah cerita harus berupa objek')
     title, character = str(payload.get('title') or '').strip(), str(payload.get('character_bible') or '').strip()
@@ -130,14 +167,16 @@ def validate(payload: dict, previous: list[str]) -> tuple[str, str]:
         if not isinstance(scene, dict) or scene.get('role') != role:
             raise ValueError('Urutan beat cerita tidak lengkap')
         voice, visual = str(scene.get('narration') or '').strip(), str(scene.get('visual') or '').strip()
-        if '\n' in voice or '\n' in visual or not 12 <= len(voice.split()) <= 48 or len(visual.split()) < 10:
+        minimum, maximum = (6, 26) if recovery else (12, 48)
+        if '\n' in voice or '\n' in visual or not minimum <= len(voice.split()) <= maximum or len(visual.split()) < 10:
             raise ValueError('Narasi atau aksi visual cerita belum konkret')
         narration.append(voice); visuals.append(visual)
         paragraphs.append(f'## Adegan {index} — {role}\nNarasi: {voice}\nVisual: {character}. {visual}\n'
                           'Arahan sutradara: Ilustrasi 2D Indonesia orisinal, satu aksi yang terlihat; '
                           'kamera pelan, ekspresi sesuai narasi, tanpa tulisan di dalam gambar.')
     spoken = ' '.join(narration)
-    if not 150 <= len(spoken.split()) <= 240 or len(set(narration)) != 6 or len(set(visuals)) != 6:
+    total_min, total_max = (65, 120) if recovery else (150, 240)
+    if not total_min <= len(spoken.split()) <= total_max or len(set(narration)) != 6 or len(set(visuals)) != 6:
         raise ValueError('Durasi atau variasi adegan cerita belum layak')
     if re.search(r'(?i)https?://|pasti (?:kaya|sukses|sembuh)|dijamin|bunuh diri|investasi|azab|kisah nyata', title + ' ' + spoken):
         raise ValueError('Cerita memuat klaim atau topik yang perlu review terpisah')
@@ -157,7 +196,7 @@ def disclose(value: str, limit: int) -> str:
     return value[:max(0, limit-len(line)-2)].rstrip() + '\n\n' + line
 
 
-def preflight(sidecar: dict, expected_script: str | None = None) -> str | None:
+def preflight(sidecar: dict, expected_script: str | None = None, *, recovery=False) -> str | None:
     def section(key):
         value = sidecar.get(key)
         return value if isinstance(value, dict) else {}
@@ -170,7 +209,8 @@ def preflight(sidecar: dict, expected_script: str | None = None) -> str | None:
         duration = float(sidecar.get('duration') or 0)
     except (TypeError, ValueError):
         duration = 0
-    if (sidecar.get('aspect_ratio') != '9:16' or not math.isfinite(duration) or not 60 <= duration <= 180
+    minimum, maximum = (25, 60) if recovery else (60, 180)
+    if (sidecar.get('aspect_ratio') != '9:16' or not math.isfinite(duration) or not minimum <= duration <= maximum
             or section('final_qc').get('passed') is not True
             or section('narration_quality').get('passed') is not True
             or section('cold_open_contract').get('quality_gate_passed') is not True
@@ -179,6 +219,16 @@ def preflight(sidecar: dict, expected_script: str | None = None) -> str | None:
     ledger = section('asset_license_ledger')
     if ledger.get('complete') is not True:
         return 'Bukti izin provider gambar, suara dan musik cerita cron belum lengkap.'
+    if recovery and (
+        section('video_generation').get('subject_motion_enabled') is not True
+        or section('rights').get('third_party_video_used') is not False
+        or (section('rights').get('third_party_music_used') is not False
+            and str(section('rights').get('third_party_music_license') or '').casefold() not in {'cc0', 'cc0-1.0'})
+    ):
+        return 'Short pemulihan perlu bukti gerak subjek orisinal dan audio serta visual tanpa aset pihak ketiga.'
+    if recovery and (section('final_qc').get('resolution') != '1080x1920'
+                     or section('final_qc').get('fps') != 30):
+        return 'Short pemulihan harus terverifikasi 1080 × 1920 pada 30 FPS.'
     return None
 
 
@@ -214,6 +264,7 @@ def run(api, run_id: str, request):
         owner = api.auto_viral_runs[run_id]
     if owner.trigger != 'schedule' or not request.cron_original_story:
         raise ValueError('Seri cerita ini khusus cron')
+    recovery = request.cron_daily_lane == 'private_short'
     proof = api.os.environ.get('AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE', '').strip()
     if len(proof.split()) < 3:
         raise ValueError('Bukti izin provider cerita cron belum dikonfigurasi')
@@ -226,7 +277,7 @@ def run(api, run_id: str, request):
     api.ensure_auto_viral_campaign_not_cancelled(run_id)
     path = api.JOBS_PATH.parent / 'cron_life_stories.json'
     episode = reserve(path, run_id, request.cron_production_day,
-                      api.env_int('AUTO_VIRAL_CRON_LIFE_STORY_DAILY_LIMIT', 2), topic_seed)
+                      api.env_int('AUTO_VIRAL_CRON_LIFE_STORY_DAILY_LIMIT', 2), topic_seed, recovery=recovery)
     # Never restart a render or invent a new child for an interrupted reservation.
     if episode.get('status') != 'reserved':
         raise ValueError('Episode sudah memiliki percobaan; gunakan checkpoint yang sama')
@@ -235,26 +286,37 @@ def run(api, run_id: str, request):
     state = read(path)
     config = api.AIConfig(enabled=request.ai_enabled, base_url=request.ai_base_url,
         model=request.ai_model, api_key=request.ai_api_key, timeout=120)
-    raw = api.chat_completion(config, [dict(role='system', content=BRIEF +
+    recovery_brief = (
+        f" Genre episode pemulihan: {episode['genre']}. Bangun konflik, pilihan, dan klimaks "
+        "yang khas topik ini. Untuk misteri, gunakan ketegangan tanpa kekerasan grafis. "
+        "Pilih aksi adegan yang menggerakkan tubuh atau objek. Jangan meniru karakter, plot, atau dialog karya tertentu."
+        if recovery else ""
+    )
+    raw = api.chat_completion(config, [dict(role='system', content=BRIEF + recovery_brief +
         ' Kembalikan JSON: title, character_bible (wajah, pakaian, warna, usia konsisten), '
-        'scenes (tepat enam objek role, narration, visual). Role berurutan: ' + ', '.join(ROLES) +
-        '. Total narasi 150–240 kata Indonesia, 12–48 kata per adegan. '
+        'scenes (tepat enam objek role, narration, visual). Role berurutan: ' + ', '.join(ROLES)
+        + ('. Total narasi 65–120 kata Indonesia, 6–26 kata per adegan. '
+           if recovery else '. Total narasi 150–240 kata Indonesia, 12–48 kata per adegan. ') +
         'Visual minimal sepuluh kata, karakter sama melakukan aksi berbeda. '
         'Jangan memasukkan label arahan dalam narasi.'),
         dict(role='user', content='Topik: ' + episode['topic'] + '\nEpisode lama yang tidak boleh diulang: ' +
              json.dumps([r.get('title') for r in state['episodes'].values() if r.get('title')][-30:], ensure_ascii=False))], temperature=.7)
     payload = api.extract_json(raw)
-    title, script = validate(payload, [r['narration'] for r in state['episodes'].values() if r.get('narration')])
+    title, script = validate(
+        payload, [r['narration'] for r in state['episodes'].values() if r.get('narration')], recovery=recovery,
+    )
     api.ensure_auto_viral_campaign_not_cancelled(run_id)
     narration = ' '.join(scene['narration'] for scene in payload['scenes'])
     update(path, run_id, status='script_ready', title=title, narration=narration,
            script_sha256=hashlib.sha256(script.encode()).hexdigest())
     job_request = api.ClipJobRequest(clip_mode='long_animate', script_text=script, top=1,
-        compilation_target_seconds=100, min_duration=60, max_duration=120, story_aspect_ratio='9:16',
+        compilation_target_seconds=50 if recovery else 100,
+        min_duration=25 if recovery else 60, max_duration=60 if recovery else 120, story_aspect_ratio='9:16',
         scheduled_original_story=True, scheduled_theme_key=request.cron_theme_key if topic_seed else THEME,
         scheduled_editorial_context={'series': SERIES, 'run_id': run_id, 'title': title,
-                                     'monthly_niche_id': request.cron_monthly_niche_id},
-        cron_daily_lane='scheduled_short', cron_production_day=request.cron_production_day,
+                                     'monthly_niche_id': request.cron_monthly_niche_id, 'recovery': recovery},
+        cron_daily_lane='private_short' if recovery else 'scheduled_short',
+        cron_production_day=request.cron_production_day,
         creator_perspective=BRIEF, provider_rights_evidence=proof, confirm_long_animate_rights=True,
         auto_upload_youtube=False, require_creative_commons=False, required_hashtags=['CeritaKehidupan', 'LangkahKecil', 'ShortsIndonesia'],
         ai_enabled=request.ai_enabled, ai_base_url=request.ai_base_url, ai_model=request.ai_model, ai_api_key=request.ai_api_key)

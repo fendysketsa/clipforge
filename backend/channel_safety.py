@@ -7,10 +7,8 @@ is read-only here; it never edits renders, uploads, or operator settings.
 
 Activation is explicit through the environment (``CHANNEL_STRIKE_GUARD``), which
 is persisted in the host ``.env`` and therefore survives container rebuilds.
-Expiry is evaluated at read time from ``CHANNEL_STRIKE_EXPIRES_AT`` so the guard
-never blocks forever because a date was forgotten, while still refusing to
-guess: an expired guard reports ``expired`` and the operator must re-check the
-strike before switching it off.
+The recorded expiry date triggers a Studio verification reminder. Protection
+stays in effect until the operator confirms the channel status and clears it.
 """
 from __future__ import annotations
 
@@ -94,10 +92,18 @@ def guard_expired(now: datetime | None = None) -> bool:
 
 
 def strike_guard_active(now: datetime | None = None) -> bool:
-    """Guard blocks reuse and public publishing while the strike is live."""
-    if not strike_guard_configured():
-        return False
-    return not guard_expired(now)
+    """The date is an estimate. Only the verified operator decision clears the guard."""
+    return strike_guard_configured()
+
+
+def emergency_stop_active() -> bool:
+    """Two recorded strikes on RYUUNDY are an emergency during this recovery."""
+    return _env_bool("CHANNEL_RECOVERY_EMERGENCY_STOP") or (
+        strike_guard_configured() and strike_count() >= 2
+    )
+
+
+EMERGENCY_STOP_REASON = "Darurat pemulihan RYUUNDY aktif. Pengiriman ke YouTube ditahan sampai status Studio diperiksa."
 
 
 def guard_block_terms() -> tuple[str, ...]:
@@ -120,10 +126,8 @@ def blocked_term_matches(info: dict[str, Any]) -> list[str]:
 
 def guard_source_reason() -> str:
     return (
-        "Guard strike hak cipta aktif: pemakaian ulang media pihak ketiga "
-        "dihentikan sampai masa strike berakhir. Pakai rekaman milik sendiri, "
-        "atau sumber yang punya bukti izin komersial audio dan visual yang "
-        "tercatat untuk ID video tersebut."
+        "Guard strike hak cipta aktif: gunakan produksi orisinal atau rekaman "
+        "milik sendiri yang bukti kepemilikannya tercatat untuk ID video sumber."
     )
 
 
@@ -151,18 +155,18 @@ def guard_status(now: datetime | None = None) -> dict[str, Any]:
     expires = strike_expires_at()
     if not strike_guard_configured():
         state = "off"
-    elif active:
-        state = "active"
-    elif expires is not None:
-        state = "expired"
+    elif guard_expired(moment):
+        state = "awaiting_studio_verification"
     else:
-        state = "inactive"
+        state = "active"
     return {
         "state": state,
         "active": active,
         "configured": strike_guard_configured(),
         "private_first": strike_guard_private_first(),
         "strike_count": strike_count(),
+        "emergency_stop": emergency_stop_active(),
+        "studio_verification_required_to_clear": active,
         "strike_date": strike_date(),
         "claimant": strike_claimant(),
         "expires_at": expires.isoformat() if expires else None,
@@ -170,6 +174,6 @@ def guard_status(now: datetime | None = None) -> dict[str, Any]:
         "block_terms": list(guard_block_terms()),
         "enforced_visibility": "private" if active and strike_guard_private_first() else "configured",
         "source_policy": (
-            "owned_or_recorded_license_only" if active else "default_rights_gate"
+            "original_only" if active else "default_rights_gate"
         ),
     }

@@ -13,7 +13,7 @@ class Response(io.BytesIO):
         return False
 
 
-def payload(rows, names=("elapsedVideoTimeRatio", "audienceRetention")):
+def payload(rows, names=("elapsedVideoTimeRatio", "audienceWatchRatio")):
     return json.dumps({"columnHeaders": [{"name": name} for name in names], "rows": rows}).encode()
 
 
@@ -22,7 +22,7 @@ def test_retention_curve_and_first_thirty_seconds_are_measured(monkeypatch):
 
     def fake_urlopen(request, timeout):
         calls.append(request.full_url)
-        return Response(payload([[0.0, 100.0], [0.1, 71.5], [0.5, 42.0], [1.0, 18.0]]))
+        return Response(payload([[0.0, 1.12], [0.1, .715], [0.5, .42], [1.0, .18]]))
 
     monkeypatch.setattr(api.urllib.request, "urlopen", fake_urlopen)
     first, curve = api.youtube_audience_retention_snapshot("token", "abcDEF12345",
@@ -30,7 +30,8 @@ def test_retention_curve_and_first_thirty_seconds_are_measured(monkeypatch):
     assert first == 71.5
     assert len(curve) == 4
     assert curve[1] == {"ratio": 0.1, "retention": 71.5}
-    assert "audienceRetention" in calls[0] and "elapsedVideoTimeRatio" in calls[0]
+    assert curve[0]["retention"] == 112
+    assert "audienceWatchRatio" in calls[0] and "elapsedVideoTimeRatio" in calls[0]
 
 
 def test_missing_or_denied_report_never_fabricates_retention(monkeypatch):
@@ -44,7 +45,7 @@ def test_missing_or_denied_report_never_fabricates_retention(monkeypatch):
 
 def test_malformed_rows_are_discarded(monkeypatch):
     monkeypatch.setattr(api.urllib.request, "urlopen",
-                        lambda request, timeout: Response(payload([[0.0, "bad"], [None, 50], [0.5, 42]])))
+                        lambda request, timeout: Response(payload([[0.0, "bad"], [None, .5], [0.5, .42]])))
     first, curve = api.youtube_audience_retention_snapshot("token", "abcDEF12345",
                                                            "2026-11-01", "2026-11-24")
     assert curve == [{"ratio": 0.5, "retention": 42.0}]

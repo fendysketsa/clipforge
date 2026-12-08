@@ -1062,17 +1062,17 @@ CHANNEL_STRIKE_GUARD=true
 CHANNEL_STRIKE_COUNT=1
 CHANNEL_STRIKE_DATE=2026-12-07
 CHANNEL_STRIKE_CLAIMANT=Dunia Farash ROBLOX
-CHANNEL_STRIKE_EXPIRES_AT=2027-03-07      # 90 hari; guard mati sendiri setelah tanggal ini
+CHANNEL_STRIKE_EXPIRES_AT=2027-03-07      # Perkiraan. Cek Studio sebelum mematikan guard.
 CHANNEL_STRIKE_GUARD_PRIVATE_FIRST=true
 CHANNEL_STRIKE_GUARD_BLOCK_TERMS=roblox,dunia farash
+CHANNEL_RECOVERY_EMERGENCY_STOP=false
 ```
 
 While the guard is active:
 
-- `source_rights_risk_reasons()` refuses third-party media before download,
-  including Creative Commons uploads without recorded chain-of-title.
-  Only channels in `YOUTUBE_TRUSTED_SOURCE_CHANNEL_IDS` or sources with a
-  valid entry in `backend/data/youtube_source_rights.json` pass.
+- The recovery gate checks URL sources before download and again before sending
+  a video to YouTube. A source requires an `ownership` entry for the exact video
+  in `backend/data/youtube_source_rights.json` and matching channel metadata.
 - `safe_youtube_visibility()` and `safe_upload_visibility()` force Private for
   every requested Public/Unlisted upload, in the API and in the uploader.
 - Queued uploads re-check the guard at admission, so a hold added today also
@@ -1090,9 +1090,20 @@ While the guard is active:
   re-uploads, never edits metadata and never deletes a video.
   `GET /api/channel-safety/status` → `scheduled_demotion` shows the current
   batch counters; `YOUTUBE_STRIKE_DEMOTION_BATCH` and
-  `YOUTUBE_STRIKE_DEMOTION_INTERVAL_SECONDS` bound the load.
+  `YOUTUBE_STRIKE_DEMOTION_INTERVAL_SECONDS` bound the load. Explicit operator
+  holds are rechecked after one day to catch later visibility changes.
 - `GET /api/channel-safety/status` returns the state (`off`, `active`,
-  `expired`), remaining days, claimant and policy without touching renders.
+  `awaiting_studio_verification`), remaining days, claimant and policy.
+- The recovery cron reserves up to two original Shorts per Jakarta day in the
+  Private lane. It requires provider rights evidence from
+  `AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE` and the local
+  `free_hybrid` motion recipe selected through `LONG_ANIMATE_STORYBOARD_VIDEO_PROVIDER`.
+  The upload path requires 25–60 seconds, verified 1080×1920 at 30 FPS, subject
+  motion, and the existing AI Office approval. The operator releases a video
+  in Studio after reviewing YouTube Checks.
+- A recorded second or third strike, or `CHANNEL_RECOVERY_EMERGENCY_STOP=true`,
+  holds YouTube video and Community submissions. The backend records the
+  Telegram alert to the configured owner against the incident identity.
 
 Leave `CHANNEL_STRIKE_GUARD=false` on a healthy channel: the normal rights gate
 still applies, but own/licensed sources are not blocked.

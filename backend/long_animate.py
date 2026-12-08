@@ -6107,7 +6107,9 @@ def final_video_qc(
     black_samples: list[float] = []
     blank_samples: list[bool] = []
     capture = cv2.VideoCapture(str(path.resolve()))
+    measured_fps = 0.0
     if capture.isOpened():
+        measured_fps = capture.get(cv2.CAP_PROP_FPS)
         sample_times = [0.0, max(0.0, target_duration - 0.05)]
         for point in cut_points:
             sample_times.extend((max(0.0, point - 0.04), point, min(target_duration - 0.01, point + 0.04)))
@@ -6128,6 +6130,7 @@ def final_video_qc(
         "target_duration": round(target_duration, 3),
         "actual_duration": round(actual_duration, 3),
         "resolution": f"{width}x{height}",
+        "fps": measured_fps,
         "audio_sample_rate": 48000,
         "max_black_pixel_ratio_near_cuts": round(max(black_samples, default=0.0), 4),
         "failures": failures,
@@ -6753,7 +6756,9 @@ def _render_long_animate(
         direct_video_shot_count = sum(
             shot.motion_provider.startswith("hypit:") for shot in shots
         )
-        local_neural_shot_count=sum(shot.motion_provider=='local_wan_vace_horror_3d' for shot in shots)
+        local_neural_shot_count = sum(shot.motion_provider in {
+            'local_wan_vace_horror_3d', 'local_free_sdxl_controlnet_wan_vace_opencv',
+        } for shot in shots)
         has_subject_motion = free_stock_shot_count > 0 or direct_video_shot_count > 0 or bool(shots and local_neural_shot_count==len(shots))
         if camera_only_shot_count:
             timing_weaknesses.append(

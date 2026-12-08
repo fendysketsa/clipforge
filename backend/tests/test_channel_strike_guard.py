@@ -81,14 +81,50 @@ def test_trusted_channel_with_recorded_rights_still_passes(monkeypatch):
     assert source_rights.source_rights_risk_reasons(metadata) == []
 
 
-def test_guard_expires_on_the_recorded_date(monkeypatch):
+def test_expiry_date_requires_operator_studio_verification(monkeypatch):
     enable_guard(monkeypatch)
     expired = datetime(2027, 3, 8, tzinfo=timezone.utc)
     status = channel_safety.guard_status(expired)
-    assert status["state"] == "expired"
-    assert status["active"] is False
+    assert status["state"] == "awaiting_studio_verification"
+    assert status["active"] is True
     assert status["days_remaining"] == 0
-    assert channel_safety.guard_forced_visibility("public", expired) == "public"
+    assert channel_safety.guard_forced_visibility("public", expired) == "private"
+
+
+def test_emergency_stop_holds_new_youtube_admissions(monkeypatch):
+    enable_guard(monkeypatch, CHANNEL_STRIKE_COUNT="2")
+    with pytest.raises(api.HTTPException) as denied:
+        api.create_youtube_upload_record(
+            "not-needed", api.YouTubeUploadRequest(clip_url="/outputs/test/clip.mp4"),
+        )
+    assert denied.value.status_code == 409
+    assert channel_safety.guard_status()["emergency_stop"] is True
+
+
+def test_recovery_source_requires_exact_ownership_evidence(monkeypatch):
+    enable_guard(monkeypatch)
+    monkeypatch.setattr(source_rights, "youtube_source_rights_record", lambda _: {"basis": "written_permission"})
+    assert source_rights.recovery_source_issue(SOURCE_URL)
+    monkeypatch.setattr(source_rights, "youtube_source_rights_record", lambda _: {"basis": "ownership"})
+    assert source_rights.recovery_source_issue(SOURCE_URL) is None
+    assert api.daily_cron_targets() == {"scheduled_short": 0, "private_short": 2, "long": 0}
+
+
+def test_emergency_admin_notification_has_one_durable_attempt(monkeypatch, tmp_path):
+    enable_guard(monkeypatch, CHANNEL_STRIKE_COUNT="2")
+    monkeypatch.setenv("TELEGRAM_OWNER_ID", "123")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
+    monkeypatch.setattr(api, "JOBS_PATH", tmp_path / "jobs.json")
+    calls = []
+
+    def notify(message, *, owner_only):
+        calls.append((message, owner_only))
+        return True
+
+    monkeypatch.setattr(api, "send_telegram_alert", notify)
+    api.notify_channel_recovery_emergency_once()
+    api.notify_channel_recovery_emergency_once()
+    assert calls == [(channel_safety.EMERGENCY_STOP_REASON, True)]
 
 
 def test_guard_reports_days_remaining(monkeypatch):

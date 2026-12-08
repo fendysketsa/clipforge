@@ -41,12 +41,15 @@ from islamic_text import (
     select_quran_outro_quote,
 )
 from source_rights import (
+    copyright_risk_level,
     is_trusted_source_channel,
+    recovery_source_issue,
     source_media_reuse_rejection_reason,
     source_rights_review_reasons,
     source_rights_risk_reasons,
     youtube_source_rights_issue,
 )
+import channel_safety
 from tiktok_strategy import build_tiktok_strategy, tiktok_caption_from_strategy, viral_active
 from whisper_cache import cached_whisper_model_path
 from metadata_copy import choose_contextual_cta, contextual_engagement_copy
@@ -22065,8 +22068,14 @@ def main() -> int:
         final_video_path, metadata = prepare_uploaded_source(source_file, work_dir)
         emit_progress(16, "source", "Video upload lokal siap diproses")
     else:
+        if issue := recovery_source_issue(args.url):
+            raise UserFacingError(issue)
         console.print("[bold]Fetching metadata...[/bold]")
         metadata = fetch_metadata(args.url, diagnostic_dir=root)
+        if channel_safety.strike_guard_active() and copyright_risk_level(
+            {**metadata, "webpage_url": args.url}
+        ) in {"HIGH", "UNKNOWN"}:
+            raise UserFacingError(channel_safety.guard_source_reason())
         refusal = source_media_reuse_rejection_reason({**metadata, "original_url": args.url})
         if refusal and args.clip_mode != "original_rebuild":
             raise UserFacingError("Sumber ditolak sebelum download: " + refusal)

@@ -3,6 +3,8 @@ import { FacebookConnection } from './FacebookConnection';
 import { YouTubeCommunityPanel } from './YouTubeCommunityPanel';
 import { CacheMaintenancePanel } from './CacheMaintenancePanel';
 import { ResourceManagerPanel } from './ResourceManagerPanel';
+import { ChannelRecoveryStatus } from './ChannelRecoveryStatus';
+import { YouTubePublicationPanel } from './YouTubePublicationPanel';
 
 type Props = {
   youtubeEnabled: boolean; tiktokEnabled: boolean;
@@ -37,11 +39,15 @@ export function ConnectionsPanel(props: Props) {
         </button><button className="uiButton" type="button" onClick={props.onTikTokCheck} disabled={props.tiktokBusy}>Periksa sesi</button></div>
         <details className="connectionAdvanced"><summary><Settings2 size={14} /> Diagnostik koneksi <ChevronDown size={14} /></summary><p>{props.tiktokMessage || "Belum ada informasi koneksi."}</p></details>
       </section>
+      <ChannelRecoveryStatus />
     </div>
     <ResourceManagerPanel />
     <CacheMaintenancePanel />
     <section className="settingsCommunitySection" aria-label="Jadwal posting Community YouTube">
       <YouTubeCommunityPanel />
+    </section>
+    <section className="settingsCommunitySection" aria-label="Antrean penerbitan Short">
+      <YouTubePublicationPanel />
     </section>
   </>;
 }

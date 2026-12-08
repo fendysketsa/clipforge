@@ -100,9 +100,14 @@ def test_strike_allows_original_short_without_tiktok_distribution(configured, mo
     monkeypatch.setenv('CHANNEL_STRIKE_GUARD', 'true')
     monkeypatch.delenv('CHANNEL_STRIKE_EXPIRES_AT', raising=False)
     monkeypatch.setenv('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', 'true')
+    monkeypatch.setenv('LONG_ANIMATE_STORYBOARD_VIDEO_PROVIDER', 'free_hybrid')
+    private_plan = plan()
+    private_plan['lanes']['private_short'] = dict(remaining=2, used=0)
+    monkeypatch.setattr(api, 'daily_cron_plan_status', lambda: private_plan)
     request = api.scheduled_cron_life_story_request()
     assert request.cron_original_story
-    assert request.cron_daily_lane == 'scheduled_short'
+    assert request.cron_daily_lane == 'private_short'
+    assert (request.min_duration, request.max_duration) == (25, 60)
     assert not request.auto_upload_tiktok
 
 
@@ -123,6 +128,17 @@ def valid_sidecar():
     return dict(cron_life_story={'version':1,'series':story.SERIES}, aspect_ratio='9:16',duration=100,
         final_qc={'passed':True},narration_quality={'passed':True},cold_open_contract={'quality_gate_passed':True},
         dynamic_captions={'presentation':'stable_phrase_no_active_word_flicker'},asset_license_ledger={'complete':True})
+
+
+def test_recovery_short_needs_verified_subject_motion_and_delivery_format():
+    data = valid_sidecar()
+    data.update(duration=48, rights={'third_party_video_used': False, 'third_party_music_used': False})
+    assert 'gerak subjek' in story.preflight(data, recovery=True)
+    data['video_generation'] = {'subject_motion_enabled': True}
+    data['final_qc'].update(resolution='1080x1920', fps=25)
+    assert '30 FPS' in story.preflight(data, recovery=True)
+    data['final_qc']['fps'] = 30
+    assert story.preflight(data, recovery=True) is None
 
 
 @pytest.mark.parametrize('risk',['duration','landscape','qc','voice','caption','rights','missing'])

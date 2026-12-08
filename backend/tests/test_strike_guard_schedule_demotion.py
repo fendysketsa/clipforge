@@ -87,6 +87,19 @@ def test_already_confirmed_demotion_is_not_repeated(monkeypatch):
     assert api.youtube_strike_guard_demotion_candidates() == []
 
 
+def test_operator_hold_is_rechecked_after_its_last_private_verification(monkeypatch):
+    enable_guard(monkeypatch)
+    now = datetime.now(timezone.utc)
+    checked = now - timedelta(hours=23)
+    install_records(monkeypatch, upload(publish_at=None, logs=[
+        f"{api.STRIKE_GUARD_DEMOTION_CONFIRMED}: {VIDEO_ID}",
+        f"{api.STRIKE_GUARD_HOLD_CHECKED}: {VIDEO_ID} {checked.isoformat()}",
+    ]))
+    monkeypatch.setattr(api, "strike_guard_hold_video_ids", lambda: {VIDEO_ID})
+    assert api.youtube_strike_guard_demotion_candidates(now) == []
+    assert [row.id for row in api.youtube_strike_guard_demotion_candidates(now + timedelta(hours=2))] == ["up"]
+
+
 def test_recent_failure_parks_the_video_for_a_cooldown(monkeypatch):
     enable_guard(monkeypatch)
     logs = [

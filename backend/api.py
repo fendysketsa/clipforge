@@ -46,7 +46,9 @@ from islamic_text import (
     trim_public_title,
 )
 from source_rights import (
+    copyright_risk_level,
     is_trusted_source_channel,
+    recovery_source_issue,
     source_rights_review_reasons,
     source_rights_risk_reasons,
     youtube_source_rights_issue,
@@ -84,6 +86,7 @@ from motlab_story_renderer import rendering_capabilities
 import automatic_retry
 import source_download
 import youtube_office_review
+import youtube_private_publication
 import upload_attention
 import autonomous_history
 import cron_life_story
@@ -489,6 +492,8 @@ def daily_cron_plan_enabled() -> bool:
 
 
 def daily_cron_targets() -> dict[str, int]:
+    if channel_safety.strike_guard_active():
+        return {"scheduled_short": 0, "private_short": 2, "long": 0}
     return {"scheduled_short": max(0, min(30, env_int("AUTO_VIRAL_DAILY_SCHEDULED_SHORT_TARGET", 24))),
             "private_short": max(0, min(10, env_int("AUTO_VIRAL_DAILY_PRIVATE_SHORT_TARGET", 4))),
             "long": max(0, min(3, env_int("AUTO_VIRAL_DAILY_LONG_UPLOAD_TARGET", 2)))}
@@ -1103,6 +1108,7 @@ class SourceProbe(BaseModel):
     license: str | None = None
     source_rights_trusted: bool = False
     source_rights_risk: bool = False
+    copyright_risk_level: Literal["LOW", "MEDIUM", "HIGH", "UNKNOWN"] = "UNKNOWN"
     source_rights_risk_reasons: list[str] = Field(default_factory=list)
     source_rights_review_reasons: list[str] = Field(default_factory=list)
     view_count: int | None = Field(default=None, ge=0)
@@ -1280,11 +1286,12 @@ class YouTubePerformanceSnapshot(BaseModel):
     source: Literal["youtube_analytics", "youtube_public", "manual"]
     views: int = Field(default=0, ge=0)
     engaged_views: int | None = Field(default=None, ge=0)
+    estimated_minutes_watched: float | None = Field(default=None, ge=0)
     shown_in_feed: int | None = Field(default=None, ge=0)
     stayed_to_watch_percentage: float | None = Field(default=None, ge=0, le=100)
     average_view_duration: float | None = Field(default=None, ge=0)
     average_view_percentage: float | None = Field(default=None, ge=0)
-    retention_first_30_seconds: float | None = Field(default=None, ge=0, le=100)
+    retention_first_30_seconds: float | None = Field(default=None, ge=0)
     retention_curve: list[dict[str, float]] | None = Field(default=None)
     likes: int | None = Field(default=None, ge=0)
     comments: int | None = Field(default=None, ge=0)
@@ -5424,7 +5431,7 @@ def youtube_reserved_publish_times(*, exclude_upload_id: str | None = None) -> s
         parsed = parsed_datetime(upload.publish_at)
         if parsed is not None:
             reserved.add(parsed.replace(second=0, microsecond=0))
-    return reserved
+    return reserved | youtube_private_publication_worker.reserved_times()
 
 
 def youtube_next_publish_slot(
@@ -5446,6 +5453,7 @@ def youtube_next_publish_slot(
     publish_tz = youtube_publish_timezone()
     earliest_local = earliest.astimezone(publish_tz)
     occupied = set(reserved if reserved is not None else youtube_reserved_publish_times(exclude_upload_id=exclude_upload_id))
+    occupied.update(youtube_private_publication_worker.reserved_times())
     publications = publications_override if publications_override is not None else youtube_recent_publication_times(exclude_upload_id=exclude_upload_id)
     occupied.update(publications)
     counted_times = [*publications, *(when for when in occupied if when not in publications)]
@@ -5522,7 +5530,7 @@ def youtube_scheduled_backlog_count(*, long_form: bool | None = None) -> int:
 
 def queue_youtube_private_buffer_promotions_once() -> int:
     """Schedule our new Private reserves by editing the same remote video ID."""
-    if not youtube_cron_buffer_enabled() or daily_cron_plan_enabled():
+    if youtube_private_publication.enabled() or not youtube_cron_buffer_enabled() or daily_cron_plan_enabled():
         return 0
     promoted: list[YouTubeUploadJob] = []
     # Metadata creation may be waiting on a provider. A maintenance tick must
@@ -7310,7 +7318,10 @@ def youtube_monetization_preflight_issue(job: ClipJob, clip: ClipFile) -> str | 
         )
     sidecar = clip_sidecar_payload(clip)
     if job.request.scheduled_original_story:
-        story_issue = cron_life_story.preflight(sidecar, job.request.script_text)
+        story_issue = cron_life_story.preflight(
+            sidecar, job.request.script_text,
+            recovery=bool(job.request.scheduled_editorial_context.get("recovery")),
+        )
         if story_issue:
             return story_issue
     if job.request.scheduled_director_effects:
@@ -9609,10 +9620,15 @@ def youtube_uploads_with_queue_positions(
 
 def youtube_job_source_rights_issue(job: ClipJob | None, recorded_url: str = "") -> str | None:
     """Require exact-source evidence again when admitting or resuming an upload."""
-    if channel_safety.strike_guard_active():
-        guarded_url = (recorded_url or (job.request.url if job is not None else "")).strip()
-        if guarded_url and youtube_source_rights_issue(guarded_url):
+    guarded_url = (recorded_url or (job.request.url if job is not None else "")).strip()
+    if issue := recovery_source_issue(guarded_url):
+        return issue
+    if channel_safety.strike_guard_active() and guarded_url:
+        metadata = metadata_for_job(job) if job is not None else {}
+        if copyright_risk_level({**metadata, "webpage_url": guarded_url}) in {"HIGH", "UNKNOWN"}:
             return channel_safety.guard_source_reason()
+    if channel_safety.strike_guard_active() and job is not None and job.request.source_file:
+        return "Upload ditahan selama pemulihan: aset video lokal memerlukan bukti orisinal yang diverifikasi."
     if job is not None and not job.request.url.strip():
         return None if not recorded_url else youtube_source_rights_issue(recorded_url)
     identity_url = recorded_url or (job.request.url if job is not None else "")
@@ -9640,6 +9656,8 @@ def youtube_followup_issue(job: ClipJob, clip: ClipFile) -> str | None:
 
 
 def youtube_upload_content_issue(upload: YouTubeUploadJob) -> str | None:
+    if not upload.dry_run and channel_safety.emergency_stop_active():
+        return channel_safety.EMERGENCY_STOP_REASON
     with jobs_lock:
         job = jobs.get(upload.source_job_id)
     if issue := youtube_job_source_rights_issue(job, upload.source_video_url):
@@ -9969,6 +9987,8 @@ def scheduled_short_source_duplicate_issue(job: ClipJob) -> str | None:
 
 
 def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> YouTubeUploadJob:
+    if not request.dry_run and channel_safety.emergency_stop_active():
+        raise HTTPException(status_code=409, detail=channel_safety.EMERGENCY_STOP_REASON)
     if not request.dry_run:
         ensure_no_archived_upload_resubmission("youtube", job_id, request.clip_url, "")
     try:
@@ -9983,6 +10003,8 @@ def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> 
         raise HTTPException(status_code=409, detail=issue)
     if issue := youtube_followup_issue(job, clip):
         raise HTTPException(status_code=409, detail=issue)
+    if youtube_private_publication.enabled() and not is_compilation_clip(job, clip):
+        request = request.model_copy(update={"visibility": "private", "publish_at": None, "cron_private_buffer": False})
     plan_private = bool(daily_cron_plan_enabled() and job.request.cron_daily_lane == "private_short")
     if plan_private:
         request = request.model_copy(update={"visibility": "private", "publish_at": None, "cron_private_buffer": False})
@@ -10973,7 +10995,7 @@ def youtube_audience_retention_snapshot(
             "ids": "channel==MINE",
             "startDate": start_date,
             "endDate": end_date,
-            "metrics": "audienceRetention",
+            "metrics": "audienceWatchRatio",
             "dimensions": "elapsedVideoTimeRatio",
             "filters": f"video=={video_id}",
             "sort": "elapsedVideoTimeRatio",
@@ -10993,7 +11015,7 @@ def youtube_audience_retention_snapshot(
             return None, None
         names = [str(item.get("name") or "") for item in headers if isinstance(item, dict)]
         ratio_index = names.index("elapsedVideoTimeRatio") if "elapsedVideoTimeRatio" in names else -1
-        retention_index = names.index("audienceRetention") if "audienceRetention" in names else -1
+        retention_index = names.index("audienceWatchRatio") if "audienceWatchRatio" in names else -1
         if ratio_index < 0 or retention_index < 0:
             return None, None
         points: list[dict[str, float]] = []
@@ -11002,12 +11024,12 @@ def youtube_audience_retention_snapshot(
                 continue
             try:
                 ratio = float(row[ratio_index])
-                retention = float(row[retention_index])
+                retention = 100 * float(row[retention_index])
             except (TypeError, ValueError):
                 continue
             if not (math.isfinite(ratio) and math.isfinite(retention)):
                 continue
-            if 0 <= ratio <= 1 and 0 <= retention <= 100:
+            if 0 <= ratio <= 1 and retention >= 0:
                 points.append({"ratio": round(ratio, 6), "retention": round(retention, 4)})
         if not points:
             return None, None
@@ -11061,6 +11083,8 @@ def youtube_analytics_snapshot(upload: YouTubeUploadJob) -> YouTubePerformanceSn
     else:
         names = [str(item.get("name") or "") for item in headers if isinstance(item, dict)]
         values = dict(zip(names, rows[0], strict=False)) if isinstance(rows[0], list) else {}
+    if not values:
+        return None
     first_30, curve = youtube_audience_retention_snapshot(
         access_token, video_id, start_date,
         datetime.now(timezone.utc).date().isoformat(),
@@ -11073,6 +11097,7 @@ def youtube_analytics_snapshot(upload: YouTubeUploadJob) -> YouTubePerformanceSn
         retention_curve=curve,
         views=int(values.get("views") or 0),
         engaged_views=int(values["engagedViews"]) if values.get("engagedViews") is not None else None,
+        estimated_minutes_watched=float(values["estimatedMinutesWatched"]) if values.get("estimatedMinutesWatched") is not None else None,
         average_view_duration=float(values["averageViewDuration"]) if values.get("averageViewDuration") is not None else None,
         average_view_percentage=float(values["averageViewPercentage"]) if values.get("averageViewPercentage") is not None else None,
         likes=int(values["likes"]) if values.get("likes") is not None else None,
@@ -12788,6 +12813,7 @@ def youtube_guard_visibility_updates(upload: YouTubeUploadJob) -> dict[str, obje
 
 
 STRIKE_GUARD_DEMOTION_CONFIRMED = "STRIKE_GUARD_PRIVATE_CONFIRMED"
+STRIKE_GUARD_HOLD_CHECKED = "STRIKE_GUARD_PRIVATE_CHECKED"
 STRIKE_GUARD_DEMOTION_ATTEMPT = "STRIKE_GUARD_DEMOTION_ATTEMPT"
 STRIKE_GUARD_DEMOTION_FAILED = "STRIKE_GUARD_DEMOTION_FAILED"
 STRIKE_GUARD_DEMOTION_MAX_ATTEMPTS = 3
@@ -12887,7 +12913,14 @@ def youtube_strike_guard_demotion_candidates(
         if not video_id or video_id in seen:
             continue
         if any(line.startswith(STRIKE_GUARD_DEMOTION_CONFIRMED) for line in upload.logs):
-            continue
+            if video_id not in hold_ids:
+                continue
+            last_check = next((
+                parsed_datetime(line.rsplit(" ", 1)[-1]) for line in reversed(upload.logs)
+                if line.startswith(f"{STRIKE_GUARD_HOLD_CHECKED}: {video_id} ")
+            ), None) or parsed_datetime(upload.updated_at)
+            if last_check is not None and moment < last_check + timedelta(days=1):
+                continue
         if strike_guard_demotion_retry_hold(upload, moment):
             continue
         publish_at = parsed_datetime(upload.publish_at)
@@ -12980,6 +13013,7 @@ def run_strike_guard_private_demotion_once(*, limit: int | None = None) -> dict[
                     error=None,
                     logs=[
                         *confirmed_logs,
+                        f"{STRIKE_GUARD_HOLD_CHECKED}: {video_id} {now_iso()}",
                         f"STRIKE_GUARD: video {video_id} di YouTube sudah Private tanpa jadwal; "
                         "slot publikasi dibatalkan dan tidak akan dipasang ulang.",
                     ][-160:],
@@ -13061,6 +13095,11 @@ def _demote_one_youtube_upload(upload: YouTubeUploadJob, attempt_logs: list[str]
 def strike_guard_demotion_loop() -> None:
     interval = max(30, env_int("YOUTUBE_STRIKE_DEMOTION_INTERVAL_SECONDS", 120))
     while True:
+        if channel_safety.emergency_stop_active():
+            try:
+                notify_channel_recovery_emergency_once()
+            except OSError as exc:
+                print(f"Catatan notifikasi darurat tertunda: {type(exc).__name__}", flush=True)
         try:
             if channel_safety.strike_guard_active():
                 outcome = run_strike_guard_private_demotion_once()
@@ -16948,6 +16987,7 @@ def fetch_video_probe(url: str) -> SourceProbe:
         license=str(info.get("license") or "").strip() or None,
         source_rights_trusted=is_trusted_source_channel(info),
         source_rights_risk=bool(risk_reasons),
+        copyright_risk_level=copyright_risk_level({**info, "webpage_url": url}),
         source_rights_risk_reasons=risk_reasons,
         source_rights_review_reasons=source_rights_review_reasons(info),
         **quick_check,
@@ -17660,9 +17700,12 @@ def clipper_worker_environment(request: ClipJobRequest) -> dict[str, str]:
             storyboard_provider = "local_free"
         if request.scheduled_original_story:
             storyboard_provider = 'off'  # Preserve the generated recurring character, without stock substitution.
+            if (request.scheduled_editorial_context.get("recovery")
+                    and os.environ.get("LONG_ANIMATE_STORYBOARD_VIDEO_PROVIDER", "").strip().casefold() == "free_hybrid"):
+                storyboard_provider = "free_hybrid"
         environment["LONG_ANIMATE_VIDEO_PROVIDER"] = storyboard_provider
         from horror_cinema import selected as horror_selected
-        if horror_selected(request.script_text):
+        if not request.scheduled_original_story and horror_selected(request.script_text):
             environment['LONG_ANIMATE_VIDEO_PROVIDER']='wan_local'
     for scheduler_flag in (
         "CLIPFORGE_CRON_DIRECTOR_EFFECTS",
@@ -17741,6 +17784,12 @@ def run_job(job_id: str) -> None:
             job_secrets.pop(job_id, None)
             return
         request = job.request
+
+    if issue := recovery_source_issue(request.url):
+        set_job(job_id, status="failed", finished_at=now_iso(), progress_stage="source_rights_hold",
+                progress_detail=issue, error=issue)
+        job_secrets.pop(job_id, None)
+        return
 
     if request.clip_mode not in ACTIVE_CLIP_MODES:
         set_job(
@@ -19374,6 +19423,7 @@ def compact_source_payload(
             else "passed"
         ),
         "content_id_risk": "high" if content_id_risk_reasons else "review",
+        "copyright_risk_level": copyright_risk_level(info),
         "content_id_risk_reasons": content_id_risk_reasons,
         "source_rights_review_reasons": rights_review_reasons,
         "score": round(ranking_score, 2),
@@ -23289,6 +23339,8 @@ def run_review_long_job(job_id: str, short_job: ClipJob) -> None:
 
 def queue_review_long_once() -> dict[str, Any]:
     """Backfill a review-only Long independently of Short publication capacity."""
+    if channel_safety.strike_guard_active():
+        return {"status": "original_only_recovery"}
     confirmed_uploads = confirmed_long_uploads_by_job()
     with long_production_lock:
         state = long_production_state()
@@ -23674,7 +23726,7 @@ def daily_cron_plan_status(now: datetime | None = None) -> dict[str, Any]:
         attempts = long_state.get("attempts", [])
     plan = daily_cron_plan.build_plan(now=now or datetime.now(timezone.utc), targets=daily_cron_targets(),
         jobs=current_jobs, runs=runs, uploads=uploads, attempts=attempts)
-    plan["long_production_enabled"] = long_state.get("enabled", False)
+    plan["long_production_enabled"] = long_state.get("enabled", False) and not channel_safety.strike_guard_active()
     plan["long_rejected_today"] = sum(row.get("day") == plan["day"] and (
         row.get("qc_decision") in {"DROP_SOURCE", "REPAIR_ONCE"}
         or row.get("disposition") == "deleted_terminal_output") for row in attempts)
@@ -25251,18 +25303,45 @@ def upload_auto_viral_until_success(
                 time.sleep(min(15.0, max(0.1, remaining)))
 
 
-def send_telegram_alert(text: str) -> None:
+def send_telegram_alert(text: str, *, owner_only: bool = False) -> bool:
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    chat_id = os.environ.get("AUTO_VIRAL_TELEGRAM_CHAT_ID", os.environ.get("TELEGRAM_OWNER_ID", "")).strip()
+    owner = os.environ.get("TELEGRAM_OWNER_ID", "").strip()
+    chat_id = owner if owner_only else os.environ.get("AUTO_VIRAL_TELEGRAM_CHAT_ID", owner).strip()
     if not token or not chat_id:
-        return
+        return False
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     chunks = [text[index:index + 3800] for index in range(0, len(text), 3800)] or [text]
     for chunk in chunks:
         payload = json.dumps({"chat_id": chat_id, "text": chunk, "disable_web_page_preview": True}).encode("utf-8")
         request = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=15):
-            pass
+        with urllib.request.urlopen(request, timeout=15) as response:
+            if json.load(response).get("ok") is not True:
+                return False
+    return True
+
+
+def notify_channel_recovery_emergency_once() -> None:
+    """Persist the alert attempt before sending to the configured Telegram owner."""
+    if not os.environ.get("TELEGRAM_OWNER_ID", "").strip() or not os.environ.get("TELEGRAM_BOT_TOKEN", "").strip():
+        return
+    from failed_upload_cleanup import write_json
+
+    event = f"{channel_safety.strike_date()}|{channel_safety.strike_count()}"
+    key = hashlib.sha256(event.encode()).hexdigest()[:16]
+    path = JOBS_PATH.parent / "channel_safety" / f"emergency-{key}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with path.open("x", encoding="utf-8") as stream:
+            json.dump({"status": "attempted", "at": now_iso()}, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except FileExistsError:
+        return
+    try:
+        confirmed = send_telegram_alert(channel_safety.EMERGENCY_STOP_REASON, owner_only=True)
+    except (OSError, ValueError):
+        confirmed = False
+    write_json(path, {"status": "confirmed" if confirmed else "unverified", "at": now_iso()})
 
 
 def clip_success_telegram_text(job: ClipJob) -> str:
@@ -27046,20 +27125,28 @@ def get_cron_editorial_policy() -> dict[str, Any]:
 
 def cron_life_story_status() -> dict[str, Any]:
     enabled = env_bool('AUTO_VIRAL_CRON_LIFE_STORY_ENABLED', False)
+    recovery = channel_safety.strike_guard_active()
     proof = os.environ.get('AUTO_VIRAL_CRON_LIFE_STORY_PROVIDER_RIGHTS_EVIDENCE', '').strip()
+    motion_configured = os.environ.get("LONG_ANIMATE_STORYBOARD_VIDEO_PROVIDER", "").strip().casefold() == "free_hybrid"
     try:
         state = cron_life_story.read(JOBS_PATH.parent / 'cron_life_stories.json')
         error = None
     except (OSError, ValueError, TypeError):
         state, error = {'episodes': {}}, 'ledger_unavailable'
+    status = "ready"
+    if recovery and not motion_configured:
+        status = "waiting_for_original_motion"
+    if len(proof.split()) < 3:
+        status = "waiting_for_provider_rights"
     return dict(version=1, scope='cron_only', enabled=enabled,
         series=cron_life_story.SERIES, provider_rights_ready=len(proof.split()) >= 3,
-        state='disabled' if not enabled else error or ('ready' if len(proof.split()) >= 3 else 'waiting_for_provider_rights'),
+        original_motion_configured=motion_configured,
+        state='disabled' if not enabled else error or status,
         daily_attempt_limit=max(0, min(2, env_int('AUTO_VIRAL_CRON_LIFE_STORY_DAILY_LIMIT', 2))),
         attempts_today=sum(r.get('day') == cron_life_story.today() for r in state['episodes'].values()),
-        quota_lane='scheduled_short', manual_requests_modified=False,
-        automatic_fallback='standard_cron' if enabled and len(proof.split())<3 else None,
-        fallback_active=bool(enabled and len(proof.split())<3 and auto_viral_schedule_enabled()),
+        quota_lane='private_short' if recovery else 'scheduled_short', manual_requests_modified=False,
+        automatic_fallback='standard_cron' if enabled and len(proof.split())<3 and not recovery else None,
+        fallback_active=bool(enabled and len(proof.split())<3 and auto_viral_schedule_enabled() and not recovery),
         restart_duplicate_guard=True, upload_quality_gates_preserved=True)
 
 
@@ -27070,23 +27157,31 @@ def get_cron_life_stories() -> dict[str, Any]:
 
 def scheduled_cron_life_story_request() -> AutoViralRequest | None:
     status = cron_life_story_status()
-    if status['state'] != 'ready' or not daily_cron_plan_enabled() or youtube_channel_recovery_mode():
+    recovery = channel_safety.strike_guard_active()
+    if (status['state'] != 'ready' or not daily_cron_plan_enabled()
+            or (youtube_channel_recovery_mode() and not recovery)):
         return None
     plan = daily_cron_plan_status()
     state = cron_life_story.read(JOBS_PATH.parent / 'cron_life_stories.json')
-    if not cron_life_story.due(state, plan, status['daily_attempt_limit']):
+    if not cron_life_story.due(state, plan, status['daily_attempt_limit'], lane=status['quota_lane']):
         return None
     return AutoViralRequest(cron_original_story=True, cron_theme_key=cron_life_story.THEME,
-        cron_daily_lane='scheduled_short', cron_production_day=plan['day'],
+        cron_daily_lane=status['quota_lane'], cron_production_day=plan['day'],
         theme_focus=cron_life_story.SERIES, video_count=1, clips_per_video=1, top=1,
-        min_duration=60, max_duration=120, create_paired_long_video=False,
-        auto_upload_youtube=env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE', False),
+        min_duration=25 if recovery else 60, max_duration=60 if recovery else 120,
+        create_paired_long_video=False,
+        auto_upload_youtube=(env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE', False)
+                             and not channel_safety.emergency_stop_active()),
         auto_upload_tiktok=(env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', False)
                             and not channel_safety.strike_guard_active()))
 
 
 def scheduled_auto_viral_request() -> AutoViralRequest:
     strike_active = channel_safety.strike_guard_active()
+    if strike_active:
+        original = scheduled_cron_life_story_request()
+        if original is not None:
+            return original
     if not strike_active and scheduled_news_hot_due():
         request = scheduled_news_hot_request()
         if daily_cron_plan_enabled():
@@ -27315,7 +27410,7 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
             "create_paired_long_video": False, "auto_publish_paired_long_video": False,
             "paired_long_video_count": 0, "auto_upload_tiktok": False,
         })
-        if theme_key in cron_niche_production.FICTION_TOPICS and daily_lane == "scheduled_short":
+        if not strike_active and theme_key in cron_niche_production.FICTION_TOPICS and daily_lane == "scheduled_short":
             original = scheduled_cron_life_story_request()
             if original is not None:
                 return original.model_copy(update={
@@ -27326,7 +27421,7 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
                     "auto_upload_youtube": request.auto_upload_youtube,
                     "auto_upload_tiktok": False,
                 })
-    if not niche_trial or strike_active:
+    if not niche_trial and not strike_active:
         story_request = scheduled_cron_life_story_request()
         if story_request is not None:
             return story_request
@@ -29230,6 +29325,17 @@ def create_tiktok_upload_batch(job_id: str, request: TikTokBatchUploadRequest) -
 def get_channel_safety_status() -> dict[str, object]:
     """Read-only view of the active copyright strike guard."""
     status = channel_safety.guard_status()
+    status["recovery_policy_version"] = 1
+    status["recovery_plan"] = {
+        "active": channel_safety.strike_guard_active(),
+        "daily_targets": daily_cron_targets(),
+        "timezone": "Asia/Jakarta",
+        "original_generation": cron_life_story_status()["state"],
+        "genre_mix": {"life": 30, "mystery": 25, "emotion": 20, "comedy": 15, "moral": 10},
+        "human_approval_required": True,
+        "studio_strike_verification": "manual",
+        "automatic_publication_during_recovery": False,
+    }
     status["scheduled_demotion"] = {
         **strike_guard_demotion_status,
         "pending": len(youtube_strike_guard_demotion_candidates()),
@@ -30645,6 +30751,8 @@ def create_job(request: ClipJobRequest) -> ClipJob:
                 "Mode ini sudah dihapus. Gunakan Clip Pendek, Long Highlight, atau Generator Cerita."
             ),
         )
+    if issue := recovery_source_issue(request.url):
+        raise HTTPException(status_code=409, detail=issue)
     if request.max_duration <= request.min_duration:
         raise HTTPException(status_code=400, detail="max_duration must be greater than min_duration")
     if request.clip_mode == "short" and request.min_duration >= SHORT_GROWTH_MAX_SECONDS:
@@ -31193,5 +31301,7 @@ from youtube_community import install as install_youtube_community
 install_youtube_community(app, sys.modules[__name__])
 
 # Supervises existing owners only; does not create a competing production lane.
+youtube_private_publication_worker = youtube_private_publication.install(app, sys.modules[__name__])
+
 from ai_office import install as install_ai_office
 install_ai_office(app, sys.modules[__name__])

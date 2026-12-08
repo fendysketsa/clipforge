@@ -157,6 +157,8 @@ def test_backend_contract_does_not_resume_disabled_cron(monkeypatch):
           'target_channel_id':'UCAOZF9Qzj6DYoXKtLnP4UUQ','scheduler_running':True,
           'duplicate_guard':True,'original_images':True,'image_style_version':2,
           'engagement_version':1,'engagement_duplicate_guard':True},
+      '/api/channel-safety/status':{'recovery_policy_version':1,'recovery_plan':{'human_approval_required':True}},
+      '/api/youtube/private-publication':{'version':1,'worker_running':True},
       '/api/generation/rendering':{'version':1,'motlab_version':'0.3.0','motlab_installed':True,
           'caption_plane':'outside_picture_transitions','motion_policy_version':1,'default_engine':'motlab'},
       '/api/automation/viral-cc/editorial-policy':{'version':1,'scope':'cron_only',
@@ -256,7 +258,7 @@ fs.writeFileSync('.next/BUILD_ID','build-a');
 const js='jobDirectorRecovery history-four-columns jobPlatformQueue /reconcile dijadwalkan ulang otomatis pengaturan privasi tertunda jobAutomaticHandling Percepat pemeriksaan Terjadwal otomatis cronActivityHeading Detail pemeriksaan cronDailyLanes studioSidebar studioQueueRow connectionCard studioThemeToggle fbWorkspace facebook/uploads Facebook Reels fbControlGrid fbAutopilot facebook/autopilot facebook/storage/cleanup fbStorage Antrean produksi & upload Buat Reel baru Tonton preview fbSeriesPicker Tema animasi Gunakan tema untuk jadwal overviewMetrics overviewRecentRow Semua produksi, satu tempat. Buka navigasi Penanganan otomatis aktif /api/uploads/attention Sedang dipulihkan Rincian percobaan sebelumnya Klip yang ditolak dibersihkan otomatis officeHQ /api/ai-office officeFloorRooms officeIncidentBoard officeWorkBoard officeWorkTools AI Office 3D office3dFloor officeWalker officeDioramaStage officePersonLabel officeSpeech Antrean langsung RYUUNDY / CREATIVE STUDIO officeTodoBoard officeTodoList officeTodoMood To-do kantor data-urgency worldX worldZ Aktifkan gerak';
 const css='.outputWorkspacePane .jobList{grid-template-columns:repeat(4,minmax(0,1fr))}.clipGrid{grid-template-columns:repeat(3,minmax(0,1fr))}:root[data-theme=light]{color-scheme:light}';
 const shell='studioSidebar overviewMetrics Buka navigasi';
-const panels=js+' cacheMaintenancePanel /api/runtime/cache/cleanup felix_siauw_short Ust. Felix Siauw · Shorts jobTikTokPostReview Verifikasi posting ini Jeda susulan';
+const panels=js+' cacheMaintenancePanel /api/runtime/cache/cleanup felix_siauw_short Ust. Felix Siauw · Shorts jobTikTokPostReview Verifikasi posting ini Jeda susulan Pemulihan RYUUNDY Antrean publikasi Short YouTube';
 fs.writeFileSync('.next/static/app.js',shell);fs.writeFileSync('.next/static/panels.js',panels);fs.writeFileSync('.next/static/app.css',css);
 const deploy=require('./scripts/deployment-health.cjs');
 deploy.build();deploy.prepare();

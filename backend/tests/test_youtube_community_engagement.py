@@ -56,6 +56,17 @@ def test_actions_only_follow_confirmed_publication_and_finish_once(runner):
     assert len(calls) == 1 and calls[0]['target_channel_id'] == community.TARGET_ID
 
 
+def test_recovery_pauses_engagement_and_emergency_stops_community_publication(runner, monkeypatch):
+    stamp, _, _ = published(runner)
+    monkeypatch.setenv('CHANNEL_STRIKE_GUARD', 'true')
+    monkeypatch.setenv('CHANNEL_STRIKE_COUNT', '2')
+    runner.engager = lambda *args, **kwargs: pytest.fail('Engagement must stay paused')
+    assert runner.process_engagement_once(stamp) == 0
+    runner.tick(stamp + timedelta(days=20))
+    assert runner.events == ['prepare', 'submit']
+    assert 'Darurat pemulihan' in runner.message
+
+
 @pytest.mark.parametrize('flag', ['enabled', 'auto_engagement'])
 def test_operator_pause_keeps_publication_identity_and_pending_actions(runner, flag):
     stamp, data, row = published(runner)

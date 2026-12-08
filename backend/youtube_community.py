@@ -21,6 +21,7 @@ from typing import Literal
 
 import youtube_community_content as content
 import youtube_community_engagement as engagement
+import channel_safety
 
 VERSION = 1
 CATCH_UP_VERSION = 1
@@ -289,6 +290,9 @@ class Runner:
                     self.prepare_locked(data)
                 self.message = 'Otomasi Community dijeda.'
                 return
+            if channel_safety.emergency_stop_active():
+                self.message = channel_safety.EMERGENCY_STOP_REASON
+                return
             checked_remote = False
             for old in data['posts'].values():
                 if old.get('submission_started') and not old.get('upload_confirmed'):
@@ -368,7 +372,8 @@ class Runner:
         with self.store.exclusive():
             data = self.store.read()
             config = settings(data['config'])
-            if not config['enabled'] or not config['auto_engagement']:
+            if (not config['enabled'] or not config['auto_engagement']
+                    or channel_safety.strike_guard_active() or channel_safety.emergency_stop_active()):
                 return 0
             candidates = sorted(data['posts'].values(), key=lambda row: row.get('published_at', ''))
             for row in candidates:

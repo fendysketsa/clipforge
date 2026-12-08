@@ -71,6 +71,32 @@ def youtube_source_rights_record(
     return entry
 
 
+def recovery_source_issue(url: str) -> str | None:
+    if not url.strip() or not channel_safety.strike_guard_active():
+        return None
+    record = youtube_source_rights_record(url)
+    if record is None or record["basis"] != "ownership":
+        return channel_safety.guard_source_reason()
+    return None
+
+
+def copyright_risk_level(info: dict[str, Any]) -> str:
+    """Assess available source evidence without treating a CC label as clearance."""
+    reasons = source_rights_risk_reasons(info)
+    if (is_reference_only_source_channel(info)
+            or (channel_safety.strike_guard_active() and channel_safety.blocked_term_matches(info))
+            or any(reason != channel_safety.guard_source_reason() for reason in reasons)):
+        return "HIGH"
+    record = youtube_source_rights_record(str(info.get("webpage_url") or info.get("url") or ""))
+    if not record:
+        return "UNKNOWN"
+    if record["channel_id"] not in source_channel_ids(info):
+        return "HIGH"
+    if source_rights_review_reasons(info):
+        return "MEDIUM"
+    return "LOW"
+
+
 SOURCE_RIGHTS_REUPLOAD_PATTERNS = (
     r"\bfans?\b",
     r"\bfanbase\b",
