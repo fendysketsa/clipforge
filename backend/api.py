@@ -27956,7 +27956,7 @@ def auto_viral_schedule_status() -> AutoViralScheduleStatus:
         message = "Scheduler diaktifkan tetapi worker belum berjalan."
     elif channel_safety.strike_guard_active() and not scheduled_request.cron_original_story:
         reason = "rights_hold"
-        message = "Guard strike menahan pencarian cuplikan. Cron menunggu bukti izin provider atau slot produksi orisinal."
+        message = "Guard strike menahan pencarian cuplikan. Cron menunggu bukti izin provider atau slot produksi orisinal. Akan dilanjutkan otomatis saat slot tersedia."
     elif scheduled_request.cron_theme_key == NEWS_HOT_THEME:
         reason = "scheduled"
         message = "Sisipan News Hot menunggu giliran render; hasil disimpan untuk review sebelum upload ke playlist News."
