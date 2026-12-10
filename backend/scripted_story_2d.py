@@ -16,6 +16,7 @@ from cinematic.audio import RATE, _write_wav, foley
 from cinematic_media_qc import inspect_master, inspect_shot, verify_shot
 from cron_local_story import LOCATIONS, PROPS, TIMES, media_digest, phrase_parts, spoken_has
 from facebook_motlab import inspect_directed_media
+from animation_rig import default_rig, SceneGraph, SceneNode, validate_rigs_and_scene
 from film_motion import bake_scene, direct_step, inspect_world, place_actors, prop_on_table
 from local_character_motion import ANIMATION_FPS, CAST_VOICES, FPS, LocalSpeech, mouth_frames
 from motlab_story_renderer import MotlabRenderError, RENDERER_DIR, render_canvas_with_motlab, require_motlab_runtime
@@ -86,6 +87,14 @@ def prepare_script(script, ai_config, target):
             if len(sections) < 3:
                 raise ValueError('Naskah film memerlukan minimal tiga adegan yang lengkap.')
             turns, cast = scene_script(sections, factual=factual_script(script))
+            # Validate the procedural 2D animation rig + scene graph before rendering.
+            rigs = {actor['id']: default_rig(actor['id']) for actor in cast.values()}
+            scene_graph = SceneGraph(scene_id='story_2d')
+            for actor in cast.values():
+                scene_graph.nodes[actor['id']] = SceneNode(id=actor['id'], kind='character', rig_id=actor['id'])
+            rig_errors = validate_rigs_and_scene(rigs, scene_graph)
+            if rig_errors:
+                raise ValueError('Validasi rig/scene 2D gagal: ' + '; '.join(rig_errors))
         except ValueError as exc:
             if attempt or not expansion.get('expanded'):
                 raise
@@ -458,9 +467,11 @@ def render(script, root, ai_config, *, video_quality, required_hashtags, burn_su
         (work/f'{label}.ffconcat').write_text(''.join(f"file '{p.relative_to(work).as_posix()}'\n" for p in paths))
     progress(86, 'render', 'Merakit gambar 2D, suara tokoh, dan subtitle sesuai waktu ucapan')
     style = subtitle_style or _subtitle_force_style(aspect)
-    crf = {'standard':'19', 'high':'18', 'max':'17'}.get(video_quality, '18')
+    from animation_rig import ffmpeg_encoder_args, select_video_encoder
+    encoder = select_video_encoder('auto')
+    enc_args = ffmpeg_encoder_args(encoder, video_quality)
     subtitle_filter = ['-vf', f"subtitles=dialogue.srt:force_style='{style}'"] if burn_subtitles else []
-    video_options = [*subtitle_filter, '-c:v', 'libx264', '-preset', 'fast', '-crf', crf, '-pix_fmt', 'yuv420p',
+    video_options = [*subtitle_filter, *enc_args,
                      '-r', str(output_fps), '-fps_mode', 'cfr', '-colorspace', 'bt709', '-color_trc', 'bt709',
                      '-color_primaries', 'bt709']
     # Loudness normalization may flush an extra buffer. The measured film clock
@@ -470,11 +481,25 @@ def render(script, root, ai_config, *, video_quality, required_hashtags, burn_su
         'highpass=f=65,loudnorm=I=-17:TP=-1.5:LRA=8,aresample=48000,'
         f'apad=whole_len={master_samples},atrim=end_sample={master_samples},asetpts=N/SR/TB'
     )
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '1', '-i', 'picture.ffconcat',
+    _ffmpeg_cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '1', '-i', 'picture.ffconcat',
                     '-f', 'concat', '-safe', '1', '-i', 'speech.ffconcat', '-map', '0:v:0', '-map', '1:a:0',
                     *video_options, '-af', filter_audio,
                     '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart',
-                    'final.mp4'], cwd=work, check=True, capture_output=True, timeout=3600)
+                    'final.mp4']
+    try:
+        subprocess.run(_ffmpeg_cmd, cwd=work, check=True, capture_output=True, timeout=3600)
+    except (subprocess.CalledProcessError, subprocess.SubprocessError):
+        # CPU fallback if the GPU encoder is unavailable at runtime.
+        from animation_rig import ffmpeg_encoder_args
+        fallback_opts = [*subtitle_filter, *ffmpeg_encoder_args('libx264', video_quality),
+                         '-r', str(output_fps), '-fps_mode', 'cfr', '-colorspace', 'bt709', '-color_trc', 'bt709',
+                         '-color_primaries', 'bt709']
+        _ffmpeg_cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '1', '-i', 'picture.ffconcat',
+                        '-f', 'concat', '-safe', '1', '-i', 'speech.ffconcat', '-map', '0:v:0', '-map', '1:a:0',
+                        *fallback_opts, '-af', filter_audio,
+                        '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart',
+                        'final.mp4']
+        subprocess.run(_ffmpeg_cmd, cwd=work, check=True, capture_output=True, timeout=3600)
     final = work/'final.mp4'
     progress(92, 'qc', 'Memeriksa frame hasil render dan sinkronisasi audio')
     master = inspect_master(final, expected_frames=cursor//output_step, size=(width, height),
