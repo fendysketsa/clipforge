@@ -111,7 +111,7 @@ const ResultsSection = dynamic(() => import("./_components/ResultsSection").then
 import { StatusPanel } from "./_components/StatusPanel";
 import { Topbar } from "./_components/Topbar";
 const ViralAnalysisResults = dynamic(() => import("./_components/ViralAnalysisResults").then(module => module.ViralAnalysisResults), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
-import {articleText, articleFilmText, hypitStoryBody, isArticleFilmPrompt, isArticlePresenterPrompt, isHypitAutoPrompt, isHypitQuickPrompt, isHorrorCinemaPrompt, prepareStoryInput, promptDurationSeconds, type StoryInputFormat} from "../lib/storyInput";
+import {articleText, articleFilmText, hypitStoryBody, isArticleFilmPrompt, isArticlePresenterPrompt, isHypitAutoPrompt, isHypitQuickPrompt, isHorrorCinemaPrompt, isProceduralStoryPreview, prepareStoryInput, promptDurationSeconds, type StoryInputFormat} from "../lib/storyInput";
 
 const isProcessJob = (item: ClipJob | null) =>
   item?.status === "queued" || item?.status === "running" || item?.status === "failed" || item?.status === "cancelled";
@@ -131,12 +131,20 @@ const compactDialogueTurns = (scene: StoryboardPreview["scenes"][number]) => sce
     speaker: compactStoryboardField(turn.speaker, 48),
     gender: turn.gender,
     text: compactStoryboardField(turn.text, 900),
+    ...(turn.register ? { register: turn.register } : {}),
+    ...(turn.delivery ? { delivery: turn.delivery } : {}),
+    ...(turn.shot ? { shot: turn.shot } : {}),
+    ...(typeof turn.pause_ms === "number" ? { pause_ms: turn.pause_ms } : {}),
+    ...(turn.spoken_text?.trim() ? { spoken_text: compactStoryboardField(turn.spoken_text, 900) } : {}),
   }))
   .filter((turn) => turn.speaker && turn.text)
   .slice(0, 24);
 
 const serializeStoryboard = (storyboard: StoryboardPreview) => {
+  const procedural = isProceduralStoryPreview(storyboard.animation_mode);
   const blocks = [
+    ...(storyboard.animation_mode === "local_procedural_2d_article" ? ["/film-artikel"] : []),
+    ...(["local_procedural_2d_horror", "local_wan_vace_horror_3d"].includes(storyboard.animation_mode) ? ["PROFIL PRODUKSI: horor_sinematik_lokal_v1"] : []),
     `JUDUL: ${compactStoryboardField(storyboard.title, 100)}`,
     `GAYA VISUAL: ${compactStoryboardField(storyboard.art_bible, 600)}`,
     `KARAKTER KONSISTEN: ${compactStoryboardField(storyboard.character_bible, 900)}`,
@@ -147,14 +155,15 @@ const serializeStoryboard = (storyboard: StoryboardPreview) => {
   storyboard.scenes.forEach((scene, position) => {
     const camera = compactStoryboardField(scene.camera_motion, 80);
     const direction = compactStoryboardField(scene.director_direction, 900);
+    const filmDirection = `move=${camera || "push_in"}; ${direction.replace(/(^|;)\s*move\s*=[^;]*;?/gi, "$1").trim()}`;
     blocks.push([
       `### ADEGAN ${position + 1} — ${compactStoryboardField(scene.title, 64) || `Bagian ${position + 1}`}`,
       `VISUAL: ${compactStoryboardField(scene.visual_prompt, 900)}`,
-      `ARAHAN SUTRADARA: ${[camera ? `Gerak kamera ${camera}.` : "", direction].filter(Boolean).join(" ")}`,
+      `ARAHAN SUTRADARA: ${procedural ? filmDirection : [camera ? `Gerak kamera ${camera}.` : "", direction].filter(Boolean).join(" ")}`,
       `PROPERTI ADEGAN: ${compactStoryboardField(scene.property_direction, 1100)}`,
       `NARASI: ${compactStoryboardField(scene.narration, 5000)}`,
       `DIALOG JSON: ${JSON.stringify(compactDialogueTurns(scene))}`,
-      `KEYFRAME: ${scene.keyframe_file}`,
+      ...(procedural ? [] : [`KEYFRAME: ${scene.keyframe_file}`]),
       `TEKS LAYAR: ${compactStoryboardField(scene.on_screen_text, 64)}`,
     ].join("\n"));
   });
@@ -164,8 +173,9 @@ const serializeStoryboard = (storyboard: StoryboardPreview) => {
 export default function HomePage() {
   const [url, setUrl] = useState("");
   const [storyText, setStoryText] = useState("");
-  const [storyFormat, setStoryFormat] = useState<StoryInputFormat>("article");
-  const [storyAspectRatio, setStoryAspectRatio] = useState<"9:16" | "16:9">("16:9");
+  const [storyFormat, setStoryFormat] = useState<StoryInputFormat>("story");
+  const [storyAspectRatio, setStoryAspectRatio] = useState<"9:16" | "16:9">("9:16");
+  const [storyFps, setStoryFps] = useState<30 | 60>(30);
   const [storyboardPreview, setStoryboardPreview] = useState<StoryboardPreview | null>(null);
   const [isGeneratingStoryboard, setIsGeneratingStoryboard] = useState(false);
   const [storyboardProgress, setStoryboardProgress] = useState<StoryboardProgress | null>(null);
@@ -597,6 +607,7 @@ export default function HomePage() {
         setMaxDuration(restoredJob.request.max_duration);
         setCompilationTargetSeconds(restoredJob.request.compilation_target_seconds);
         setStoryAspectRatio(restoredJob.request.story_aspect_ratio || "9:16");
+        setStoryFps(restoredJob.request.story_fps ?? 30);
         setVideoQuality(restoredJob.request.video_quality);
         setSlowMotionNoVoice(Boolean(restoredJob.request.slow_motion_no_voice));
         setStoryText(isArticlePresenterPrompt(restoredJob.request.script_text || "") ? articleText(restoredJob.request.script_text) : isArticleFilmPrompt(restoredJob.request.script_text || "") ? articleFilmText(restoredJob.request.script_text) : restoredJob.request.script_text || "");
@@ -825,8 +836,8 @@ export default function HomePage() {
           if (progress.preview) setStoryboardPreview(progress.preview);
         }),
         {
-          loading: "Menyusun storyboard, voice cast, dan keyframe gambar…",
-          success: "Storyboard bergambar siap direvisi.",
+          loading: "Menyusun naskah dan giliran dialog…",
+          success: "Naskah siap direvisi.",
           error: "Gagal membuat storyboard",
         },
       );
@@ -872,8 +883,8 @@ export default function HomePage() {
       );
       return;
     }
-    if (isStoryMode && effectiveStory.split(/\s+/).filter(Boolean).length < 4) {
-      setError("Jelaskan video dengan minimal empat kata.");
+    if (isStoryMode && (effectiveStory.length < 6 || effectiveStory.split(/\s+/).filter(Boolean).length < 2)) {
+      setError("Jelaskan video dengan minimal dua kata.");
       return;
     }
     if (isPresenter && articleText(trimmedStory).split(/\s+/).filter(Boolean).length < 12) {
@@ -934,6 +945,7 @@ export default function HomePage() {
           max_duration: effectiveMaxDuration,
           clip_mode: requestedMode,
           story_aspect_ratio: isHorrorCinemaPrompt(trimmedStory) ? "16:9" : isHypitQuick ? "9:16" : storyAspectRatio,
+          story_fps: isStoryMode && !isHypitQuick ? storyFps : 30,
           compilation_target_seconds: isHorrorCinemaPrompt(trimmedStory) ? 600 : isPresenter ? 300 : isHypitAuto
             ? promptDurationSeconds(trimmedStory, 40)
             : isHypitQuick
@@ -952,7 +964,7 @@ export default function HomePage() {
           visual_mode: visualMode,
           background_mode: backgroundMode,
           burn_subtitles: burnSubtitles,
-          slow_motion_no_voice: slowMotionNoVoice,
+          slow_motion_no_voice: !isStoryMode && slowMotionNoVoice,
           remove_running_text: false,
           auto_blur_watermarks: true,
           crop_mode: cropMode,
@@ -1031,6 +1043,7 @@ export default function HomePage() {
     storyText,
     storyFormat,
     storyAspectRatio,
+    storyFps,
     targetClips,
     uploadToken,
     url,
@@ -1048,7 +1061,12 @@ export default function HomePage() {
       setStoryboardError("Konfirmasikan hak cerita dan izin komersial provider AI sebelum render.");
       return;
     }
-    if (storyboardPreview.scenes.some((scene) => scene.image_status !== "ready" || !scene.keyframe_file)) {
+    if (!storyboardPreview.image_provider.ready) {
+      setStoryboardError(storyboardPreview.image_provider.message);
+      return;
+    }
+    if (!isProceduralStoryPreview(storyboardPreview.animation_mode)
+        && storyboardPreview.scenes.some((scene) => scene.image_status !== "ready" || !scene.keyframe_file)) {
       setStoryboardError("Semua keyframe storyboard harus siap sebelum video dianimasikan. Susun ulang storyboard bila ada visual yang berubah.");
       return;
     }
@@ -1093,6 +1111,7 @@ export default function HomePage() {
     setMaxDuration(selectedJob.request.max_duration);
     setCompilationTargetSeconds(selectedJob.request.compilation_target_seconds);
     setStoryAspectRatio(selectedJob.request.story_aspect_ratio || "9:16");
+    setStoryFps(selectedJob.request.story_fps ?? 30);
     setVideoQuality(selectedJob.request.video_quality);
     setSlowMotionNoVoice(Boolean(selectedJob.request.slow_motion_no_voice));
     window.dispatchEvent(new Event("clipforge:open-results"));
@@ -1691,6 +1710,8 @@ export default function HomePage() {
         storyText={storyText}
         storyFormat={storyFormat}
         storyAspectRatio={storyAspectRatio}
+        storyFps={storyFps}
+        onStoryFpsChange={setStoryFps}
         onStoryAspectRatioChange={(aspect) => { setStoryAspectRatio(aspect); setStoryboardPreview(null); setStoryboardError(""); }}
         onStoryFormatChange={(format) => {
           setStoryFormat(format); setStoryboardPreview(null); setStoryboardError("");

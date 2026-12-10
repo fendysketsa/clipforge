@@ -35,7 +35,8 @@ def source_files(root: Path) -> list[Path]:
     files.extend((root / 'assets' / 'branding').rglob('*'))
     files.extend((root / 'assets' / 'youtube-community').rglob('*'))
     files.extend((root / 'assets' / 'visual-quality').rglob('*'))
-    for name in ('package.json', 'package-lock.json', 'render.mjs', 'scene.mjs', 'facebook-scene.mjs', 'education-scene.mjs', 'story-scene.mjs'):
+    for name in ('package.json', 'package-lock.json', 'render.mjs', 'scene.mjs', 'facebook-scene.mjs',
+                 'education-scene.mjs', 'story-scene.mjs', 'film-stage.mjs', 'film-illustration.mjs'):
         files.append(root / 'motlab' / name)
     return sorted(path for path in files if path.is_file())
 
@@ -96,6 +97,9 @@ def verify_dependencies() -> None:
     verify_installation()
     from cinematic.audio import verify_local_voice
     verify_local_voice()
+    from scripted_story_2d import verify_story_runtime, verify_voice as verify_story_film_voice
+    verify_story_film_voice()
+    verify_story_runtime()
     from cinematic.production import verify_backend, verify_packaged_evidence
     verify_backend()
     verify_packaged_evidence()
@@ -316,7 +320,12 @@ def backend_contract(base: str) -> dict:
     if (rendering.get('version') != 1 or rendering.get('motlab_version') != '0.3.0'
             or rendering.get('motlab_installed') is not True
             or rendering.get('caption_plane') != 'outside_picture_transitions'
-            or rendering.get('motion_policy_version') != 1):
+            or rendering.get('motion_policy_version') != 1
+            or rendering.get('story_film') != {'version':4, 'engine':'local_procedural_2d',
+                'ordered_character_dialogue':True, 'measured_phoneme_animation':True,
+                'image_keyframes_required':False, 'renderer':'canvas_2d',
+                'performance_direction':True, 'regional_dialogue_text':True,
+                'simulation_fps':60, 'output_fps':[30,60], 'temporal_scene_qc':True}):
         raise RuntimeError('Generated-video Motlab rendering policy is stale')
     editorial = get_json(base + '/api/automation/viral-cc/editorial-policy')
     if (editorial.get('version') != 1 or editorial.get('scope') != 'cron_only'
@@ -326,7 +335,8 @@ def backend_contract(base: str) -> dict:
         raise RuntimeError('Cron seasonal/monthly editorial policy is stale')
     horror=get_json(base+'/api/long-animate/horror')
     if (horror.get('version')!=1 or horror.get('target_seconds')!=600 or horror.get('aspect')!='16:9'
-            or any(horror.get(key) is not True for key in ('checkpointed_segments','local_visual_preflight','publication_review_required'))
+            or any(horror.get(key) is not True for key in ('checkpointed_segments','lip_sync','publication_review_required'))
+            or horror.get('motion')!='canvas_2d'
             or horror.get('paid_fallback') is not False or horror.get('still_fallback') is not False):
         raise RuntimeError('Local ten-minute horror cinema policy is stale')
     return {**expected, 'optimization_version': optimization['version'],
@@ -345,6 +355,7 @@ def backend_contract(base: str) -> dict:
             'director_policy': 4, 'source_process_limit': 2, 'facebook_autopilot_version': 1,
             'long_strategy_version': 2, 'long_compilation_fallback_version': 1, 'long_theme_count': len(themes),
             'motlab_version':'0.3.0', 'generated_video_engine':rendering.get('default_engine'),
+            'story_film_renderer':rendering['story_film']['renderer'],
             'horror_cinema_version':horror['version']}
 
 

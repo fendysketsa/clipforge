@@ -549,6 +549,7 @@ class ClipJobRequest(BaseModel):
     # seconds); Long Highlight still applies its own 5–10 minute UI bounds.
     compilation_target_seconds: float = Field(default=300, ge=5, le=600)
     story_aspect_ratio: Literal["9:16", "16:9"] = "9:16"
+    story_fps: Literal[30, 60] = 30
     # Internal long-form jobs may pin the exact source moments used by their
     # companion Shorts. This keeps a paired Long Story grounded in its Short.
     compilation_anchor_ranges: list[tuple[float, float]] = Field(default_factory=list)
@@ -669,8 +670,9 @@ class ClipJobRequest(BaseModel):
 
 class StoryboardPreviewRequest(BaseModel):
     story_text: str = Field(min_length=1, max_length=30000)
-    target_duration_seconds: float = Field(default=300, ge=20, le=600)
+    target_duration_seconds: float = Field(default=300, ge=5, le=600)
     story_aspect_ratio: Literal["9:16", "16:9"] = "9:16"
+    procedural_story: bool = True
     ai_enabled: bool = True
     ai_base_url: str = DEFAULT_AI_BASE_URL
     ai_model: str = DEFAULT_AI_MODEL
@@ -693,6 +695,13 @@ class StoryboardSpeakerTurn(BaseModel):
     speaker: str
     gender: Literal["male", "female", "neutral"] = "neutral"
     text: str
+    language_register: Literal["neutral", "informal", "javanese", "sundanese", "betawi"] | None = Field(
+        default=None, alias="register"
+    )
+    delivery: Literal["natural", "soft", "tense", "firm", "relieved", "whisper"] | None = None
+    shot: Literal["auto", "wide", "two_shot", "medium", "close", "reaction", "over_shoulder", "insert"] | None = None
+    pause_ms: int | None = Field(default=None, ge=0, le=1500)
+    spoken_text: str | None = Field(default=None, max_length=900)
 
 
 class StoryboardPreviewScene(BaseModel):
@@ -7313,6 +7322,16 @@ def youtube_monetization_preflight_issue(job: ClipJob, clip: ClipFile) -> str | 
             "sebelum menandai clip benar dan mengunggah ke playlist News."
         )
     sidecar = clip_sidecar_payload(clip)
+    generation = sidecar.get("video_generation")
+    if (job.request.clip_mode == "long_animate" and isinstance(generation, dict)
+            and generation.get("engine") in {"local_procedural_2d", "local_procedural_3d"}):
+        if not clip.is_correct:
+            return "Film animasi perlu ditinjau sebelum upload. Periksa adegan dan dialog, lalu tandai clip benar."
+        final_qc = sidecar.get("final_qc")
+        path = output_path_from_url(clip.url)
+        if (not isinstance(final_qc, dict) or not final_qc.get("passed") or path is None or not path.is_file()
+                or final_qc.get("media_sha256") != file_sha256(path)):
+            return "Bukti QC film animasi belum lengkap atau file berubah setelah diperiksa."
     if job.request.scheduled_original_story:
         story_issue = cron_life_story.preflight(
             sidecar, job.request.script_text,
@@ -17345,6 +17364,8 @@ def build_clipper_command(
             ["--long-animate-target-duration", str(request.compilation_target_seconds),
              "--long-animate-output-aspect", request.story_aspect_ratio]
         )
+        if request.story_fps != 30:
+            command.extend(["--long-animate-fps", str(request.story_fps)])
 
     if request.review_only:
         command.append("--review-only")
@@ -17709,9 +17730,6 @@ def clipper_worker_environment(request: ClipJobRequest) -> dict[str, str]:
                     and os.environ.get("LONG_ANIMATE_STORYBOARD_VIDEO_PROVIDER", "").strip().casefold() == "free_hybrid"):
                 storyboard_provider = "free_hybrid"
         environment["LONG_ANIMATE_VIDEO_PROVIDER"] = storyboard_provider
-        from horror_cinema import selected as horror_selected
-        if not request.scheduled_original_story and horror_selected(request.script_text):
-            environment['LONG_ANIMATE_VIDEO_PROVIDER']='wan_local'
     for scheduler_flag in (
         "CLIPFORGE_CRON_DIRECTOR_EFFECTS",
         "SHORTS_SCHEDULED_HUMAN_EDITOR_ENABLED",
@@ -28763,7 +28781,8 @@ def get_ryuundy_references() -> dict[str, Any]:
 
 @app.get("/api/generation/rendering")
 def get_generation_rendering() -> dict[str, Any]:
-    return rendering_capabilities()
+    from scripted_story_2d import settings
+    return dict(rendering_capabilities(), story_film=settings())
 
 
 @app.get("/api/automation/viral-cc/long-production")
@@ -30342,7 +30361,8 @@ def create_storyboard_preview(
 @app.get('/api/long-animate/horror')
 def horror_cinema_capabilities():
     from horror_cinema import capabilities,DEFAULT_PREMISE
-    return dict(**capabilities(),example_premise=DEFAULT_PREMISE)
+    return dict(capabilities(), visual_style='illustrated_2d_horror', motion='canvas_2d',
+                local_visual_preflight=False, lip_sync=True, example_premise=DEFAULT_PREMISE)
 
 
 def build_storyboard_preview(
@@ -30410,7 +30430,10 @@ def build_storyboard_preview(
         require_real_image_provider,
     )
 
-    horror_mode=horror_selected(raw_story)
+    horror_story = horror_selected(raw_story)
+    procedural = request.procedural_story
+    horror_mode = horror_story and not procedural
+    from scripted_story_2d import MODE as STORY_FILM_MODE, factual_script, prepare_script, require_story_runtime, tag
     if horror_mode:
         from facebook_film import require_provider as require_real_image_provider
         from horror_cinema import checked_image as horror_checked_image
@@ -30427,13 +30450,14 @@ def build_storyboard_preview(
     )
     try:
         with output_aspect_ratio(request.story_aspect_ratio):
-            production_script, expansion = expand_story_outline(
-                story,
-                ai_config,
-                target_duration=request.target_duration_seconds,
-            )
+            if procedural:
+                production_script, expansion, _, _, _ = prepare_script(story, ai_config, request.target_duration_seconds)
+            else:
+                production_script, expansion = expand_story_outline(story, ai_config, target_duration=request.target_duration_seconds)
     except StoryOutlineExpansionError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     if len(production_script) > 30000:
         raise HTTPException(
@@ -30497,7 +30521,7 @@ def build_storyboard_preview(
                     ),
                     shots=[shot.visual_prompt for shot in shot_plan] or [fallback_visual],
                     shot_plan=shot_plan,
-                    camera_motion=scene.camera_motion,
+                    camera_motion=(tag(scene.director_direction, 'move') or scene.camera_motion) if procedural else scene.camera_motion,
                     color_mood=scene.color_mood,
                     narrative_role=scene.narrative_role,
                     director_direction=scene.director_direction,
@@ -30513,7 +30537,7 @@ def build_storyboard_preview(
                 )
             )
 
-    image_base, image_model, _image_key = _image_endpoint()
+    image_base, image_model, _image_key = ("", "", "") if procedural else _image_endpoint()
     if horror_mode:
         from facebook_film import endpoint as local_image_endpoint
         image_base,image_model=local_image_endpoint(),'z-image-turbo'
@@ -30524,15 +30548,22 @@ def build_storyboard_preview(
     )
     image_ready = False
     image_message = "Generator gambar belum dikonfigurasi."
-    report("provider", "Naskah selesai. Memeriksa kesiapan generator gambar.")
+    report("provider", "Naskah selesai. Memeriksa renderer 2D." if procedural else
+           "Naskah selesai. Memeriksa kesiapan generator gambar.")
     try:
-        require_real_image_provider()
-        image_ready = bool(image_base)
-        image_message = (
-            "ImageGen lokal siap membuat keyframe sinematik tanpa biaya per gambar."
-            if image_label == "local_z_image_turbo"
-            else "Provider ImageGen siap membuat keyframe storyboard."
-        )
+        if procedural:
+            image_label, image_model = STORY_FILM_MODE, 'canvas_2d'
+            require_story_runtime()
+            image_ready = True
+            image_message = "Renderer 2D lokal akan membuat adegan bergerak dari naskah dan dialog."
+        else:
+            require_real_image_provider()
+            image_ready = bool(image_base)
+            image_message = (
+                "ImageGen lokal siap membuat keyframe sinematik tanpa biaya per gambar."
+                if image_label == "local_z_image_turbo"
+                else "Provider ImageGen siap membuat keyframe storyboard."
+            )
     except Exception as exc:
         image_message = str(exc)
 
@@ -30554,12 +30585,15 @@ def build_storyboard_preview(
             image_provider=StoryboardImageProvider(
                 ready=image_ready, provider=image_label, model=image_model, message=image_message,
             ),
-            animation_mode='local_wan_vace_horror_3d' if horror_mode else 'approved_keyframe_scene_cinema',
+            animation_mode=(STORY_FILM_MODE + ('_horror' if horror_story else '_article' if factual_script(story) else '') if procedural else
+                            'local_wan_vace_horror_3d' if horror_mode else 'approved_keyframe_scene_cinema'),
         )
 
+    if procedural:
+        return snapshot()
     report(
         "planned", f"Naskah siap: {len(scenes)} adegan. Menyiapkan gambar pertama.",
-        completed=0, total=len(scenes), preview=snapshot().model_dump(mode="json"),
+        completed=0, total=len(scenes), preview=snapshot().model_dump(mode="json", by_alias=True),
     )
     if image_ready and os.environ.get(
         "LONG_ANIMATE_STORYBOARD_PREVIEW_IMAGES", "true"
@@ -30613,7 +30647,7 @@ def build_storyboard_preview(
                 + ("selesai." if scene_model.image_status == "ready" else "gagal; detail tersedia di kartu adegan."),
                 completed=sum(scene.image_status == "ready" for scene in scenes),
                 current=source_scene.index, total=len(scenes),
-                preview=snapshot().model_dump(mode="json"),
+                preview=snapshot().model_dump(mode="json", by_alias=True),
             )
 
     return snapshot()
@@ -30627,7 +30661,7 @@ def stream_storyboard_preview(request: StoryboardPreviewRequest) -> StreamingRes
     def produce() -> None:
         try:
             result = build_storyboard_preview(request, progress=events.put)
-            events.put({"type": "result", "preview": result.model_dump(mode="json")})
+            events.put({"type": "result", "preview": result.model_dump(mode="json", by_alias=True)})
         except HTTPException as exc:
             events.put({"type": "error", "detail": str(exc.detail)})
         except Exception as exc:
@@ -30782,10 +30816,10 @@ def create_job(request: ClipJobRequest) -> ClipJob:
                 quick_preview_payload(raw_story)
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
-        elif len(story.split()) < 4:
+        elif len(story) < 6 or len(story.split()) < 2:
             raise HTTPException(
                 status_code=400,
-                detail="Jelaskan video dengan minimal empat kata.",
+                detail="Jelaskan video dengan minimal dua kata.",
             )
         if not hypit_quick and (
             not request.ai_enabled or not request.ai_base_url.strip() or not request.ai_model.strip()

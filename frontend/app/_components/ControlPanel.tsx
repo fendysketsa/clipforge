@@ -312,7 +312,7 @@ export function ControlPanel({
           <div className="polishAdvancedBody">
             <div className="shortToggleGrid">
               <ToggleCard checked={burnSubtitles} disabled={disabled} icon={<Captions size={17} />} label="Subtitle" description="Burn-in ke video" onChange={onBurnSubtitlesChange} />
-              <ToggleCard checked={slowMotionNoVoice} disabled={disabled} icon={<VolumeX size={17} />} label="Slow motion" description="0,65× · tanpa suara" onChange={onSlowMotionNoVoiceChange} />
+              {!isStory ? <ToggleCard checked={slowMotionNoVoice} disabled={disabled} icon={<VolumeX size={17} />} label="Slow motion" description="0,65× · tanpa suara" onChange={onSlowMotionNoVoiceChange} /> : null}
               <ToggleCard checked={aiEnabled} disabled={disabled} icon={<Bot size={17} />} label="Seleksi AI" description={isLong ? "Chapter & alur" : "Hook & konteks"} onChange={onAiEnabledChange} />
               <ToggleCard checked={autoUploadYoutube} disabled={disabled} icon={<UploadCloud size={17} />} label="Antrean YouTube" description="Tetap melalui review" onChange={onAutoUploadYoutubeChange} />
             </div>

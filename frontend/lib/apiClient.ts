@@ -785,6 +785,7 @@ export const createStoryboardPreview = async (input: {
   story_text: string;
   target_duration_seconds: number;
   story_aspect_ratio?: "9:16" | "16:9";
+  procedural_story?: boolean;
   ai_enabled: boolean;
   ai_base_url: string;
   ai_model: string;

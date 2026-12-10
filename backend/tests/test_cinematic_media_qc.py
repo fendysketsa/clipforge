@@ -62,16 +62,31 @@ def test_frame_loss_is_detected_even_when_stream_can_play(tmp_path):
     assert not inspect_shot(clip(tmp_path, 'subject'), expected_frames=61)['passed']
 
 
+def test_duplicate_metrics_measure_a_common_time_distance_at_30_and_60_fps(tmp_path):
+    source = clip(tmp_path, 'frozen_tail')
+    fast = tmp_path / 'repeat_60fps.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-i', str(source), '-vf', 'fps=60', '-c:v', 'libx264',
+                    '-crf', '0', '-threads', '1', str(fast)], capture_output=True, check=True)
+    baseline = inspect_shot(source, expected_frames=60)
+    doubled = inspect_shot(fast, expected_frames=120)
+    assert doubled['decoded_frames'] == 120
+    assert not doubled['passed']
+    assert doubled['duplicate_ratio'] == baseline['duplicate_ratio']
+    assert doubled['longest_duplicate_seconds'] == baseline['longest_duplicate_seconds']
+
+
 @pytest.mark.parametrize('seconds,rate,channels,passed', [(2, 48000, 2, True), (3.2, 24000, 1, False)])
 def test_master_stream_durations_cannot_hide_under_container_duration(tmp_path, seconds, rate, channels, passed):
     output = tmp_path / 'master.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=256x144:rate=30:duration=2',
         '-f', 'lavfi', '-i', f'sine=frequency=400:sample_rate={rate}:duration={seconds}',
-        '-c:v', 'libx264', '-threads', '1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ac', str(channels),
+        '-c:v', 'libx264', '-threads', '1', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_trc', 'bt709',
+        '-color_primaries', 'bt709', '-c:a', 'aac', '-ac', str(channels),
         str(output)], capture_output=True, check=True)
-    result = inspect_master(output, expected_frames=60, size=(256, 144))
+    result = inspect_master(output, expected_frames=60, size=(256, 144), film_delivery=True)
     assert result['passed'] is passed, result
     assert result['decoded_frames'] == 60
+    assert result['audio_peak_dbfs'] < 0
     if not passed:
         assert result['av_difference_seconds'] > 1
         assert result['audio_seconds'] >= seconds  # Narration was never truncated.

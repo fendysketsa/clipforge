@@ -31,13 +31,15 @@ import {
 import { formatDuration } from "../../lib/utils";
 import { API_BASE, regenerateStoryboardKeyframe, type SourceProbe, type StoryboardProgress } from "../../lib/apiClient";
 import type { ClipMode, SourceHistoryCheck, StoryboardPreview } from "../../types/clip.type";
-import {articleText, isArticlePresenterPrompt, isHypitAutoPrompt, isHypitQuickPrompt, prepareStoryInput, HORROR_PREMISE, type StoryInputFormat} from "../../lib/storyInput";
+import {articleText, isArticlePresenterPrompt, isHypitAutoPrompt, isHypitQuickPrompt, isProceduralStoryPreview, prepareStoryInput, HORROR_PREMISE, type StoryInputFormat} from "../../lib/storyInput";
 
 type QuickStartCardProps = {
   url: string;
   storyText: string;
   storyFormat: StoryInputFormat;
   storyAspectRatio: "9:16" | "16:9";
+  storyFps: 30 | 60;
+  onStoryFpsChange: (fps: 30 | 60) => void;
   onStoryAspectRatioChange: (aspect: "9:16" | "16:9") => void;
   onStoryFormatChange: (format: StoryInputFormat) => void;
   storyboardPreview: StoryboardPreview | null;
@@ -65,6 +67,11 @@ type QuickStartCardProps = {
   onStart: () => void;
 };
 
+type DialogueTurn = StoryboardPreview["scenes"][number]["dialogue_turns"][number];
+const dialogueRegisters = [["neutral", "Indonesia baku"], ["informal", "Indonesia santai"], ["javanese", "Nuansa Jawa"], ["sundanese", "Nuansa Sunda"], ["betawi", "Nuansa Betawi"]] as const;
+const dialogueDeliveries = [["natural", "Natural"], ["soft", "Lembut"], ["tense", "Tegang"], ["firm", "Tegas"], ["relieved", "Lega"], ["whisper", "Sangat pelan"]] as const;
+const dialogueShots = [["auto", "Otomatis"], ["wide", "Wide"], ["two_shot", "Dua tokoh"], ["medium", "Medium"], ["close", "Close-up"], ["reaction", "Reaksi lawan bicara"], ["over_shoulder", "Lewat bahu"], ["insert", "Detail properti"]] as const;
+
 const formatCompactNumber = (value?: number | null) => value === null || value === undefined
   ? "—"
   : new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 }).format(value);
@@ -74,6 +81,8 @@ export function QuickStartCard({
   storyText,
   storyFormat,
   storyAspectRatio,
+  storyFps,
+  onStoryFpsChange,
   onStoryAspectRatioChange,
   onStoryFormatChange,
   storyboardPreview,
@@ -128,6 +137,8 @@ export function QuickStartCard({
   const isPresenter = isStory && isArticlePresenterPrompt(preparedInput);
   const isHypitPrompt = isStory && isHypitQuickPrompt(preparedInput);
   const isHypitAuto = isStory && isHypitAutoPrompt(preparedInput);
+  const proceduralStory = isStory && !isHypitPrompt;
+  const proceduralPreview = isProceduralStoryPreview(storyboardPreview?.animation_mode);
   const landscapeStoryboard = (storyboardPreview?.story_aspect_ratio || storyAspectRatio) === "16:9";
   const hypitPromptWords = storyText
     .replace(/^\s*\/hypit\s*/i, "")
@@ -321,7 +332,7 @@ export function QuickStartCard({
           </button>
           <button className={isStory ? "active" : ""} type="button" disabled={isSubmitting || isGeneratingStoryboard} onClick={() => onClipModeChange("long_animate")}>
             <span><BookOpen size={17} /></span>
-            <b>Generator Video<small>Artikel atau cerita → animasi · {isPresenter || isHypitPrompt ? "9:16" : storyAspectRatio}</small></b>
+            <b>Generator Video<small>Film 2D dari naskah · {isPresenter || isHypitPrompt ? "9:16" : storyAspectRatio}</small></b>
             {isStory ? <CheckCircle2 size={16} /> : null}
           </button>
         </div>
@@ -331,9 +342,8 @@ export function QuickStartCard({
             <div className="storyPromptInputs" inert={isGeneratingStoryboard}>
             <div className="storyPromptExamples" role="group" aria-label="Jenis teks untuk video">
               <div>
-                <button type="button" aria-pressed={storyFormat === "article"} disabled={isWorking} onClick={() => onStoryFormatChange("article")}><BookOpen size={14}/>{storyFormat === "article" ? "✓ " : ""}Artikel → presentasi</button>
-                <button type="button" aria-pressed={storyFormat === "article_story"} disabled={isWorking} onClick={() => onStoryFormatChange("article_story")}><Film size={14}/>{storyFormat === "article_story" ? "✓ " : ""}Artikel → film cerita</button>
-                <button type="button" aria-pressed={storyFormat === "story"} disabled={isWorking} onClick={() => onStoryFormatChange("story")}><Film size={14}/>{storyFormat === "story" ? "✓ " : ""}Cerita / naskah</button>
+                <button type="button" aria-pressed={storyFormat === "article_story"} disabled={isWorking} onClick={() => onStoryFormatChange("article_story")}><Film size={14}/>{storyFormat === "article_story" ? "✓ " : ""}Artikel → film 2D</button>
+                <button type="button" aria-pressed={storyFormat === "story"} disabled={isWorking} onClick={() => onStoryFormatChange("story")}><Film size={14}/>{storyFormat === "story" ? "✓ " : ""}Cerita / naskah 2D</button>
                 <button type="button" aria-pressed={storyFormat === "horror"} disabled={isWorking || isGeneratingStoryboard} onClick={() => {
                   onStoryFormatChange("horror"); onStoryAspectRatioChange("16:9");
                   if (!storyText.trim()) onStoryTextChange(HORROR_PREMISE);
@@ -341,8 +351,14 @@ export function QuickStartCard({
               </div>
             </div>
             {!isPresenter && !isHypitPrompt && storyFormat !== "horror" ? <div className="storyPromptExamples" role="group" aria-label="Format gambar film">
-              <div>{(["16:9", "9:16"] as const).map((aspect) => <button key={aspect} type="button" aria-pressed={storyAspectRatio === aspect} disabled={isWorking || isGeneratingStoryboard} onClick={() => onStoryAspectRatioChange(aspect)}>
+              <div>{(["9:16", "16:9"] as const).map((aspect) => <button key={aspect} type="button" aria-pressed={storyAspectRatio === aspect} disabled={isWorking || isGeneratingStoryboard} onClick={() => onStoryAspectRatioChange(aspect)}>
                 <Film size={14}/>{storyAspectRatio === aspect ? "✓ " : ""}{aspect === "16:9" ? "16:9 · Film layar lebar" : "9:16 · Film vertikal"}
+              </button>)}</div>
+            </div> : null}
+            {proceduralStory ? <div className="storyPromptExamples" role="group" aria-label="Frame rate film">
+              <div>{([30, 60] as const).map((fps) => <button key={fps} type="button" aria-pressed={storyFps === fps}
+                disabled={isWorking || isGeneratingStoryboard} onClick={() => onStoryFpsChange(fps)}>
+                {storyFps === fps ? "✓ " : ""}{fps} FPS
               </button>)}</div>
             </div> : null}
             <label className="storyInputField">
@@ -352,24 +368,21 @@ export function QuickStartCard({
                 onChange={(event) => onStoryTextChange(event.target.value)}
                 placeholder={storyFormat === "article_story" ? "Tempel artikel, lalu tambahkan arahan seperti: durasi 5–10 menit, ilustrasi sinematik hangat, narator tenang. Fakta sumber dipertahankan saat disusun menjadi alur cerita dan adegan." : isPresenter ? "Tempel artikel lengkap di sini. Sistem menyusun alur presentasi, narasi, objek, dan animasi penjelas secara otomatis. Tidak perlu format prompt khusus." : isHypitAuto
                   ? "Analogi: jelaskan perumpamaan visualnya.\nTeks: tempel materi yang harus dijelaskan."
-                  : "Contoh: Buat video tentang kucing polisi yang memecahkan misteri kota."}
+                  : "Contoh: Dua penjaga perpustakaan menemukan buku tanpa nama. Buat misteri 45 detik dengan percakapan saat mereka menemukan petunjuk."}
                 rows={storyboardPreview ? 4 : 8}
                 maxLength={isPresenter || storyFormat === "article_story" ? 29950 : 30000}
               />
               <small>
                 <span>{storyText.trim().length.toLocaleString("id-ID")} / {isPresenter || storyFormat === "article_story" ? "29.950" : "30.000"} karakter</span>
-                <span>{storyFormat === "horror" ? "3D bergerak · 16:9 · target 10 menit" : storyFormat === "article_story" ? "Film 5–10 menit · durasi mengikuti narasi" : isPresenter ? "Presentasi otomatis · maksimal 5 menit" : isHypitPrompt ? "Render langsung" : "Storyboard dapat direvisi sebelum render"}</span>
+                <span>{storyFormat === "horror" ? "2D bergerak · 16:9 · target 10 menit" : storyFormat === "article_story" ? "Film 2D · durasi mengikuti narasi" : isPresenter ? "Presentasi otomatis · maksimal 5 menit" : isHypitPrompt ? "Render langsung" : "Animasi 2D, dialog antartokoh, dan subtitle"}</span>
               </small>
             </label>
-            {storyFormat === "horror" ? <p className="studioHelperText">Cerita orisinal dengan ancaman bertahap, klimaks, dan suara suasana. Render lokal berjalan per bagian dan menyimpan progres; GPU 4 GB memerlukan waktu lama untuk film 10 menit.</p> : null}
+            {storyFormat === "horror" ? <p className="studioHelperText">Cerita orisinal dengan ancaman bertahap, klimaks, dan suara suasana. Adegan yang selesai dirender bisa dipakai ulang saat menyunting naskah.</p> : null}
             {!storyText.trim() ? (
               <div className="storyPromptExamples" aria-label="Contoh isi video">
                 <span>Mulai dengan contoh</span>
-                {storyFormat === "article" ? <div><button type="button" onClick={() => onStoryTextChange("Tumbuhan membutuhkan oksigen untuk menghasilkan energi. Pada permukaan daun terdapat pori-pori kecil bernama stomata. Stomata menjadi tempat pertukaran oksigen dan karbon dioksida. Saat fotosintesis, daun menyerap karbon dioksida dan menghasilkan oksigen. Saat respirasi, tumbuhan menggunakan oksigen untuk menghasilkan energi. Respirasi berlangsung pada siang dan malam hari.")}><BookOpen size={14}/> Artikel tumbuhan</button></div> : <div>
+                {storyFormat === "article_story" ? <div><button type="button" onClick={() => onStoryTextChange("Tumbuhan membutuhkan oksigen untuk menghasilkan energi. Pada permukaan daun terdapat pori-pori kecil bernama stomata. Stomata menjadi tempat pertukaran oksigen dan karbon dioksida. Saat fotosintesis, daun menyerap karbon dioksida dan menghasilkan oksigen. Saat respirasi, tumbuhan menggunakan oksigen untuk menghasilkan energi. Respirasi berlangsung pada siang dan malam hari.")}><BookOpen size={14}/> Artikel tumbuhan</button></div> : <div>
                   <button type="button" onClick={() => onStoryTextChange("Seorang pedagang kecil dituduh mencuri, lalu bukti tersembunyi membalik keadaan. Buat drama hangat 5 menit dengan akhir memuaskan.")}><BookOpen size={14} /> Cerita dramatis</button>
-                  <button type="button" onClick={() => onStoryTextChange("/hypit Make a ranking video that puts Hypit in S tier.")}><BarChart3 size={14} /> Video ranking</button>
-                  <button type="button" onClick={() => onStoryTextChange("/hypit infographic Baterai HP tidak bocor tiba-tiba | Persentase baterai adalah perkiraan dari arus dan tegangan | Chip fuel gauge menghitung arus masuk dan keluar | Kurva tegangan baterai lithium hampir datar di bagian tengah | Kuis: Saat baterai hampir habis, tegangannya bagaimana? / DATAR / TURUN TAJAM")}><Film size={14} /> Explainer animasi</button>
-                  <button type="button" onClick={() => onStoryTextChange("/hypit infographic auto\nAnalogi: indikator baterai seperti petugas yang memperkirakan isi tangki, bukan melihat isinya secara langsung.\nTeks: Ponsel memperkirakan sisa baterai dari arus yang masuk dan keluar serta perubahan tegangan. Pada sebagian besar rentang pemakaian, tegangan baterai lithium berubah relatif landai sehingga perkiraan dapat dikoreksi ketika kondisi berubah.")}><Sparkles size={14} /> Auto dari teks</button>
                 </div>}
               </div>
             ) : null}
@@ -379,12 +392,15 @@ export function QuickStartCard({
               <div className="storyComposerActions">
                 <span>
                   <ListVideo size={17} />
-                  <b>{isGeneratingStoryboard ? "Storyboard sedang dikerjakan" : storyboardPreview ? `${storyboardPreview.scenes.length} adegan siap direvisi` : "Buat storyboard dulu"}<small>Naskah dan gambar disusun sebelum render video.</small></b>
+                  <b>{isGeneratingStoryboard ? "Naskah sedang disusun" : storyboardPreview ? `${storyboardPreview.scenes.length} adegan siap direvisi` : proceduralStory ? "Film 2D dari naskah" : "Susun storyboard"}<small>{proceduralStory ? "Tinjau dan edit dialog, atau langsung mulai render." : "Naskah dan gambar disusun sebelum render video."}</small></b>
                 </span>
                 <button type="button" disabled={!storyReady || isWorking || isGeneratingStoryboard} onClick={onGenerateStoryboard}>
                   {isGeneratingStoryboard ? <Loader2 className="spin" size={16} /> : storyboardPreview ? <RefreshCw size={16} /> : <WandSparkles size={16} />}
-                  {isGeneratingStoryboard ? "Menyusun…" : storyboardPreview ? "Susun ulang" : "Buat storyboard"}
+                  {isGeneratingStoryboard ? "Menyusun…" : storyboardPreview ? "Susun ulang" : proceduralStory ? "Tinjau naskah" : "Buat storyboard"}
                 </button>
+                {proceduralStory && !storyboardPreview ? <button type="button" disabled={!canStart || isGeneratingStoryboard} onClick={onStart}>
+                  <Play size={16} /> Generate video 2D
+                </button> : null}
               </div>
             ) : (
               <div className="storyComposerActions isDirect">
@@ -405,11 +421,11 @@ export function QuickStartCard({
                   <strong>{storyboardProgress?.detail || "Menghubungkan ke generator storyboard…"}</strong>
                   <small>{storyboardProgress?.total
                     ? `${storyboardProgress.completed ?? 0} dari ${storyboardProgress.total} gambar selesai. Gambar muncul satu per satu di bawah.`
-                    : "AI menyusun cerita terlebih dahulu, lalu membuat gambar setiap adegan."}</small>
+                    : proceduralStory ? "AI menyusun alur, adegan, dan giliran bicara." : "AI menyusun cerita terlebih dahulu, lalu membuat gambar setiap adegan."}</small>
                 </div>
                 <progress aria-label="Gambar storyboard selesai" max={storyboardProgress?.total || 1} value={storyboardProgress?.total ? storyboardProgress.completed ?? 0 : undefined} />
                 <span><Clock3 size={13} /> {formatDuration(storyboardElapsed)} berjalan</span>
-                <small>Gambar lokal dapat memerlukan beberapa menit per adegan. Biarkan halaman ini terbuka.</small>
+                {!proceduralStory ? <small>Gambar lokal dapat memerlukan beberapa menit per adegan. Biarkan halaman ini terbuka.</small> : null}
               </div>
             ) : null}
 
@@ -418,7 +434,7 @@ export function QuickStartCard({
             {storyboardPreview && !isHypitPrompt ? (
               <section className="storyboardPreview" inert={isGeneratingStoryboard} aria-label={isGeneratingStoryboard ? "Storyboard sedang dibuat" : "Storyboard yang dapat direvisi"}>
                 <header>
-                  <span><Sparkles size={15} /> Storyboard produksi</span>
+                  <span><Sparkles size={15} /> {proceduralPreview ? "Naskah film 2D" : "Storyboard produksi"}</span>
                   <b>{storyboardPreview.scenes.length} ADEGAN · {storyboardPreview.story_aspect_ratio || storyAspectRatio}</b>
                 </header>
                 <div className="storyboardSummary">
@@ -430,7 +446,7 @@ export function QuickStartCard({
                 </div>
                 <div className={`imageProviderCheck ${storyboardPreview.image_provider.ready ? "isReady" : "isBlocked"}`}>
                   {storyboardPreview.image_provider.ready ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-                  <span><strong>{storyboardPreview.image_provider.ready ? "Visual provider siap" : "Visual provider perlu dicek"}</strong><small>{storyboardPreview.image_provider.message}</small></span>
+                  <span><strong>{proceduralPreview ? "Renderer 2D lokal" : storyboardPreview.image_provider.ready ? "Visual provider siap" : "Visual provider perlu dicek"}</strong><small>{storyboardPreview.image_provider.message}</small></span>
                 </div>
 
                 <div className="storyboardSceneList">
@@ -451,11 +467,11 @@ export function QuickStartCard({
                             <button title="Hapus adegan" className="danger" type="button" disabled={storyboardPreview.scenes.length <= 3} onClick={() => removeScene(position)}><Trash2 size={14} /></button>
                           </div>
                         </header>
-                        <div className="storyboardKeyframeGrid" style={landscapeStoryboard ? {gridTemplateColumns: "minmax(0, 1fr)"} : undefined}>
-                          <figure className={`storyboardKeyframe is-${scene.image_status}`} style={landscapeStoryboard ? {aspectRatio: "16 / 9", minHeight: 0, alignSelf: "start"} : undefined}>
+                        <div className="storyboardKeyframeGrid" style={landscapeStoryboard || proceduralPreview ? {gridTemplateColumns: "minmax(0, 1fr)"} : undefined}>
+                          {proceduralPreview ? null : <figure className={`storyboardKeyframe is-${scene.image_status}`} style={landscapeStoryboard ? {aspectRatio: "16 / 9", minHeight: 0, alignSelf: "start"} : undefined}>
                             {scene.image_url ? <img src={`${API_BASE}${scene.image_url}`} alt={`Keyframe adegan ${position + 1}: ${scene.title}`} /> : <div><Film size={24} /><span>{scene.image_status === "error" ? "Keyframe gagal" : "Menunggu keyframe"}</span></div>}
                             <figcaption><b>KEYFRAME {String(position + 1).padStart(2, "0")}</b><span>{scene.image_status === "ready" ? "Dipakai langsung saat animasi" : scene.image_error || "Belum dibuat"}</span><button type="button" disabled={regeneratingKeyframe !== null} onClick={() => { void regenerateKeyframe(position); }}>{regeneratingKeyframe === position ? <Loader2 className="spin" size={12} /> : <RefreshCw size={12} />} Buat ulang</button></figcaption>
-                          </figure>
+                          </figure>}
                           <div className="storyboardSceneFields">
                             <label><span>Subtitle / urutan ucapan</span><textarea value={scene.narration} maxLength={5000} rows={4} readOnly /></label>
                             <label><span>Visual adegan</span><textarea value={scene.visual_prompt} maxLength={900} rows={4} onChange={(event) => updateScene(position, { visual_prompt: event.target.value, keyframe_file: "", image_url: "", image_status: "pending", image_error: "Visual berubah; susun ulang storyboard untuk membuat keyframe baru." })} /></label>
@@ -470,14 +486,24 @@ export function QuickStartCard({
                                 <select aria-label={`Gender suara ${turnIndex + 1}`} value={turn.gender} onChange={(event) => updateDialogueTurn(position, turnIndex, { gender: event.target.value as "male" | "female" | "neutral" })}><option value="neutral">Auto</option><option value="male">Pria</option><option value="female">Wanita</option></select>
                                 <textarea aria-label={`Dialog ${turnIndex + 1}`} value={turn.text} maxLength={900} rows={2} placeholder="Kalimat yang diucapkan" onChange={(event) => updateDialogueTurn(position, turnIndex, { text: event.target.value })} />
                                 <button className="danger" title="Hapus giliran" type="button" disabled={scene.dialogue_turns.length <= 1} onClick={() => removeDialogueTurn(position, turnIndex)}><Trash2 size={14} /></button>
+                                {proceduralPreview ? <details className="dialoguePerformance">
+                                  <summary>Arahan akting dan kamera</summary>
+                                  <div>
+                                    <label><span>Gaya bahasa di naskah</span><select value={turn.register ?? "neutral"} onChange={(event) => updateDialogueTurn(position, turnIndex, { register: event.target.value as DialogueTurn["register"] })}>{dialogueRegisters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                                    <label><span>Intonasi</span><select value={turn.delivery ?? "natural"} onChange={(event) => updateDialogueTurn(position, turnIndex, { delivery: event.target.value as DialogueTurn["delivery"] })}>{dialogueDeliveries.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                                    <label><span>Framing</span><select value={turn.shot ?? "auto"} onChange={(event) => updateDialogueTurn(position, turnIndex, { shot: event.target.value as DialogueTurn["shot"] })}>{dialogueShots.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                                    <label><span>Jeda setelah dialog (ms)</span><input type="number" min={0} max={1500} step={50} value={turn.pause_ms ?? ""} placeholder="0" onChange={(event) => updateDialogueTurn(position, turnIndex, { pause_ms: event.target.value === "" ? null : Math.max(0, Math.min(1500, Math.round(event.target.valueAsNumber))) })} /></label>
+                                    <label className="dialoguePronunciation"><span>Ejaan untuk suara (opsional)</span><input value={turn.spoken_text ?? ""} maxLength={900} placeholder="Untuk pelafalan TTS. Subtitle memakai teks dialog." onChange={(event) => updateDialogueTurn(position, turnIndex, { spoken_text: event.target.value })} /></label>
+                                  </div>
+                                </details> : null}
                               </article>
                             ))}
                           </div>
                         </section>
                         <div className="storyboardSceneMeta">
-                          <label><span>Gerak kamera</span><select value={scene.camera_motion} onChange={(event) => updateScene(position, { camera_motion: event.target.value })}><option value="push_in">Push in</option><option value="pull_out">Pull out</option><option value="pan_left">Pan kiri</option><option value="pan_right">Pan kanan</option><option value="drift_up">Drift naik</option><option value="static">Statis</option></select></label>
-                          <label><span>Teks layar</span><input value={scene.on_screen_text} maxLength={64} placeholder="Opsional" onChange={(event) => updateScene(position, { on_screen_text: event.target.value })} /></label>
-                          <span><b>{scene.shot_plan.length || scene.shots.length}</b> shot</span>
+                          <label><span>Gerak kamera</span><select value={scene.camera_motion} onChange={(event) => updateScene(position, { camera_motion: event.target.value })}><option value="push_in">Push in</option><option value="pull_out">Pull out</option><option value="pan_left">Pan kiri</option><option value="pan_right">Pan kanan</option><option value="drift_up">Drift naik</option><option value="tilt_down">Tilt turun</option><option value="static">Statis</option></select></label>
+                          {!proceduralPreview ? <><label><span>Teks layar</span><input value={scene.on_screen_text} maxLength={64} placeholder="Opsional" onChange={(event) => updateScene(position, { on_screen_text: event.target.value })} /></label>
+                            <span><b>{scene.shot_plan.length || scene.shots.length}</b> shot</span></> : null}
                         </div>
                         <details>
                           <summary>Arahan lanjutan sutradara & properti</summary>
@@ -492,10 +518,10 @@ export function QuickStartCard({
                 </div>
 
                 <footer className="storyboardRenderBar">
-                  <span><ShieldCheck size={16} /><b>Storyboard bergambar terkunci saat render<small>{allStoryboardKeyframesReady ? "Keyframe ini menjadi sumber animasi; dialog memakai voice cast per karakter." : "Semua keyframe harus siap. Susun ulang bila visual card diubah."}</small></b></span>
-                  <button type="button" disabled={isWorking || !confirmSourceRights || storyboardPreview.scenes.length < 3 || !allStoryboardKeyframesReady} onClick={onRenderStoryboard}>
+                  <span><ShieldCheck size={16} /><b>{proceduralPreview ? "Render dari naskah yang sudah diedit" : "Storyboard bergambar terkunci saat render"}<small>{proceduralPreview ? "Suara, gerak tokoh, dan subtitle mengikuti urutan ucapan." : allStoryboardKeyframesReady ? "Keyframe ini menjadi sumber animasi; dialog memakai voice cast per karakter." : "Semua keyframe harus siap. Susun ulang bila visual card diubah."}</small></b></span>
+                  <button type="button" disabled={isWorking || !confirmSourceRights || storyboardPreview.scenes.length < 3 || (proceduralPreview ? !storyboardPreview.image_provider.ready : !allStoryboardKeyframesReady)} onClick={onRenderStoryboard}>
                     {isWorking ? <Loader2 className="spin" size={17} /> : <Play size={17} />}
-                    Generate video
+                    {proceduralPreview ? "Generate video 2D" : "Generate video"}
                   </button>
                 </footer>
               </section>

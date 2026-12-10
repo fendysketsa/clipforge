@@ -22,6 +22,7 @@ from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Generator
+from story_performance import DialogueTurn
 from urllib.parse import urlencode, urlparse
 
 import cv2
@@ -121,7 +122,7 @@ class AnimateScene:
     # times are local to the fitted scene audio and are consumed by Remotion;
     # the displayed wording still comes from ``narration``.
     speech_words: list[dict[str, object]] = field(default_factory=list)
-    dialogue_turns: list[dict[str, str]] = field(default_factory=list)
+    dialogue_turns: list[DialogueTurn] = field(default_factory=list)
     keyframe_file: str = ""
     voice_rate: str = ""
     voice_pitch: str = ""
@@ -726,8 +727,9 @@ def _extract_quoted_text(value: str, marker_pattern: str) -> str:
     return _strip_script_markup(match.group(1)) if match else ""
 
 
-def _clean_dialogue_turns(value: object) -> list[dict[str, str]]:
+def _clean_dialogue_turns(value: object) -> list[DialogueTurn]:
     """Normalize an ordered speaker script without inventing dialogue."""
+    from story_performance import DELIVERIES, REGISTERS, SHOTS, bounded_pause, optional_choice
     if isinstance(value, str):
         try:
             value = json.loads(value)
@@ -735,7 +737,7 @@ def _clean_dialogue_turns(value: object) -> list[dict[str, str]]:
             value = []
     if not isinstance(value, list):
         return []
-    turns: list[dict[str, str]] = []
+    turns: list[DialogueTurn] = []
     for raw in value[:24]:
         if not isinstance(raw, dict):
             continue
@@ -746,11 +748,22 @@ def _clean_dialogue_turns(value: object) -> list[dict[str, str]]:
             continue
         if gender not in {"male", "female", "neutral"}:
             gender = "neutral"
-        turns.append({"speaker": speaker, "gender": gender, "text": text})
+        turn: DialogueTurn = {"speaker": speaker, "gender": gender, "text": text}
+        if register := optional_choice(raw.get("register"), REGISTERS):
+            turn["register"] = register
+        if delivery := optional_choice(raw.get("delivery"), DELIVERIES):
+            turn["delivery"] = delivery
+        if shot := optional_choice(raw.get("shot"), SHOTS):
+            turn["shot"] = shot
+        if phrasing := _clean_text(raw.get("spoken_text"), 900):
+            turn["spoken_text"] = phrasing
+        if (pause := bounded_pause(raw.get("pause_ms"))) is not None:
+            turn["pause_ms"] = pause
+        turns.append(turn)
     return turns
 
 
-def _parse_scene_dialogue(body: str) -> list[dict[str, str]]:
+def _parse_scene_dialogue(body: str) -> list[DialogueTurn]:
     match = re.search(r"(?im)^\s*DIALOG\s+JSON\s*:\s*(\[[^\n]*\])\s*$", body)
     return _clean_dialogue_turns(match.group(1)) if match else []
 
@@ -2268,6 +2281,8 @@ def expand_story_outline(
     ai_config: AIConfig,
     *,
     target_duration: float | None = None,
+    procedural_story: bool = False,
+    script_correction: str = "",
 ) -> tuple[str, dict[str, object]]:
     """Expand one user-authored premise into a grounded Indonesian drama script.
 
@@ -2293,10 +2308,24 @@ def expand_story_outline(
         )
 
     duration = 600 if horror else target_duration or _target_duration_seconds()
-    desired_scenes = 24 if horror else max(6, min(MAX_STORY_SCENES, round(duration / 20)))
-    target_words = max(180, min(1500, round(duration * 2.05)))
-    min_words = max(150, round(target_words * 0.72))
-    prompt = (horror_cinema.outline_direction() if horror else '') + (
+    desired_scenes = 24 if horror else max(3 if procedural_story else 6, min(MAX_STORY_SCENES, round(duration / 20)))
+    target_words = max(18 if procedural_story else 180, min(1500, round(duration * 2.05)))
+    min_words = max(12 if procedural_story else 150, round(target_words * 0.72))
+    story_direction = ""
+    turn_schema = '{"speaker":"NARATOR|nama karakter","gender":"male|female|neutral","text":"..."}'
+    if procedural_story:
+        from scripted_story_2d import DIRECTION
+        story_direction = DIRECTION + script_correction + "\n"
+        turn_schema = ('{"speaker":"NARATOR|nama karakter","gender":"male|female|neutral","text":"...",'
+                       '"register":"neutral","delivery":"natural","pause_ms":0,"shot":"auto"}')
+    horror_direction = ""
+    if horror:
+        horror_direction = (
+            "HOROR 2D. Bangun ancaman lewat perubahan cahaya, benda yang berpindah, dialog singkat, "
+            "dan reaksi tokoh di lokasi yang sama. Gunakan palet malam atau senja. Tuntaskan konflik di akhir. "
+            if procedural_story else horror_cinema.outline_direction()
+        )
+    prompt = story_direction + horror_direction + (
         (
             "MODE ARTIKEL FAKTUAL: Artikel di bawah adalah sumber fakta. Buat film naratif dengan ilustrasi "
             "yang menjelaskan isi, tanpa menciptakan tokoh, dialog, peristiwa, kutipan, kesimpulan pasti, "
@@ -2306,7 +2335,9 @@ def expand_story_outline(
         ) +
         "Kembangkan JALAN CERITA atau ARTIKEL CERITA milik pengguna menjadi naskah film orisinal siap produksi. "
         "Ikuti genre, negara, zaman, karakter, serta gaya visual pengguna: drama, misteri, petualangan, fantasi, "
-        "dokumenter, ilustrasi, stop-motion, animasi 2D/3D, atau realistis sesuai materi. Bahasa narasi Indonesia. "
+        + ("dokumenter atau ilustrasi 2D sesuai materi. " if procedural_story else
+           "dokumenter, ilustrasi, stop-motion, animasi 2D/3D, atau realistis sesuai materi. ")
+        + "Bahasa narasi Indonesia. "
         "Susun cold open, orientasi, perkembangan sebab-akibat, titik balik yang dipersiapkan, klimaks, dan resolusi. "
         "Untuk artikel faktual, pertahankan fakta dan ketidakpastian sumber, gunakan narator, dan jangan menciptakan "
         "dialog, kejadian, atau bukti faktual. Untuk cerita fiksi, bangun konflik dan payoff emosional yang tuntas. "
@@ -2315,7 +2346,7 @@ def expand_story_outline(
         "pengguna. Detail penghubung fiksi hanya diizinkan untuk cerita fiksi; artikel faktual harus tetap "
         "berdasarkan sumber tanpa peristiwa atau dialog rekaan. Hindari filler, sapaan channel, "
         "CTA, pengulangan ringkasan, klaim faktual baru, tokoh publik, merek, logo, dan karakter berhak cipta. "
-        "Tulis seluruh ucapan alami dalam Bahasa Indonesia sebagai dialogue berurutan. Setiap turn wajib memiliki "
+        "Tulis ucapan sebagai dialogue berurutan dalam bahasa narasi atau dialek yang diminta. Setiap turn wajib memiliki "
         "speaker, gender (male/female/neutral), dan text; gunakan speaker NARATOR untuk voice-over, dan nama karakter "
         "untuk dialog yang benar-benar mereka ucapkan. Jangan menaruh label pembicara di dalam text. Narration harus "
         "menjadi gabungan bersih seluruh text sesuai urutan agar subtitle tetap tepat. Setiap visual berisi 2-3 momen "
@@ -2343,7 +2374,7 @@ def expand_story_outline(
         '{"title":"...","art_bible":"cinematic realistic ...","character_bible":"...",'
         '"location_bible":"...","director_bible":"...","property_bible":"...",'
         '"scenes":[{"title":"...","narration":"...","visual":"momen 1; momen 2; momen 3",'
-        '"dialogue":[{"speaker":"NARATOR|nama karakter","gender":"male|female|neutral","text":"..."}],'
+        f'"dialogue":[{turn_schema}],'
         '"director_direction":"","property_direction":"",'
         '"on_screen_text":"maks 6 kata"}]}.\n\n'
         f"JALAN CERITA:\n{clean_outline[:12000]}"
@@ -2434,7 +2465,7 @@ def expand_story_outline(
             if index - 1 < len(source_narrations)
             else ""
         )
-        if len(narration.split()) < 18 and len(source_narration.split()) >= 18:
+        if (not procedural_story or factual_source) and len(narration.split()) < 18 and len(source_narration.split()) >= 18:
             _logger.warning(
                 "Narasi adegan %d terlalu tipis; memakai bagian terkait dari cerita asli pengguna.",
                 index,
@@ -2448,7 +2479,8 @@ def expand_story_outline(
             )
             source_replaced_scenes.add(index)
         dialogue_turns = _clean_dialogue_turns(raw_scene.get("dialogue"))
-        if dialogue_turns and index not in source_replaced_scenes:
+        if dialogue_turns and (index not in source_replaced_scenes or (procedural_story and not factual_source)):
+            source_replaced_scenes.discard(index)
             narration = _clean_text(
                 " ".join(turn["text"] for turn in dialogue_turns),
                 5000,
@@ -2485,7 +2517,7 @@ def expand_story_outline(
         )
     if total_words < min_words:
         source_word_count = sum(len(item.split()) for item in source_narrations)
-        if source_word_count > total_words:
+        if source_word_count > total_words and (not procedural_story or factual_source):
             _logger.warning(
                 "Naskah AI hanya %d kata dari target minimal %d; memakai narasi cerita asli (%d kata).",
                 total_words,
@@ -4798,7 +4830,7 @@ def scene_voice(scene: AnimateScene) -> tuple[str, str]:
     return voice, gender
 
 
-def _speaker_voice_profile(turn: dict[str, str]) -> tuple[str, str, str, str]:
+def _speaker_voice_profile(turn: DialogueTurn) -> tuple[str, str, str, str]:
     speaker = _clean_text(turn.get("speaker"), 48) or "NARATOR"
     text = _clean_text(turn.get("text"), 900)
     gender = str(turn.get("gender") or "neutral").casefold()

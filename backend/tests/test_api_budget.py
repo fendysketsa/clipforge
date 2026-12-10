@@ -482,6 +482,7 @@ def test_storyboard_preview_returns_locked_scenes_and_imagegen_preflight(monkeyp
     preview = api.build_storyboard_preview(
         api.StoryboardPreviewRequest(
             story_text="Satpam Hebat",
+            procedural_story=False,
             story_aspect_ratio=aspect,
             ai_base_url="http://localhost:11434/v1",
             ai_model="local",

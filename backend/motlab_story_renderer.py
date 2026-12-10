@@ -166,7 +166,8 @@ def render_story_with_motlab(**kwargs: Any) -> tuple[Path, Path]:
 
 
 def render_canvas_with_motlab(*, page: Path, output: Path, duration: float, width: int,
-                             height: int, scene_dir: Path, video_quality='high', progress=None) -> Path:
+                             height: int, scene_dir: Path, video_quality='high', progress=None,
+                             fps=30, adaptive_encoder=False) -> Path:
     """Shared checked canvas export for story and Facebook production."""
     node = require_motlab_runtime()
     env = os.environ.copy()
@@ -175,6 +176,8 @@ def render_canvas_with_motlab(*, page: Path, output: Path, duration: float, widt
         env['CHROME'] = browser
     env['MOTLAB_CACHE_DIR'] = str(scene_dir / 'motlab_cache')
     env['MOTLAB_QP'] = {'standard':'21', 'high':'18', 'max':'16'}.get(video_quality, '18')
+    env['MOTLAB_FPS'] = str(fps)
+    env['MOTLAB_ENCODER'] = 'auto' if adaptive_encoder else 'sw'
     if progress:
         progress(82, 'render', 'Motlab merakit kamera dinamis, reveal visual, dan caption stabil')
     lines = []
@@ -204,13 +207,14 @@ def render_canvas_with_motlab(*, page: Path, output: Path, duration: float, widt
     if code != 0 or not output.is_file() or output.stat().st_size == 0:
         raise MotlabRenderError('Render Motlab gagal: ' + '\n'.join(lines)[-2000:])
     probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries',
-        'stream=width,height,codec_type:format=duration', '-of', 'json', str(output)],
+        'stream=width,height,codec_type,avg_frame_rate:format=duration', '-of', 'json', str(output)],
         capture_output=True, text=True, timeout=30, check=False)
     try:
         info = json.loads(probe.stdout)
         video = next(row for row in info['streams'] if row['codec_type'] == 'video')
         seconds = float(info['format']['duration'])
-        if (probe.returncode or not math.isfinite(seconds) or abs(seconds - duration) > 1 / 30 + .01
+        if (probe.returncode or not math.isfinite(seconds) or abs(seconds - duration) > 1 / fps + .01
+                or video.get('avg_frame_rate') != f'{fps}/1'
                 or (video['width'], video['height']) != (width, height)):
             raise ValueError('geometry or duration mismatch')
     except (ValueError, KeyError, StopIteration) as exc:

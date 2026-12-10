@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import subprocess
 
 VERSION = 1
@@ -68,7 +69,8 @@ def _subject_change(previous, current):
     return float((residual[mask] > 7).mean()), exposure
 
 
-def inspect_shot(path, *, expected_frames=None, require_motion=True):
+def inspect_shot(path, *, expected_frames=None, require_motion=True, cut_frames=(),
+                 static_limit=.8, motion_floor=.003):
     """Stream all decoded frames; retain only small adjacent analysis frames."""
     import cv2
     import numpy as np
@@ -82,8 +84,14 @@ def inspect_shot(path, *, expected_frames=None, require_motion=True):
         raise ValueError('FPS video tidak valid.')
     capture = cv2.VideoCapture(str(path))
     count = duplicate = black = max_black = black_run = 0
+    duplicate_run = longest_duplicate = comparisons = 0
+    boundaries = set(cut_frames)
     previous = sampled = None
     sampling = max(1, round(fps / 8))
+    # Compare at a common time distance so 60 FPS holds the same motion to the
+    # same standard as 30 FPS. Every decoded frame still contributes to tests
+    # for black frames, decoded length and stream integrity.
+    duplicate_stride = max(1, round(fps / FPS))
     static_seconds = longest_static = 0.
     changes = []; exposures = []; color_jumps = []; previous_color = None
     try:
@@ -91,6 +99,10 @@ def inspect_shot(path, *, expected_frames=None, require_motion=True):
             ok, frame = capture.read()
             if not ok:
                 break
+            if count in boundaries:
+                previous = sampled = previous_color = None
+                duplicate_run = 0
+                static_seconds = 0.
             width = 192 if frame.shape[1] >= frame.shape[0] else 108
             height = round(frame.shape[0] * width / frame.shape[1])
             small = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)
@@ -98,18 +110,24 @@ def inspect_shot(path, *, expected_frames=None, require_motion=True):
             is_black = float((gray < 12).mean()) > .99
             black += int(is_black); black_run = black_run + 1 if is_black else 0
             max_black = max(max_black, black_run)
-            if previous is not None:
-                duplicate += int(float(cv2.absdiff(gray, previous).mean()) < .12)
-            if count % sampling == 0:
+            if count % duplicate_stride == 0:
+                if previous is not None:
+                    comparisons += 1
+                    same = float(cv2.absdiff(gray, previous).mean()) < .12
+                    duplicate += int(same)
+                    duplicate_run = duplicate_run+1 if same else 0
+                    longest_duplicate = max(longest_duplicate, duplicate_run)
+                previous = gray
+            if sampled is None or count % sampling == 0:
                 color = cv2.cvtColor(small, cv2.COLOR_BGR2LAB).astype(np.float32).mean(axis=(0, 1))
                 if sampled is not None:
                     change, exposure = _subject_change(sampled, gray)
                     changes.append(change); exposures.append(exposure)
                     color_jumps.append(float(np.linalg.norm(color[1:] - previous_color[1:])))
-                    static_seconds = static_seconds + sampling/fps if change < .003 else 0.
+                    static_seconds = static_seconds + sampling/fps if change < motion_floor else 0.
                     longest_static = max(longest_static, static_seconds)
                 sampled = gray; previous_color = color
-            previous = gray; count += 1
+            count += 1
     finally:
         capture.release()
     issues = []
@@ -121,8 +139,8 @@ def inspect_shot(path, *, expected_frames=None, require_motion=True):
         issues.append('Durasi stream tidak cocok dengan frame yang didecode.')
     if max_black >= max(2, round(fps * .1)):
         issues.append('Terdapat frame hitam dalam shot.')
-    duplicate_ratio = duplicate / max(1, count-1)
-    if require_motion and (longest_static >= .8 or not changes or max(changes) < .003):
+    duplicate_ratio = duplicate / max(1, comparisons)
+    if require_motion and (longest_static >= static_limit or not changes or max(changes) < motion_floor):
         issues.append('Gerak subjek tidak cukup atau membeku; gerak kamera tidak dihitung sebagai animasi.')
     # 16 -> 30 fps legitimately repeats roughly 47% of frames. It cannot justify
     # a still ending, or a stream whose vast majority of frames are duplicates.
@@ -134,6 +152,7 @@ def inspect_shot(path, *, expected_frames=None, require_motion=True):
                 passed=not issues, issues=issues, decoded_frames=count, fps=fps,
                 width=video['width'], height=video['height'], duration_seconds=count/fps,
                 duplicate_ratio=round(duplicate_ratio, 6), black_frames=black,
+                longest_duplicate_seconds=round(longest_duplicate*duplicate_stride/fps, 3),
                 longest_static_seconds=round(longest_static, 3),
                 maximum_subject_change=round(max(changes, default=0.), 6),
                 maximum_exposure_step=round(max(map(abs, exposures), default=0.), 3),
@@ -159,7 +178,7 @@ def verify_shot(path, report):
         raise ValueError('Bukti QC temporal berubah atau belum lolos.')
 
 
-def inspect_master(path, *, expected_frames, size=(1080, 1920)):
+def inspect_master(path, *, expected_frames, size=(1080, 1920), expected_fps=FPS, film_delivery=False):
     """Check real stream durations, not container duration or an encoder exit code."""
     info = probe(path)
     video = next((s for s in info['streams'] if s['codec_type'] == 'video'), None)
@@ -167,7 +186,8 @@ def inspect_master(path, *, expected_frames, size=(1080, 1920)):
     issues = []
     if not video or not audio:
         raise ValueError('Master harus mempunyai video dan audio.')
-    if (video['width'], video['height']) != size or video['codec_name'] != 'h264' or Fraction(video['avg_frame_rate']) != FPS:
+    if ((video['width'], video['height']) != size or video['codec_name'] != 'h264'
+            or Fraction(video['avg_frame_rate']) != expected_fps or Fraction(video['r_frame_rate']) != expected_fps):
         issues.append('Format video master tidak sesuai target.')
     decoded = json.loads(subprocess.check_output([
         'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames',
@@ -176,19 +196,31 @@ def inspect_master(path, *, expected_frames, size=(1080, 1920)):
     if int(decoded.get('nb_read_frames', 0)) != expected_frames:
         issues.append('Master kehilangan frame timeline.')
     visual_seconds, audio_seconds = _duration(video), _duration(audio)
-    if abs(visual_seconds - expected_frames/FPS) > .001:
+    if abs(visual_seconds - expected_frames/expected_fps) > .001:
         issues.append('Durasi video berbeda dari timeline.')
     audio_start, video_start = float(audio.get('start_time', 0)), float(video.get('start_time', 0))
-    if (abs(audio_seconds - visual_seconds) > 1/FPS + .03
-            or abs(audio_start-video_start) > 1/FPS):
+    if (abs(audio_seconds - visual_seconds) > 1/expected_fps + .03
+            or abs(audio_start-video_start) > 1/expected_fps):
         issues.append('Durasi atau titik mulai audio dan visual tidak sinkron.')
     if int(audio.get('sample_rate', 0)) != 48000 or audio.get('channels') != 2:
         issues.append('Master audio harus 48 kHz stereo.')
     subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-threads', '1', '-i', str(path),
                     '-f', 'null', '-'], capture_output=True, check=True, timeout=300)
+    delivery = {}
+    if film_delivery:
+        if video.get('pix_fmt') != 'yuv420p' or any(video.get(field) != 'bt709' for field in (
+                'color_space', 'color_transfer', 'color_primaries')) or audio.get('codec_name') != 'aac':
+            issues.append('Master film harus memakai YUV420P BT.709 dan audio AAC.')
+        stats = subprocess.run(['ffmpeg', '-v', 'info', '-xerror', '-i', str(path), '-map', '0:a:0',
+                                '-af', 'astats=measure_perchannel=none:measure_overall=Peak_level', '-f', 'null', '-'],
+                               capture_output=True, text=True, check=True, timeout=300)
+        peak = re.search(r'Peak level dB:\s*(-?inf|[+-]?\d+(?:\.\d+)?)', stats.stderr)
+        if peak is None or float(peak[1]) >= 0:
+            issues.append('Puncak audio tidak terukur atau mencapai clipping.')
+        delivery['audio_peak_dbfs'] = float(peak[1]) if peak and math.isfinite(float(peak[1])) else None
     return dict(version=VERSION, policy_sha256=digest(__file__), media_sha256=digest(path),
                 passed=not issues, issues=issues, decoded_frames=int(decoded.get('nb_read_frames', 0)),
                 video_seconds=visual_seconds, audio_seconds=audio_seconds,
                 av_difference_seconds=round(abs(audio_seconds-visual_seconds), 6),
                 audio_sample_rate=int(audio.get('sample_rate', 0)), audio_channels=audio.get('channels'),
-                full_decode_passed=True, publication_allowed=False)
+                full_decode_passed=True, publication_allowed=False, **delivery)

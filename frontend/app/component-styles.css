@@ -1703,6 +1703,10 @@ to { transform: translateX(100%); }
 .storyboardDialogueEditor article select { height: 42px; }
 .storyboardDialogueEditor article textarea { min-height: 42px; height: 42px; padding: 7px 9px; resize: vertical; }
 .storyboardDialogueEditor article > button { width: 32px; height: 42px; }
+.storyboardDialogueEditor .dialoguePerformance { grid-column: 1 / -1; }
+.dialoguePerformance > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); gap: 8px; margin-top: 8px; }
+.dialoguePerformance label { display: grid; gap: 4px; min-width: 0; }
+.dialoguePerformance .dialoguePronunciation { grid-column: 1 / -1; }
 .storyboardSceneFields,
 .storyboardDirectionGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .storyboardSceneFields label,

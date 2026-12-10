@@ -20905,6 +20905,8 @@ def parse_args() -> argparse.Namespace:
         "--long-animate-output-aspect", choices=["16:9", "9:16"], default="9:16",
         help="Aspect ratio for generated story films.",
     )
+    parser.add_argument("--long-animate-fps", type=int, choices=[30,60], default=30,
+                        help="Frame rate for generated 2D story films.")
     parser.add_argument(
         "--confirm-provider-rights",
         action="store_true",
@@ -21561,7 +21563,7 @@ def render_animated_script(
     production_mode: str = "long_animate",
     rebuild_audit: dict[str, object] | None = None,
 ) -> int:
-    """Render a script through Scene Cinema and persist mode-specific provenance."""
+    """Render the selected animation format and persist mode-specific provenance."""
     required_hashtags = [tag.strip() for tag in args.required_hashtags.split(",") if tag.strip()]
     quick_hypit = is_hypit_quick_prompt(script)
     if quick_hypit:
@@ -21596,7 +21598,9 @@ def render_animated_script(
         )
     else:
         from long_animate import render_long_animate
+        from scripted_story_2d import render as render_scripted_story
 
+        procedural = production_mode == "long_animate"
         script = hypit_prompt_body(script)
 
         ai_config = AIConfig(
@@ -21605,9 +21609,10 @@ def render_animated_script(
             model=args.ai_model,
             api_key=args.ai_api_key,
         )
-        label = "Original Rebuild" if production_mode == "original_rebuild" else "Long Animate"
-        emit_progress(48 if rebuild_audit else 3, "selection", f"Menyusun {label} lewat Scene Cinema")
-        output_path, sidecar = render_long_animate(
+        label = "Film 2D" if procedural else "Original Rebuild"
+        emit_progress(48 if rebuild_audit else 3, "selection", f"Menyiapkan produksi {label}")
+        renderer = render_scripted_story if procedural else render_long_animate
+        output_path, sidecar = renderer(
             script,
             root,
             ai_config,
@@ -21625,13 +21630,14 @@ def render_animated_script(
                 )
             ),
             progress=emit_progress,
+            **({"output_fps":args.long_animate_fps} if procedural else {}),
         )
     cron_story = os.environ.get('CLIPFORGE_CRON_LIFE_STORY') == 'true'
     if cron_story:
         from cron_life_story import mark_render
         output_path = mark_render(output_path, sidecar, script,
             os.environ.get('CLIPFORGE_CRON_LIFE_STORY_TITLE', ''))
-    if args.slow_motion_no_voice:
+    if args.slow_motion_no_voice and sidecar.get("video_generation", {}).get("lip_sync") != "measured_phonemes":
         emit_progress(96, "render", "Menerapkan slow motion 0,65x tanpa suara")
         slowed_duration = apply_slow_motion_no_voice(
             output_path,
@@ -21859,8 +21865,10 @@ def render_animated_script(
     }
     if cron_story:
         sidecar['channel_authenticity_contract']['input_type'] = 'owner_approved_series_direction_ai_episode_draft'
-    save_json(output_path.with_suffix(".json"), sidecar)
     embed_fendy_provenance_metadata(output_path, candidate.title, auditor)
+    if sidecar.get("video_generation", {}).get("lip_sync") == "measured_phonemes":
+        sidecar["final_qc"]["media_sha256"] = file_sha256(output_path)
+    save_json(output_path.with_suffix(".json"), sidecar)
     rebuild_source = rebuild_audit.get("source") if isinstance(rebuild_audit, dict) else None
     source_metadata = (
         dict(rebuild_source)
@@ -21977,7 +21985,7 @@ def main() -> int:
         )
         quick_hypit = is_hypit_quick_prompt(script_preview)
         target_duration = max(
-            20.0 if quick_hypit else 60.0,
+            20.0 if quick_hypit else 5.0,
             min(600.0, float(args.long_animate_target_duration or 300.0)),
         )
         os.environ["LONG_ANIMATE_TARGET_DURATION_SECONDS"] = f"{target_duration:g}"
@@ -22050,9 +22058,9 @@ def main() -> int:
             emit_progress(100, "complete", "Cerita cron lokal lolos QC dan siap masuk review ClipForge")
             console.print(f"[green]Done.[/green] Exported: {output}")
             return 0
-        if not is_hypit_quick_prompt(script) and (len(script) < 60 or len(script.split()) < 12):
+        if not is_hypit_quick_prompt(script) and (len(script) < 6 or len(script.split()) < 2):
             console.print(
-                "[red]Jalan cerita terlalu pendek. Gunakan minimal 60 karakter dan 12 kata.[/red]"
+                "[red]Jalan cerita terlalu pendek. Gunakan minimal dua kata.[/red]"
             )
             return 2
         emit_progress(3, "source", "Membaca jalan cerita orisinal untuk Generator Cerita")

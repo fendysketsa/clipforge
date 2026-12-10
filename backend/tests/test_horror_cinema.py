@@ -107,7 +107,7 @@ def test_horror_normalization_is_widescreen_ten_minutes_and_keeps_review_hold(mo
     assert normalized.compilation_target_seconds==600 and normalized.story_aspect_ratio=='16:9'
     assert normalized.publication_review_required and not normalized.auto_upload_youtube
     environment=api.clipper_worker_environment(normalized)
-    assert environment['LONG_ANIMATE_VIDEO_PROVIDER']=='wan_local'
+    assert environment['LONG_ANIMATE_VIDEO_PROVIDER'] in {'local_free','off'}
     assert api.clipper_worker_environment(api.ClipJobRequest(clip_mode='long_animate'))['LONG_ANIMATE_VIDEO_PROVIDER']!='wan_local'
 
 
@@ -232,7 +232,7 @@ def test_horror_preview_keeps_local_route_and_can_be_restored_after_editing(monk
         for i,scene in enumerate(storyboard().scenes))
     monkeypatch.setattr(long,'expand_story_outline',lambda *args,**kwargs:(horror.mark(sections),{'profile':'horror'}))
     request=api.StoryboardPreviewRequest(story_text='/horor\nPintu Ketujuh',ai_base_url='http://127.0.0.1:11434/v1',
-        ai_model='local-writer',story_aspect_ratio='9:16',target_duration_seconds=300)
+        ai_model='local-writer',story_aspect_ratio='9:16',target_duration_seconds=300,procedural_story=False)
     result=api.build_storyboard_preview(request)
     assert result.animation_mode=='local_wan_vace_horror_3d' and result.story_aspect_ratio=='16:9'
     assert result.image_provider.provider=='local_z_image_turbo'

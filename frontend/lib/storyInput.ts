@@ -6,6 +6,7 @@ const AUTO = /\b(?:auto|otomatis|kembangkan|jelaskan\s+sendiri)\b/i;
 const ARTICLE_FILM = /^\s*\/film-artikel\b\s*/i;
 const HORROR = /^\s*\/horor(?:\s|$)|^PROFIL PRODUKSI: horor_sinematik_lokal_v1\s*$/im;
 export const isHorrorCinemaPrompt = (value: string) => HORROR.test(value);
+export const isProceduralStoryPreview = (mode = "") => /^local_procedural_2d(?:_article|_horror)?$/.test(mode);
 export const HORROR_PREMISE = "Pintu Ketujuh. Seorang teknisi radio dewasa menerima rekaman suara mendiang kakaknya dari stasiun pemancar yang sudah ditutup. Bersama penjaga arsip, ia masuk untuk mematikan pemancar sebelum pukul tiga. Setiap kali suara radio dijawab, satu pintu baru muncul di lorong. Bangun misteri melalui bekas jelaga, pita terbalik, dan kursi kosong yang berpindah. Klimaks memaksanya memilih menyelamatkan temannya atau mengejar suara yang meniru kakaknya. Akhiri konflik dengan tuntas dan satu tanda mengusik yang sudah ditanam sejak awal. Cerita fiksi orisinal yang seram dan dramatis, tanpa komedi atau kekerasan grafis.";
 
 export const isArticlePresenterPrompt = (value: string) => PRESENTER.test(value);
@@ -25,7 +26,7 @@ export const promptDurationSeconds = (value: string, fallback: number) => {
 };
 export const prepareStoryInput = (value: string, format: StoryInputFormat) => {
   if (HYPIT.test(value) || ARTICLE_FILM.test(value) || isHorrorCinemaPrompt(value)) return value.trim();
-  if (format === "horror") return `/horor\nDurasi target: 10 menit. Film animasi 3D horor sinematik 16:9, lokal.\n${value.trim()}`;
+  if (format === "horror") return `/horor\nDurasi target: 10 menit. Film animasi 2D horor sinematik 16:9, lokal.\n${value.trim()}`;
   if (/^###\s*ADEGAN\b/im.test(value)) return value.trim();
   if (format === "article") return `/hypit presenter\n${value.trim()}`;
   if (format === "article_story") return `/film-artikel\n${value.trim()}`;

@@ -123,7 +123,9 @@ RUN cd /app/motlab \
     && node --check scene.mjs \
     && node --check facebook-scene.mjs \
     && node --check education-scene.mjs \
-    && node --check story-scene.mjs
+    && node --check story-scene.mjs \
+    && node --check film-illustration.mjs \
+    && node --check film-stage.mjs
 
 RUN chmod 0755 /app/docker-entrypoint.sh \
     && mkdir -p outputs uploads data \

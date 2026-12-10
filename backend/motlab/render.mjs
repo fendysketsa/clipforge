@@ -14,6 +14,9 @@ if (process.argv[2] === '--check') {
 } else {
   const [, , page, output] = process.argv;
   if (!page || !output) throw new Error('Usage: node render.mjs <film.html> <output.mp4>');
+  const fps = Number(process.env.MOTLAB_FPS || 30);
+  if (![30,60].includes(fps)) throw new Error('Motlab output FPS must be 30 or 60.');
+  const encoder = process.env.MOTLAB_ENCODER === 'auto' ? 'auto' : 'sw';
   const controller = new AbortController();
   const stop = () => {
     controller.abort(new Error('Motlab render cancelled or timed out'));
@@ -26,7 +29,7 @@ if (process.argv[2] === '--check') {
     Math.max(30, Number(process.env.LONG_ANIMATE_MOTLAB_TIMEOUT_SECONDS || 7200)) * 1000);
   try {
     await renderVideo({page: path.resolve(page), out: path.resolve(output),
-      fps: 30, scale: 1, workers: 1, encoder: 'sw', codec: 'h264',
+      fps, scale: 1, workers: 1, encoder, codec: 'h264',
       qp: Number(process.env.MOTLAB_QP || 18), chrome: process.env.CHROME,
       signal: controller.signal,
       log: (message) => console.log('MOTLAB_RENDER:' + message)});

@@ -295,6 +295,7 @@ export type ClipJob = {
     clip_mode: ClipMode;
     compilation_target_seconds: number;
     story_aspect_ratio?: "9:16" | "16:9";
+    story_fps?: 30 | 60;
     model: string;
     language: string;
     analyze_seconds: number | null;
@@ -341,6 +342,7 @@ export type CreateClipJobInput = {
   clip_mode?: ClipMode;
   compilation_target_seconds?: number;
   story_aspect_ratio?: "9:16" | "16:9";
+  story_fps?: 30 | 60;
   model: string;
   language: string;
   analyze_seconds?: number | null;
@@ -401,6 +403,11 @@ export type StoryboardPreviewScene = {
     speaker: string;
     gender: "male" | "female" | "neutral";
     text: string;
+    register?: "neutral" | "informal" | "javanese" | "sundanese" | "betawi" | null;
+    delivery?: "natural" | "soft" | "tense" | "firm" | "relieved" | "whisper" | null;
+    shot?: "auto" | "wide" | "two_shot" | "medium" | "close" | "reaction" | "over_shoulder" | "insert" | null;
+    pause_ms?: number | null;
+    spoken_text?: string | null;
   }>;
   keyframe_file: string;
   image_url: string;

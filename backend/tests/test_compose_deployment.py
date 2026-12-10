@@ -22,7 +22,8 @@ def project(tmp_path):
     (root/'remotion/src').mkdir(parents=True)
     (root/'remotion/src/index.jsx').write_text('export const value=1;')
     (root/'motlab').mkdir()
-    for name in ('package.json', 'package-lock.json', 'render.mjs', 'scene.mjs', 'facebook-scene.mjs', 'education-scene.mjs', 'story-scene.mjs'):
+    for name in ('package.json', 'package-lock.json', 'render.mjs', 'scene.mjs', 'facebook-scene.mjs',
+                 'education-scene.mjs', 'story-scene.mjs', 'film-stage.mjs', 'film-illustration.mjs'):
         (root/'motlab'/name).write_text('{}')
     deploy.build_manifest(root)
     return root
@@ -32,7 +33,8 @@ def test_image_manifest_covers_bot_backend_and_renderer(project):
     result=deploy.verify_manifest(project)
     assert {'api.py','telegram_bot.py','cron_long_strategy.py','ryuundy_editorial_themes.py',
             'ryuundy_reference_catalog.py','cron_editorial.py','remotion/src/index.jsx','motlab/scene.mjs',
-            'motlab/package-lock.json','motlab/facebook-scene.mjs','motlab/story-scene.mjs'} <= result['files'].keys()
+            'motlab/package-lock.json','motlab/facebook-scene.mjs','motlab/story-scene.mjs',
+            'motlab/film-stage.mjs','motlab/film-illustration.mjs'} <= result['files'].keys()
 
 
 @pytest.mark.parametrize('change',['edit','add','delete'])
@@ -165,7 +167,11 @@ def backend_payloads(monkeypatch):
                                      'scheduled_demotion':{'scope':'copyright_hold_video_ids'}},
       '/api/youtube/private-publication':{'version':1,'worker_running':True},
       '/api/generation/rendering':{'version':1,'motlab_version':'0.3.0','motlab_installed':True,
-          'caption_plane':'outside_picture_transitions','motion_policy_version':1,'default_engine':'motlab'},
+          'caption_plane':'outside_picture_transitions','motion_policy_version':1,'default_engine':'motlab',
+          'story_film':{'version':4,'engine':'local_procedural_2d','ordered_character_dialogue':True,
+              'measured_phoneme_animation':True,'image_keyframes_required':False,'renderer':'canvas_2d',
+              'performance_direction':True,'regional_dialogue_text':True,
+              'simulation_fps':60,'output_fps':[30,60],'temporal_scene_qc':True}},
       '/api/automation/viral-cc/editorial-policy':{'version':1,'scope':'cron_only',
           'all_channel_search':True,'monthly_refresh':True,'manual_requests_modified':False},
       '/api/automation/viral-cc/schedule':{'short_schedule_policy_version':1,'short_schedule_daily_limit':7,'short_schedule_timezone':'Asia/Jakarta','daily_plan_version':1,'activity_version':1,'activity':{'state':'disabled'},'cron_director_effects_policy_version':4,'cron_source_process_limit':2,'enabled':False,'scheduler_running':False},
@@ -193,7 +199,8 @@ def backend_payloads(monkeypatch):
             'motion_kind':'image_conditioned_3d_video','motion_version':1,
             'visual_preflight_version':1,'graphics_finishing_version':2}}
     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
-    payloads['/api/long-animate/horror']=horror_capabilities()
+    payloads['/api/long-animate/horror']=dict(horror_capabilities(), motion='canvas_2d', lip_sync=True,
+        visual_style='illustrated_2d_horror',local_visual_preflight=False)
     return payloads
 
 

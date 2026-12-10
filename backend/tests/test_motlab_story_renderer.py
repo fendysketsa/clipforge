@@ -101,7 +101,8 @@ def test_render_checks_the_encoded_duration_and_geometry(manifest, tmp_path, mon
         calls.append((command, kwargs));output.write_bytes(b'encoded video')
         return SimpleNamespace(stdout=['MOTLAB_HEARTBEAT:10\n'], wait=lambda:0)
     monkeypatch.setattr(renderer.subprocess, 'Popen', start)
-    probe = {'streams':[{'codec_type':'video', 'width':720 if bad_geometry else 1080, 'height':1920}],
+    probe = {'streams':[{'codec_type':'video', 'width':720 if bad_geometry else 1080, 'height':1920,
+                         'avg_frame_rate':'30/1'}],
              'format':{'duration':'2.000'}}
     monkeypatch.setattr(renderer.subprocess, 'run', lambda *a, **k:
         SimpleNamespace(returncode=0, stdout=json.dumps(probe)))
