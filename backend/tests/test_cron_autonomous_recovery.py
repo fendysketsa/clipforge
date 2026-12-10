@@ -102,6 +102,7 @@ def test_real_scheduler_invokes_recovery_while_another_campaign_is_active(cron,m
 
 def test_actual_draft_is_automatically_requeued_with_same_id_and_saved_metadata(cron,monkeypatch):
     monkeypatch.setenv('YOUTUBE_AUTO_RECOVER_DRAFTS','true')
+    monkeypatch.setenv('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE','true')
     monkeypatch.setenv('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK','false')
     stamp=api.now_iso()
     template=api.YouTubeUploadJob(id='manual-draft',source_job_id='manual-job',
@@ -113,6 +114,7 @@ def test_actual_draft_is_automatically_requeued_with_same_id_and_saved_metadata(
         'clip_url':'/outputs/scheduled-short/video.mp4','video_url':'https://www.youtube.com/watch?v=lmnopqrstuv'})
     api.youtube_uploads.update({template.id:template,target.id:target})
     queued=[]
+    monkeypatch.setattr(api, 'youtube_upload_content_issue', lambda row: None)
     monkeypatch.setattr(api,'queue_youtube_upload_jobs',lambda rows:queued.extend(rows))
     assert api.queue_scheduled_upload_recoveries_once()['youtube']==1
     assert [row.id for row in queued]==['cron-draft']

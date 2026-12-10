@@ -44,6 +44,7 @@ TITLES = {
     "podcast_trend_terkini": "Podcast tren terkini indonesia obrolan topik hangat dan perbincangan",
     "hype_context": "Kenapa topik ini jadi perbincangan ramai dibicarakan orang indonesia minggu ini",
     "humor_inspiration": "Momen lucu olahraga Indonesia dengan pelajaran hidup yang tuntas",
+    "people_constitution_watch": "Pengawasan konstitusi dan kelembagaan publik Indonesia",
 }
 
 

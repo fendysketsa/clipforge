@@ -4478,7 +4478,7 @@ def enrich_job_for_display(job: "ClipJob") -> "ClipJob":
         issue = preflight(enriched, clip)
         long_hold = long_upload_review_hold(enriched, clip)
         issue = long_hold or issue
-        youtube_issue = source_rights_issue or issue
+        youtube_issue = issue or source_rights_issue
         sidecar = clip_sidecar_payload(clip)
         render_qc = sidecar.get("render_quality_qc")
         religious_review = sidecar.get("religious_claim_review")
@@ -27286,7 +27286,7 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
             for run in auto_viral_runs.values()
         )
     niche_trial = bool(theme_profile.get("new_lane_trial") or
-                       editorial_context.get("monthly_niche_id") or not previously_scheduled)
+                       editorial_context.get("monthly_niche_id"))
     if theme_key == "podcast_conversation":
         clips_per_video = max(
             1,

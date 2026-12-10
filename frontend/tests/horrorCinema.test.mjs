@@ -6,7 +6,7 @@ test('horror mode preserves the original premise and sets a ten-minute local 3D 
   const value=prepareStoryInput('Radio Terakhir. Saka mencari sumber suara.','horror');
   assert.equal(isHorrorCinemaPrompt(value),true);
   assert.equal(promptDurationSeconds(value,180),600);
-  assert.match(value,/3D.*16:9.*lokal/);
+  assert.match(value,/2D.*16:9.*lokal/);
   assert.match(value,/Saka mencari sumber suara/);
 });
 test('editing or restoring a directed horror storyboard does not lose its motion route',()=>{

@@ -1335,6 +1335,10 @@ def test_auto_viral_schedule_reads_interval_and_safe_review_defaults(monkeypatch
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_PAIRED_LONG_ENABLED", "true")
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_PAIRED_LONG_SECONDS", "360")
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE", "false")
+    monkeypatch.setattr(
+        api, "scheduled_ryuundy_theme_profile",
+        lambda: ("life_comeback", api.RYUUNDY_CRON_THEME_PROFILES["life_comeback"]),
+    )
     monkeypatch.setattr(api, "auto_viral_scheduler_running", True)
     monkeypatch.setattr(
         api,
@@ -1392,6 +1396,10 @@ def test_scheduled_auto_viral_request_targets_five_shorts_and_two_longs(monkeypa
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_PAIRED_LONG_ENABLED", "true")
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_PAIRED_LONG_COUNT", "2")
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE", "true")
+    monkeypatch.setattr(
+        api, "scheduled_ryuundy_theme_profile",
+        lambda: ("life_comeback", api.RYUUNDY_CRON_THEME_PROFILES["life_comeback"]),
+    )
     monkeypatch.setenv("AUTO_VIRAL_DAILY_UPLOAD_LIMIT", "7")
     monkeypatch.setenv("AUTO_VIRAL_DAILY_SHORT_UPLOAD_TARGET", "5")
     monkeypatch.setenv("AUTO_VIRAL_DAILY_LONG_UPLOAD_TARGET", "2")
@@ -1418,6 +1426,10 @@ def test_scheduled_auto_viral_request_supports_nineteen_shorts_and_one_long(
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_CLIPS_PER_VIDEO", "1")
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_PAIRED_LONG_ENABLED", "true")
     monkeypatch.setenv("AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE", "true")
+    monkeypatch.setattr(
+        api, "scheduled_ryuundy_theme_profile",
+        lambda: ("life_comeback", api.RYUUNDY_CRON_THEME_PROFILES["life_comeback"]),
+    )
     monkeypatch.setenv("AUTO_VIRAL_DAILY_UPLOAD_LIMIT", "20")
     monkeypatch.setenv("AUTO_VIRAL_DAILY_SHORT_UPLOAD_TARGET", "19")
     monkeypatch.setenv("AUTO_VIRAL_DAILY_LONG_UPLOAD_TARGET", "1")
