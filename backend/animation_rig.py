@@ -134,8 +134,9 @@ def default_rig(character_id: str) -> Rig:
 @dataclass
 class SceneNode:
     id: str
-    kind: str  # character | prop | camera | light | background
+    kind: str  # character | animal | prop | camera | light | background
     rig_id: str | None = None
+    property_metadata: dict | None = None
     children: list[str] = field(default_factory=list)
 
 
@@ -155,15 +156,19 @@ class SceneGraph:
             for child in node.children:
                 if child not in self.nodes:
                     errors.append(f"node {nid!r} references unknown child {child!r}")
-            if node.kind == "character":
+            if node.kind in ("character", "animal"):
                 if not node.rig_id:
-                    errors.append(f"character node {nid!r} missing rig_id")
+                    errors.append(f"{node.kind} node {nid!r} missing rig_id")
                 elif node.rig_id not in rigs:
-                    errors.append(f"character node {nid!r} references unknown rig {node.rig_id!r}")
+                    errors.append(f"{node.kind} node {nid!r} references unknown rig {node.rig_id!r}")
                 else:
                     errs = rigs[node.rig_id].validate()
                     for e in errs:
                         errors.append(f"rig {node.rig_id!r}: {e}")
+            if node.kind == "prop" and node.property_metadata is not None:
+                meta = property_metadata_from_dict(node.property_metadata)
+                for e in meta.validate():
+                    errors.append(f"prop node {nid!r}: {e}")
         # cycle detection on children
         for nid in self.nodes:
             seen: set[str] = set()
@@ -573,4 +578,318 @@ __all__ = [
     "INTERACTION_LIFECYCLE",
     "interaction_step",
     "quality_checks",
+    "ANIMAL_SPECIES",
+    "AnimalRig",
+    "default_animal_rig",
+    "animal_walk_cycle",
+    "physics_step",
+    "collision_aabb",
+    "apply_gravity",
+    "interaction_timeline",
+    "property_interaction_plan",
+    "camera_director",
+    "environment_preset",
+    "Keyframe",
+    "AnimationTimeline",
+    "qc_sequence",
+    "ease_in",
+    "ease_out",
+    "ease_in_out",
+    "property_metadata_from_dict",
 ]
+
+# ---------------------------------------------------------------------------
+# Animal rigs (generic species templates, no title-specific hardcoding)
+# ---------------------------------------------------------------------------
+
+
+ANIMAL_SPECIES = ("quadruped", "bird", "fish", "insect", "snake", "generic")
+
+
+@dataclass
+class AnimalRig(Rig):
+    """Reusable rig for non-humanoid creatures.
+
+    Species presets are intentionally generic so every theme/character/animal
+    can reuse them without title-specific data.
+    """
+
+    species: str = "generic"
+    leg_count: int = 4
+
+    def validate(self) -> list[str]:
+        errors = super().validate()
+        if self.species not in ANIMAL_SPECIES:
+            errors.append(f"unknown animal species {self.species!r}")
+        if self.leg_count < 0:
+            errors.append("leg_count must be non-negative")
+        return errors
+
+
+def _animal_bones(species: str) -> dict[str, str | None]:
+    if species == "bird":
+        return {
+            "root": None, "spine": "root", "neck": "spine", "head": "neck",
+            "wing_l": "spine", "wing_r": "spine", "tail": "root",
+            "leg_l": "root", "foot_l": "leg_l", "leg_r": "root", "foot_r": "leg_r",
+        }
+    if species == "fish":
+        return {
+            "root": None, "spine": "root", "head": "spine",
+            "fin_dorsal": "spine", "fin_l": "spine", "fin_r": "spine",
+            "tail": "spine",
+        }
+    if species == "snake":
+        return {"root": None, "spine": "root", "head": "spine", "tail": "spine"}
+    if species == "insect":
+        return {
+            "root": None, "thorax": "root", "head": "thorax", "abdomen": "thorax",
+            "leg_fl": "thorax", "leg_fr": "thorax", "leg_ml": "thorax",
+            "leg_mr": "thorax", "leg_bl": "thorax", "leg_br": "thorax",
+            "wing_l": "thorax", "wing_r": "thorax",
+        }
+    if species == "quadruped":
+        return {
+            "root": None, "spine": "root", "neck": "spine", "head": "neck",
+            "tail": "root",
+            "shoulder_l": "spine", "upper_leg_l": "shoulder_l", "lower_leg_l": "upper_leg_l", "foot_l": "lower_leg_l",
+            "shoulder_r": "spine", "upper_leg_r": "shoulder_r", "lower_leg_r": "upper_leg_r", "foot_r": "lower_leg_r",
+            "hip_l": "root", "thigh_l": "hip_l", "shin_l": "thigh_l", "paw_l": "shin_l",
+            "hip_r": "root", "thigh_r": "hip_r", "shin_r": "thigh_r", "paw_r": "shin_r",
+        }
+    return {"root": None, "spine": "root", "head": "spine"}
+
+
+def default_animal_rig(character_id: str, species: str = "generic") -> AnimalRig:
+    """Build a generic animal rig for the requested species."""
+    rig = AnimalRig(character_id=character_id, species=species)
+    parents = _animal_bones(species)
+    for name, parent in parents.items():
+        rig.bones[name] = Bone(name=name, parent=parent)
+    return rig
+
+
+def animal_walk_cycle(phase: float, species: str = "quadruped",
+                      stride: float = 20.0, vertical: float = 6.0) -> dict:
+    """Generic multi-species walk cycle (deterministic)."""
+    p = phase % 1.0
+    if species == "bird":
+        wing = math.sin(phase * math.tau) * (stride * 0.6)
+        bob = math.sin(phase * math.tau * 2.0) * (vertical * 0.5)
+        return {"stage": "flap", "wing_l": wing, "wing_r": -wing, "body_bob": bob}
+    if species == "fish":
+        sway = math.sin(phase * math.tau) * (stride * 0.4)
+        tail = math.sin(phase * math.tau + math.pi / 3) * (stride * 0.8)
+        return {"stage": "swim", "body_sway": sway, "tail": tail}
+    if species == "snake":
+        wave = math.sin(phase * math.tau) * (stride * 0.5)
+        return {"stage": "slither", "spine_wave": wave}
+    if species == "insect":
+        step = math.sin(phase * math.tau) * (stride * 0.5)
+        return {"stage": "scuttle", "leg_lift": step, "wing_buzz": step * 0.3}
+    # quadruped / generic fallback
+    wc = walk_cycle(phase, stride=stride, vertical=vertical)
+    return {"stage": wc["stage"], "left_front": wc["left_foot"], "right_front": wc["right_foot"],
+            "left_hind": -wc["left_foot"], "right_hind": -wc["right_foot"],
+            "spine_bob": wc["hip_offset"]}
+
+
+# ---------------------------------------------------------------------------
+# Physics helpers
+# ---------------------------------------------------------------------------
+
+
+def physics_step(position, velocity, *, force=(0.0, 0.0), mass: float = 1.0,
+                 dt: float = 1.0 / 30.0, damping: float = 0.0,
+                 gravity: float = 0.0) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Integrate a simple 2D point mass and return (position, velocity)."""
+    mass = max(1e-6, float(mass))
+    fx, fy = force
+    vx, vy = velocity
+    px, py = position
+    ax = fx / mass
+    ay = fy / mass + gravity
+    vx = (vx + ax * dt) * (1.0 - damping * dt)
+    vy = (vy + ay * dt) * (1.0 - damping * dt)
+    px = px + vx * dt
+    py = py + vy * dt
+    return (px, py), (vx, vy)
+
+
+def collision_aabb(a, b) -> bool:
+    """Axis-aligned bounding box overlap test. Boxes are (x,y,w,h)."""
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    return ax < bx + bw and ax + aw > bx and ay < by + bh and ay + ah > by
+
+
+def apply_gravity(position, velocity, *, ground_y: float = 0.0, restitution: float = 0.3,
+                  dt: float = 1.0 / 30.0, gravity: float = 980.0):
+    (px, py), (vx, vy) = physics_step(position, velocity, gravity=gravity, dt=dt)
+    if py > ground_y:
+        py = ground_y
+        if vy > 0:
+            vy = -vy * restitution
+    return (px, py), (vx, vy)
+
+
+# ---------------------------------------------------------------------------
+# Interaction timeline helpers
+# ---------------------------------------------------------------------------
+
+
+def interaction_timeline(duration: float = 1.0, steps=None) -> list[tuple[float, str]]:
+    """Map the interaction lifecycle onto a duration (seconds)."""
+    steps = list(steps or INTERACTION_LIFECYCLE)
+    if not steps:
+        return []
+    out = []
+    for i, step in enumerate(steps):
+        t = (i / max(1, len(steps) - 1)) * max(0.0, duration)
+        out.append((round(t, 3), step))
+    return out
+
+
+def property_interaction_plan(prop, actor_id: str = "") -> dict:
+    """Return a deterministic interaction plan for a property (no title hardcoding)."""
+    meta = prop if isinstance(prop, PropertyMetadata) else None
+    if isinstance(prop, dict) and "property_metadata" in prop:
+        try:
+            meta = PropertyMetadata(**prop["property_metadata"])
+        except (TypeError, ValueError):
+            meta = None
+    steps = list(INTERACTION_LIFECYCLE)
+    return {
+        "actor": actor_id,
+        "steps": steps,
+        "lifecycle": interaction_timeline(1.0, steps),
+        "metadata_valid": (meta.validate() == []) if meta is not None else True,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Camera director
+# ---------------------------------------------------------------------------
+
+
+def camera_director(shots, *, duration: float = 1.0) -> list[dict]:
+    """Annotate shots with eased progress and a suggested transition."""
+    out = []
+    for i, shot in enumerate(shots or []):
+        shot = dict(shot)
+        t = i / max(1, len(shots) - 1) if shots else 0.0
+        shot["progress"] = round(ease_in_out_cubic(t), 4)
+        shot.setdefault("transition", "cut" if i == 0 else "ease")
+        out.append(shot)
+    return out
+
+
+def environment_preset(setting: str = "home", time_of_day: str = "day") -> dict:
+    """Generic lighting/environment preset (no title-specific data)."""
+    setting = (setting or "home").lower()
+    time_of_day = (time_of_day or "day").lower()
+    base = {
+        "home": {"ambient": 0.7, "warmth": 0.6},
+        "school": {"ambient": 0.75, "warmth": 0.4},
+        "street": {"ambient": 0.6, "warmth": 0.5},
+        "office": {"ambient": 0.8, "warmth": 0.35},
+        "canteen": {"ambient": 0.7, "warmth": 0.55},
+    }.get(setting, {"ambient": 0.7, "warmth": 0.5})
+    if time_of_day in ("night", "dusk"):
+        base = dict(base, ambient=base["ambient"] * 0.55, warmth=base["warmth"] + 0.15)
+    if time_of_day == "dawn":
+        base = dict(base, ambient=base["ambient"] * 0.7, warmth=base["warmth"] + 0.25)
+    return {"setting": setting, "time_of_day": time_of_day, **base}
+
+
+# ---------------------------------------------------------------------------
+# Timeline / keyframes
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Keyframe:
+    time: float
+    value: float
+    easing: str = "linear"
+
+
+@dataclass
+class AnimationTimeline:
+    name: str = ""
+    keyframes: list[Keyframe] = field(default_factory=list)
+
+    def sample(self, t: float) -> float:
+        if not self.keyframes:
+            return 0.0
+        kfs = sorted(self.keyframes, key=lambda k: k.time)
+        if t <= kfs[0].time:
+            return kfs[0].value
+        if t >= kfs[-1].time:
+            return kfs[-1].value
+        for i in range(len(kfs) - 1):
+            a, b = kfs[i], kfs[i + 1]
+            if a.time <= t <= b.time:
+                span = max(1e-9, b.time - a.time)
+                u = (t - a.time) / span
+                if b.easing == "ease_in_out":
+                    u = ease_in_out_cubic(u)
+                elif b.easing == "smoothstep":
+                    u = smoothstep(u)
+                return a.value + (b.value - a.value) * u
+        return kfs[-1].value
+
+    def duration(self) -> float:
+        return self.keyframes[-1].time if self.keyframes else 0.0
+
+
+# ---------------------------------------------------------------------------
+# Quality control aggregation
+# ---------------------------------------------------------------------------
+
+
+def qc_sequence(frame_metrics_list) -> list[str]:
+    """Aggregate quality issues across a sequence of frame-metric dicts."""
+    issues: list[str] = []
+    seen = set()
+    for fm in (frame_metrics_list or []):
+        for issue in quality_checks(fm if isinstance(fm, dict) else {}):
+            if issue not in seen:
+                seen.add(issue)
+                issues.append(issue)
+    return issues
+
+
+# ---------------------------------------------------------------------------
+# Convenience easing aliases
+# ---------------------------------------------------------------------------
+
+
+def ease_in(t):
+    t = clamp(float(t), 0.0, 1.0)
+    return t * t
+
+
+def ease_out(t):
+    t = clamp(float(t), 0.0, 1.0)
+    return 1.0 - (1.0 - t) * (1.0 - t)
+
+
+def ease_in_out(t):
+    return ease_in_out_cubic(t)
+
+
+# ---------------------------------------------------------------------------
+# Scene graph property metadata support
+# ---------------------------------------------------------------------------
+
+
+def property_metadata_from_dict(data) -> PropertyMetadata:
+    if isinstance(data, PropertyMetadata):
+        return data
+    if not isinstance(data, dict):
+        return PropertyMetadata()
+    try:
+        return PropertyMetadata(**data)
+    except (TypeError, ValueError):
+        return PropertyMetadata()

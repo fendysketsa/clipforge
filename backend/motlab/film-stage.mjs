@@ -13,6 +13,10 @@ const portrait = width < height;
 const base = Math.max(width/WIDTH,height/HEIGHT);
 const limit = (value, min, max)=>Math.max(min,Math.min(max,value));
 const smooth = value=>value*value*(3-2*value);
+const easeInOutCubic = t => {
+  t = Math.max(0, Math.min(1, t));
+  return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+};
 
 const mask = ctx.createRadialGradient(width*.5,height*.48,Math.min(width,height)*.29,
   width*.5,height*.48,Math.hypot(width,height)*.59);
@@ -53,7 +57,7 @@ function camera(model) {
     x=prop.x; y=prop.y+19;
     visible=[];
   }
-  const t=smooth(limit(direction.shot_progress,0,1));
+  const t=easeInOutCubic(limit(direction.shot_progress,0,1));
   if(direction.move==='push_in') zoom*=1+t*.054;
   if(direction.move==='pull_out') zoom*=1.065-t*.063;
   if(direction.move==='pan_left') x-=t*36;

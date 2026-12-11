@@ -16,7 +16,8 @@ from cinematic.audio import RATE, _write_wav, foley
 from cinematic_media_qc import inspect_master, inspect_shot, verify_shot
 from cron_local_story import LOCATIONS, PROPS, TIMES, media_digest, phrase_parts, spoken_has
 from facebook_motlab import inspect_directed_media
-from animation_rig import default_rig, SceneGraph, SceneNode, validate_rigs_and_scene
+from animation_rig import (default_rig, SceneGraph, SceneNode, validate_rigs_and_scene,
+                       camera_director, environment_preset)
 from film_motion import bake_scene, direct_step, inspect_world, place_actors, prop_on_table
 from local_character_motion import ANIMATION_FPS, CAST_VOICES, FPS, LocalSpeech, mouth_frames
 from motlab_story_renderer import MotlabRenderError, RENDERER_DIR, render_canvas_with_motlab, require_motlab_runtime
@@ -220,6 +221,7 @@ def stage_scene(section: dict, turns: list[dict], cast: dict, previous: dict | N
     return dict(setting=setting, time_of_day=clock, actors=actors, lead=lead['id'], object=obj,
                 action=action, hand_side=hand_side, partner=partner, move=move,
                 blocking=blocking,
+                environment=environment_preset(setting, clock),
                 objective=section.get('title') or visual, intention=tag(direction, 'intent') or action or 'listen',
                 establishing=not same_set)
 
@@ -309,7 +311,7 @@ def shot_plan(staging, timings):
             shots.append(update)
         else:
             shots[0] = update
-    return shots
+    return camera_director(shots)
 
 
 def scene_frames(staging, speech, timings, *, index, offset=0.):

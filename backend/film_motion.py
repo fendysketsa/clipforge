@@ -8,6 +8,10 @@ import re
 
 from local_character_motion import ANIMATION_FPS, ease, walking_pose
 from story_performance import REACTIONS
+try:
+    from animation_rig import PropertyMetadata
+except Exception:  # pragma: no cover
+    PropertyMetadata = None
 
 WIDTH, HEIGHT, GROUND = 1600, 900, 742
 TABLE_TOP = 607
@@ -65,9 +69,27 @@ def direct_step(lead, actors):
 
 def prop_on_table(kind, x, object_id):
     radius, bottom = PROP_BOUNDS[kind]
-    return dict(id=object_id if kind!='none' else '', kind=kind, x=x, y=TABLE_TOP-bottom,
-                table_x=x, table_y=TABLE_TOP, owner='', contact=[], state='supported',
-                rotation=0., scale=1., radius=radius)
+    metadata = None
+    if PropertyMetadata is not None:
+        metadata = PropertyMetadata(
+            position=(float(x), float(TABLE_TOP - bottom), 0.0),
+            mass=1.0 if kind not in ('box',) else 2.0,
+            collision='box',
+            physics='static' if kind in ('sign', 'lamp') else 'dynamic',
+        )
+    row = dict(id=object_id if kind!='none' else '', kind=kind, x=x, y=TABLE_TOP-bottom,
+               table_x=x, table_y=TABLE_TOP, owner='', contact=[], state='supported',
+               rotation=0., scale=1., radius=radius)
+    if metadata is not None:
+        row['property_metadata'] = {
+            'position': metadata.position, 'rotation': metadata.rotation,
+            'scale': metadata.scale, 'mass': metadata.mass, 'pivot': metadata.pivot,
+            'grip': metadata.grip, 'contact': metadata.contact,
+            'collision': metadata.collision, 'attached': metadata.attached,
+            'occlusion_layer': metadata.occlusion_layer, 'physics': metadata.physics,
+            'deformable': metadata.deformable,
+        }
+    return row
 
 
 def _transfer(stage, bodies, at, duration):
