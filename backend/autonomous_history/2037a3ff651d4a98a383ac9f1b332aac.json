@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "job_id": "2037a3ff651d4a98a383ac9f1b332aac",
+  "decision": "DROP_SOURCE",
+  "action": "archive_empty_failure",
+  "reason": "source_download_failed_empty",
+  "revision": "406c8b947931aa739c023bc018a27564b3f83850730f50885f2929e9fb712211",
+  "archived_at": "2026-12-11T03:51:43.658997+00:00",
+  "remote_action": "none",
+  "source_id": "hs1EkswPye8",
+  "original_job": {
+    "status": "failed",
+    "source_title": null,
+    "source_url": "https://www.youtube.com/watch?v=hs1EkswPye8",
+    "error": "Gagal mengambil video dari YouTube saat membaca metadata: ERROR: hs1EkswPye8: Requested format is not available. Use --list-formats for a list of available formats Workspace dan seluruh file sementara proses gagal telah dihapus.",
+    "created_at": "2026-12-11T03:51:14.690587+00:00",
+    "finished_at": "2026-12-11T03:51:22.414617+00:00",
+    "repair_source_job_id": null,
+    "source_recovery_parent_job_id": null,
+    "download_diagnostics": null
+  },
+  "original_request": {
+    "url": "https://www.youtube.com/watch?v=hs1EkswPye8",
+    "target_platform": "standard",
+    "clip_mode": "highlight_5m",
+    "review_only": false,
+    "publication_review_required": true,
+    "scheduled_news_hot": false,
+    "scheduled_public_source_credit": true,
+    "scheduled_theme_key": "lecture_wisdom",
+    "cron_daily_lane": "",
+    "cron_production_day": "",
+    "paired_short_job_id": "e5c114ca86a94071aacbb44f427d7e8b",
+    "confirm_source_rights": true
+  },
+  "clips": [],
+  "previous_logs": [
+    "Fetching metadata...",
+    "USER_ERROR: Gagal mengambil video dari YouTube saat membaca metadata: ERROR:",
+    "hs1EkswPye8: Requested format is not available. Use --list-formats for a list of",
+    "available formats",
+    "Workspace dan seluruh file sementara proses gagal telah dihapus."
+  ],
+  "candidate_count": 0,
+  "checkpoint_refs": [],
+  "local_clip_urls": [],
+  "upload_allowed": false,
+  "manual_hold_released": false,
+  "local_disposition": "completed",
+  "completed_at": "2026-12-11T03:51:43.665317+00:00"
+}

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "job_id": "c98a44c5a7fc4392a2a0448cf1544d17",
+  "decision": "DROP_SOURCE",
+  "action": "archive_empty_failure",
+  "reason": "source_download_failed_empty",
+  "revision": "f6cca7ad09694a8cd4b1f641109e0fffc4ed34994e2c34d8336a97695c5f9e45",
+  "archived_at": "2026-12-11T03:52:13.711225+00:00",
+  "remote_action": "none",
+  "source_id": "0Iwmj8MFjAQ",
+  "original_job": {
+    "status": "failed",
+    "source_title": null,
+    "source_url": "https://www.youtube.com/watch?v=0Iwmj8MFjAQ",
+    "error": "Gagal mengambil video dari YouTube saat membaca metadata: ERROR: 0Iwmj8MFjAQ: Requested format is not available. Use --list-formats for a list of available formats Workspace dan seluruh file sementara proses gagal telah dihapus.",
+    "created_at": "2026-12-11T03:51:48.217815+00:00",
+    "finished_at": "2026-12-11T03:51:57.336794+00:00",
+    "repair_source_job_id": null,
+    "source_recovery_parent_job_id": null,
+    "download_diagnostics": null
+  },
+  "original_request": {
+    "url": "https://www.youtube.com/watch?v=0Iwmj8MFjAQ",
+    "target_platform": "standard",
+    "clip_mode": "highlight_5m",
+    "review_only": false,
+    "publication_review_required": true,
+    "scheduled_news_hot": false,
+    "scheduled_public_source_credit": true,
+    "scheduled_theme_key": "faith_life",
+    "cron_daily_lane": "",
+    "cron_production_day": "",
+    "paired_short_job_id": "94b985fb1f7c4e309e9d2ccb1c6b3ad0",
+    "confirm_source_rights": true
+  },
+  "clips": [],
+  "previous_logs": [
+    "Fetching metadata...",
+    "USER_ERROR: Gagal mengambil video dari YouTube saat membaca metadata: ERROR:",
+    "0Iwmj8MFjAQ: Requested format is not available. Use --list-formats for a list of",
+    "available formats",
+    "Workspace dan seluruh file sementara proses gagal telah dihapus."
+  ],
+  "candidate_count": 0,
+  "checkpoint_refs": [],
+  "local_clip_urls": [],
+  "upload_allowed": false,
+  "manual_hold_released": false,
+  "local_disposition": "completed",
+  "completed_at": "2026-12-11T03:52:13.721491+00:00"
+}

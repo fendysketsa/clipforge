@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "uploads": {},
+  "session": {
+    "status": "ready",
+    "logged_in": true,
+    "account_verified": true,
+    "target_email": "fendysketsa@gmail.com",
+    "profile_id": "100000284326847",
+    "checked_at": "2026-12-11T04:25:43.764724+00:00",
+    "message": "Akun Facebook target terverifikasi di browser bersama.",
+    "profile_url": "https://www.facebook.com/hafendycandranugrahaayahekayshaayunindyagavaputri/",
+    "professional_mode": true,
+    "verified_profile_id": "100000284326847"
+  },
+  "autopilot": {
+    "enabled": true,
+    "weekly_posts": 13,
+    "weekly_stories": 56,
+    "timezone": "Asia/Jakarta",
+    "reel_times": [
+      "11:30",
+      "18:30"
+    ],
+    "story_time": "15:00",
+    "extra_story_enabled": true,
+    "extra_story_time": "21:30",
+    "series": "topik",
+    "version": 1
+  },
+  "autopilot_runs": {},
+  "autopilot_message": "Menunggu jadwal berikutnya atau hasil proses yang sedang berjalan.",
+  "autopilot_heartbeat": "2026-12-11T04:25:43.263799+00:00",
+  "activity_attempt_at": "2026-12-11T03:51:43.471223+00:00",
+  "monetization_attempt_at": "2026-12-11T03:51:43.463042+00:00",
+  "activity": {
+    "version": 2,
+    "account_verified": true,
+    "checked_at": "2026-12-11T03:51:50.039396+00:00",
+    "period_label": "6 Des - 12 Des",
+    "percent": 0,
+    "tasks": [
+      {
+        "key": "public_posts",
+        "label": "Postingan publik",
+        "completed": 0,
+        "target": 13
+      },
+      {
+        "key": "reels",
+        "label": "Reel publik",
+        "completed": 0,
+        "target": 9
+      }
+    ],
+    "stories": null,
+    "guidance": null,
+    "source": "facebook_live",
+    "href": "https://www.facebook.com/professional_dashboard/status/",
+    "note": "Facebook menentukan progres tugas. Unggahan lokal tidak dihitung sebagai kredit tugas atau bonus."
+  },
+  "activity_error": null,
+  "monetization": {
+    "version": 1,
+    "checked_at": "2026-12-11T03:52:34.672895+00:00",
+    "account_verified": true,
+    "program": {
+      "state": "active",
+      "evidence": "Profil Anda menghasilkan uang"
+    },
+    "policy": {
+      "state": "clear"
+    },
+    "earnings": {
+      "estimated_usd": null,
+      "period": "Desember",
+      "qualified_views": 213,
+      "rate_usd_per_1000": 0.0,
+      "non_qualified_reasons": [
+        {
+          "label": "Durasi tayangan terlalu singkat",
+          "percent": 90.0
+        }
+      ]
+    },
+    "bonus": {
+      "amount_usd": 2.0,
+      "required_reels": 6,
+      "minimum_duration_seconds": 10,
+      "minimum_qualified_views": 10,
+      "minimum_reels_with_qualified_views": 1,
+      "completed_reels": 0,
+      "days_remaining_at_check": 1,
+      "period_label": "4 Des - 10 Des · Berakhir 23.59 PT",
+      "awarded": false
+    },
+    "payout": {
+      "state": "unknown",
+      "issues": [],
+      "message": "Kesiapan pencairan belum terverifikasi. Buka pembayaran dan periksa metode, identitas, serta pajak bila diminta."
+    },
+    "insights": {
+      "period": null,
+      "views": null,
+      "three_second_views": null
+    },
+    "links": {
+      "overview": "https://www.facebook.com/professional_dashboard/monetization/",
+      "content": "https://www.facebook.com/professional_dashboard/monetization/content_monetization/",
+      "rate": "https://www.facebook.com/professional_dashboard/earnings/earnings_rate/",
+      "health": "https://www.facebook.com/profile_status/?referrer=monetization_transparency_home",
+      "payout": "https://www.facebook.com/payout/overview/?entry_point=PRODASH",
+      "insights": "https://www.facebook.com/professional_dashboard/profile_insights/views/",
+      "licensed_music": "https://www.facebook.com/licensed_music_about"
+    },
+    "originality_policy_url": "https://about.fb.com/news/2026/03/rewarding-original-creators-on-facebook/",
+    "licensed_music_info_url": "https://www.facebook.com/licensed_music_about",
+    "limits": "Status program, kelayakan setiap konten, bonus, dan pencairan adalah pemeriksaan berbeda. Facebook menentukan kelayakan dan pendapatan aktual; tidak ada jaminan penghasilan atau waktu pencairan.",
+    "actions": [
+      {
+        "key": "payout",
+        "priority": "Hari ini",
+        "title": "Verifikasi kesiapan pencairan",
+        "detail": "Periksa metode pembayaran, verifikasi identitas dan pajak bila diminta. Saldo nol belum membuktikan pembayaran siap.",
+        "href": "https://www.facebook.com/payout/overview/?entry_point=PRODASH",
+        "state": "unknown"
+      },
+      {
+        "key": "retention",
+        "priority": "Fokus produksi",
+        "title": "Perbaiki dua detik pertama",
+        "detail": "Durasi tayangan terlalu singkat terdeteksi pada laporan akun. Tampilkan masalah atau hasil sejak awal, langsung demonstrasikan langkah. Hindari pembuka logo dan kalimat berputar; pertahankan batas 30–55 detik.",
+        "href": "https://www.facebook.com/professional_dashboard/earnings/earnings_rate/"
+      },
+      {
+        "key": "original_reels",
+        "priority": "Produksi otomatis",
+        "title": "Jalankan demonstrasi asli yang berbeda",
+        "detail": "Ikuti syarat bonus yang ditampilkan Facebook; unggahan lokal belum berarti bonus tercapai. FB Pro menyiapkan naskah dan demonstrasi digital asli sesuai jadwal, kemudian memeriksa hasil sebelum publikasi. Rekaman sendiri dapat ditambahkan sebagai bahan opsional.",
+        "href": "https://www.facebook.com/professional_dashboard/monetization/content_monetization/"
+      },
+      {
+        "key": "measure",
+        "priority": "Setelah 24–48 jam",
+        "title": "Pilih topik dari hasil nyata",
+        "detail": "Bandingkan tayangan yang memenuhi syarat, retensi/waktu tonton yang tersedia, serta alasan penolakan. Ulangi masalah yang diminati dengan contoh baru; jangan mengunggah salinan yang sama.",
+        "href": "https://www.facebook.com/professional_dashboard/profile_insights/views/"
+      },
+      {
+        "key": "licensed_music",
+        "priority": "Referensi",
+        "title": "Periksa aturan musik berlisensi Meta",
+        "detail": "Halaman referensi Meta tentang musik berlisensi. Membaca halaman ini tidak memberikan hak, persetujuan, atau jaminan monetisasi; Facebook tetap menilai orisinalitas, kelayakan konten, dan tayangan yang memenuhi syarat.",
+        "href": "https://www.facebook.com/licensed_music_about"
+      }
+    ],
+    "production_briefs": [
+      {
+        "key": "notifications",
+        "title": "Notifikasi grup yang terlalu ramai",
+        "hook": "Grup ramai, tapi belum ingin keluar?",
+        "recording": "Rekam langkah membisukan notifikasi pada aplikasi yang Anda gunakan. Perlihatkan pengaturan sebelum dan sesudah; gunakan percakapan demo.",
+        "caption": "Notifikasi grup bisa diatur sesuai kebutuhan. Periksa pengaturannya di HP Anda; nama menu dapat berbeda menurut versi aplikasi.\n\n#TipsHP #TeknologiSehariHari",
+        "target_seconds": 30,
+        "max_seconds": 55,
+        "state": "needs_original_recording",
+        "sequence": [
+          "0–2 dtk: masalah atau hasil",
+          "2–5 dtk: konteks singkat",
+          "5–23 dtk: langkah nyata",
+          "23–30 dtk: hasil dan batasan"
+        ],
+        "proof": "Butuh rekaman asli dan penjelasan sendiri; sembunyikan data pribadi. Ini brief, bukan video yang sudah diproduksi."
+      },
+      {
+        "key": "storage",
+        "title": "Temukan file yang memakan ruang",
+        "hook": "HP mulai penuh? Periksa file besarnya dulu.",
+        "recording": "Rekam pemeriksaan penyimpanan pada HP sendiri, tunjukkan kategori atau file terbesar. Jangan menghapus data pribadi untuk kebutuhan rekaman.",
+        "caption": "Periksa penggunaan penyimpanan sebelum merapikan file. Tinjau mana yang masih dibutuhkan agar data penting tetap tersimpan.\n\n#TipsHP #TeknologiSehariHari",
+        "target_seconds": 30,
+        "max_seconds": 55,
+        "state": "needs_original_recording",
+        "sequence": [
+          "0–2 dtk: masalah atau hasil",
+          "2–5 dtk: konteks singkat",
+          "5–23 dtk: langkah nyata",
+          "23–30 dtk: hasil dan batasan"
+        ],
+        "proof": "Butuh rekaman asli dan penjelasan sendiri; sembunyikan data pribadi. Ini brief, bukan video yang sudah diproduksi."
+      },
+      {
+        "key": "focus",
+        "title": "Waktu fokus dengan notifikasi terkontrol",
+        "hook": "Perlu fokus tanpa mematikan HP?",
+        "recording": "Demonstrasikan fitur jangan ganggu/fokus yang benar-benar tersedia di HP Anda. Tunjukkan pengecualian panggilan penting dan cara mengembalikan pengaturan.",
+        "caption": "Atur waktu fokus sesuai kebutuhan, termasuk panggilan yang tetap ingin diterima. Periksa pengecualiannya sebelum memakai mode ini.\n\n#TipsHP #TeknologiSehariHari",
+        "target_seconds": 30,
+        "max_seconds": 55,
+        "state": "needs_original_recording",
+        "sequence": [
+          "0–2 dtk: masalah atau hasil",
+          "2–5 dtk: konteks singkat",
+          "5–23 dtk: langkah nyata",
+          "23–30 dtk: hasil dan batasan"
+        ],
+        "proof": "Butuh rekaman asli dan penjelasan sendiri; sembunyikan data pribadi. Ini brief, bukan video yang sudah diproduksi."
+      }
+    ],
+    "unavailable_sections": []
+  },
+  "monetization_check": "idle",
+  "monetization_error": null
+}

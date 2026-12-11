@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "job_id": "065e8cce750543398d44e474dd5c91cd",
+  "decision": "DROP_SOURCE",
+  "action": "archive_empty_failure",
+  "reason": "source_download_failed_empty",
+  "revision": "6e34af73589dc5f0d3530ce731c3bac7016e2c2029c72af0bdedab6f421e04ad",
+  "archived_at": "2026-12-11T03:52:49.003925+00:00",
+  "remote_action": "none",
+  "source_id": "NEbfV4SGYAc",
+  "original_job": {
+    "status": "failed",
+    "source_title": null,
+    "source_url": "https://www.youtube.com/watch?v=NEbfV4SGYAc",
+    "error": "Gagal mengambil video dari YouTube saat membaca metadata: ERROR: NEbfV4SGYAc: Requested format is not available. Use --list-formats for a list of available formats Workspace dan seluruh file sementara proses gagal telah dihapus.",
+    "created_at": "2026-12-11T03:52:19.631052+00:00",
+    "finished_at": "2026-12-11T03:52:28.143055+00:00",
+    "repair_source_job_id": null,
+    "source_recovery_parent_job_id": null,
+    "download_diagnostics": null
+  },
+  "original_request": {
+    "url": "https://www.youtube.com/watch?v=NEbfV4SGYAc",
+    "target_platform": "standard",
+    "clip_mode": "highlight_5m",
+    "review_only": false,
+    "publication_review_required": true,
+    "scheduled_news_hot": false,
+    "scheduled_public_source_credit": true,
+    "scheduled_theme_key": "football_story",
+    "cron_daily_lane": "",
+    "cron_production_day": "",
+    "paired_short_job_id": "b5f51adf1b4d42a381ba5734a97a4f7b",
+    "confirm_source_rights": true
+  },
+  "clips": [],
+  "previous_logs": [
+    "Fetching metadata...",
+    "USER_ERROR: Gagal mengambil video dari YouTube saat membaca metadata: ERROR:",
+    "NEbfV4SGYAc: Requested format is not available. Use --list-formats for a list of",
+    "available formats",
+    "Workspace dan seluruh file sementara proses gagal telah dihapus."
+  ],
+  "candidate_count": 0,
+  "checkpoint_refs": [],
+  "local_clip_urls": [],
+  "upload_allowed": false,
+  "manual_hold_released": false,
+  "local_disposition": "completed",
+  "completed_at": "2026-12-11T03:52:49.017251+00:00"
+}

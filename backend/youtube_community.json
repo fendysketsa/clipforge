@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "config": {
+    "enabled": true,
+    "interval_days": 3,
+    "post_time": "07:00",
+    "timezone": "Asia/Jakarta",
+    "auto_engagement": true
+  },
+  "posts": {
+    "fe63882052df931ddac1ee9c": {
+      "id": "fe63882052df931ddac1ee9c",
+      "due_at": "2026-12-14T07:00:00+07:00",
+      "created_at": "2026-12-11T03:51:13.557021+00:00",
+      "topic_key": "adil-dan-baik",
+      "title": "Jangan menunda kebaikan.",
+      "caption": "Jangan menunda kebaikan.\n\nQS. An-Nahl 16:90 mengingatkan tentang keadilan, berbuat baik, dan membantu kerabat. Hari ini, kita bisa memulainya dengan menepati janji atau membantu keluarga.\n\nRingkasan makna dan renungan, bukan kutipan harfiah.\nRujukan: QS. An-Nahl 16:90\nhttps://quran.com/16/90\n\nKebaikan sederhana apa yang ingin kita lakukan hari ini?\n\n#PengingatKebaikan #RenunganIslami #RYUUNDY",
+      "content": {
+        "key": "adil-dan-baik",
+        "category": "quran",
+        "title": "Jangan menunda kebaikan.",
+        "line": "Mulai dari satu tindakan baik hari ini.",
+        "body": "QS. An-Nahl 16:90 mengingatkan tentang keadilan, berbuat baik, dan membantu kerabat. Hari ini, kita bisa memulainya dengan menepati janji atau membantu keluarga.",
+        "reference": "QS. An-Nahl 16:90",
+        "source_url": "https://quran.com/16/90",
+        "motif": "lantern",
+        "checked_on": "2026-11-29",
+        "label": "Pesan Al-Qur’an",
+        "caption": "Jangan menunda kebaikan.\n\nQS. An-Nahl 16:90 mengingatkan tentang keadilan, berbuat baik, dan membantu kerabat. Hari ini, kita bisa memulainya dengan menepati janji atau membantu keluarga.\n\nRingkasan makna dan renungan, bukan kutipan harfiah.\nRujukan: QS. An-Nahl 16:90\nhttps://quran.com/16/90\n\nKebaikan sederhana apa yang ingin kita lakukan hari ini?\n\n#PengingatKebaikan #RenunganIslami #RYUUNDY",
+        "content_hash": "b8e64ce4d511a0502eadb3cce79399cdc2e6dae38186ef14eef9abbc57e1adf9"
+      },
+      "status": "rendering",
+      "attempts": 0,
+      "submission_started": false,
+      "upload_confirmed": false,
+      "post_url": "",
+      "target_channel_id": "UCAOZF9Qzj6DYoXKtLnP4UUQ",
+      "engagement": {
+        "version": 1,
+        "status": "pending",
+        "comment_text": "Mulai dari satu tindakan baik hari ini.\n\nKebaikan sederhana apa yang ingin kita mulai hari ini?",
+        "caption_sha256": "b8e64ce4d511a0502eadb3cce79399cdc2e6dae38186ef14eef9abbc57e1adf9",
+        "liked": false,
+        "comment_submission_started": false,
+        "comment_confirmed": false,
+        "comment_id": "",
+        "pin_submission_started": false,
+        "pinned": false,
+        "attempts": 0,
+        "next_retry_at": null,
+        "last_error": "",
+        "completed_at": null
+      }
+    }
+  },
+  "next_due_at": "2026-12-14T07:00:00+07:00"
+}
