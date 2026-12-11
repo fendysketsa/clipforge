@@ -20,12 +20,12 @@ CAMERA_MOVES = ('static', 'push_in', 'pull_out', 'pan_left', 'pan_right', 'drift
 
 # Words per minute, pitch offset, pitch range and mix level for Indonesian eSpeak.
 PROSODY = {
-    'natural': (151, 0, 50, 1.0),
-    'soft': (138, -3, 42, .83),
-    'tense': (161, 5, 66, 1.04),
-    'firm': (143, -4, 54, 1.05),
-    'relieved': (141, 2, 60, .92),
-    'whisper': (132, -5, 28, .68),
+    'natural': (145, 2, 58, 1.0),
+    'soft': (132, -2, 48, .85),
+    'tense': (158, 6, 70, 1.05),
+    'firm': (140, -3, 60, 1.06),
+    'relieved': (138, 3, 64, .94),
+    'whisper': (128, -4, 32, .70),
 }
 REACTIONS = {'soft':'calm', 'tense':'worried', 'firm':'focused',
              'relieved':'relieved', 'whisper':'worried'}

@@ -588,7 +588,7 @@ def render(plan,folder: Path,progress=lambda *args:None, *, offline_voice=None) 
                 'alimiter=limit=0.84:level=false[a]')
     else:graph+=';[1:a]loudnorm=I=-16:TP=-1.5:LRA=9[a]'
     command+=['-filter_complex',graph,'-map','[v]','-map','[a]',
-        '-c:v','libx264','-preset','fast','-crf','21','-threads','2','-pix_fmt','yuv420p',
+        '-c:v','libx264','-preset','fast','-crf','18','-threads','2','-pix_fmt','yuv420p',
         '-c:a','aac','-b:a','192k' if offline_voice is not None else '128k','-ar','48000']
     if offline_voice is not None:
         command+=['-ac','2']

@@ -175,7 +175,7 @@ def render_canvas_with_motlab(*, page: Path, output: Path, duration: float, widt
     if browser:
         env['CHROME'] = browser
     env['MOTLAB_CACHE_DIR'] = str(scene_dir / 'motlab_cache')
-    env['MOTLAB_QP'] = {'standard':'21', 'high':'18', 'max':'16'}.get(video_quality, '18')
+    env['MOTLAB_QP'] = {'standard':'19', 'high':'16', 'max':'14'}.get(video_quality, '16')
     env['MOTLAB_FPS'] = str(fps)
     env['MOTLAB_ENCODER'] = 'auto' if adaptive_encoder else 'sw'
     if progress:

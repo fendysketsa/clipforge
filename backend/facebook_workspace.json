@@ -28,9 +28,53 @@
     "series": "topik",
     "version": 1
   },
-  "autopilot_runs": {},
+  "autopilot_runs": {
+    "2026-12-11:reel:0": {
+      "key": "2026-12-11:reel:0",
+      "kind": "reel",
+      "due_at": "2026-12-11T11:30:00+07:00",
+      "day": "2026-12-11",
+      "week_start": "2026-12-07",
+      "week_end": "2026-12-13",
+      "due": true,
+      "content_seed": "7fa66825a47f0561ffe1b5b8037b2cde4784b5517b6a40162979cc5594755c17",
+      "title": "Cerita Orisinal: Penumpang bus makan di warung yang esoknya menghilang; catatan…",
+      "topic": "story",
+      "series": "topik",
+      "production_version": 2,
+      "custom_topic": "Penumpang bus makan di warung yang esoknya menghilang; catatan di bungkus makanan mengembalikan ingatan tentang kakeknya",
+      "style": "cerita_orisinal",
+      "editorial": {
+        "version": 1,
+        "story_id": "warung-tak-ada",
+        "mode": "standalone",
+        "genre": "horror",
+        "premise": "Penumpang bus makan di warung yang esoknya menghilang; catatan di bungkus makanan mengembalikan ingatan tentang kakeknya",
+        "fiction": true
+      },
+      "storytelling": {
+        "version": 1,
+        "format": "original_story_120",
+        "target_seconds": 120,
+        "min_seconds": 110,
+        "max_seconds": 130,
+        "scene_count": 8,
+        "min_words": 290,
+        "max_words": 350,
+        "min_shots": 16,
+        "max_shots": 24
+      },
+      "status": "rendering",
+      "job_id": "7ab09d04a87841cb92293b23dffccf1f",
+      "created_at": "2026-12-11T05:18:01.836634+00:00",
+      "updated_at": "2026-12-11T05:18:01.869940+00:00",
+      "progress_percent": 5,
+      "message": "Menulis delapan babak cerita dua menit dengan akhir yang tuntas.",
+      "attempts": 1
+    }
+  },
   "autopilot_message": "Menunggu jadwal berikutnya atau hasil proses yang sedang berjalan.",
-  "autopilot_heartbeat": "2026-12-11T04:25:43.263799+00:00",
+  "autopilot_heartbeat": "2026-12-11T05:18:01.869955+00:00",
   "activity_attempt_at": "2026-12-11T03:51:43.471223+00:00",
   "monetization_attempt_at": "2026-12-11T03:51:43.463042+00:00",
   "activity": {

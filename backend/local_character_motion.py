@@ -99,7 +99,7 @@ class LocalSpeech(AbstractContextManager):
         if self.lib.espeak_SetVoiceByName(voice):
             raise ValueError('Suara narasi atau dialog lokal Indonesia belum terpasang.')
         speed, pitch_delta, pitch_range, gain = PROSODY[delivery]
-        self.lib.espeak_SetParameter(1, speed if speaker or delivery != 'natural' else 155, 0)
+        self.lib.espeak_SetParameter(1, speed if speaker or delivery != 'natural' else 148, 0)
         self.lib.espeak_SetParameter(3, pitch + pitch_delta, 0)
         self.lib.espeak_SetParameter(4, pitch_range, 0)
         data = text.encode('utf-8') + b'\0'
