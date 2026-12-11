@@ -10,6 +10,7 @@ from functools import lru_cache
 import hashlib
 import json
 import math
+import time
 import os
 from pathlib import Path
 import re
@@ -331,9 +332,16 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
             pass
         if not reuse:
             progress(12+i*28/len(stages),'voice',f'Membuat narasi asli {i+1}/{len(stages)}')
-            subprocess.run([sys.executable,'-m','edge_tts','--voice',voice_name,'--rate='+rate,
-                '--text',stage['text'],'--write-media',str(path),'--write-subtitles',str(subtitle)],
-                check=True,capture_output=True,timeout=150)
+            for _attempt in range(3):
+                try:
+                    subprocess.run([sys.executable,'-m','edge_tts','--voice',voice_name,'--rate='+rate,
+                        '--text',stage['text'],'--write-media',str(path),'--write-subtitles',str(subtitle)],
+                        check=True,capture_output=True,timeout=150)
+                    break
+                except subprocess.CalledProcessError:
+                    if _attempt == 2:
+                        raise
+                    time.sleep(1)
             subprocess.run(['ffmpeg','-v','error','-y','-i',str(path),'-ar','48000','-ac','1',
                 '-c:a','pcm_s16le',str(decoded)],check=True,capture_output=True,timeout=30)
         length=duration(decoded)

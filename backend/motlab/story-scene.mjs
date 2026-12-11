@@ -599,7 +599,7 @@ export function createStoryRenderer(ctx, data) {
       output:'Output: hasil keluar',comparison:'Bandingkan sebelum dan sesudah',
       warning:'Periksa bagian ini'}[focus]||'';
   }
-  function object(x,y,kind,color){
+  function object(x,y,kind,color,active=true){
     if(kind==='book'){rect(x-40,y-30,80,60,8,color);path([[x,y-30],[x,y+30]],'#fff',4);}
     else if(kind==='box'){rect(x-45,y-35,90,70,8,color);rect(x-45,y-35,90,16,5,'#fff');}
     else if(kind==='phone'){rect(x-25,y-48,50,96,10,color);rect(x-18,y-36,36,66,6,'#eaf5f0');}
@@ -609,7 +609,18 @@ export function createStoryRenderer(ctx, data) {
     else if(kind==='cards'){for(let i=0;i<3;i++)rect(x-30+i*18,y-22+i*6,34,46,5,i%2?'#f6f0de':color,'#c9bda4',2);}
     else if(kind==='cup'){rect(x-24,y-20,42,48,8,'#F7F3E8');path([[x+16,y-8],[x+34,y+8]],'#F7F3E8',6);ellipse(x-3,y-20,21,7,'#C98B63');}
     else if(kind==='glass'){rect(x-22,y-34,44,68,10,'rgba(230,245,251,.85)',color,3);path([[x-22,y+6],[x+22,y+6]],color,3);}
-    else if(kind==='lamp'){path([[x,y+50],[x,y-30]],'#5B6B72',8);ellipse(x,y-38,34,26,'rgba(255,235,170,.85)',color,3);}
+    else if(kind==='lamp'){
+      path([[x,y+50],[x,y-30]],'#5B6B72',8);
+      if(active){
+        const glow=ctx.createRadialGradient(x,y-38,2,x,y-38,40);
+        glow.addColorStop(0,'rgba(255,242,190,.95)');glow.addColorStop(1,'rgba(255,220,140,0)');
+        ctx.beginPath();ctx.arc(x,y-38,40,0,TPI);ctx.fillStyle=glow;ctx.fill();
+        ellipse(x,y-38,34,26,'rgba(255,235,170,.9)',color,3);
+      }else{
+        ellipse(x,y-38,34,26,'rgba(150,150,150,.45)','#7a7a7a',3);
+        ctx.fillStyle='rgba(255,245,200,.12)';ctx.beginPath();ctx.arc(x,y-38,18,0,TPI);ctx.fill();
+      }
+    }
     else if(kind==='sign'){rect(x-46,y-24,92,48,8,'#F7F3E8',color,3);text('!',x-7,y-18,36,32,color,true,1);}
     else ellipse(x,y,40,40,color);
   }
@@ -1400,7 +1411,9 @@ export function createStoryRenderer(ctx, data) {
       const look={...lookFrom({},bible,i),pose,hand:[obj.x-actor.x,obj.y-1230]};
       person(actor.x,1230,t,pose==='observe'?'curious':pose==='give'?'help':'calm',bible.shirt,1,look);
     });
-    if(obj.kind!=='none')object(obj.x,obj.y,obj.kind,pal.accent);
+    const _lampP=typeof scene.progress==='number'?scene.progress:0;
+    const _lampOn=obj.kind!=='lamp'||(!/mati/i.test(String(scene.end_state||''))||/menyala/i.test(String(scene.end_state||'')))||((!/mati/i.test(String(scene.initial_state||''))||/menyala/i.test(String(scene.initial_state||'')))&&_lampP<.45);
+    if(obj.kind!=='none')object(obj.x,obj.y,obj.kind,pal.accent,_lampOn);
     ctx.restore();
     rect(70,1600,940,220,26,'rgba(18,28,34,.74)');
     const cue=data.captionCues.find(c=>c.start<=t&&t<c.end);
@@ -1514,7 +1527,10 @@ export function createStoryRenderer(ctx, data) {
       rect(446,obj.table_y+11,12,81,4,'#64523f');
       rect(580,obj.table_y+11,12,81,4,'#64523f');
     }
-    if(obj.kind!=='none')object(obj.x,obj.y,obj.kind,pal.accent);
+    const lampInitiallyOn=!/mati/i.test(String(scene.initial_state||''))||/menyala/i.test(String(scene.initial_state||''));
+    const lampEndsOn=!/mati/i.test(String(scene.end_state||''))||/menyala/i.test(String(scene.end_state||''));
+    const lampOn=obj.kind!=='lamp'||lampEndsOn||(lampInitiallyOn&&scene.progress<.45);
+    if(obj.kind!=='none')object(obj.x,obj.y,obj.kind,pal.accent,lampOn);
     if(gripPoint)ellipse(gripPoint[0],gripPoint[1],10,10,SKIN);
     ctx.restore();
     ctx.save();ctx.translate(parallaxX*1.25+drift*1.4,0);
@@ -1613,14 +1629,19 @@ export function createStoryRenderer(ctx, data) {
       productionScene(model,t,pal,data);
       comicText('RYUUNDY  /  CERITA',80,90,920,44,'#FFFFFF','#173B45',1);
       comicText(data.title,80,152,920,40,'#FFF6E2','#173B45',2);
-      if(data.localCinematic){
-        const {setting,time_of_day}=model.production_scene;
-        const place={home:'Teras rumah',school:'Ruang sekolah',canteen:'Kantin',office:'Kantor',street:'Lingkungan jalan'}[setting];
-        const when={day:'Siang',dusk:'Sore',night:'Malam',dawn:'Pagi'}[time_of_day];
-        if(place&&when){
-          rect(80,254,340,49,14,'rgba(23,59,69,.83)');
-          text(place+' · '+when,96,264,313,27,'#FFF6E2',true,1);
-        }
+      const {setting,time_of_day,initial_state,end_state,object:sceneObject,progress}=model.production_scene;
+      const place={home:'Teras rumah',school:'Ruang sekolah',canteen:'Kantin',office:'Kantor',street:'Lingkungan jalan'}[setting];
+      const when={day:'Siang',dusk:'Sore',night:'Malam',dawn:'Pagi'}[time_of_day];
+      let condition='';
+      if(sceneObject&&sceneObject.kind==='lamp'){
+        const initiallyOn=!/mati/i.test(String(initial_state||''))||/menyala/i.test(String(initial_state||''));
+        const endsOn=!/mati/i.test(String(end_state||''))||/menyala/i.test(String(end_state||''));
+        const lampOn=endsOn||(initiallyOn&&(typeof progress!=='number'||progress<.45));
+        condition=' · '+(lampOn?'Lampu menyala':'Lampu mati');
+      }
+      if(place&&when){
+        rect(80,254,620,49,14,'rgba(23,59,69,.83)');
+        text(place+' · '+when+condition,96,264,590,24,'#FFF6E2',true,1);
       }
       return;
     }

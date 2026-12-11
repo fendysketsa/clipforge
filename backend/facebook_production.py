@@ -160,9 +160,13 @@ def validate(contract, plan):
             if (not isinstance(direction, dict) or set(direction) != {'expression', 'action_cue'}
                     or direction['expression'] not in EXPRESSIONS
                     or not isinstance(direction['action_cue'], str)
-                    or len(direction['action_cue']) > 65
-                    or (direction['action_cue'] and direction['action_cue'].casefold() not in scene['narration'].casefold())):
+                    or len(direction['action_cue']) > 65):
                 raise ValueError('Ekspresi atau penanda aksi tidak cocok dengan narasi.')
+            # A cue that is not actually spoken cannot time an action; drop it
+            # instead of rejecting an otherwise valid storyboard.
+            if (direction['action_cue']
+                    and direction['action_cue'].casefold() not in scene['narration'].casefold()):
+                direction['action_cue'] = ''
         actors = scene.get('actors')
         if not isinstance(actors, list) or [a.get('id') for a in actors if isinstance(a, dict)] != ids:
             raise ValueError('Tokoh menghilang atau berubah di tengah cerita.')
