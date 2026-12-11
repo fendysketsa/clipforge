@@ -130,7 +130,7 @@ class OfficeService:
         """Operator master switch wins; the environment stays the initial default."""
         if self.enabled_override is not None:
             return self.enabled_override
-        return self.api.env_bool('AI_OFFICE_ENABLED', False)
+        return self.api.env_bool('AI_OFFICE_ENABLED', True)
 
     def set_enabled(self, enabled: bool) -> None:
         """Master on/off for the AI Office; persisted beside the office journal."""
