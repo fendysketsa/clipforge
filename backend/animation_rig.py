@@ -13,6 +13,7 @@ Design goals:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping
 
@@ -375,6 +376,169 @@ def interpolate_frames(input_path, output_path, *, fps_in: int = 30, fps_out: in
         return False
 
 
+# ---------------------------------------------------------------------------
+# Cinematic motion, physics, camera and quality helpers
+# ---------------------------------------------------------------------------
+
+
+def clamp(value, low, high):
+    return max(low, min(high, value))
+
+
+def smoothstep(t):
+    t = clamp(float(t), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def ease_in_out_cubic(t):
+    t = clamp(float(t), 0.0, 1.0)
+    if t < 0.5:
+        return 4.0 * t * t * t
+    p = -2.0 * t + 2.0
+    return 1.0 - (p * p * p) / 2.0
+
+
+def blend_poses(a, b, t):
+    """Blend two pose dictionaries whose values are numbers or (x,y) tuples."""
+    t = clamp(t, 0.0, 1.0)
+    out = {}
+    keys = set(a or {}) | set(b or {})
+    for key in keys:
+        va = (a or {}).get(key, 0.0)
+        vb = (b or {}).get(key, 0.0)
+        if isinstance(va, (tuple, list)) and isinstance(vb, (tuple, list)):
+            out[key] = (va[0] + (vb[0] - va[0]) * t,
+                        va[1] + (vb[1] - va[1]) * t)
+        else:
+            out[key] = va + (vb - va) * t
+    return out
+
+
+def walk_cycle(phase, stride=24.0, vertical=8.0):
+    """Return a minimal four-phase walk cycle (contact/down/passing/up)."""
+    p = phase % 1.0
+    if p < 0.25:
+        stage = 'contact'
+    elif p < 0.5:
+        stage = 'down'
+    elif p < 0.75:
+        stage = 'passing'
+    else:
+        stage = 'up'
+    left = math.sin(phase * math.tau) * stride
+    right = -left
+    hip = math.sin(phase * math.tau + math.pi / 2) * (vertical * 0.35)
+    return {
+        'stage': stage,
+        'left_foot': left,
+        'right_foot': right,
+        'hip_offset': hip,
+        'shoulder_counter': -hip * 0.6,
+    }
+
+
+def foot_plant(position, ground_y=0.0):
+    x, y = position
+    return (x, max(ground_y, y))
+
+
+def center_of_gravity(points, masses=None):
+    if not points:
+        return (0.0, 0.0)
+    masses = masses or [1.0] * len(points)
+    total = sum(masses) or 1.0
+    x = sum(p[0] * m for p, m in zip(points, masses)) / total
+    y = sum(p[1] * m for p, m in zip(points, masses)) / total
+    return (x, y)
+
+
+def spring_damper(current, target, velocity, stiffness=12.0, damping=6.0, dt=1.0 / 30.0):
+    force = (target - current) * stiffness - velocity * damping
+    velocity = velocity + force * dt
+    current = current + velocity * dt
+    return current, velocity
+
+
+def secondary_motion(value, target, stiffness=8.0, damping=4.0, dt=1.0 / 30.0,
+                     velocity=0.0):
+    return spring_damper(value, target, velocity, stiffness, damping, dt)
+
+
+def camera_shot_for(action='', emotion=''):
+    action = (action or '').lower()
+    emotion = (emotion or '').lower()
+    if 'establish' in action or 'arrive' in action:
+        return 'establishing'
+    if 'detail' in action or 'object' in action:
+        return 'insert'
+    if 'talk' in action or 'dialog' in action:
+        return 'medium'
+    if emotion in ('fear', 'shock', 'joy'):
+        return 'close_up'
+    if 'chase' in action or 'run' in action:
+        return 'tracking'
+    return 'wide'
+
+
+def camera_ease(start, end, t):
+    return blend_poses({'x': start[0], 'y': start[1]},
+                      {'x': end[0], 'y': end[1]}, ease_in_out_cubic(t))
+
+
+@dataclass
+class PropertyMetadata:
+    position: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    rotation: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    scale: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    mass: float = 1.0
+    pivot: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    grip: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    contact: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    collision: str = 'box'
+    attached: bool = False
+    occlusion_layer: int = 0
+    physics: str = 'dynamic'
+    deformable: bool = False
+
+    def validate(self) -> list[str]:
+        errors = []
+        if self.mass <= 0:
+            errors.append('mass must be positive')
+        if any(s <= 0 for s in self.scale):
+            errors.append('scale must be positive')
+        return errors
+
+
+INTERACTION_LIFECYCLE = (
+    'detect', 'approach', 'anticipate', 'reach', 'contact', 'grip',
+    'attach', 'manipulate', 'release', 'settle',
+)
+
+
+def interaction_step(index):
+    if index < 0 or index >= len(INTERACTION_LIFECYCLE):
+        return None
+    return INTERACTION_LIFECYCLE[index]
+
+
+def quality_checks(frame_metrics):
+    """Return a list of detected issues from simple frame metrics."""
+    issues = []
+    if frame_metrics.get('foot_sliding'):
+        issues.append('foot_sliding')
+    if frame_metrics.get('floating_object'):
+        issues.append('floating_object')
+    if frame_metrics.get('broken_joint'):
+        issues.append('broken_joint')
+    if frame_metrics.get('hand_object_gap', 0) > 8:
+        issues.append('hand_object_contact')
+    if frame_metrics.get('object_scale_jump', 0) > 0.15:
+        issues.append('perspective_consistency')
+    if frame_metrics.get('motion_discontinuity', 0) > 0.25:
+        issues.append('motion_discontinuity')
+    return issues
+
+
 __all__ = [
     "BONE_NAMES",
     "ATTACHMENT_SLOTS",
@@ -394,4 +558,19 @@ __all__ = [
     "select_video_encoder",
     "ffmpeg_encoder_args",
     "interpolate_frames",
+    "clamp",
+    "smoothstep",
+    "ease_in_out_cubic",
+    "blend_poses",
+    "walk_cycle",
+    "foot_plant",
+    "center_of_gravity",
+    "spring_damper",
+    "secondary_motion",
+    "camera_shot_for",
+    "camera_ease",
+    "PropertyMetadata",
+    "INTERACTION_LIFECYCLE",
+    "interaction_step",
+    "quality_checks",
 ]
