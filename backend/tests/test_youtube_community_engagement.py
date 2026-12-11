@@ -46,14 +46,16 @@ def test_actions_only_follow_confirmed_publication_and_finish_once(runner):
     assert runner.process_engagement_once(NOW) == 0 and not calls
     stamp, data, row = published(runner)
     next_due = data['next_due_at']
-    assert runner.process_engagement_once(stamp) == 1
+    assert runner.process_engagement_once(stamp) == 0
+    assert runner.process_engagement_once(stamp + timedelta(minutes=15)) == 1
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25)) == 1
     assert runner.process_engagement_once(stamp + timedelta(days=1)) == 0
     saved = runner.store.read()
     state = saved['posts'][row['id']]['engagement']
     assert state['status'] == 'completed' and state['comment_id'] == COMMENT_ID
     assert all(state[key] for key in ('liked', 'comment_confirmed', 'pinned'))
     assert saved['next_due_at'] == next_due and runner.events == ['prepare', 'submit']
-    assert len(calls) == 1 and calls[0]['target_channel_id'] == community.TARGET_ID
+    assert len(calls) == 2 and calls[0]['target_channel_id'] == community.TARGET_ID
 
 
 def test_recovery_pauses_engagement_and_emergency_stops_community_publication(runner, monkeypatch):
@@ -111,7 +113,7 @@ def test_changed_comment_plan_is_held_before_browser_access(runner, field):
     row['engagement'][field] = 99 if field == 'version' else 'changed'
     runner.store.save(data)
     runner.engager = lambda *a, **k: pytest.fail('Changed identity reached browser')
-    assert runner.process_engagement_once(stamp) == 0
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25)) == 0
     saved = runner.store.read()['posts'][row['id']]
     assert saved['engagement']['status'] == ('pending' if field == 'version' else 'held')
     assert saved['engagement']['attempts'] == 0 and saved['status'] == 'published'
@@ -125,7 +127,7 @@ def test_unknown_comment_outcome_is_durable_and_reconciled_after_restart(runner)
         raise SystemExit('Backend interrupted after sending comment')
     runner.engager = interrupted
     with pytest.raises(SystemExit):
-        runner.process_engagement_once(stamp)
+        runner.process_engagement_once(stamp + timedelta(minutes=25))
     assert runner.store.read()['posts'][row['id']]['engagement']['status'] == 'running'
     def reconcile(payload, *, checkpoint):
         assert payload['engagement']['comment_submission_started']
@@ -133,7 +135,7 @@ def test_unknown_comment_outcome_is_durable_and_reconciled_after_restart(runner)
         return proof(payload)
     restarted = community.Runner(runner.api, runner.store, publisher=runner.publisher,
         verifier=runner.verifier, engager=reconcile)
-    assert restarted.process_engagement_once(stamp) == 1
+    assert restarted.process_engagement_once(stamp + timedelta(minutes=25)) == 1
     saved = restarted.store.read()
     assert saved['posts'][row['id']]['engagement']['attempts'] == 2
     assert saved['posts'][row['id']]['post_url'] == REMOTE and runner.events == ['prepare', 'submit']
@@ -148,7 +150,7 @@ def test_last_reserved_attempt_after_crash_can_only_observe_existing_actions(run
         assert payload['engagement']['verify_only'] is True
         return proof(payload)
     runner.engager = observe
-    assert runner.process_engagement_once(stamp) == 1
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25)) == 1
     assert runner.store.read()['posts'][row['id']]['engagement']['attempts'] == policy.MAX_ATTEMPTS
 
 
@@ -160,17 +162,17 @@ def test_failures_back_off_without_republishing_or_advancing_schedule(runner):
         checkpoint(comment_submission_started=True)
         raise RuntimeError('Response lost')
     runner.engager = failure
-    assert runner.process_engagement_once(stamp) == 0
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25)) == 0
     saved = runner.store.read()
     assert saved['next_due_at'] == data['next_due_at']
     assert saved['posts'][row['id']]['status'] == 'published'
     assert saved['posts'][row['id']]['engagement']['status'] == 'needs_review'
-    assert runner.process_engagement_once(stamp + timedelta(seconds=59)) == 0
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25) + timedelta(seconds=59)) == 0
     assert len(calls) == 1
-    assert runner.process_engagement_once(stamp + timedelta(seconds=60)) == 0
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25) + timedelta(seconds=60)) == 0
     assert len(calls) == 2 and runner.events == ['prepare', 'submit']
-    assert runner.process_engagement_once(stamp + timedelta(hours=1)) == 0
-    assert runner.process_engagement_once(stamp + timedelta(hours=2)) == 0
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25) + timedelta(hours=1)) == 0
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25) + timedelta(hours=2)) == 0
     assert len(calls) == policy.MAX_ATTEMPTS
 
 
@@ -180,7 +182,7 @@ def test_failures_back_off_without_republishing_or_advancing_schedule(runner):
 def test_incomplete_or_mismatched_remote_evidence_cannot_report_success(runner, key, value):
     stamp, _, row = published(runner)
     runner.engager = lambda payload, **_: {**proof(payload), key: value}
-    assert runner.process_engagement_once(stamp) == 0
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25)) == 0
     saved = runner.store.read()['posts'][row['id']]
     assert saved['engagement']['status'] != 'completed' and saved['upload_confirmed']
 
@@ -190,7 +192,7 @@ def test_existing_comment_id_cannot_be_replaced_by_a_different_valid_id(runner):
     row['engagement']['comment_id'] = 'UgDIFFERENTCOMMENTIDENTITY'
     runner.store.save(data)
     runner.engager = lambda payload, **_: proof(payload)
-    assert runner.process_engagement_once(stamp) == 0
+    assert runner.process_engagement_once(stamp + timedelta(minutes=25)) == 0
     assert runner.store.read()['posts'][row['id']]['engagement']['comment_id'] == 'UgDIFFERENTCOMMENTIDENTITY'
 
 

@@ -31,7 +31,7 @@ def test_entire_catalogue_rotates_without_repeating_any_old_premise():
         if i < 20:
             assert brief['editorial']['genre'] not in [r['editorial']['genre'] for r in history[-1:]]
         history.append(recorded(brief,i))
-    assert len(history)==len(fiction.catalogue()) and {r['editorial']['genre'] for r in history}=={'horror','comedy'}
+    assert len(history)==len(fiction.catalogue()) and {r['editorial']['genre'] for r in history}==fiction.ALLOWED_GENRES
     with pytest.raises(ValueError,match='Bank cerita baru habis'):
         fiction.choose('exhausted',history)
 

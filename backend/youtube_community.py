@@ -25,6 +25,8 @@ import channel_safety
 
 VERSION = 1
 CATCH_UP_VERSION = 1
+ENGAGEMENT_LIKE_DELAY_MINUTES = 15
+ENGAGEMENT_COMMENT_DELAY_MINUTES = 25
 TARGET_ID = 'UCAOZF9Qzj6DYoXKtLnP4UUQ'
 TARGET_HANDLE = 'ryuundy88'
 TARGET_URL = f'https://www.youtube.com/@{TARGET_HANDLE}/community'
@@ -384,6 +386,32 @@ class Runner:
                         or state.get('attempts', 0) >= engagement.MAX_ATTEMPTS and state.get('status') != 'running'
                         or state.get('next_retry_at') and current < parse(state['next_retry_at'])):
                     continue
+                published_at = None
+                if row.get('published_at'):
+                    try:
+                        published_at = parse(row['published_at'])
+                    except (TypeError, ValueError):
+                        published_at = None
+                liked = bool(state.get('liked'))
+                comment_done = bool(state.get('comment_confirmed')) and bool(state.get('pinned'))
+                if published_at is None:
+                    like_ready = True
+                    comment_ready = True
+                else:
+                    like_ready = current >= published_at + timedelta(minutes=ENGAGEMENT_LIKE_DELAY_MINUTES)
+                    comment_ready = current >= published_at + timedelta(minutes=ENGAGEMENT_COMMENT_DELAY_MINUTES)
+                if not liked and not like_ready:
+                    continue
+                if liked and not comment_done and not comment_ready:
+                    continue
+                if liked and comment_done:
+                    continue
+                if not liked and not comment_done and comment_ready:
+                    phase = 'full'
+                elif not liked:
+                    phase = 'like'
+                else:
+                    phase = 'comment'
                 try:
                     engagement.validate(row)
                 except ValueError as exc:
@@ -406,17 +434,30 @@ class Runner:
                     with self.api.social_upload_turn():
                         payload = deepcopy(row)
                         payload['engagement']['verify_only'] = verify_only
-                        proof = action(payload, checkpoint=checkpoint)
-                    if (proof.get('post_url') != row['post_url']
-                            or proof.get('target_channel_id') != TARGET_ID
-                            or proof.get('comment_text') != state['comment_text']
-                            or state.get('comment_id') and proof.get('comment_id') != state['comment_id']
-                            or not re.fullmatch(r'Ug[A-Za-z0-9_-]{10,200}', proof.get('comment_id', ''))
-                            or not all(proof.get(key) is True for key in ('liked', 'comment_confirmed', 'pinned'))):
-                        raise ValueError('Like, identitas komentar, dan sematan belum terverifikasi lengkap.')
-                    checkpoint(status='completed', liked=True, comment_confirmed=True, pinned=True,
-                        comment_id=proof['comment_id'], completed_at=now().isoformat(),
-                        next_retry_at=None, last_error='')
+                        try:
+                            proof = action(payload, checkpoint=checkpoint, phase=phase)
+                        except TypeError:
+                            proof = action(payload, checkpoint=checkpoint)
+                    if phase == 'like':
+                        if (proof.get('post_url') != row['post_url']
+                                or proof.get('target_channel_id') != TARGET_ID
+                                or proof.get('liked') is not True):
+                            raise ValueError('Like posting belum terverifikasi lengkap.')
+                    else:
+                        if (proof.get('post_url') != row['post_url']
+                                or proof.get('target_channel_id') != TARGET_ID
+                                or proof.get('comment_text') != state['comment_text']
+                                or state.get('comment_id') and proof.get('comment_id') != state['comment_id']
+                                or not re.fullmatch(r'Ug[A-Za-z0-9_-]{10,200}', proof.get('comment_id', ''))
+                                or not all(proof.get(key) is True for key in ('liked', 'comment_confirmed', 'pinned'))):
+                            raise ValueError('Like, identitas komentar, dan sematan belum terverifikasi lengkap.')
+                    if phase == 'like':
+                        checkpoint(status='pending', liked=True, last_error='',
+                            next_retry_at=None)
+                    else:
+                        checkpoint(status='completed', liked=True, comment_confirmed=True, pinned=True,
+                            comment_id=proof['comment_id'], completed_at=now().isoformat(),
+                            next_retry_at=None, last_error='')
                     return 1
                 except Exception as exc:
                     uncertain = state.get('comment_submission_started') and not state.get('comment_confirmed')

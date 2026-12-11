@@ -205,6 +205,21 @@ def engage_page(page, row, *, checkpoint):
         comment_text=state['comment_text'], comment_id=confirmed[1]['id'], comment_confirmed=True, pinned=True)
 
 
-def engage(row, *, checkpoint):
+def engage_like_page(page, row, *, checkpoint):
+    verify_page(page, row['post_url'], row['caption'])
+    like_post(page, row, checkpoint)
+    post = matching_post(page, row['caption'])
+    like = post.locator('#like-button button').filter(visible=True)
+    if like.count() != 1 or like.get_attribute('aria-pressed') != 'true':
+        raise RuntimeError('Like posting belum terkonfirmasi.')
+    state = row['engagement']
+    return dict(post_url=row['post_url'], target_channel_id=TARGET_ID, liked=True,
+        comment_text=state['comment_text'], comment_id=state.get('comment_id', ''),
+        comment_confirmed=bool(state.get('comment_confirmed')), pinned=bool(state.get('pinned')))
+
+
+def engage(row, *, checkpoint, phase='full'):
     with connection() as page:
+        if phase == 'like':
+            return engage_like_page(page, row, checkpoint=checkpoint)
         return engage_page(page, row, checkpoint=checkpoint)

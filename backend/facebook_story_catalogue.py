@@ -7,6 +7,13 @@ import re
 import facebook_storytelling as storytelling
 
 VERSION = 1
+# Every premise genre that the short Reel lane can schedule without turning
+# it into the two-minute storytelling profile. Long stories remain limited to
+# the genres declared by facebook_storytelling.
+ALLOWED_GENRES = {
+    'horror', 'comedy', 'family', 'mystery', 'animal', 'adventure',
+    'empathy', 'worklife', 'friendship',
+}
 RETIRED = re.compile(r'\b(?:(?:pak|bapak|ketua)\s+r[.\s]*t\b|pocong\b|ronda\b)', re.I)
 STOP = set('yang dan di ke dari dengan untuk sebuah seorang itu ini pada lalu tetapi ternyata saat karena akhirnya cerita'.split())
 
@@ -107,9 +114,10 @@ STORY_NOTES={
 def catalogue():
     rows = [dict(text=text if len(text) <= 140 else text[:140].rsplit(' ', 1)[0], style='cerita_orisinal', editorial=dict(version=VERSION, story_id=key,
                 mode='standalone', genre=genre, premise=text, fiction=True)) for key, genre, text in PREMISES
-            if genre in storytelling.GENRES]
+                        if genre in ALLOWED_GENRES]
     for series in SERIES:
-        if series['genre'] not in storytelling.GENRES:continue
+        if series['genre'] not in ALLOWED_GENRES:
+            continue
         for episode, premise in enumerate(series['episodes'], 1):
             text = f"{series['title']} episode {episode}: {premise}"
             # Topic editor has a deliberate 140-character input bound.
@@ -225,7 +233,7 @@ def generate(seed, history, config):
             continue
         premise, genre = raw.get('premise'), raw.get('genre')
         if (not isinstance(premise, str) or not 40 <= len(premise) <= 140 or retired(premise)
-                or genre not in storytelling.GENRES
+                or genre not in ALLOWED_GENRES
                 or any(similar(premise, history_brief(r)) for r in history)):
             continue
         import facebook_stories as stories
