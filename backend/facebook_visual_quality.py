@@ -324,10 +324,28 @@ def review(path, context, *, reference=None, moving=False,progress=None):
             else:detail_image=path
             try:
                 with Image.open(detail_image) as overview_image:overview=encoded(overview_image,maximum=512)
-                for region,picture in detail_views(detail_image):
+                closeups=detail_views(detail_image)
+                progress_path=path.with_suffix(path.suffix+'.visual-progress.json')
+                try:
+                    checkpoint=json.loads(progress_path.read_text())
+                    cached=checkpoint.get('detail_reviews')
+                    if (checkpoint.get('identity')==identity and isinstance(cached,list)
+                            and 0<len(cached)<=len(closeups)
+                            and [item['region'] for item in cached]==[region for region,_ in closeups[:len(cached)]]):
+                        for item in cached:validate_result(item['result'],moving=False)
+                        detail_reports=cached
+                except (OSError,ValueError,KeyError,TypeError):
+                    detail_reports=[]
+                from deployment_runtime import write_json
+                for index,(region,picture) in enumerate(closeups):
+                    if index<len(detail_reports):
+                        result=validate_result(detail_reports[index]['result'],moving=False)
+                        if not result['accepted']:break
+                        continue
                     if progress:progress(f'Memeriksa detail grafis {len(detail_reports)+1}/18.')
                     result=inspect(detail_prompt+json.dumps(dict(context=context,region=region)),[overview,picture],detail=True)
                     detail_reports.append(dict(region=region,result=result))
+                    write_json(progress_path,dict(identity=identity,detail_reviews=detail_reports,publication_allowed=False))
                     if not result['accepted']:break
                 else:
                     if progress:progress('Memeriksa komposisi dan kestabilan visual keseluruhan.')

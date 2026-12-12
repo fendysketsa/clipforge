@@ -764,7 +764,9 @@ def render(plan, folder, progress):
         from cinematic_audio_mix import mix
         audio_source=folder/'cinematic-mix.wav'
         if audio_source.exists():audio_source.unlink()  # Derived mix; original narration is immutable.
-        audio_mix=mix(voice,audio_source,timeline(plan,length),stamp['frame_count'])
+        genre=(plan.get('editorial') or {}).get('genre')
+        audio_mix=mix(voice,audio_source,timeline(plan,length),stamp['frame_count'],
+            mood='suspense' if genre in {'horror','mystery'} else 'warm')
     media = folder/'facebook_original.mp4'
     subtitle = media.with_suffix('.srt')
     subtitle.write_text('\n\n'.join(f'{i}\n{originals.srt_time(a)} --> {originals.srt_time(b)}\n{t}'

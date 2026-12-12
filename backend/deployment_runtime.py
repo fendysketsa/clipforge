@@ -265,6 +265,8 @@ def backend_contract(base: str) -> dict:
             or felix_format.get('short') is not True or felix_format.get('long') is not False):
         raise RuntimeError('Ust. Felix Siauw Shorts theme is missing or has an invalid format')
     facebook = get_json(base + '/api/facebook/config')
+    if os.environ.get('FACEBOOK_TRENDS_ENABLED','false').lower()=='true' and facebook.get('trend_discovery_version')!=1:
+        raise RuntimeError('Facebook trend discovery contract is missing from the running backend')
     if facebook.get('activity_version') != FACEBOOK_ACTIVITY_VERSION:
         raise RuntimeError('Facebook activity contract mismatch: expected '
                            f'{FACEBOOK_ACTIVITY_VERSION}, got {facebook.get("activity_version")!r}')

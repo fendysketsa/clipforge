@@ -1,4 +1,5 @@
 import json
+from contextlib import nullcontext
 from copy import deepcopy
 from pathlib import Path
 
@@ -6,6 +7,31 @@ import pytest
 from PIL import Image
 
 import facebook_visual_quality as quality
+
+
+def test_interrupted_detail_review_resumes_only_matching_media(tmp_path,monkeypatch):
+    path=tmp_path/'subject.png';Image.new('RGB',(100,160),'teal').save(path)
+    monkeypatch.setattr(quality,'rejected_pattern',lambda frame:None)
+    monkeypatch.setattr(quality,'ensure_model',lambda:'installed-model-digest')
+    monkeypatch.setattr(quality,'generation_gpu',lambda **kwargs:nullcontext())
+    monkeypatch.setattr(quality,'unload_models',lambda:None)
+    calls=[]
+    def inspect(route,payload,timeout):
+        calls.append(payload)
+        if len(calls)==3:raise OSError('interrupted transport')
+        raw=(dict(verdict='CLEAN',defect_type='NONE',confidence=.97,observation='Coherent connected surface.')
+             if payload['format']==quality.DETAIL_SCHEMA else verdict())
+        return dict(message=dict(content=json.dumps(raw)))
+    monkeypatch.setattr(quality,'call',inspect)
+    with pytest.raises(quality.VisualInspectionUnavailable):quality.review(path,'test subject')
+    checkpoint=json.loads(path.with_suffix('.png.visual-progress.json').read_text())
+    assert len(checkpoint['detail_reviews'])==2
+    stamp=quality.review(path,'test subject')
+    assert len(stamp['detail_reviews'])==18 and len(calls)==20
+    quality.verify(path,stamp,'test subject')
+    Image.new('RGB',(100,160),'blue').save(path)
+    quality.review(path,'test subject')
+    assert len(calls)==39
 
 
 def verdict(passed=True):

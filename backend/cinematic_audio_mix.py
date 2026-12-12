@@ -50,10 +50,12 @@ def effect(description, seconds, seed):
     return sound.astype(np.float32), kind
 
 
-def mix(narration, output, shots, expected_frames, *, music=True):
+def mix(narration, output, shots, expected_frames, *, music=True, mood='warm'):
     narration, output = Path(narration).resolve(), Path(output).resolve()
     if narration == output or output.exists():
         raise ValueError('Audio narasi asli dilindungi; pilih output mix baru.')
+    if mood not in {'warm','suspense'}:
+        raise ValueError('Suasana musik sinematik belum didukung.')
     raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(narration),
         '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-'], timeout=180)
     voice = np.frombuffer(raw, dtype='<f4').copy()
@@ -69,9 +71,10 @@ def mix(narration, output, shots, expected_frames, *, music=True):
     bed = np.zeros((samples, 2), dtype=np.float32)
     if music:
         t = np.arange(samples)/RATE
+        frequencies=(73.42,110.,146.83,174.61) if mood=='suspense' else (196.,246.94,293.66)
         # Quiet, original harmonic ambience; no third-party music recording.
         for channel in (0, 1):
-            for index, frequency in enumerate((196., 246.94, 293.66)):
+            for index, frequency in enumerate(frequencies):
                 bed[:, channel] += (.009/(index+1)*np.sin(2*np.pi*frequency*t+channel*.17*index)).astype(np.float32)
         fade = min(samples//2, RATE)
         bed[:fade] *= np.linspace(0, 1, fade)[:, None]
@@ -99,6 +102,7 @@ def mix(narration, output, shots, expected_frames, *, music=True):
     report = dict(version=VERSION, source_sha256=digest(narration), output_sha256=digest(output),
                   samples=samples, sample_rate=RATE, channels=2, narration_truncated=False,
                   original_music=music, ducking='measured_speech_rms_with_release',
+                  music_mood=mood if music else None,
                   effects=effects, unsupported_sound_requests=unsupported,
                   audio_assets='original_local_synthesis', publication_allowed=False)
     write_json(output.with_suffix('.mix.json'), report)

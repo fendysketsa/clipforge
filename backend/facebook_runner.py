@@ -18,6 +18,7 @@ import facebook_recovery as recovery
 import facebook_production as production
 import facebook_story_catalogue as fiction
 import facebook_storytelling as storytelling
+import facebook_trends
 
 
 def now():return datetime.now(timezone.utc).isoformat()
@@ -123,7 +124,7 @@ class Runner:
                                                  if r['text']==custom_topic),None)
                     plan=stories.plan(seed,'reel',custom_topic,style=style)
                     plan['editorial']=picked['editorial'] if picked else fiction.for_topic(custom_topic,list(rows.values()))
-                    plan['storytelling']=storytelling.profile('reel',plan['editorial'])
+                    plan.update(self.story_settings('reel',plan['editorial']))
                     if not production.automatic_candidate(plan['custom_topic']):
                         raise ValueError('Topik memerlukan bukti sumber atau engine aksi lain.')
                     topic='story'
@@ -137,7 +138,7 @@ class Runner:
                 current=policy.local_now();start,end=policy.week(current)
                 row=dict(key=key,kind='reel',due_at=current.isoformat(),day=current.date().isoformat(),
                     week_start=start,week_end=end,due=True,content_seed=seed,title=plan['title'],topic=topic,series=series,
-                    production_version=production.CURRENT_VERSION if plan.get('story') else None,
+                    production_version=plan.get('production_version') if plan.get('story') else None,
                     custom_topic=plan.get('custom_topic'),style=(plan.get('story') or {}).get('style'),
                     editorial=plan.get('editorial'),
                     storytelling=plan.get('storytelling'),
@@ -248,8 +249,21 @@ class Runner:
             if changed:data.save()
 
     def pick_story(self, seed, history):
+        data=self.store()
+        with data.lock:settings=policy.config(data.data.get('autopilot'))
+        if settings['trends_enabled']:
+            snapshot=facebook_trends.refresh(self.api.JOBS_PATH.parent/'facebook_trends.json')
+            return facebook_trends.choose(seed,sorted(history,key=lambda r:r.get('created_at','')),
+                snapshot,originals.director_config(),render_style=settings['render_style'])
         try:return fiction.choose(seed, history)
         except ValueError:return fiction.choose(seed, history, originals.director_config())
+
+    def story_settings(self, kind, editorial):
+        data=self.store()
+        with data.lock:settings=policy.config(data.data.get('autopilot'))
+        animated=settings['render_style']=='animated_2d'
+        return dict(production_version=production.VERSION if animated else production.CURRENT_VERSION,
+            storytelling=None if animated or not settings['long_story_enabled'] else storytelling.profile(kind,editorial))
 
     def retire_unwanted(self):
         """Withdraw only unsubmitted plans; all remote identities remain intact."""
@@ -316,6 +330,10 @@ class Runner:
                         valid_existing=valid_existing and source.is_file() and meta.get('render_source_sha256')==originals.qc.sha256(source)
                 except (OSError,ValueError):pass
             if not valid_existing:
+                if row.get('production_version')==production.VERSION:
+                    originals.motlab.require_motlab_runtime()
+                elif row.get('production_version')==production.CURRENT_VERSION:
+                    originals.film.motion3d.require_provider()
                 source_plan=row.get('authored_plan')
                 if not source_plan:
                     with data.lock:previous=[r['script_sha256'] for r in data.data['autopilot_runs'].values() if r.get('script_sha256')]
@@ -562,7 +580,7 @@ class Runner:
                     picked=self.pick_story(slot['content_seed'],list(runs.values()))
                     content=stories.plan(slot['content_seed'],slot['kind'],picked['text'],style=picked['style'])
                     content['editorial']=picked['editorial']
-                    content['storytelling']=storytelling.profile(slot['kind'],content['editorial'])
+                    content.update(self.story_settings(slot['kind'],content['editorial']))
                 else:
                     recent={r.get('topic') for r in recent_rows}
                     topic=creative.choose_topic(slot['content_seed'],originals.topic_keys(series),recent)
@@ -570,7 +588,7 @@ class Runner:
                 with data.lock:
                     if slot['key'] in data.data['autopilot_runs']:return
                     row={**slot,'title':content['title'],'topic':content['topic'],'series':series,
-                         'production_version':production.CURRENT_VERSION if content.get('story') else None,
+                         'production_version':content.get('production_version') if content.get('story') else None,
                          'custom_topic':content.get('custom_topic'),
                          'style':(content.get('story') or {}).get('style'),
                          'editorial':content.get('editorial'),
@@ -590,6 +608,9 @@ class Runner:
                 self.retire_unwanted()
                 self.consume_requested()
                 self.studio_refresh()
+                data=self.store()
+                with data.lock:trend_refresh=self.enabled() and policy.config(data.data.get('autopilot'))['trends_enabled']
+                if trend_refresh:facebook_trends.refresh(self.api.JOBS_PATH.parent/'facebook_trends.json')
                 self.tick()
             except Exception as exc:self.note('Otomasi menunggu pemulihan: '+originals.qc.safe_error_detail(exc))
             self.wakeup.wait(30)

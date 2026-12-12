@@ -28,6 +28,7 @@ import facebook_motion as motion
 import facebook_cleanup
 import facebook_story_catalogue as fiction
 import facebook_storytelling as storytelling
+import facebook_trends
 from source_download import redact as redact_diagnostic
 
 
@@ -54,6 +55,9 @@ class FacebookAutopilotInput(BaseModel):
     series: str | None = Field(default=None,max_length=32)
     extra_story_enabled: bool | None = None
     extra_story_time: str | None = Field(default=None,max_length=5)
+    trends_enabled: bool | None = None
+    render_style: Literal['cinematic_3d','animated_2d'] | None = None
+    long_story_enabled: bool | None = None
 
 
 class FacebookOriginalInput(BaseModel):
@@ -273,6 +277,7 @@ def install(app, api):
                 'autonomous_recovery_version': 1,
                 'education_catalogue_version': originals.education.VERSION,
                 'story_catalogue_version': stories.VERSION,
+                'trend_discovery_version': facebook_trends.VERSION,
                 'production_engine': originals.production.capabilities(),
                 'story_styles': [dict(key=key,label=value['label'],description=value['concept'])
                                  for key,value in stories.STYLES.items() if key != 'horor_lucu'],
@@ -569,6 +574,12 @@ def install(app, api):
     def autopilot_status():
         return runner.state()
 
+    @app.get('/api/facebook/trends')
+    def trends_status():
+        path=api.JOBS_PATH.parent/'facebook_trends.json'
+        try:return json.loads(path.read_text())
+        except FileNotFoundError:return dict(version=facebook_trends.VERSION,state='awaiting_discovery')
+
     @app.post('/api/facebook/originals')
     def original(request: FacebookOriginalInput):
         try:
@@ -584,6 +595,9 @@ def install(app, api):
         with data.lock:
             settings={**facebook_autopilot.config(data.data.get('autopilot')),'enabled':request.enabled}
             if request.series is not None:settings['series']=request.series
+            if request.trends_enabled is not None:settings['trends_enabled']=request.trends_enabled
+            if request.render_style is not None:settings['render_style']=request.render_style
+            if request.long_story_enabled is not None:settings['long_story_enabled']=request.long_story_enabled
             if request.extra_story_enabled is not None:settings['extra_story_enabled']=request.extra_story_enabled
             if request.extra_story_time is not None:settings['extra_story_time']=request.extra_story_time
             try:settings=facebook_autopilot.config(settings)

@@ -99,6 +99,14 @@ def test_unreviewed_model_files_never_make_motion_ready(tmp_path,monkeypatch):
     assert result['ready'] is False and result['motion_verified'] is False
 
 
+def test_pipeline_identity_includes_the_actual_visual_review_policy(monkeypatch):
+    import facebook_visual_quality as quality
+    before=motion.pipeline_digest()
+    original=motion.digest
+    monkeypatch.setattr(motion,'digest',lambda path:'changed-policy' if path==quality.__file__ else original(path))
+    assert motion.pipeline_digest()!=before
+
+
 def test_old_boolean_only_art_acceptance_cannot_approve_updated_pipeline(tmp_path,monkeypatch):
     model_dir=tmp_path/'models';model_dir.mkdir()
     artifact=tmp_path/'accepted.mp4';artifact.write_bytes(b'old artifact')

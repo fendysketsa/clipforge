@@ -13,6 +13,8 @@ stays in effect until the operator confirms the channel status and clears it.
 from __future__ import annotations
 
 import os
+import json
+from pathlib import Path
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
@@ -20,6 +22,24 @@ from typing import Any
 # override with CHANNEL_STRIKE_GUARD_BLOCK_TERMS; matching is conservative and
 # substring-based on the source title/uploader, never a legal determination.
 DEFAULT_BLOCK_TERMS = ("roblox", "dunia farash")
+
+
+YOUTUBE_UPLOAD_CONTROL_PATH = Path(__file__).resolve().parent / 'data/youtube_upload_control.json'
+
+
+def youtube_upload_pause_reason() -> str | None:
+    """Read the persisted operator hold at each upload boundary."""
+    try:
+        saved = json.loads(YOUTUBE_UPLOAD_CONTROL_PATH.read_text())
+        if not isinstance(saved, dict) or type(saved.get('paused')) is not bool:
+            raise ValueError('Invalid upload control')
+        if saved['paused']:
+            return 'Upload YouTube dijeda oleh operator untuk fokus produksi Facebook.'
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return 'Pengaturan jeda upload YouTube belum dapat diverifikasi.'
+    return None
 
 
 def _env_bool(name: str, default: bool = False) -> bool:

@@ -305,7 +305,9 @@ def author(source_plan, previous=(), config=None):
                 return rewrite_narration(source_plan,raw,previous,config)
             messages.extend([dict(role='assistant',content=response),dict(role='user',content=
                 'JSON belum valid: '+str(exc)+'. Koreksi tepat satu kali. Kembalikan JSON lengkap, '
-                'bukan penjelasan. Narasi total 65-100 kata dan harus menyebut kata contoh atau cerita atau langkah; '
+                'bukan penjelasan. Batas narasi per adegan adalah 10, 20, 38, 38 kata. '
+                'Target pembagian 8, 16, 28, 28 kata, total sekitar 80 kata. '
+                'Narasi scene harus sama persis dengan narration pada indeks yang sama; '
                 'jangan memuat tautan, tagar, klaim kesehatan, jaminan hasil, atau informasi rahasia.')])
 
 

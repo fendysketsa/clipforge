@@ -452,8 +452,9 @@ def animate(source,output,prompt,seconds,seed,*,pilot=False):
 def pipeline_digest():
     import facebook_graphics
     import cinematic_media_qc
+    import facebook_visual_quality
     return hashlib.sha256((digest(__file__)+digest(facebook_graphics.__file__)+
-                           digest(cinematic_media_qc.__file__)).encode()).hexdigest()
+                           digest(cinematic_media_qc.__file__)+digest(facebook_visual_quality.__file__)).encode()).hexdigest()
 
 
 # Bind readiness to code actually imported by this process, not just new files

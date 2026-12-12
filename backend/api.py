@@ -9676,6 +9676,8 @@ def youtube_followup_issue(job: ClipJob, clip: ClipFile) -> str | None:
 
 
 def youtube_upload_content_issue(upload: YouTubeUploadJob) -> str | None:
+    if not upload.dry_run and (pause_reason := channel_safety.youtube_upload_pause_reason()):
+        return pause_reason
     if not upload.dry_run and channel_safety.emergency_stop_active():
         return channel_safety.EMERGENCY_STOP_REASON
     with jobs_lock:
@@ -10007,6 +10009,8 @@ def scheduled_short_source_duplicate_issue(job: ClipJob) -> str | None:
 
 
 def create_youtube_upload_record(job_id: str, request: YouTubeUploadRequest) -> YouTubeUploadJob:
+    if not request.dry_run and (pause_reason := channel_safety.youtube_upload_pause_reason()):
+        raise HTTPException(status_code=409, detail=pause_reason)
     if not request.dry_run and channel_safety.emergency_stop_active():
         raise HTTPException(status_code=409, detail=channel_safety.EMERGENCY_STOP_REASON)
     if not request.dry_run:
@@ -29351,6 +29355,7 @@ def create_tiktok_upload_batch(job_id: str, request: TikTokBatchUploadRequest) -
 def get_channel_safety_status() -> dict[str, object]:
     """Read-only view of the active copyright strike guard."""
     status = channel_safety.guard_status()
+    status['youtube_upload_pause_reason'] = channel_safety.youtube_upload_pause_reason()
     status["recovery_policy_version"] = 1
     status["recovery_plan"] = {
         "active": channel_safety.strike_guard_active(),

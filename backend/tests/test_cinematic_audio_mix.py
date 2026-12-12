@@ -35,6 +35,17 @@ def test_mix_cannot_hide_an_audio_overrun(tmp_path):
     assert not (tmp_path/'mix.wav').exists()
 
 
+def test_suspense_mix_changes_the_actual_bed_and_preserves_narration(tmp_path):
+    narration=voice(tmp_path);before=digest(narration)
+    warm=tmp_path/'warm.wav';suspense=tmp_path/'suspense.wav'
+    mix(narration,warm,[],30)
+    result=mix(narration,suspense,[],30,mood='suspense')
+    assert result['music_mood']=='suspense' and result['narration_truncated'] is False
+    assert digest(narration)==before and digest(warm)!=digest(suspense)
+    with wave.open(str(suspense)) as stream:
+        assert stream.getnframes()==48000
+
+
 def test_background_ducks_when_real_speech_is_present_and_releases_smoothly():
     voice=np.r_[np.zeros(4800),np.full(4800,.15),np.zeros(48000)].astype(np.float32)
     envelope=speech_envelope(voice)

@@ -59,6 +59,8 @@ def enabled():
 
 
 def gate_reason():
+    if reason := channel_safety.youtube_upload_pause_reason():
+        return reason
     if channel_safety.emergency_stop_active() or channel_safety.strike_guard_configured():
         return "Publikasi otomatis ditahan sampai guard strike dibuka setelah verifikasi Studio."
     if not enabled():

@@ -40,7 +40,12 @@ def config(saved=None):
         raise ValueError('Pengaturan otomasi Facebook tidak valid; publikasi ditahan.')
     # New studios start with the character-led topic renderer, not the legacy
     # file/folder board. An operator's persisted choice still wins.
-    series=saved.get('series',stories.SERIES_KEY)
+    trends_enabled=saved.get('trends_enabled',os.environ.get('FACEBOOK_TRENDS_ENABLED','false').lower()=='true')
+    render_style=saved.get('render_style',os.environ.get('FACEBOOK_STORY_RENDER_STYLE','cinematic_3d'))
+    long_story_enabled=saved.get('long_story_enabled',os.environ.get('FACEBOOK_CINEMATIC_LONG_STORY_ENABLED','true').lower()=='true')
+    if type(trends_enabled) is not bool or type(long_story_enabled) is not bool or render_style not in {'cinematic_3d','animated_2d'}:
+        raise ValueError('Pengaturan tren atau renderer Facebook tidak valid.')
+    series=stories.SERIES_KEY if trends_enabled else saved.get('series',stories.SERIES_KEY)
     if not isinstance(series,str) or series not in set(SERIES)|{stories.SERIES_KEY}:
         raise ValueError('Seri otomasi Facebook tidak valid; publikasi ditahan.')
     story_time=_clock(saved.get('story_time',DEFAULTS['story_time']),'Cerita')
@@ -55,6 +60,8 @@ def config(saved=None):
     if extra_enabled and abs(_minutes(story_time)-_minutes(extra_time))*60 < MIN_STORY_GAP_SECONDS:
         raise ValueError('Jeda Cerita harian kurang dari tiga jam; publikasi ditahan.')
     return {**DEFAULTS, 'enabled':saved.get('enabled',True), 'series':series, 'version':VERSION,
+            'trends_enabled':trends_enabled,'render_style':render_style,
+            'long_story_enabled':long_story_enabled,
             'story_time':story_time, 'extra_story_enabled':extra_enabled,
             'extra_story_time':extra_time,
             'weekly_stories':STORIES_PER_DAY*7}
@@ -84,15 +91,17 @@ def bonus_plan(snapshot=None,uploads=(),current=None):
         checked=datetime.fromisoformat(snapshot['checked_at'])
         if not 0<=(current-checked).total_seconds()<=86400:return {**result,'state':'refresh_required'}
         months={'jan':1,'feb':2,'mar':3,'apr':4,'mei':5,'jun':6,'jul':7,'agu':8,'ags':8,'sep':9,'okt':10,'nov':11,'des':12}
-        label=bonus.get('period_label') or ''
+        raw_label=bonus.get('period_label') or ''
+        label=raw_label.split('·',1)[0].strip()
+        bonus_zone=ZoneInfo('America/Los_Angeles') if re.search(r'\bPT\b',raw_label) else ZONE
         match=re.fullmatch(r'(\d{1,2})\s+([A-Za-z]+)\s*[-–]\s*(\d{1,2})\s+([A-Za-z]+)',label.strip())
         if not match:return {**result,'state':'refresh_required'}
         start_month,end_month=months[match[2].casefold()[:3]],months[match[4].casefold()[:3]]
-        year=checked.astimezone(ZONE).year
-        start_year=year-1 if start_month>end_month and checked.astimezone(ZONE).month<=end_month else year
-        start=datetime(start_year,start_month,int(match[1]),tzinfo=ZONE).date()
-        end=datetime(start_year+(end_month<start_month),end_month,int(match[3]),tzinfo=ZONE).date()
-        if not start<=current.date()<=end:return {**result,'state':'outside_period'}
+        year=checked.astimezone(bonus_zone).year
+        start_year=year-1 if start_month>end_month and checked.astimezone(bonus_zone).month<=end_month else year
+        start=datetime(start_year,start_month,int(match[1]),tzinfo=bonus_zone)
+        end=datetime(start_year+(end_month<start_month),end_month,int(match[3]),tzinfo=bonus_zone)+timedelta(days=1)
+        if not start<=current<end:return {**result,'state':'outside_period'}
         required=bonus['required_reels'];minimum=bonus['minimum_duration_seconds']
         if type(required) is not int or not 1<=required<=10 or type(minimum) is not int or minimum<=0:return result
         if minimum>130:return {**result,'state':'duration_not_supported'}
@@ -101,7 +110,7 @@ def bonus_plan(snapshot=None,uploads=(),current=None):
             length=row.get('duration_seconds')
             if (row.get('kind','reel')=='reel' and row.get('upload_confirmed') is True and row.get('video_url')
                     and type(length) in (int,float) and minimum<=length<=130
-                    and start<=local_now(datetime.fromisoformat(row['created_at'])).date()<=end):
+                    and start<=datetime.fromisoformat(row['created_at'])<end):
                 confirmed+=1
         native=bonus.get('completed_reels')
         if type(native) is not int or native<0:return result
@@ -115,7 +124,7 @@ def story_clocks(settings, *, bonus_priority=False):
     """Facebook Stories publish one real update every three hours from the configured anchor."""
     if bonus_priority:return []
     base=_minutes(settings['story_time'])
-    return [f'{((base+STORY_INTERVAL_HOURS*index)//60)%24:02d}:{(base+STORY_INTERVAL_HOURS*index)%60:02d}'
+    return [f'{((base+STORY_INTERVAL_HOURS*60*index)//60)%24:02d}:{(base+STORY_INTERVAL_HOURS*60*index)%60:02d}'
             for index in range(STORIES_PER_DAY)]
 
 

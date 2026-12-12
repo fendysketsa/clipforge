@@ -33,7 +33,7 @@ def test_thirteen_reels_eight_stories_per_day_without_catchup_burst():
     assert all(row['day']=='2026-11-16' for row in policy.slots(monday))
     assert policy.eligible(monday,{'enabled':False},{},[]) is None
     first=policy.eligible(monday,{}, {},[])
-    assert first['kind']=='reel'
+    assert first['kind']=='story'
     assert policy.eligible(monday,{}, {first['key']:{**first,'status':'rendering'}},[]) is None
     assert policy.eligible(monday,{}, {},[{'created_at':monday.isoformat(),'status':'completed'}]) is None
 
@@ -59,6 +59,14 @@ def test_story_clock_validation_holds_publication_instead_of_guessing():
     with pytest.raises(ValueError):policy.config({'extra_story_time':'15:30'})
     with pytest.raises(ValueError):policy.config({'extra_story_enabled':'false'})
     assert policy.config({'extra_story_enabled':False,'extra_story_time':'15:30'})['weekly_stories']==56
+
+
+def test_story_slots_are_three_hours_apart_across_midnight():
+    rows=[row for row in policy.slots(moment()) if row['kind']=='story']
+    times=[datetime.fromisoformat(row['due_at']) for row in rows]
+    assert [stamp.strftime('%H:%M') for stamp in times]==[
+        '00:00','03:00','06:00','09:00','12:00','15:00','18:00','21:00']
+    assert all(right-left==timedelta(hours=3) for left,right in zip(times,times[1:]))
 
 
 def test_local_week_and_counters_require_confirmed_remote_identity():
@@ -469,6 +477,15 @@ def test_expired_or_stale_bonus_is_never_presented_as_an_active_priority():
     assert not policy.bonus_plan(native,[],current+timedelta(days=5))['priority']
     native['checked_at']=(current-timedelta(days=2)).isoformat()
     assert policy.bonus_plan(native,[],current)['state']=='refresh_required'
+
+
+def test_native_bonus_label_with_pacific_deadline_uses_the_observed_timezone():
+    current=moment('2026-12-18T14:59:00+07:00')
+    native=bonus_snapshot(current)
+    native['bonus']['period_label']='11 Des - 17 Des · Berakhir 23.59 PT'
+    assert policy.bonus_plan(native,[],current)['priority'] is True
+    result=policy.bonus_plan(native,[],current+timedelta(minutes=1))
+    assert result['state']=='outside_period' and result['priority'] is False
 
 
 def test_requested_education_series_reaches_owned_worker_without_replacing_qc_or_schedule(runner,monkeypatch):

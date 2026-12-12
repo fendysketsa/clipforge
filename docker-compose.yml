@@ -74,6 +74,9 @@ services:
       TIKTOK_UPLOAD_USE_CDP: ${TIKTOK_UPLOAD_USE_CDP:-true}
       SOCIAL_BROWSER_SHARED: ${SOCIAL_BROWSER_SHARED:-false}
       FACEBOOK_STUDIO_URL: ${FACEBOOK_STUDIO_URL:-https://www.facebook.com/}
+      FACEBOOK_TRENDS_ENABLED: ${FACEBOOK_TRENDS_ENABLED:-false}
+      FACEBOOK_STORY_RENDER_STYLE: ${FACEBOOK_STORY_RENDER_STYLE:-cinematic_3d}
+      FACEBOOK_CINEMATIC_LONG_STORY_ENABLED: ${FACEBOOK_CINEMATIC_LONG_STORY_ENABLED:-true}
       # Optional second Facebook Story every day (Asia/Jakarta). Operator
       # choices saved in ./backend/data/facebook_workspace.json still win.
       FACEBOOK_EXTRA_DAILY_STORY_ENABLED: ${FACEBOOK_EXTRA_DAILY_STORY_ENABLED:-true}
