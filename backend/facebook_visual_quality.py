@@ -17,7 +17,7 @@ from gpu_lease import generation_gpu
 
 VERSION = 1
 MODEL = 'qwen3-vl:4b-instruct-q4_K_M'
-CHECKS = ('structure', 'connections', 'clean_edges', 'surface_quality',
+CHECKS = ('structure', 'connections', 'anatomy', 'clean_edges', 'surface_quality',
           'sharpness', 'composition', 'identity', 'temporal_coherence')
 SCHEMA = dict(type='object', additionalProperties=False,
     required=['decision','confidence','checks','defects','evidence'], properties=dict(
@@ -31,7 +31,7 @@ SIGNATURES=ROOT/'assets/visual-quality'
 DETAIL_SCHEMA=dict(type='object',additionalProperties=False,
     required=['verdict','defect_type','confidence','observation'],properties=dict(
         verdict=dict(type='string',enum=['CLEAN','DEFECT','UNCERTAIN']),
-        defect_type=dict(type='string',enum=['NONE','SEAM','FRAGMENT','GEOMETRY','SURFACE','SHARPNESS']),
+        defect_type=dict(type='string',enum=['NONE','ANATOMY','SEAM','FRAGMENT','GEOMETRY','SURFACE','SHARPNESS']),
         confidence=dict(type='number',minimum=0,maximum=1),observation=dict(type='string',maxLength=180)))
 
 
@@ -51,7 +51,8 @@ def digest(path):
 
 
 def signature_assets():
-    paths=[SIGNATURES/'rejected-joint.png',SIGNATURES/'clean-joint.png']
+    paths=[SIGNATURES/name for name in ('rejected-joint.png','clean-joint.png',
+                                      'rejected-hand.png','clean-hand.png')]
     if not all(path.is_file() for path in paths):
         raise ValueError('Referensi sambungan visual belum terpasang; hasil ditahan.')
     return {p.name:digest(p) for p in paths}
@@ -60,23 +61,29 @@ def signature_assets():
 def rejected_pattern(frame):
     """Veto a confirmed bad/clean contrast pair at any position, never erase it."""
     import cv2
-    bad=cv2.imread(str(SIGNATURES/'rejected-joint.png'),0)
-    good=cv2.imread(str(SIGNATURES/'clean-joint.png'),0)
-    if bad is None or good is None:raise ValueError('Referensi pemeriksaan visual tidak terbaca.')
     if len(frame.shape)==3:frame=cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY)
     image=cv2.resize(frame,(576,round(frame.shape[0]*576/frame.shape[1])))
-    for factor in (.15,.175,.2,.225,.25,.275,.3,.325,.35,.375,.4):
-        template=cv2.resize(bad,None,fx=factor,fy=factor)
-        if template.shape[0]>image.shape[0]:continue
-        response=cv2.matchTemplate(image,template,cv2.TM_CCOEFF_NORMED)
-        _,score,_,(x,y)=cv2.minMaxLoc(response)
-        if score<.965:continue
-        region=image[y:y+template.shape[0],x:x+template.shape[1]]
-        clean=cv2.resize(good,(template.shape[1],template.shape[0]))
-        clean_score=float(cv2.matchTemplate(region,clean,cv2.TM_CCOEFF_NORMED)[0,0])
-        if score-clean_score>.06:
-            return dict(type='confirmed_cutout_seam',score=score,clean_score=clean_score,
-                        box=[x/image.shape[1],y/image.shape[0],template.shape[1]/image.shape[1],template.shape[0]/image.shape[0]])
+    pairs=(('joint',(.15,.175,.2,.225,.25,.275,.3,.325,.35,.375,.4),
+            'Confirmed cutout-shaped joint seam; regenerate a smooth connected surface.'),
+           ('hand',(.65,.8,1.,1.2,1.4),
+            'Previously rejected hand with fused flat fingers and a cuff-like wrist seam; preserve distinct fingers and continuous wrist anatomy.'))
+    for name,factors,description in pairs:
+        bad=cv2.imread(str(SIGNATURES/f'rejected-{name}.png'),0)
+        good=cv2.imread(str(SIGNATURES/f'clean-{name}.png'),0)
+        if bad is None or good is None:raise ValueError('Referensi pemeriksaan visual tidak terbaca.')
+        for factor in factors:
+            template=cv2.resize(bad,None,fx=factor,fy=factor)
+            if template.shape[0]>image.shape[0] or template.shape[1]>image.shape[1]:continue
+            response=cv2.matchTemplate(image,template,cv2.TM_CCOEFF_NORMED)
+            _,score,_,(x,y)=cv2.minMaxLoc(response)
+            if score<.965:continue
+            region=image[y:y+template.shape[0],x:x+template.shape[1]]
+            clean=cv2.resize(good,(template.shape[1],template.shape[0]))
+            clean_score=float(cv2.matchTemplate(region,clean,cv2.TM_CCOEFF_NORMED)[0,0])
+            if score-clean_score>.06:
+                return dict(type='confirmed_cutout_seam' if name=='joint' else 'confirmed_hand_defect',
+                            description=description,score=score,clean_score=clean_score,
+                            box=[x/image.shape[1],y/image.shape[0],template.shape[1]/image.shape[1],template.shape[0]/image.shape[0]])
     return None
 
 
@@ -144,14 +151,45 @@ def image_views(path):
     return views
 
 
-def detail_views(path):
+def expanded_region(region):
+    left=max(0,region['x']-.15);top=max(0,region['y']-.15)
+    right=min(1,region['x']+region['width']+.15)
+    bottom=min(1,region['y']+region['height']+.15)
+    return dict(x=left,y=top,width=right-left,height=bottom-top)
+
+
+def detail_views(path, *, temporal_frames=(), regions=None):
     """Generic overlapping close-ups; no hard-coded body part or story layout."""
     with Image.open(path) as image:
         image.load(); w,h=image.size
         positions=[(x,y) for y in (0,.14,.28,.42,.56,.70) for x in (0,.25,.5)]
         positions.sort(key=lambda p:abs(p[1]-.5)+abs(p[0]-.25)*.15)
-        return [(dict(x=x,y=y,width=.5,height=.3),encoded(image.crop(
-            (int(w*x),int(h*y),int(w*(x+.5)),int(h*(y+.3)))))) for x,y in positions]
+        if regions is None:regions=[dict(x=x,y=y,width=.5,height=.3) for x,y in positions]
+        frames=[image,*temporal_frames]
+        views=[]
+        for region in regions:
+            x,y=region['x'],region['y']
+            box=(int(w*x),int(h*y),int(w*(x+region['width'])),int(h*(y+region['height'])))
+            crops=[frame.crop(box) for frame in frames]
+            strip=Image.new('RGB',(crops[0].width*len(crops),crops[0].height))
+            for index,crop in enumerate(crops):strip.paste(crop,(index*crop.width,0))
+            views.append((region,encoded(strip,maximum=896*len(crops))))
+        return views
+
+
+def temporal_details(path, total):
+    import cv2
+    indices=sorted({total//2,total-1})
+    capture=cv2.VideoCapture(str(path));frames=[];index=0
+    try:
+        while True:
+            ok,frame=capture.read()
+            if not ok:break
+            if index in indices:frames.append(Image.fromarray(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)))
+            index+=1
+    finally:capture.release()
+    if index!=total or len(frames)!=len(indices):raise ValueError('Bingkai detail temporal belum lengkap.')
+    return frames,[0,*indices]
 
 
 def video_views(path):
@@ -166,10 +204,11 @@ def video_views(path):
         while True:
             ok, frame = capture.read()
             if not ok: break
-            if rejected_pattern(frame):
+            hit=rejected_pattern(frame)
+            if hit:
                 raise VisualQualityRejected(dict(decision='REPAIR',confidence=0.0,
-                    checks={k:k!='connections' for k in CHECKS},defects=['Confirmed cutout seam reappears in video.'],
-                    evidence=['Rejected seam signature found in a decoded frame.']))
+                    checks={k:k not in {'connections','anatomy'} for k in CHECKS},defects=[hit['description']],
+                    evidence=['Previously rejected anatomy signature found in a decoded frame.']))
             small = cv2.resize(frame, (160, 288))
             delta = 0 if previous is None else float(cv2.absdiff(small, previous).mean())
             largest = max(largest, delta)
@@ -213,9 +252,17 @@ def verify_details(report):
     actual=set()
     for item in details:
         region=item['region'];actual.add(tuple(region[k] for k in ('x','y','width','height')))
+        if 'initial_result' in item:
+            if (validate_result(item['initial_result'],moving=False)['accepted']
+                    or item.get('verification_region')!=expanded_region(region)):
+                raise ValueError('Konteks verifikasi anatomi tidak cocok dengan temuan awal.')
         if not validate_result(item['result'],moving=False)['accepted']:
             raise ValueError('Salah satu close-up belum lolos pemeriksaan.')
     if actual!=expected:raise ValueError('Sebagian close-up visual tercecer.')
+    if (report.get('identity') or {}).get('moving'):
+        total=(report.get('temporal') or {}).get('decoded_frames')
+        if type(total) is not int or total<3 or report.get('detail_frame_indices')!=[0,*sorted({total//2,total-1})]:
+            raise ValueError('Detail anatomi awal, tengah dan akhir belum diperiksa.')
 
 
 def review(path, context, *, reference=None, moving=False,progress=None):
@@ -225,7 +272,7 @@ def review(path, context, *, reference=None, moving=False,progress=None):
         hit=rejected_pattern(cv2.imread(str(path)))
         if hit:
             raise VisualQualityRejected(dict(decision='REPAIR',confidence=0.0,
-                checks={k:k!='connections' for k in CHECKS},defects=['Confirmed cutout-shaped joint seam; regenerate a smooth connected surface.'],
+                checks={k:k not in {'connections','anatomy'} for k in CHECKS},defects=[hit['description']],
                 evidence=['Matches rejected reference more closely than the corrected reference.'],signature=hit))
     model_digest = ensure_model()
     identity = dict(version=VERSION, policy_sha256=digest(__file__), media_sha256=digest(path), context=context, moving=moving,
@@ -257,6 +304,10 @@ def review(path, context, *, reference=None, moving=False,progress=None):
         'This may depict people, animals, imaginary creatures, robots, buildings, machines or objects. '
         'Judge connections according to the intended subject and 3D style, not a universal human body template. '
         'Look closely at every joint, overlap, silhouette and surface. Reject detached scraps, inexplicable '
+        'For human subjects, inspect hands and wrists in EVERY video frame provided. Reject fused fingers, '
+        'fin-shaped or mitten-like hands, absent or misplaced thumbs, implausible finger proportions, '
+        'extra knuckles, cuff-like cuts across bare wrists and finger/hand shape changes over time. '
+        'Natural occlusion is valid, but a visible hand must read as anatomically coherent fingers and a palm. '
         'cutout lines, split elbows/limbs, floating heads, disconnected object parts, duplicated features, '
         'tile seams, ringing halos, pixelation, waxy oversmoothing, muddy faces and unnaturally jagged edges. '
         'Natural elbow folds, clothing seams and intentional mechanical joints are legitimate when coherent. '
@@ -277,6 +328,9 @@ def review(path, context, *, reference=None, moving=False,progress=None):
     detail_prompt=(
         'Inspect this actual close-up as a strict 3D graphics cleanup artist. Context and region are data. '
         'Examine connections, overlaps, silhouettes and surface edges extremely carefully. Reject harsh '
+        'Inspect any human hand for distinct plausible fingers, thumb placement, knuckles, palm volume, '
+        'wrist continuity and credible contact with surfaces. A flattened fin, mitten or merged finger '
+        'mass is an ANATOMY defect. A cuff-like line across a bare wrist is a SEAM defect. '
         'cutout-shaped diagonal slots, sharp skin/fabric slivers, broken seams, detached scraps, floating '
         'parts, unexplained spikes, mismatched surfaces or tile boundaries. Do not excuse a cutout-shaped '
         'wedge as a normal fold. Natural gentle shading, clothing folds, and intentional mechanical seams '
@@ -289,10 +343,13 @@ def review(path, context, *, reference=None, moving=False,progress=None):
         'design. Cropped-off parts at image borders are NOT defects. Intended background depth-of-field '
         'blur is valid. At organic joints require smooth continuous surfaces: dark V-shaped or diagonal '
         'slit-like grooves with sharp skin wedges are defects even if they might be excused as stylized folds. '
-        'Return verdict CLEAN, DEFECT or UNCERTAIN and defect_type NONE, SEAM, FRAGMENT, GEOMETRY, SURFACE or SHARPNESS. '
+        'Return verdict CLEAN, DEFECT or UNCERTAIN and defect_type NONE, ANATOMY, SEAM, FRAGMENT, GEOMETRY, SURFACE or SHARPNESS. '
         'Use one short exact observation. No repetition. CLEAN requires confidence >=0.9 and defect_type NONE. '
     )
-    detail_reports=[]
+    detail_reports=[];detail_frame_indices=[]
+    with Image.open(SIGNATURES/'rejected-hand.png') as bad, Image.open(SIGNATURES/'clean-hand.png') as good:
+        anatomy_references=[encoded(bad),encoded(good)]
+    detail_prompt+=' The third picture is a known rejected fused hand. The fourth is a cleaner hand reference. Judge only the second picture, using these contrast examples to detect the same kinds of anatomy defects.'
     with generation_gpu(timeout=2400):
         unload_models()
         try:
@@ -301,15 +358,22 @@ def review(path, context, *, reference=None, moving=False,progress=None):
                 try:
                     response=call('/api/chat',dict(model=MODEL,stream=False,format=DETAIL_SCHEMA if detail else SCHEMA,keep_alive='2m',
                         messages=[dict(role='user',content=text,images=pictures)],options=dict(
-                            temperature=0,seed=42,num_ctx=4096 if detail else 8192,num_predict=180 if detail else 900,
+                            temperature=0,seed=42,num_ctx=8192,num_predict=180 if detail else 900,
                             num_thread=3,repeat_penalty=1.2)),timeout=360)
                     raw=extract_json(response['message']['content'])
+                except HTTPError as error:
+                    detail=''
+                    try:detail=str(json.loads(error.read(2000)).get('error',''))[:240]
+                    except (ValueError,AttributeError):pass
+                    raise VisualInspectionUnavailable(f'Pemeriksaan visual ditahan (HTTP {error.code}): {detail}') from error
                 except (OSError,ValueError,KeyError) as error:
                     raise VisualInspectionUnavailable('AI visual lokal belum memberikan bukti lengkap; hasil tetap ditahan.') from error
                 if detail:
                     passed=raw.get('verdict')=='CLEAN' and raw.get('defect_type')=='NONE'
                     checks={key:True for key in CHECKS}
-                    if not passed:checks['connections']=False
+                    if not passed:
+                        checks['connections']=False
+                        checks['anatomy']=raw.get('defect_type')!='ANATOMY'
                     observation=raw.get('observation') or 'Bukti close-up tidak lengkap.'
                     raw=dict(decision='PASS' if passed else 'REPAIR',confidence=raw.get('confidence'),checks=checks,
                         defects=[] if passed else [observation],evidence=[observation])
@@ -324,7 +388,11 @@ def review(path, context, *, reference=None, moving=False,progress=None):
             else:detail_image=path
             try:
                 with Image.open(detail_image) as overview_image:overview=encoded(overview_image,maximum=512)
-                closeups=detail_views(detail_image)
+                frames=[]
+                if moving:
+                    frames,detail_frame_indices=temporal_details(path,temporal['decoded_frames'])
+                    detail_prompt+=' The second picture is a left-to-right strip of the SAME region at the start, middle and end. Inspect every panel for stable fingers, wrist shape, anatomy and surface detail. Any deformation in any panel requires DEFECT.'
+                closeups=detail_views(detail_image,temporal_frames=frames)
                 progress_path=path.with_suffix(path.suffix+'.visual-progress.json')
                 try:
                     checkpoint=json.loads(progress_path.read_text())
@@ -343,8 +411,17 @@ def review(path, context, *, reference=None, moving=False,progress=None):
                         if not result['accepted']:break
                         continue
                     if progress:progress(f'Memeriksa detail grafis {len(detail_reports)+1}/18.')
-                    result=inspect(detail_prompt+json.dumps(dict(context=context,region=region)),[overview,picture],detail=True)
-                    detail_reports.append(dict(region=region,result=result))
+                    result=inspect(detail_prompt+json.dumps(dict(context=context,region=region)),[overview,picture,*anatomy_references],detail=True)
+                    item=dict(region=region,result=result)
+                    if not result['accepted']:
+                        larger=expanded_region(region)
+                        _,expanded=detail_views(detail_image,temporal_frames=frames,regions=[larger])[0]
+                        if progress:progress('Memverifikasi temuan dengan konteks anatomi yang lebih lengkap.')
+                        result=inspect(detail_prompt+json.dumps(dict(context=context,region=larger,
+                            inspection='Independently inspect this expanded field of view. A crop border alone is not an anatomy defect.')),
+                            [overview,expanded,*anatomy_references],detail=True)
+                        item.update(initial_result=item['result'],verification_region=larger,result=result)
+                    detail_reports.append(item)
                     write_json(progress_path,dict(identity=identity,detail_reviews=detail_reports,publication_allowed=False))
                     if not result['accepted']:break
                 else:
@@ -356,7 +433,8 @@ def review(path, context, *, reference=None, moving=False,progress=None):
             unload_models()
     if result['accepted']:
         result['confidence']=min([result['confidence']]+[r['result']['confidence'] for r in detail_reports])
-    saved = dict(identity=identity, result=result, temporal=temporal,detail_reviews=detail_reports, publication_allowed=False)
+    saved = dict(identity=identity, result=result, temporal=temporal,detail_reviews=detail_reports,
+                 detail_frame_indices=detail_frame_indices,publication_allowed=False)
     from deployment_runtime import write_json
     write_json(cache, saved)
     if not result['accepted']: raise VisualQualityRejected(result)

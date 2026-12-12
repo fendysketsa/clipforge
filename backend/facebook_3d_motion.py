@@ -37,6 +37,7 @@ NEGATIVE=('flat 2d drawing, paper cutout, vector illustration, character redesig
           'floating head, detached head, extra face, collage, split screen, duplicated people, '
           'disconnected limbs, warped face, extra fingers, static slide, text, watermark')
 NEGATIVE+=', split elbow, detached skin fragment, cutout seam, broken arm joint, jagged sleeve edge'
+NEGATIVE+=', fused fingers, mitten hands, fin-shaped hand, missing thumb, wrist cuff on bare skin, hand morphing, extra knuckles'
 
 
 def active(plan):
@@ -181,7 +182,7 @@ def resources():
 def command(source,output,prompt,seconds,seed,width,height,*,steps=20):
     if (not math.isfinite(seconds) or not .5<=seconds<=3.1 or
             type(seed) is not int or not 0<=seed<2**31 or
-            (width,height) not in ((256,448),(320,576),(448,256),(576,320))):
+            (width,height) not in ((256,448),(320,576),(448,256),(576,320),(448,800),(800,448))):
         raise ValueError('Batas video lokal tidak valid.')
     frames=4*math.ceil((seconds*16-1)/4)+1
     paths=[str(model_dir()/a['name']) for a in ASSETS]
@@ -230,7 +231,8 @@ def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollam
     output.parent.mkdir(parents=True,exist_ok=True)
     from PIL import Image
     with Image.open(source) as frame:landscape=frame.width>frame.height
-    width,height=((448,256) if landscape else (256,448)) if pilot else ((576,320) if landscape else (320,576))
+    width,height=((448,256) if landscape else (256,448)) if pilot else ((800,448) if landscape else (448,800))
+    native_width,native_height=width,height
     # sd.cpp writes AVI/WebM/WebP video, not MP4. FFmpeg owns the final MP4.
     native=output.with_suffix('.native.avi')
     args=command(source,native,prompt,seconds,seed,width,height,steps=sampling_steps(pilot))
@@ -300,6 +302,7 @@ def native_animate(source,output,prompt,seconds,seed,*,pilot=False,release_ollam
         raise ValueError('Video gerak tidak mencakup durasi atau ukuran yang diminta.')
     receipt=dict(version=VERSION,motion_kind=MOTION,models=models,source_sha256=digest(source),
         output_sha256=digest(output),prompt=prompt,width=width,height=height,seconds=seconds,
+        native_width=native_width,native_height=native_height,sampling_steps=sampling_steps(pilot),
         wall_seconds=round(time.time()-started,2),resources=readiness,pilot_only=pilot,seed=seed,
         style_conversion=False,publication_allowed=False,independent_qc_required=True,finishing=finishing)
     output.with_suffix('.motion.json').write_text(json.dumps(receipt,indent=2)+'\n')
@@ -318,7 +321,9 @@ def render_shot(source,output,prompt,frames,seed,*,progress=None):
     if type(frames) is not int or frames<30 or frames>300:
         raise ValueError('Durasi shot gerak harus satu sampai sepuluh detik.')
     directory=output.with_suffix('.motion');directory.mkdir(exist_ok=True)
-    count=math.ceil(frames/90)
+    # Short native chunks bound high-resolution inference memory and latency.
+    # Every decoded frame still belongs to the original shot timeline.
+    count=math.ceil(frames/30)
     boundaries=[round(i*frames/count) for i in range(count+1)]
     paths=[];receipts=[];reference=source
     import facebook_visual_quality as visual_quality
@@ -374,7 +379,7 @@ def verify_shot(output,stamp,reference=None):
     from cinematic_media_qc import verify_shot as verify_temporal
     verify_temporal(output,stamp.get('temporal_qc'))
     clips=stamp.get('segments')
-    if not isinstance(clips,list) or not 1<=len(clips)<=4 or sum(c['frames'] for c in clips)!=stamp['frames']:
+    if not isinstance(clips,list) or not 1<=len(clips)<=10 or sum(c['frames'] for c in clips)!=stamp['frames']:
         raise ValueError('Bukti segmen animasi tidak lengkap.')
     directory=output.with_suffix('.motion')
     import facebook_visual_quality as visual_quality

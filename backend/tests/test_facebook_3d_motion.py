@@ -24,6 +24,24 @@ def test_native_video_frames_cover_duration_and_preserve_image_conditioning(tmp_
     assert 'flat 2d drawing' in args[args.index('-n')+1]
 
 
+def test_high_resolution_shot_keeps_timeline_with_bounded_native_chunks(tmp_path,monkeypatch):
+    source=tmp_path/'source.png';source.write_bytes(b'reference')
+    output=tmp_path/'shot.mp4';seconds=[]
+    def checked(path,context,prompt,seed,generate,**kwargs):
+        seconds.append(kwargs['contract']['seconds'])
+        path.write_bytes(b'video')
+        path.with_suffix('.motion.json').write_text('{}')
+        return {'passed':True}
+    monkeypatch.setattr('facebook_visual_quality.checked_asset',checked)
+    monkeypatch.setattr(motion.subprocess,'check_output',lambda *a,**k:b'{"streams":[{"nb_read_frames":"30"}]}')
+    def run(args,**kwargs):Path(args[-1]).write_bytes(b'artifact')
+    monkeypatch.setattr(motion.subprocess,'run',run)
+    monkeypatch.setattr('cinematic_media_qc.require_shot',lambda *a,**k:{'passed':True})
+    report=motion.render_shot(source,output,'Natural head movement with hands kept on desk.',90,42)
+    assert seconds==[1.0,1.0,1.0]
+    assert sum(row['frames'] for row in report['segments'])==90
+
+
 @pytest.mark.parametrize('seconds,seed,width,height',[(0,42,256,448),(8,42,256,448),
     (2,-1,256,448),(2,42,1080,1920),(float('nan'),42,256,448)])
 def test_native_limits_stop_before_allocating_models(seconds,seed,width,height):

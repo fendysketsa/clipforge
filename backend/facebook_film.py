@@ -37,12 +37,15 @@ STYLE = (
     'restrained amber and teal color grade, luminous highlights. '
     'One full-bleed camera view of one continuous scene, with coherent perspective and scale. '
     'Clean connected shapes, continuous surfaces and softly shaded edges with readable fine texture.'
+    ' Visible human hands have plausible individual fingers, correctly placed thumbs, natural palm volume, '
+    'continuous bare wrists, and credible surface contact. Preserve relaxed readable hand poses.'
 )
 NEGATIVE = ('text, watermark, logo, collage, panels, contact sheet, split screen, '
             'flat vector, stick figure, clip art, toy, plastic skin, deformed face, '
             'extra limbs, detached hands, extra fingers, duplicated people, blurry, '
             'floating head, detached head, oversized portrait inset, character reference sheet, repeated face, '
             'split elbow, broken arm joint, detached skin fragment, cutout seam, jagged sleeve edge')
+NEGATIVE+=', fused fingers, mitten hands, fin-shaped hands, missing thumb, extra knuckles, bare wrist cuff seam'
 
 
 def sha(path):

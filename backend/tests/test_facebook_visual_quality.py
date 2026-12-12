@@ -28,6 +28,7 @@ def test_interrupted_detail_review_resumes_only_matching_media(tmp_path,monkeypa
     assert len(checkpoint['detail_reviews'])==2
     stamp=quality.review(path,'test subject')
     assert len(stamp['detail_reviews'])==18 and len(calls)==20
+    assert all(request['options']['num_ctx']>=8192 for request in calls)
     quality.verify(path,stamp,'test subject')
     Image.new('RGB',(100,160),'blue').save(path)
     quality.review(path,'test subject')
@@ -40,6 +41,34 @@ def verdict(passed=True):
     return dict(decision='PASS' if passed else 'REPAIR',confidence=.97,checks=checks,
                 defects=[] if passed else ['Detached scrap at the arm joint.'],
                 evidence=['The close-up shows the surface and joint clearly.'])
+
+
+@pytest.mark.parametrize('expanded_passes',[True,False])
+def test_rejected_crop_requires_an_independent_expanded_view(tmp_path,monkeypatch,expanded_passes):
+    path=tmp_path/'subject.png';Image.new('RGB',(100,160),'teal').save(path)
+    monkeypatch.setattr(quality,'rejected_pattern',lambda frame:None)
+    monkeypatch.setattr(quality,'ensure_model',lambda:'installed-model-digest')
+    monkeypatch.setattr(quality,'generation_gpu',lambda **kwargs:nullcontext())
+    monkeypatch.setattr(quality,'unload_models',lambda:None)
+    calls=[]
+    def inspect(route,payload,timeout):
+        calls.append(payload)
+        passed=len(calls)>1 and expanded_passes
+        raw=(dict(verdict='CLEAN' if passed else 'DEFECT',defect_type='NONE' if passed else 'ANATOMY',
+            confidence=.97,observation='Full context shows coherent anatomy.' if passed else 'The cropped fingers appear fused.')
+            if payload['format']==quality.DETAIL_SCHEMA else verdict())
+        return dict(message=dict(content=json.dumps(raw)))
+    monkeypatch.setattr(quality,'call',inspect)
+    if expanded_passes:
+        report=quality.review(path,'test subject')
+        quality.verify(path,report,'test subject')
+        first=report['detail_reviews'][0]
+        assert first['initial_result']['accepted'] is False and first['result']['accepted'] is True
+        assert first['verification_region']['width']>first['region']['width']
+        assert len(calls)==20
+    else:
+        with pytest.raises(quality.VisualQualityRejected):quality.review(path,'test subject')
+        assert len(calls)==2
 
 
 @pytest.mark.parametrize('change',[{'confidence':.89},{'confidence':True},{'evidence':[]},
@@ -153,3 +182,29 @@ def test_confirmed_rejected_seam_is_detected_at_different_positions():
         rejected[y:y+h,x:x+w]=bad;clean[y:y+h,x:x+w]=good
         assert quality.rejected_pattern(rejected) is not None
         assert quality.rejected_pattern(clean) is None
+
+
+def test_user_rejected_hand_cannot_pass_at_other_positions():
+    import cv2,numpy as np
+    bad=cv2.imread(str(quality.SIGNATURES/'rejected-hand.png'))
+    good=cv2.imread(str(quality.SIGNATURES/'clean-hand.png'))
+    for x,y in ((20,200),(350,700)):
+        rejected=np.full((1024,576,3),180,np.uint8)
+        clean=rejected.copy();h,w=bad.shape[:2]
+        rejected[y:y+h,x:x+w]=bad;clean[y:y+h,x:x+w]=good
+        hit=quality.rejected_pattern(rejected)
+        assert hit and hit['type']=='confirmed_hand_defect'
+        assert quality.rejected_pattern(clean) is None
+
+
+def test_temporal_closeups_include_middle_and_end_pixels(tmp_path):
+    import base64,io
+    path=tmp_path/'first.png';Image.new('RGB',(100,160),'red').save(path)
+    later=[Image.new('RGB',(100,160),'green'),Image.new('RGB',(100,160),'blue')]
+    views=quality.detail_views(path,temporal_frames=later)
+    assert len(views)==18
+    strip=Image.open(io.BytesIO(base64.b64decode(views[0][1])))
+    assert strip.size==(150,48)
+    assert strip.getpixel((10,20))[0]>200
+    assert strip.getpixel((75,20))[1]>90
+    assert strip.getpixel((140,20))[2]>200
