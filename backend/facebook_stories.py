@@ -125,7 +125,8 @@ NARRATION_STAGE_TITLES = {
     'steps': ('Pertanyaan', 'Konteks', 'Tiga langkah', 'Kesimpulan'),
 }
 STYLE_HINTS = (
-    (('pocong', 'ronda', 'pak rt', 'ketua rt', 'hantu', 'horor', 'kain kafan', 'senter', 'berhantu'), 'horor_lucu'),
+    (('ronda', 'pak rt', 'ketua rt'), 'horor_lucu'),
+    (('pocong', 'kubur', 'makam', 'hantu', 'horor', 'kain kafan', 'berhantu', 'penunggu'), 'cerita_orisinal'),
     (('dulu', 'sekarang', 'zaman', 'dahulu', 'perubahan', 'berubah'), 'dulu_sekarang'),
     (('mitos', 'fakta', 'hoax', 'hoaks', 'anggapan', 'katanya'), 'mitos_fakta'),
     (('salah', 'keliru', 'kesalahan', 'benar', 'tepat'), 'salah_benar'),
@@ -141,7 +142,7 @@ FRAMING = re.compile(r'\b(?:contoh|cerita|pengalaman|kebiasaan|situasi|bandingka
 # A moral story is a small scene with people, not a stack of label cards.
 # The hint only selects original vector poses; it never writes new facts.
 SCENE_HINTS = (
-    (('pocong', 'ronda', 'pak rt', 'ketua rt', 'hantu', 'horor', 'kain kafan', 'senter', 'berhantu'), 'pocong_ronda'),
+    (('ronda', 'pak rt', 'ketua rt'), 'pocong_ronda'),
     (('tersedak', 'minum', 'es', 'minuman', 'cepat'), 'drink_choking'),
     (('berbagi', 'alat tulis', 'pinjam', 'meminjam'), 'sharing'),
     (('maaf', 'mengakui', 'jatuh', 'buku'), 'apology'),

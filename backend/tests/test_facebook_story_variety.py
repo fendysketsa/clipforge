@@ -135,6 +135,25 @@ def test_retired_cast_is_rejected_before_render(text,film_plan):
     with pytest.raises(ValueError,match='dinonaktifkan'):fiction.validate_plan(film_plan)
 
 
+@pytest.mark.parametrize('topic',[
+    'Pocong bangkit dari kubur untuk menyampaikan surat terakhir kepada putrinya',
+    'Pocong dan hantu penunggu makam dalam cerita horor yang berakhir saat surat terakhir dibaca',
+])
+def test_requested_original_pocong_horror_is_allowed_without_reviving_retired_ronda(film_plan,topic):
+    editorial=fiction.for_topic(topic)
+    assert editorial['genre']=='horror' and editorial['fiction'] is True
+    source=stories.plan('new-pocong','reel',topic)
+    assert source['story']['style']=='cerita_orisinal'
+    assert not fiction.retired(source)
+    film_plan['editorial']=editorial
+    film_plan['stages'][2]['text']=topic
+    assert not fiction.retired(film_plan)
+    fiction.validate_plan(film_plan)
+    legacy=deepcopy(film_plan)
+    legacy['story']['scene']='pocong_ronda'
+    assert fiction.retired(legacy)
+
+
 def test_manual_new_original_request_persists_its_story_reservation(runner):
     worker,store,_,_=runner
     store.data['autopilot_runs']={}

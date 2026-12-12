@@ -282,7 +282,7 @@ class Runner:
                     upload.update(status='cancelled',recovery_status='skipped',finished_at=now(),
                         message='Tema Pak RT dinonaktifkan operator sebelum Post; jangan dikirim ulang.')
                 row.update(status='cancelled',editorial_retired=True,updated_at=now(),
-                    message='Rencana Pak RT/pocong/ronda dihentikan; jadwal berikutnya memilih cerita baru.')
+                    message='Rencana Pak RT/ronda dihentikan; jadwal berikutnya memilih cerita baru.')
                 cancelled.append(row.get('job_id'))
             if cancelled:data.save()
         for job_id in cancelled:

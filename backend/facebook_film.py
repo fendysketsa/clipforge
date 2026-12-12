@@ -252,7 +252,7 @@ def author_story(source_plan,previous,config,progress=None):
         'Jangan menggantung demi Part 2 atau menambah monster yang membatalkan penyelesaian. '
         'Makna ditunjukkan lewat tindakan, bukan ceramah moral penutup. Bahasa Indonesia natural dan tepat; '
         'jangan membacakan usia atau deskripsi kamera. Fiksi tidak diklaim nyata. '
-        'Hindari Pak RT, pocong, ronda, fakta eksternal, klaim kesehatan/agama/sejarah dan ajakan berlebihan. '
+        'Pocong boleh menjadi tokoh horor fiksi. Hindari Pak RT, ronda, fakta eksternal, klaim kesehatan/agama/sejarah dan ajakan berlebihan. '
         'Untuk seri, teruskan akibat episode sebelumnya, jangan merangkum ulang; pertahankan id/name/appearance '
         'previous_character_bible persis. initial_state setiap babak sama persis end_state sebelumnya. '
         'Jangan menulis shots dulu. Balas JSON sesuai schema.')
@@ -387,7 +387,7 @@ def author(source_plan, previous, config,progress=None):
         'Salin id, name dan appearance previous_character_bible persis jika tersedia; '
         'sertakan tokoh utama yang tercantum dalam cast sejak episode pertama. '
         'jangan merangkum ulang episode lama. Cerita tunggal harus selesai dalam video ini. '
-        'Hindari tokoh Pak RT, pocong atau ronda. Variasikan konflik dan akhir, bukan hanya nama. '
+        'Pocong boleh menjadi tokoh horor fiksi. Hindari tokoh Pak RT atau ronda. Variasikan konflik dan akhir, bukan hanya nama. '
         'Medium: film kartun 3D detail, desain karakter konsisten dari gambar referensi. '
         'Setiap shot wajib motion_prompt English: satu gerak tubuh atau properti sederhana sesuai narasi '
         'selama tiga detik, kamera tetap, busana, wajah dan latar tetap. Gerak bukan zoom gambar diam. '
