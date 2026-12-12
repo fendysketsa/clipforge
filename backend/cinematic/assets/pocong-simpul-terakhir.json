@@ -1,0 +1,31 @@
+{
+  "title": "Simpul Terakhir",
+  "topic": "Pocong bangkit dari kubur",
+  "fiction": true,
+  "duration_seconds": 120,
+  "aspect": "9:16",
+  "style_reference": "../facebook-cinematic-hand-repair/reference-v2.png",
+  "style_policy": "Approved stylized 3D animated-film artwork, tactile linen and wood, connected anatomy, restrained acting. Night lighting follows the cemetery story.",
+  "voices": {
+    "narrator": {"voice": "id-ID-ArdiNeural", "rate": "+3%", "pitch": "+0Hz"},
+    "mira": {"voice": "id-ID-GadisNeural", "rate": "-5%", "pitch": "+0Hz"},
+    "father": {"voice": "jv-ID-DimasNeural", "rate": "-8%", "pitch": "-4Hz"}
+  },
+  "turns": [
+    {"id": "01", "scene": 0, "speaker": "narrator", "text": "Makam itu baru ditutup tiga jam. Dari bawahnya, terdengar tiga ketukan."},
+    {"id": "02", "scene": 0, "speaker": "mira", "text": "Siapa di sana?"},
+    {"id": "03", "scene": 1, "speaker": "narrator", "text": "Mira berhenti di depan nisan ayahnya. Ia membawa lampu minyak dan surat yang belum sempat dibaca. Semasa hidup, ayahnya selalu mengetuk jendela tiga kali ketika pulang larut. Malam itu, suara yang sama keluar dari tanah."},
+    {"id": "04", "scene": 2, "speaker": "mira", "text": "Pak?"},
+    {"id": "05", "scene": 2, "speaker": "narrator", "text": "Tanah menggembung. Batu kecil bergeser ke tepi makam. Dari celahnya muncul simpul putih, disusul kepala berbalut kain basah. Pocong itu bangkit perlahan. Mira mundur sampai lampunya menyentuh pagar."},
+    {"id": "06", "scene": 3, "speaker": "father", "text": "Mira. Aja mlayu, Nduk.", "subtitle": "Mira. Jangan lari, Nak."},
+    {"id": "07", "scene": 3, "speaker": "narrator", "text": "Ia mengangkat wajah. Benang merah tersangkut di simpul kainnya, potongan syal yang pernah Mira berikan. Mira menahan napas. Pocong itu tetap di depan makam, menunggu ia berhenti menjauh."},
+    {"id": "08", "scene": 4, "speaker": "mira", "text": "Aku belum baca surat Bapak."},
+    {"id": "09", "scene": 4, "speaker": "father", "text": "Wacanen, Nduk.", "subtitle": "Bacalah, Nak."},
+    {"id": "10", "scene": 4, "speaker": "narrator", "text": "Mira membuka kertas itu. Tulisan ayahnya pendek. Kalau kamu pulang, lampu teras tetap Bapak nyalakan. Ia membaca kalimat itu sekali lagi, lalu teringat tiga panggilan yang sengaja tidak dijawab pada malam terakhir."},
+    {"id": "11", "scene": 5, "speaker": "mira", "text": "Aku sudah pulang, Pak. Maafkan aku."},
+    {"id": "12", "scene": 5, "speaker": "narrator", "text": "Mira mendekat. Dengan ujung suratnya, ia menyentuh benang merah yang tersangkut. Simpul di atas kepala pocong itu melonggar. Kainnya bergerak pelan. Wajah yang tadi tegang kini menunduk ke arah lampu."},
+    {"id": "13", "scene": 6, "speaker": "father", "text": "Matur nuwun, Nduk.", "subtitle": "Terima kasih, Nak."},
+    {"id": "14", "scene": 6, "speaker": "narrator", "text": "Tubuh berselimut putih itu turun kembali ke dalam tanah. Mira bertahan di tempatnya sampai makam kembali rata dan suara di bawahnya benar-benar berhenti."},
+    {"id": "15", "scene": 7, "speaker": "narrator", "text": "Menjelang subuh, Mira melipat surat dan mengetuk nisan tiga kali. Di kejauhan, lampu teras rumah ayahnya masih menyala."}
+  ]
+}

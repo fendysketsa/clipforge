@@ -1,0 +1,48 @@
+{
+  "captured_at": "2026-12-12T20:46:16.164302+00:00",
+  "controls": {
+    "youtube_upload_control.json": {
+      "paused": true,
+      "automatic_resume": false,
+      "review_on": "2027-03-12"
+    },
+    "auto_viral_schedule_control.json": {
+      "enabled": false
+    },
+    "automatic_upload_policy.json": {
+      "enabled": false
+    },
+    "long_production.json": {
+      "enabled": false,
+      "auto_qc_private_upload": false
+    }
+  },
+  "facebook_autopilot": {
+    "enabled": true,
+    "series": "digital",
+    "reel_times": [
+      "11:30",
+      "18:30"
+    ],
+    "story_time": "15:00",
+    "extra_story_enabled": true,
+    "extra_story_time": "21:30"
+  },
+  "facebook_verified_account": true,
+  "facebook_identity_sha256": "0524e37a8ac9bf5f70df9414703e6437d4e03e88b69c526fe01084fc885e485b",
+  "persistent_directories": {
+    "data": {
+      "exists": true,
+      "inode": 2125078
+    },
+    "outputs": {
+      "exists": true,
+      "inode": 2125037
+    },
+    "uploads": {
+      "exists": true,
+      "inode": 2125038
+    }
+  },
+  "example_sha256": "eaf803e1497b728da35a236b3bab51f5054590992fd49b45fedb5b9645ab43dc"
+}

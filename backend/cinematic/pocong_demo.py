@@ -12,6 +12,7 @@ import shutil
 from pathlib import Path
 import subprocess
 import wave
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import edge_tts
 import numpy as np
@@ -113,7 +114,11 @@ def caption_events(turn, receipt, start, speed, end):
 
 
 def prepare(folder):
-    story = json.loads((folder/'story.json').read_text())
+    folder.mkdir(parents=True,exist_ok=True)
+    story_path=folder/'story.json'
+    if not story_path.exists():
+        shutil.copyfile(Path(__file__).with_name('assets')/'pocong-simpul-terakhir.json',story_path)
+    story = json.loads(story_path.read_text())
     asyncio.run(voices(folder, story))
     measured = [json.loads((folder/'voices'/f"{t['id']}.json").read_text()) for t in story['turns']]
     total = sum(r['duration'] for r in measured)
@@ -213,22 +218,65 @@ def finish(folder):
     chunks = [folder/'render_chunks'/f'{i:03}.mp4' for i in range(24)]
     if not all(p.exists() for p in chunks):
         raise ValueError('Semua 24 bagian animasi harus selesai sebelum ekspor final.')
-    listing = folder/'concat.txt'
-    listing.write_text(''.join(f"file '{p.resolve()}'\n" for p in chunks))
     output = folder/'Simpul-Terakhir-2-menit.mp4'
     identity=json.loads((folder/'render-source.json').read_text())
     native_fps=identity['fps'];hook_start=46*native_fps;hook_frames=round(1.25*native_fps)
-    # Interpolate slow authored body/camera movement before scaling. Scene
-    # detection prevents interpolation across the eight shot changes.
-    graph=("[0:v]split=2[main][teaser];"
-        f"[teaser]trim=start_frame={hook_start}:end_frame={hook_start+hook_frames},setpts=PTS-STARTPTS[hook];"
-        f"[main]trim=start_frame={hook_frames},setpts=PTS-STARTPTS[rest];"
-        "[hook][rest]concat=n=2:v=1:a=0,tpad=stop_mode=clone:stop_duration=0.5,"
-        "minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1:scd=fdiff:scd_threshold=8,"
-        "trim=duration=120,scale=1080:1920:flags=lanczos,"
-        f"ass='{folder.resolve()/'captions.ass'}',fps=30,fade=t=out:st=119.3:d=0.7[film]")
+    editing=folder/'finishing';editing.mkdir(exist_ok=True)
+    def native_cut(source,target,start,count):
+        subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-vf',
+            f'trim=start_frame={start}:end_frame={start+count},setpts=PTS-STARTPTS',
+            '-frames:v',str(count),'-an','-c:v','libx264','-crf','16','-preset','fast',
+            '-threads','2','-pix_fmt','yuv420p',str(target)],check=True)
+    # Assemble the short flash-forward first. A split/trim graph feeding both
+    # branches into interpolation can retain the entire film in RAM.
+    hook=editing/'hook.mp4';beginning=editing/'beginning.mp4'
+    native_cut(chunks[9],hook,native_fps,hook_frames)
+    native_cut(chunks[0],beginning,hook_frames,5*native_fps-hook_frames)
+    listing=editing/'native-concat.txt'
+    listing.write_text(''.join(f"file '{p.resolve()}'\n" for p in [hook,beginning,*chunks[1:]]))
+    baseline=editing/'native-edited.mp4'
     subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(listing),
-        '-i',str(folder/'soundtrack.wav'),'-filter_complex',graph,'-map','[film]','-map','1:a:0',
+        '-c','copy','-movflags','+faststart',str(baseline)],check=True)
+    interpolation=('minterpolate=fps=30:mi_mode=mci:mc_mode=obmc:me_mode=bidir:'
+        'me=hexbs:mb_size=16:search_param=8:vsbmc=0:scd=fdiff:scd_threshold=8')
+    key=hashlib.sha256(baseline.read_bytes()+interpolation.encode()).hexdigest()
+    parts=editing/key[:12];parts.mkdir(exist_ok=True)
+    def interpolate(index):
+        target=parts/f'{index:03}.mp4'
+        if target.exists():
+            data=json.loads(subprocess.check_output(['ffprobe','-v','error','-count_frames',
+                '-select_streams','v:0','-show_entries','stream=nb_read_frames','-of','json',str(target)]))
+            if data['streams'][0]['nb_read_frames']=='150':return target
+            raise ValueError('Cached finishing chunk has an invalid frame count.')
+        start=index*5*native_fps;left=max(0,start-native_fps//6)
+        end=min(120*native_fps,start+5*native_fps+native_fps//3)
+        seek=max(0,start-5*native_fps)
+        offset=round((start-left)*30/native_fps)
+        # Exact native-frame trimming after an integer-second seek avoids
+        # fractional-seek drift. Adjacent context keeps motion continuous at
+        # five-second cache boundaries; only the final tail uses end padding.
+        filters=(f'trim=start_frame={left-seek}:end_frame={end-seek},setpts=PTS-STARTPTS,'
+            f'tpad=stop_mode=clone:stop_duration=0.5,{interpolation},'
+            f'trim=start_frame={offset}:end_frame={offset+150},setpts=PTS-STARTPTS')
+        temporary=target.with_suffix('.part.mp4')
+        subprocess.run(['ffmpeg','-v','error','-y','-ss',str(seek/native_fps),
+            '-t',str((end-seek)/native_fps),'-i',str(baseline),'-filter_threads','1','-vf',filters,
+            '-an','-c:v','libx264','-crf','16','-preset','fast','-threads','1',
+            '-pix_fmt','yuv420p',str(temporary)],check=True,timeout=600)
+        temporary.replace(target)
+        return target
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        futures=[workers.submit(interpolate,i) for i in range(24)]
+        for count,future in enumerate(as_completed(futures),1):
+            future.result()
+            save(folder/'export-progress.json',dict(completed_parts=count,total_parts=24))
+            print('EXPORT_PART',count,'/24',flush=True)
+    listing=editing/'delivery-concat.txt'
+    listing.write_text(''.join(f"file '{(parts/f'{i:03}.mp4').resolve()}'\n" for i in range(24)))
+    filters=(f"scale=1080:1920:flags=lanczos,ass='{folder.resolve()/'captions.ass'}',"
+        'fade=t=out:st=119.3:d=0.7')
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(listing),
+        '-i',str(folder/'soundtrack.wav'),'-vf',filters,
         '-af','loudnorm=I=-16:TP=-1.5:LRA=9,afade=t=out:st=119.35:d=0.65','-c:v','libx264','-crf','17','-preset','fast',
         '-threads','4','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000',
         '-movflags','+faststart','-metadata','title=Simpul Terakhir - Cerita Fiksi',str(output)],check=True)
@@ -244,6 +292,7 @@ def finish(folder):
         temporal_interpolation='motion_compensation_with_scene_cut_detection',
         visual_hook=dict(native_start_frame=hook_start,native_end_frame=hook_start+hook_frames,replaces_first_frames=hook_frames),
         actual_3d_geometry=True,publication_allowed=False,probe=probe))
+    save(folder/'render-progress.json',dict(completed_chunks=24,total_chunks=24,seconds=120))
     print('FILM_EXPORTED',output,flush=True)
 
 
