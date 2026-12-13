@@ -1,6 +1,7 @@
 from contextlib import nullcontext
 from datetime import datetime, timezone
 import json
+import inspect
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -106,6 +107,61 @@ def test_config_and_workspace_are_separate(client):
     assert result['manual_clip_max_seconds']==55 and result['story_max_seconds']==55
     assert result['niches'][0]['key']=='tech_daily'
     assert client.get('/api/facebook/jobs').json()==[]
+
+
+def test_workspace_refresh_uses_cached_session_and_skips_heavy_capabilities(client,monkeypatch):
+    def forbidden(*args,**kwargs):raise AssertionError('Workspace refresh must stay local and light')
+    monkeypatch.setattr(facebook_browser,'check_session',forbidden)
+    monkeypatch.setattr(facebook_api.originals.production,'capabilities',forbidden)
+    for suffix in ('','?include_config=true'):
+        value=client.get('/api/facebook/workspace'+suffix)
+        assert value.status_code==200,value.text
+        result=value.json()
+        assert result['productions']==[] and result['uploads']==[]
+        assert not {'series_catalog','production_engine','activity','bonus_priority'} & result['autopilot'].keys()
+        assert ('config' in result)==bool(suffix)
+        if suffix:assert result['config']['story_styles'] and result['config']['niches']
+
+
+def test_equal_files_from_different_jobs_reserve_only_one_upload(client,rendered,monkeypatch):
+    job,clip,_,_=rendered
+    queued=[]
+    monkeypatch.setattr(facebook_api,'start_background',lambda *args:queued.append(args))
+    ledger=api.JOBS_PATH.parent/'facebook_workspace.json'
+    ledger.write_text(json.dumps({'schema':1,'uploads':{},'session':{'account_verified':True,
+        'verified_profile_id':'1234','checked_at':datetime.now(timezone.utc).isoformat()}}))
+    other=job.model_copy(deep=True);other.id='different-source-job';api.jobs[other.id]=other
+    first=client.post('/api/facebook/uploads',json={'job_id':job.id,'clip_url':clip.url})
+    second=client.post('/api/facebook/uploads',json={'job_id':other.id,'clip_url':clip.url})
+    assert first.status_code==second.status_code==200
+    assert first.json()['id']==second.json()['id']
+    assert len(queued)==1 and len(json.loads(ledger.read_text())['uploads'])==1
+
+
+@pytest.mark.parametrize('evidence',[{'upload_confirmed':True,'video_url':'https://www.facebook.com/reel/123/'},
+                                    {'submission_started':True}])
+def test_legacy_duplicate_with_remote_evidence_never_opens_uploader(client,rendered,monkeypatch,evidence):
+    job,clip,_,_=rendered
+    queued=[]
+    monkeypatch.setattr(facebook_api,'start_background',lambda target,*args:queued.append((target,args)))
+    monkeypatch.setattr(api,'social_upload_turn',lambda:nullcontext())
+    monkeypatch.setattr(api,'social_upload_cooldown_remaining',lambda:0)
+    def forbidden(*args):raise AssertionError('Duplicate must be stopped before the browser')
+    monkeypatch.setattr(facebook_browser,'upload',forbidden)
+    ledger=api.JOBS_PATH.parent/'facebook_workspace.json'
+    ledger.write_text(json.dumps({'schema':1,'uploads':{},'session':{'account_verified':True,
+        'verified_profile_id':'1234','checked_at':datetime.now(timezone.utc).isoformat()}}))
+    row=client.post('/api/facebook/uploads',json={'job_id':job.id,'clip_url':clip.url}).json()
+    target,args=queued[0]
+    persisted=inspect.getclosurevars(target).nonlocals['store']()
+    persisted.data['uploads']['prior']={**row,'id':'prior','status':'needs_review',**evidence}
+    persisted.save()
+    target(*args)
+    final=json.loads(ledger.read_text())['uploads']
+    assert final[row['id']]['status']=='needs_review'
+    assert final[row['id']]['duplicate_of']=='prior'
+    assert not final[row['id']]['submission_started']
+    assert len(final)==2
 
 
 def test_create_validates_rights_before_queuing(client,monkeypatch):

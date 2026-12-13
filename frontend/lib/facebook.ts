@@ -19,13 +19,14 @@ export type FacebookUpload = {
   status: 'queued' | 'running' | 'completed' | 'failed' | 'needs_review';
   message: string; upload_confirmed: boolean; video_url?: string | null;
   submission_started: boolean; caption: string;
+  sha256?: string; duplicate_of?: string;
   can_retry?: boolean; retry_block_reason?: string | null;
   recovery_status?: 'skipped'; recovery_action?: string; recovery_at?: string;
   title?: string; created_at?: string;
   local_cleanup?: {state: 'deleting' | 'deleted' | 'missing' | 'error'; freed_bytes: number;
     removed_files: number; completed_at?: string; error?: string};
 };
-export type FacebookQC = {decision: 'HOLD' | 'PASS_UPLOAD'; issues: string[]; caption?: string;
+export type FacebookQC = {decision: 'HOLD' | 'PASS_UPLOAD'; issues: string[]; caption?: string; sha256?: string;
   monetization?: {state: string; label: string; message: string}};
 export type FacebookActivity = {
   version?: number; checked_at: string | null; period_label: string | null; percent: number | null;
@@ -43,7 +44,8 @@ export type FacebookStoryStyle = {key: string; label: string; description: strin
 export type FacebookTopicBankRow = {text: string; style: string};
 export type FacebookAutopilot = {
   version: number; config: {enabled: boolean; weekly_posts: number; weekly_stories: number; timezone: string; series?:string;
-    extra_story_enabled?: boolean; extra_story_time?: string};
+    extra_story_enabled?: boolean; extra_story_time?: string; trends_enabled?: boolean;
+    render_style?: 'cinematic_3d' | 'animated_2d'; long_story_enabled?: boolean};
   series_catalog?: {key:string; label:string; description:string; audience:string; topics:{key:string;title:string}[]}[];
   topic_bank?: FacebookTopicBankRow[]; story_styles?: FacebookStoryStyle[];
   week_start: string; week_end: string; runtime_state: string; scheduler_running: boolean;
@@ -74,17 +76,26 @@ export type FacebookMonetization = {
   confirmed_local_uploads?: number;
 };
 
-export async function facebookRequest<T>(path: string, body?: unknown): Promise<T> {
+export type FacebookWorkspaceData = {config?: FacebookConfig; session?: FacebookSession;
+  productions: FacebookProduction[]; uploads: FacebookUpload[]; autopilot: FacebookAutopilot};
+
+export class FacebookRequestError extends Error {
+  status: number;
+  constructor(message: string, status: number) {super(message); this.name='FacebookRequestError'; this.status=status;}
+}
+
+export async function facebookRequest<T>(path: string, body?: unknown, options?: {signal?: AbortSignal}): Promise<T> {
   const response = await fetch(`${API_BASE}/api/${path}`, {
     method: body === undefined ? 'GET' : 'POST', cache: 'no-store',
     headers: body === undefined ? undefined : {'Content-Type': 'application/json'},
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(path.includes('session') || path === 'social/login' ? 120_000 : 45_000),
+    signal: options?.signal ? AbortSignal.any([options.signal,AbortSignal.timeout(45_000)])
+      : AbortSignal.timeout(path.includes('session') || path === 'social/login' ? 120_000 : 45_000),
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
-    throw new Error(typeof payload?.detail === 'string' ? payload.detail :
-      response.status === 404 ? 'Fitur Facebook belum aktif pada backend yang berjalan.' : 'Facebook belum dapat diakses. Coba periksa koneksi.');
+    throw new FacebookRequestError(typeof payload?.detail === 'string' ? payload.detail :
+      response.status === 404 ? 'Fitur Facebook belum aktif pada backend yang berjalan.' : 'Facebook belum dapat diakses. Coba periksa koneksi.',response.status);
   }
   return response.json() as Promise<T>;
 }

@@ -1,0 +1,22 @@
+[
+  {
+    "route": "config",
+    "bytes": 36260,
+    "elapsed_ms": 134
+  },
+  {
+    "route": "jobs",
+    "bytes": 161090,
+    "elapsed_ms": 158
+  },
+  {
+    "route": "uploads",
+    "bytes": 33314,
+    "elapsed_ms": 6
+  },
+  {
+    "route": "autopilot",
+    "bytes": 443489,
+    "elapsed_ms": 37
+  }
+]

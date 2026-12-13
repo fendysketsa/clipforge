@@ -1,0 +1,55 @@
+{
+  "layout": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "columns": "444.797px 667.203px",
+      "height": 797.34375,
+      "manualClosed": true,
+      "primaryHeight": 40,
+      "removedPanels": 0
+    },
+    {
+      "width": 1280,
+      "overflow": false,
+      "columns": "380.797px 571.203px",
+      "height": 792.546875,
+      "manualClosed": true,
+      "primaryHeight": 40,
+      "removedPanels": 0
+    },
+    {
+      "width": 1024,
+      "overflow": false,
+      "columns": "744px",
+      "height": 1093.015625,
+      "manualClosed": true,
+      "primaryHeight": 40,
+      "removedPanels": 0
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "columns": "354px",
+      "height": 1156.703125,
+      "manualClosed": true,
+      "primaryHeight": 44,
+      "removedPanels": 0
+    },
+    {
+      "width": 320,
+      "overflow": false,
+      "columns": "294px",
+      "height": 1266.265625,
+      "manualClosed": true,
+      "primaryHeight": 44,
+      "removedPanels": 0
+    }
+  ],
+  "duplicate_submit": true,
+  "retry_same_id_after_reload": true,
+  "idle_poll_seconds": 30,
+  "hidden_no_poll": true,
+  "uncertain_upload_held": true,
+  "errors": []
+}

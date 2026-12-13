@@ -1,21 +1,19 @@
 "use client";
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Clapperboard, Copy, Download, Facebook, Loader2, RefreshCw, ShieldCheck, Upload, HardDrive, ChevronRight, Film } from 'lucide-react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { CheckCircle2, Clapperboard, Copy, Download, Facebook, Loader2, RefreshCw, ShieldCheck, Upload, ChevronRight, Film, CirclePause, Play, Clock3, LogIn } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cancelJob, updateJobClipStatus, uploadVideo } from '../../lib/apiClient';
-import { facebookRequest, mediaUrl, type FacebookConfig, type FacebookProduction, type FacebookQC, type FacebookSession, type FacebookUpload } from '../../lib/facebook';
-import { FacebookConnection } from './FacebookConnection';
+import { facebookRequest, mediaUrl, type FacebookQC, type FacebookUpload } from '../../lib/facebook';
+import { confirmedFacebookUpload, facebookClipKey, facebookUploadIndex, pendingFacebookProductions } from '../../lib/facebookQueue';
 import { FacebookAutopilotPanel } from './FacebookAutopilotPanel';
-import { FacebookStudioPanel } from './FacebookStudioPanel';
+import { useFacebookWorkspace } from './useFacebookWorkspace';
 
-const statusLabel: Record<string,string> = {queued:'Menunggu', running:'Diproses', completed:'Selesai', failed:'Gagal', cancelled:'Dibatalkan', needs_review:'Periksa hasil posting'};
+const statusLabel: Record<string,string> = {reserved:'Menyiapkan ide',rendering:'Membuat video',qc:'Pemeriksaan kualitas',qc_wait:'Menunggu QC',ready:'Siap upload',queued:'Menunggu', running:'Diproses', completed:'Selesai', failed:'Gagal', cancelled:'Dibatalkan', needs_review:'Periksa hasil posting'};
 
 export function FacebookWorkspace() {
-  const [config, setConfig] = useState<FacebookConfig | null>(null);
-  const [productions, setProductions] = useState<FacebookProduction[]>([]);
-  const [uploads, setUploads] = useState<FacebookUpload[]>([]);
-  const [session, setSession] = useState<FacebookSession>({});
-  const [error, setError] = useState('');
+  const {data,error,refresh}=useFacebookWorkspace();
+  const config=data?.config;const session=data?.session||config?.session||{};
+  const automatic=data?.autopilot;const uploads=data?.uploads;const productions=data?.productions;
   const [niche, setNiche] = useState('life_story');
   const [sourceMode, setSourceMode] = useState('file');
   const [url, setUrl] = useState('');
@@ -23,30 +21,18 @@ export function FacebookWorkspace() {
   const [rights, setRights] = useState('owned');
   const [evidence, setEvidence] = useState('');
   const [perspective, setPerspective] = useState('');
-  const [reprocess, setReprocess] = useState(false);
   const [max, setMax] = useState(38);
   const [count, setCount] = useState(1);
   const [busy, setBusy] = useState('');
+  const busyRef=useRef(false);
   const [audits, setAudits] = useState<Record<string,FacebookQC>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [remoteUrls, setRemoteUrls] = useState<Record<string,string>>({});
-  const refresh = useCallback(async () => {
-    try {
-      const [settings, jobs, posts] = await Promise.all([
-        facebookRequest<FacebookConfig>('facebook/config'),
-        facebookRequest<FacebookProduction[]>('facebook/jobs'),
-        facebookRequest<FacebookUpload[]>('facebook/uploads'),
-      ]);
-      setConfig(settings); setSession(settings.session); setProductions(jobs); setUploads(posts); setError('');
-    } catch (reason) {setError(reason instanceof Error ? reason.message : 'Status Facebook belum tersedia.');}
-  }, []);
-  useEffect(() => {void refresh(); const timer = setInterval(() => {void refresh();}, 10_000); return () => clearInterval(timer);}, [refresh]);
-  const sessionChanged = useCallback((value: FacebookSession) => setSession(value), []);
   const perform = async (key: string, action: () => Promise<unknown>) => {
-    setBusy(key);
+    if(busyRef.current)return;busyRef.current=true;setBusy(key);
     try {await action(); await refresh();}
     catch (reason) {toast.error(reason instanceof Error ? reason.message : 'Tindakan belum berhasil.');}
-    finally {setBusy('');}
+    finally {busyRef.current=false;setBusy('');}
   };
   const create = (event: FormEvent) => {
     event.preventDefault();
@@ -55,33 +41,40 @@ export function FacebookWorkspace() {
       const uploaded = sourceMode === 'file' && file ? await uploadVideo(file) : null;
       await facebookRequest('facebook/jobs', {url: sourceMode === 'url' ? url : '', source_file: uploaded?.source_file || '',
         niche, max_duration:max, top:count, rights, rights_evidence:evidence, creator_perspective:perspective,
-        allow_reprocess_source:reprocess});
+        allow_reprocess_source:false});
       toast.success('Produksi Facebook masuk antrean.');
     });
   };
   const selected = config?.niches.find(item => item.key === niche);
-  const published = uploads.filter(item => (item.status === 'completed' && item.upload_confirmed && item.video_url)
-    // A submitted Story whose remote identity can no longer be proven was
-    // closed locally without replaying it. Keep it out of the pending queue.
-    || (item.kind === 'story' && item.recovery_status === 'skipped' && item.status === 'needs_review' && item.submission_started));
-  const pendingProductions = productions.map(production => ({...production, job: {...production.job,
-    clips: production.job.clips.filter(clip => !published.some(post => post.job_id === production.job.id && post.clip_url === clip.url))}}))
-    .filter(({job}) => job.clips.length || ['queued','running'].includes(job.status));
-  const freedBytes = published.reduce((sum, post) => sum + (post.local_cleanup?.freed_bytes || 0), 0);
-  const cleanStorage = () => void perform('cleanup', async () => {
-    const result = await facebookRequest<{freed_bytes:number; deferred:number; errors:unknown[]}>('facebook/storage/cleanup', {});
-    if (result.errors.length) toast.error('Sebagian file belum dapat dibersihkan. Coba lagi nanti.');
-    else if (result.freed_bytes) toast.success(`${(result.freed_bytes / 1024 / 1024).toLocaleString('id-ID', {maximumFractionDigits:1})} MB dibersihkan.`);
-    else toast.success(result.deferred ? 'File yang masih diperlukan proses tetap disimpan.' : 'Storage bersih. Tidak ada hasil terunggah yang perlu dihapus.');
-  });
+  const uploadIndex=useMemo(()=>facebookUploadIndex(uploads||[]),[uploads]);
+  const pendingProductions=useMemo(()=>pendingFacebookProductions(productions||[],uploadIndex),[productions,uploadIndex]);
+  const represented=new Set(pendingProductions.flatMap(({job})=>job.clips.map(clip=>{
+    const key=facebookClipKey(job.id,clip.url);return (uploadIndex.byClip.get(key)||uploadIndex.byHash.get(audits[key]?.sha256||''))?.id;
+  })));
+  const orphanUploads=uploadIndex.rows.filter(post=>!represented.has(post.id)&&!confirmedFacebookUpload(post)&&post.recovery_status!=='skipped'&&['queued','running','needs_review','failed'].includes(post.status));
+  const active=automatic?.active;
+  const standalone=active&&!pendingProductions.some(({job})=>job.id===active.job_id);
+  const waiting=pendingProductions.length+orphanUploads.length+(standalone?1:0);
+  const enabled=automatic?.config.enabled;
+  const toggle=()=>void perform('toggle',()=>facebookRequest('facebook/autopilot',{enabled:!enabled}));
+  const accountCheck=(login=false)=>void perform('session',()=>facebookRequest(login?'social/login':'facebook/session/check',{}));
+  const uploadStatus=(post:FacebookUpload)=><div className="fbPost" role="status"><strong>{confirmedFacebookUpload(post)?`${post.kind==='story'?'Cerita':'Reel'} terkonfirmasi`:post.recovery_status==='skipped'?'Dilewati; hasil belum terverifikasi':statusLabel[post.status]}</strong><p>{post.message}</p>
+    {post.video_url&&post.upload_confirmed?<a href={post.video_url} target="_blank" rel="noreferrer">Lihat {post.kind==='story'?'Cerita':'Reel'} ↗</a>:null}
+    {post.can_retry===true?<button type="button" className="uiButton" disabled={!!busy} onClick={()=>void perform(`retry:${post.id}`,()=>facebookRequest(`facebook/uploads/${post.id}/retry`,{}))}>Ulangi proses sebelum Post</button>:post.status==='failed'?<p className="fbHint">{post.retry_block_reason||'Perbarui status upload sebelum mencoba lagi.'}</p>:null}
+    {post.status==='needs_review'?<div className="fbReconcile"><label>Permalink {post.kind==='story'?'Cerita':'Reel'} yang sudah diposting<input type="url" value={remoteUrls[post.id]||''} placeholder={post.kind==='story'?'https://www.facebook.com/stories/…/':'https://www.facebook.com/reel/…/'} onChange={event=>setRemoteUrls(previous=>({...previous,[post.id]:event.target.value}))}/></label><button type="button" className="uiButton" disabled={!!busy||!remoteUrls[post.id]} onClick={()=>void perform(`verify:${post.id}`,()=>facebookRequest(`facebook/uploads/${post.id}/verify-remote`,{video_url:remoteUrls[post.id]}))}>Cocokkan hasil posting</button></div>:null}
+  </div>;
   return <div className="fbWorkspace">
     <div className="fbIntro"><div><span className="fbEyebrow"><Facebook size={15}/> FACEBOOK STUDIO</span>
-      <h1>Ruang untuk karya berikutnya.</h1><p>Buat video, pantau proses, dan upload ke Facebook.</p></div>
-      <a className="uiButton" href="https://www.facebook.com/" target="_blank" rel="noreferrer">Buka Facebook ↗</a></div>
-    <div className="fbControlGrid"><FacebookAutopilotPanel/><FacebookConnection onChange={sessionChanged}/></div>
-    <FacebookStudioPanel/>
+      <h1>Buat dan upload video.</h1><p>Satu antrean untuk produksi, pemeriksaan, dan publikasi.</p></div>
+      <div className={`fbAccountState ${session.account_verified?'isReady':''}`}><ShieldCheck size={16}/><span>{session.account_verified?'Akun terhubung':!config?'Memuat akun…':'Periksa koneksi akun'}</span>
+        <button className="uiButton" type="button" disabled={!!busy||!config} aria-label="Periksa sesi Facebook" onClick={()=>accountCheck()}>{busy==='session'?<Loader2 size={15} className="spin"/>:<RefreshCw size={15}/>}</button>
+        {config&&!session.account_verified?<button className="uiButton" type="button" disabled={!!busy} onClick={()=>accountCheck(true)}><LogIn size={15}/> Login akun</button>:null}</div></div>
+    <div className="fbScheduleBar"><span className={`fbAutoLive ${enabled&&automatic?.scheduler_running?'isRunning':''}`}><span className="fbStatusDot"/>{!automatic?'Memuat otomasi…':enabled&&automatic.scheduler_running?'Otomasi aktif':enabled?'Worker belum siap':'Otomasi dijeda'}</span>
+      <span className="fbScheduleTime"><Clock3 size={15}/>{automatic?.next_slot?`${automatic.next_slot.kind==='story'?'Cerita':'Reel'} terjadwal · ${new Date(automatic.next_slot.due_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} WIB`:'Menunggu jadwal'}</span>
+      <button className="uiButton" type="button" disabled={!!busy||!automatic} onClick={toggle}>{enabled?<CirclePause size={15}/>:<Play size={15}/>}{enabled?'Jeda otomasi':'Lanjutkan otomasi'}</button></div>
     {error ? <p role="alert" className="fbError">{error}</p> : null}
-    <div className="fbColumns">
+    <div className="fbBuildGrid"><div className="fbCreationColumn">
+      <FacebookAutopilotPanel data={automatic||null} styles={config?.story_styles||[]} onRefresh={refresh}/>
       <details className="fbManual" id="facebook-manual"><summary><span className="fbManualIcon"><Upload size={18}/></span><span><strong>Gunakan video sendiri</strong><small>Potong rekaman menjadi Reel siap upload</small></span><ChevronRight size={17}/></summary>
       <form className="fbComposer" id="facebook-composer" onSubmit={create}>
         <header><Clapperboard size={19}/><h2>Produksi khusus Facebook</h2></header>
@@ -96,22 +89,22 @@ export function FacebookWorkspace() {
         <label>Hak video dan audio<select value={rights} onChange={event => setRights(event.target.value)}><option value="owned">Rekaman milik sendiri</option><option value="permission_no_credit">Izin penggunaan tanpa atribusi publik</option></select></label>
         <label>Bukti hak penggunaan<textarea required minLength={20} value={evidence} onChange={event => setEvidence(event.target.value)} placeholder="Jelaskan kepemilikan rekaman dan audio, atau referensi izin pemilik (minimal 6 kata)." rows={3}/></label>
         <label>Sudut pandang editor <span className="fbOptional">opsional</span><textarea value={perspective} onChange={event => setPerspective(event.target.value)} rows={2} placeholder="Contoh: prioritaskan cara merapikan foto dan hasilnya."/></label>
-        {sourceMode === 'url' ? <label className="fbCheck"><input type="checkbox" checked={reprocess} onChange={event => setReprocess(event.target.checked)}/> Saya mengizinkan proses ulang jika video sudah pernah dipakai.</label> : null}
         <p className="fbHint">Caption publik tanpa sumber. Materi yang mewajibkan kredit perlu izin terpisah. Data asal tetap tersimpan untuk pemeriksaan.</p>
         <button className="uiButton uiButton--primary fbSubmit" disabled={!!busy || !config} type="submit">{busy === 'create' ? <Loader2 size={17} className="spin"/> : <Clapperboard size={17}/>} {busy === 'create' ? 'Menyiapkan produksi…' : 'Buat clip Facebook'}</button>
-      </form></details>
+      </form></details></div>
       <section className="fbResults" aria-label="Antrean produksi dan upload Facebook">
-        <header className="fbResultsHeading"><div><h2>Antrean produksi & upload</h2><p>{!config ? 'Memuat antrean…' : pendingProductions.length ? `${pendingProductions.length} produksi perlu dipantau` : 'Semua proses sudah ditangani'}</p></div><button className="uiButton" onClick={() => void refresh()} type="button" aria-label="Perbarui hasil Facebook"><RefreshCw size={15}/></button></header>
-        {config && !error && !pendingProductions.length ? <div className="fbEmpty"><CheckCircle2 size={28}/><h3>Antrean bersih.</h3><p>Produksi baru akan muncul di sini. Hasil yang sudah terunggah tidak menumpuk di halaman ini.</p></div> : null}
+        <header className="fbResultsHeading"><div><h2>Antrean produksi & upload</h2><p>{!config?'Memuat antrean…':waiting?`${waiting} pekerjaan perlu dipantau`:'Belum ada pekerjaan dalam antrean'}</p></div><button className="uiButton" onClick={() => void refresh()} type="button" aria-label="Perbarui antrean Facebook"><RefreshCw size={15}/></button></header>
+        {config&&!error&&!waiting?<div className="fbEmpty"><CheckCircle2 size={28}/><h3>Siap untuk video berikutnya.</h3><p>Buat video baru atau tunggu produksi terjadwal. Progres dan hasil siap upload tampil di sini.</p></div>:null}
+        {standalone?<article className="fbProduction"><header><div><span className="fbState">{statusLabel[active.status]||active.status}</span><h3>{active.title||'Menyiapkan video'}</h3></div></header><div className="fbProgress"><progress value={active.progress_percent||0} max={100}/><span>{active.message||'Menunggu worker…'}</span></div></article>:null}
         {pendingProductions.map(({job,results}) => <article className="fbProduction" key={job.id}>
           <header><div><span className={`fbState is-${job.status}`}>{job.status === 'completed' ? 'Render selesai · menunggu publikasi' : statusLabel[job.status] || job.status}</span><h3>{job.source_title || `Produksi Facebook · ${job.id.slice(0,8)}`}</h3></div><small>{new Date(job.created_at).toLocaleDateString('id-ID', {timeZone:'Asia/Jakarta'})}</small></header>
           {['queued','running'].includes(job.status) ? <div className="fbProgress" aria-live="polite"><progress value={job.progress_percent || 0} max={100}/><span>{job.progress_detail || 'Menunggu worker…'}</span><button type="button" disabled={!!busy} onClick={() => void perform(job.id, () => cancelJob(job.id))}>Batalkan produksi</button></div> : null}
           {job.error ? <details className="fbFailureDetail"><summary>Lihat kendala produksi</summary><p className="fbError">{job.error}</p></details> : null}
           {job.clips.map(clip => {
-            const key = `${job.id}:${clip.url}`;
+            const key = facebookClipKey(job.id,clip.url);
             const caption = results.find(result => result.clip_url === clip.url)?.caption || '';
-            const post = uploads.find(item => item.job_id === job.id && item.clip_url === clip.url);
             const audit = audits[key];
+            const post=uploadIndex.byClip.get(key)||(audit?.sha256?uploadIndex.byHash.get(audit.sha256):undefined);
             const automatic = !!job.request.facebook_autopilot_key;
             return <div className="fbResult" key={clip.url}>
               <div className="fbPreview">{expanded[key] ? <video controls playsInline preload="none" poster={clip.thumbnail_url ? mediaUrl(clip.thumbnail_url) : undefined} src={mediaUrl(clip.url)} aria-label={`Preview ${clip.title || clip.name}`}/> : null}<button className="uiButton" type="button" aria-expanded={!!expanded[key]} onClick={() => setExpanded(previous => ({...previous, [key]: !previous[key]}))}><Film size={16}/>{expanded[key] ? 'Tutup preview' : 'Tonton preview'}</button></div>
@@ -123,14 +116,12 @@ export function FacebookWorkspace() {
                   <button className="uiButton uiButton--primary" type="button" disabled={!!busy || !!post || audit?.decision !== 'PASS_UPLOAD' || !session.account_verified || !!error} onClick={() => void perform(`post:${key}`, () => facebookRequest('facebook/uploads',{job_id:job.id,clip_url:clip.url}))}><Facebook size={15}/> Upload Reel publik</button></div></>}
                 {audit ? <div className="fbAudit" role="status">{audit.decision === 'PASS_UPLOAD' ? <p><CheckCircle2 size={14}/> QC lulus; siap masuk antrean.</p> : <><strong>Ditahan untuk diperiksa</strong><ul>{audit.issues.map(issue => <li key={issue}>{issue}</li>)}</ul></>}</div> : !automatic ? <p className="fbHint">Tonton preview dan periksa QC sebelum upload.</p> : null}
                 {audit?.monetization ? <p className="fbHint"><strong>{audit.monetization.label}.</strong> {audit.monetization.message}</p> : null}
-                {post ? <div className="fbPost" role="status"><strong>{post.upload_confirmed ? `${post.kind==='story'?'Cerita':'Reel'} terkonfirmasi` : post.recovery_status==='skipped' ? 'Dilewati otomatis · belum dikirim' : statusLabel[post.status]}</strong><p>{post.message}</p>{post.video_url && post.upload_confirmed ? <a href={post.video_url} target="_blank" rel="noreferrer">Lihat {post.kind==='story'?'Cerita':'Reel'} ↗</a> : null}
-                  {post.can_retry === true ? <button type="button" className="uiButton" disabled={!!busy} onClick={() => void perform(`retry:${post.id}`, () => facebookRequest(`facebook/uploads/${post.id}/retry`,{}))}>Ulangi proses sebelum Post</button> : post.status === 'failed' ? <p className="fbHint">{post.retry_block_reason || 'Retry belum tersedia. Perbarui status upload.'}</p> : null}
-                  {post.status === 'needs_review' ? <div className="fbReconcile"><label>{post.kind === 'story' ? 'Permalink Cerita yang sudah diposting' : 'Permalink Reel yang sudah diposting'}<input type="url" value={remoteUrls[post.id] || ''} placeholder={post.kind === 'story' ? 'https://www.facebook.com/stories/…/' : 'https://www.facebook.com/reel/…/'} onChange={event => setRemoteUrls(previous => ({...previous,[post.id]:event.target.value}))}/></label><button type="button" className="uiButton" disabled={!!busy || !remoteUrls[post.id]} onClick={() => void perform(`verify:${post.id}`, () => facebookRequest(`facebook/uploads/${post.id}/verify-remote`, {video_url:remoteUrls[post.id]}))}>Cocokkan hasil remote</button></div> : null}</div> : null}
+                {post?uploadStatus(post):null}
               </div></div>;
           })}
         </article>)}
+        {orphanUploads.map(post=><article className="fbProduction" key={`upload:${post.id}`}><header><div><span className="fbState">Upload Facebook</span><h3>{post.title||post.clip_name||'Video menunggu pemeriksaan'}</h3></div></header><div className="fbUploadOnly">{uploadStatus(post)}</div></article>)}
       </section>
     </div>
-    <footer className="fbStorage"><HardDrive size={20}/><div><strong>Hasil terunggah dibersihkan otomatis</strong><p>{freedBytes ? `${(freedBytes / 1024 / 1024).toLocaleString('id-ID', {maximumFractionDigits:1})} MB telah dibebaskan. ` : ''}Video yang masih diproses atau menunggu pemeriksaan tetap tersedia.</p></div><button className="uiButton" disabled={!!busy || !config} onClick={cleanStorage} type="button">{busy === 'cleanup' ? <Loader2 size={15} className="spin"/> : <RefreshCw size={15}/>} Bersihkan sekarang</button></footer>
   </div>;
 }

@@ -508,6 +508,7 @@ export default function HomePage() {
   useEffect(() => {
     let refreshing = false;
     let cancelled = false;
+    if (studioView === "facebook") return;
     const refreshServerState = async () => {
       if (refreshing || document.hidden) return;
       refreshing = true;
@@ -545,24 +546,24 @@ export default function HomePage() {
       window.removeEventListener("focus", refreshServerState);
       document.removeEventListener("visibilitychange", refreshServerState);
     };
-  }, [loadCronSchedule, loadJobs, loadTikTokUploads, loadYouTubeUploads]);
+  }, [studioView, loadCronSchedule, loadJobs, loadTikTokUploads, loadYouTubeUploads]);
 
   useEffect(() => {
-    if (!hasActiveHistoryJobs) return;
+    if (studioView === "facebook" || !hasActiveHistoryJobs) return;
     const poll = createPollingTask(async () => { await loadJobs(); }, () => !document.hidden);
     const interval = window.setInterval(poll.run, 4_000);
     return () => {
       poll.stop();
       window.clearInterval(interval);
     };
-  }, [hasActiveHistoryJobs, loadJobs]);
+  }, [studioView, hasActiveHistoryJobs, loadJobs]);
 
   useEffect(() => {
-    if (!hasActiveTikTokUpload) return;
+    if (studioView === "facebook" || !hasActiveTikTokUpload) return;
     const poll = createPollingTask(async () => { await loadTikTokUploads(); }, () => !document.hidden);
     const interval = window.setInterval(poll.run, 1500);
     return () => { poll.stop(); window.clearInterval(interval); };
-  }, [hasActiveTikTokUpload, loadTikTokUploads]);
+  }, [studioView, hasActiveTikTokUpload, loadTikTokUploads]);
 
   useEffect(() => {
     if (!isTikTokLoginActive) return;
@@ -643,7 +644,7 @@ export default function HomePage() {
   }, [activeJob, jobs]);
 
   useEffect(() => {
-    if (!hasActiveYouTubeUpload) return;
+    if (studioView === "facebook" || !hasActiveYouTubeUpload) return;
     const poll = createPollingTask(async (isCurrent) => {
       const result = await Promise.all([loadYouTubeUploads(), loadJobs()]).catch(() => null);
       if (!result || !isCurrent()) return;
@@ -686,7 +687,7 @@ export default function HomePage() {
     }, () => !document.hidden);
     const interval = window.setInterval(poll.run, JOB_POLL_INTERVAL_MS);
     return () => { poll.stop(); window.clearInterval(interval); };
-  }, [hasActiveYouTubeUpload, job?.id, loadJobs, loadYouTubeUploads]);
+  }, [studioView, hasActiveYouTubeUpload, job?.id, loadJobs, loadYouTubeUploads]);
 
   useEffect(() => () => {
     if (cleanupConfirmationTimer.current !== null) {
@@ -707,7 +708,7 @@ export default function HomePage() {
   }, [job]);
 
   useEffect(() => {
-    if (!activeJobId || !isTrackedJobBusy) return;
+    if (studioView === "facebook" || !activeJobId || !isTrackedJobBusy) return;
 
     const poll = createPollingTask(async (isCurrent) => {
       const nextJob = await getJob(activeJobId);
@@ -722,7 +723,7 @@ export default function HomePage() {
     const interval = window.setInterval(poll.run, ACTIVE_JOB_POLL_INTERVAL_MS);
 
     return () => { poll.stop(); window.clearInterval(interval); };
-  }, [activeJobId, isTrackedJobBusy, loadJobs]);
+  }, [studioView, activeJobId, isTrackedJobBusy, loadJobs]);
 
   useEffect(() => {
     if (!activeJobId || !isTrackedJobBusy) return;

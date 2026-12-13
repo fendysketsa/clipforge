@@ -1,0 +1,60 @@
+{
+  "base": "http://127.0.0.1:3101",
+  "layout": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "columns": "444.797px 667.203px",
+      "workspaceHeight": 801.34375,
+      "primaryHeight": 44,
+      "obsoletePanels": 0,
+      "videosLoaded": 0,
+      "pageTitle": "Buat dan upload video."
+    },
+    {
+      "width": 1280,
+      "overflow": false,
+      "columns": "380.797px 571.203px",
+      "workspaceHeight": 796.546875,
+      "primaryHeight": 44,
+      "obsoletePanels": 0,
+      "videosLoaded": 0,
+      "pageTitle": "Buat dan upload video."
+    },
+    {
+      "width": 1024,
+      "overflow": false,
+      "columns": "744px",
+      "workspaceHeight": 1097.015625,
+      "primaryHeight": 44,
+      "obsoletePanels": 0,
+      "videosLoaded": 0,
+      "pageTitle": "Buat dan upload video."
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "columns": "354px",
+      "workspaceHeight": 1156.703125,
+      "primaryHeight": 44,
+      "obsoletePanels": 0,
+      "videosLoaded": 0,
+      "pageTitle": "Buat dan upload video."
+    },
+    {
+      "width": 320,
+      "overflow": false,
+      "columns": "294px",
+      "workspaceHeight": 1266.265625,
+      "primaryHeight": 44,
+      "obsoletePanels": 0,
+      "videosLoaded": 0,
+      "pageTitle": "Buat dan upload video."
+    }
+  ],
+  "facebook_requests": [
+    "http://127.0.0.1:8010/api/facebook/workspace?include_config=true"
+  ],
+  "errors": [],
+  "writes": []
+}

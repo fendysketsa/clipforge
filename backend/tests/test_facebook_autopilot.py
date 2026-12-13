@@ -200,10 +200,12 @@ def test_requested_original_is_idempotent_and_never_reopens_dropped_source(runne
     store.data['autopilot_runs'][key]['status']='dropped'
     first=worker.request_original('a'*32,'group')
     store.data['autopilot_runs'][first['key']]['status']='dropped'
-    repeated=worker.request_original('a'*32,'copy')
+    repeated=worker.request_original('a'*32,'group')
     assert repeated['job_id']==first['job_id'] and repeated['topic']=='group'
     assert repeated['status']=='dropped'
     assert first['content_seed']!=store.data['autopilot_runs'][key]['content_seed']
+    with pytest.raises(ValueError,match='Identitas permintaan'):
+        worker.request_original('a'*32,'copy')
 
 
 def test_new_custom_topic_enters_directed_production_without_replacing_old_runs(runner):
@@ -213,6 +215,18 @@ def test_new_custom_topic_enters_directed_production_without_replacing_old_runs(
     assert result['production_version']==originals.production.CURRENT_VERSION
     assert result['custom_topic']=='berbagi buku dengan teman di sekolah'
     assert 'production_version' not in store.data['autopilot_runs'][key]
+
+
+def test_repeated_build_returns_reserved_identity_even_while_worker_is_busy(runner):
+    worker,store,key,_=runner
+    store.data['autopilot_runs'][key]['status']='dropped'
+    first=worker.request_original('d'*32,'group')
+    count=len(store.data['autopilot_runs'])
+    with worker.lock:
+        assert worker.request_original('d'*32,'group')['job_id']==first['job_id']
+        with pytest.raises(ValueError,match='Identitas permintaan'):
+            worker.request_original('d'*32,'copy')
+    assert len(store.data['autopilot_runs'])==count
 
 
 def test_requested_original_preserves_active_and_recent_upload_holds(runner):
@@ -493,7 +507,7 @@ def test_requested_education_series_reaches_owned_worker_without_replacing_qc_or
     store.data['autopilot_runs'][key]['status']='dropped'
     record=worker.request_original('f'*32,'count_objects','kids_basics')
     assert record['series']=='kids_basics'
-    repeated=worker.request_original('f'*32,'plant_growth','nature')
+    repeated=worker.request_original('f'*32,'count_objects','kids_basics')
     assert repeated['job_id']==record['job_id'] and repeated['series']=='kids_basics'
     monkeypatch.setattr(originals,'audit',lambda *a,**k:dict(status='pending',message='QC unavailable',audit=None))
     worker.process(record['key'])

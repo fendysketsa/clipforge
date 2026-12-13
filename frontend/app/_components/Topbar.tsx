@@ -74,13 +74,13 @@ export function Topbar({ isRefreshing = false, onRefresh, activePage = "workspac
       <span className="studioTopbarContext">Workspace <ChevronRight size={13} /> <strong>{navigation.find(item => item.key === selected)?.label}</strong></span>
       <span className="studioTopbarClock" suppressHydrationWarning aria-label={`Waktu Jakarta ${clockText}`}><i />{clockText}<small>WIB</small></span>
       <div className="studioTopbarActions">
-        {onToggleCron ? <button type="button" className={`studioCronToggle${cronSchedule?.enabled ? " isOn" : ""}`}
+        {onToggleCron && selected !== "facebook" ? <button type="button" className={`studioCronToggle${cronSchedule?.enabled ? " isOn" : ""}`}
           onClick={onToggleCron} disabled={isTogglingCron || !cronSchedule}
           aria-pressed={Boolean(cronSchedule?.enabled)} title={cronSchedule?.message || "Membaca status cron"}>
           {isTogglingCron ? <Loader2 size={14} className="spin" /> : <Power size={14} />}
           <span>{!cronSchedule ? "Memuat cron" : `Cron ${cronSchedule.enabled ? "aktif" : "dijeda"}`}</span>
         </button> : null}
-        {onRefresh ? <button className="studioSync" type="button" onClick={onRefresh} disabled={isRefreshing}
+        {onRefresh ? <button className="studioSync" type="button" onClick={()=>{if(selected==='facebook')window.dispatchEvent(new Event('clipforge:facebook:refresh'));else onRefresh();}} disabled={selected!=='facebook'&&isRefreshing}
           aria-label="Sinkronkan data terbaru" title="Sinkronkan data terbaru">
           <RefreshCw size={16} className={isRefreshing ? "spin" : undefined} /><span>Sinkronkan</span>
         </button> : null}
@@ -101,7 +101,7 @@ export function Topbar({ isRefreshing = false, onRefresh, activePage = "workspac
       </nav>
       <div className="studioSidebarFooter">
         <span className="studioWorkspaceAvatar">CF</span><div><strong>ClipForge Studio</strong><span>Ruang kerja video Anda</span></div>
-        <a href="https://studio.youtube.com" target="_blank" rel="noreferrer" aria-label="Buka YouTube Studio" title="YouTube Studio"><ArrowUpRight size={17} /></a>
+        <a href={selected==='facebook'?'https://www.facebook.com/':'https://studio.youtube.com'} target="_blank" rel="noreferrer" aria-label={selected==='facebook'?'Buka Facebook':'Buka YouTube Studio'} title={selected==='facebook'?'Facebook':'YouTube Studio'}><ArrowUpRight size={17} /></a>
       </div>
     </aside>
   </>;

@@ -1,0 +1,91 @@
+{
+  "verified_at": "2026-12-12T21:17:00.217161+00:00",
+  "containers": {
+    "fendy-clipper-backend": {
+      "running": true,
+      "health": "healthy",
+      "restart_count": 0,
+      "image": "sha256:bda96d2d4ab4ce741cf54224d5da906a834fb983b98193d26d0c3c12a3ef9bdb"
+    },
+    "fendy-clipper-frontend": {
+      "running": true,
+      "health": "healthy",
+      "restart_count": 0,
+      "image": "sha256:73f6786dbb97a11bbff05d6b6438dc806f281f1a4b6608ef65ca196c45bb267d"
+    },
+    "fendy-clipper-telegram-bot": {
+      "running": true,
+      "health": "healthy",
+      "restart_count": 0,
+      "image": "sha256:bda96d2d4ab4ce741cf54224d5da906a834fb983b98193d26d0c3c12a3ef9bdb"
+    }
+  },
+  "health": {
+    "fendy-clipper-backend": "{\"healthy\": true, \"role\": \"backend\", \"release_id\": \"3f3e9817217d72294990d799df47ada1576d1ef5769ac5d7e45544f4e6a1e1c9\"}",
+    "fendy-clipper-frontend": "Frontend healthy: wVqKgvUo5Y_CimiFsNYlX",
+    "fendy-clipper-telegram-bot": "{\"healthy\": true, \"role\": \"telegram-bot\", \"release_id\": \"3f3e9817217d72294990d799df47ada1576d1ef5769ac5d7e45544f4e6a1e1c9\"}"
+  },
+  "source_backend_bot_release": "3f3e9817217d72294990d799df47ada1576d1ef5769ac5d7e45544f4e6a1e1c9",
+  "frontend": {
+    "schema": 1,
+    "build_id": "wVqKgvUo5Y_CimiFsNYlX",
+    "release_id": "48ffe21dae83100c97d421411683646672a6694e1aee4f9b7abeea1af30bbf6b",
+    "ui_verified": true
+  },
+  "api_health": "ok",
+  "protected_state_checks": {
+    "controls": true,
+    "persistent_directories": true,
+    "example_sha256": true,
+    "facebook_identity_sha256": true
+  },
+  "facebook": {
+    "config": {
+      "enabled": true,
+      "series": "topik",
+      "trends_enabled": true,
+      "render_style": "cinematic_3d",
+      "long_story_enabled": false,
+      "timezone": "Asia/Jakarta",
+      "reel_times": [
+        "11:30",
+        "18:30"
+      ]
+    },
+    "scheduler_running": true,
+    "trend_discovery_version": 1,
+    "engine": {
+      "engine": "cinematic_illustrated_film",
+      "motion_kind": "image_conditioned_3d_video",
+      "motion_version": 1,
+      "character_animation": true,
+      "available": null,
+      "graphics_finishing_version": 2
+    },
+    "message": "Menunggu jadwal berikutnya atau hasil proses yang sedang berjalan.",
+    "gateway": {
+      "ready": true,
+      "motion_verified": true,
+      "loaded_pipeline_sha256": "b116abc6fc0287db0ba13a9a80f9a5236facb5f1ccd11b3011b007b8b4eebed9",
+      "graphics_runtime_installed": true,
+      "model_files_present": true
+    },
+    "session": {
+      "status": "ready",
+      "account_verified": true,
+      "logged_in": true,
+      "checked_at": "2026-12-12T21:16:09.930396+00:00"
+    }
+  },
+  "youtube": {
+    "cron_enabled": false,
+    "control": {
+      "paused": true,
+      "automatic_resume": false,
+      "review_on": "2027-03-12"
+    },
+    "private_publication_gate": "Upload YouTube dijeda oleh operator untuk fokus produksi Facebook.",
+    "private_publication_blocked": true
+  },
+  "final_verified_at": "2026-12-12T21:20:35.291863+00:00"
+}

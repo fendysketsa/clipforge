@@ -1,6 +1,7 @@
 """One persisted Facebook production lane, owned by normal backend startup."""
 from datetime import datetime, timezone
 import json
+import hashlib
 import os
 from pathlib import Path
 import threading
@@ -40,19 +41,19 @@ class Runner:
         self.start_lock=threading.Lock()
         self.wakeup=threading.Event()
 
-    def state(self):
+    def state(self,include_catalogue=True):
         data=self.store()
         with data.lock:
             result=policy.snapshot(data.data.get('autopilot'),data.data.get('autopilot_runs',{}),
                 list(data.data['uploads'].values()),data.data.get('activity'),monetization=data.data.get('monetization'))
             result.update(scheduler_running=bool(self.thread and self.thread.is_alive()),
-                production_engine=production.capabilities(),
-                series_catalog=originals.series_catalogue(),
-                topic_bank=fiction.catalogue(),
-                story_styles=[dict(key=key,label=value['label'],description=value['concept'])
-                              for key,value in stories.STYLES.items() if key != 'horor_lucu'],
                 heartbeat=data.data.get('autopilot_heartbeat'),message=data.data.get('autopilot_message'),
                 activity_error=data.data.get('activity_error'))
+            if include_catalogue:
+                result.update(production_engine=production.capabilities(),
+                    series_catalog=originals.series_catalogue(),topic_bank=fiction.catalogue(),
+                    story_styles=[dict(key=key,label=value['label'],description=value['concept'])
+                                  for key,value in stories.STYLES.items() if key != 'horor_lucu'])
             return result
 
     def update(self,key,**values):
@@ -77,12 +78,23 @@ class Runner:
         """Reserve one new source; repeated HTTP requests keep the same identity."""
         key='requested:'+request_id
         data=self.store()
+        fingerprint=hashlib.sha256(json.dumps(dict(topic=topic,series=series,
+            custom_topic=custom_topic,style=style),sort_keys=True).encode()).hexdigest()
+        def existing():
+            row=data.data.setdefault('autopilot_runs',{}).get(key)
+            if row and row.get('request_fingerprint',fingerprint)!=fingerprint:
+                raise ValueError('Identitas permintaan sudah digunakan untuk video lain.')
+            return dict(row) if row else None
+        with data.lock:
+            if found:=existing():return found
         if not self.lock.acquire(blocking=False):
+            with data.lock:
+                if found:=existing():return found
             raise ValueError('Worker Facebook sedang bekerja; tunggu proses yang aktif.')
         try:
             with data.lock:
                 rows=data.data.setdefault('autopilot_runs',{})
-                if key in rows:return dict(rows[key])
+                if found:=existing():return found
                 if not self.enabled():raise ValueError('Aktifkan otomasi Facebook terlebih dahulu.')
                 if any(r.get('status') in policy.ACTIVE for r in rows.values()):
                     raise ValueError('Masih ada produksi atau unggahan yang harus diselesaikan.')
@@ -145,6 +157,7 @@ class Runner:
                     status='reserved',job_id=uuid.uuid4().hex,created_at=now(),updated_at=now(),
                     progress_percent=0,message='Reel cerita topik baru dicatat; menunggu worker Facebook.'
                     if plan.get('story') else 'Reel animasi baru dicatat; menunggu worker Facebook.')
+                row['request_fingerprint']=fingerprint
                 rows[key]=row;data.save()
                 return dict(row)
         finally:self.lock.release()

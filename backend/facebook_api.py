@@ -161,7 +161,7 @@ def install(app, api):
         with data.lock:
             planned=data.data.get('autopilot_runs',{}).get(job.request.facebook_autopilot_key) or {}
         if fiction.retired(planned) or fiction.retired(clip.title or job.source_title or ''):
-            issues.append('Tema Pak RT/pocong/ronda dinonaktifkan operator untuk publikasi berikutnya.')
+            issues.append('Tema Pak RT/ronda dinonaktifkan operator untuk publikasi berikutnya.')
         if job.request.target_platform != 'facebook':
             issues.append('Hanya render khusus Facebook yang dapat diunggah di ruang ini.')
         if job.status != 'completed':
@@ -233,6 +233,13 @@ def install(app, api):
                     time.sleep(min(600, remaining))
                 with data.lock:
                     if data.data['uploads'][identifier]['status'] != 'queued':return
+                    duplicate=next((other for key,other in data.data['uploads'].items()
+                        if key!=identifier and row.get('sha256') and other.get('sha256')==row['sha256']
+                        and (other.get('upload_confirmed') or other.get('submission_started') or other.get('video_url'))),None)
+                    if duplicate:
+                        data.update(identifier,status='needs_review',duplicate_of=duplicate['id'],
+                            message='Video yang sama sudah atau mungkin telah dikirim. Upload duplikat ditahan; cocokkan posting yang tersimpan.',finished_at=now())
+                        return
                 job, clip, _ = api.find_job_clip(row['job_id'], row['clip_url'])
                 audit = qc(job, clip)
                 if row.get('kind')=='story' and (audit.get('encoded_duration_seconds') or 0)>55:
@@ -258,11 +265,20 @@ def install(app, api):
                 data.update(identifier, status='needs_review' if attempted else 'failed',
                             message=str(exc)[:500], finished_at=now())
 
-    @app.get('/api/facebook/config')
-    def config():
+    def workspace_config():
         data = store()
         with data.lock:
             status = dict(data.data.get('session') or {})
+        return dict(version=strategy.VERSION,target_email=browser.TARGET_EMAIL,
+            target_seconds=120,max_seconds=130,shared_browser=api.social_browser_is_shared(),session=status,
+            niches=[{'key':key,**value} for key,value in strategy.NICHES.items()],
+            story_styles=[dict(key=key,label=value['label'],description=value['concept'])
+                          for key,value in stories.STYLES.items() if key!='horor_lucu'],
+            login_note='Facebook memerlukan sesi akun terverifikasi dan dapat meminta login ulang.')
+
+    @app.get('/api/facebook/config')
+    def config():
+        status=workspace_config()['session']
         return {'version': strategy.VERSION, 'monetization_version': monetization.VERSION,
                 'autopilot_version': facebook_autopilot.VERSION, 'activity_version': activity.VERSION,
                 'background_browser_policy': 'on_demand',
@@ -573,6 +589,23 @@ def install(app, api):
     @app.get('/api/facebook/autopilot')
     def autopilot_status():
         return runner.state()
+
+    @app.get('/api/facebook/workspace')
+    def workspace(include_config: bool = False):
+        """One read-only refresh for the creation/upload screen.
+
+        Keep permanent upload evidence on disk. Static catalogues and Studio
+        earnings are unnecessary in the frequently refreshed work queue.
+        """
+        automatic=runner.state(include_catalogue=False)
+        for key in ('series_catalog','topic_bank','story_styles','production_engine','activity','bonus_priority'):
+            automatic.pop(key,None)
+        result=dict(productions=list_jobs(),uploads=uploads(),autopilot=automatic)
+        if include_config:
+            result['config']=workspace_config()
+        else:
+            with store().lock:result['session']=dict(store().data.get('session') or {})
+        return result
 
     @app.get('/api/facebook/trends')
     def trends_status():
