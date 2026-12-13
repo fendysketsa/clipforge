@@ -1,13 +1,6 @@
-.git
-.gitignore
-**/__pycache__
-**/.venv
-**/.next
-**/node_modules
-**/.env
-/outputs/
-backend/outputs
-backend/jobs.json
-reports/
-productions/
-frontend/bun.lock
+# The root is only the optional dependency-cache context. Application contexts
+# have their own ignore files; never send persisted accounts or media here.
+**
+!.build-cache/
+!.build-cache/wheels/
+!.build-cache/wheels/**

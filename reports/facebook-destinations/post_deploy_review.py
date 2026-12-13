@@ -17,7 +17,10 @@ def save(name,data):
 print('Waiting for all three rebuilt services to be healthy before review/pruning.',flush=True)
 started=time.monotonic()
 while not healthy():
-    if time.monotonic()-started>4*3600:raise TimeoutError('Deployment did not become healthy in four hours; no success claimed.')
+    log=(OUT/'deploy.log').read_text(errors='replace')
+    if 'failed to solve:' in log or 'dependency failed to start:' in log:
+        raise RuntimeError('The deployment command failed; no activation success claimed.')
+    if time.monotonic()-started>12*3600:raise TimeoutError('Deployment did not become healthy in twelve hours; no success claimed.')
     time.sleep(20)
 print('Services healthy; checking persisted state, installed sources, and served frontend.',flush=True)
 with (OUT/'verification-output.log').open('w') as log:

@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 import json,time,subprocess
 root=Path(__file__).resolve().parent
-for sample in range(100):
+for sample in range(1000):
     archives=[];seen=set()
     for proc in Path('/proc').iterdir():
         if not proc.name.isdigit():continue
@@ -28,4 +28,6 @@ for sample in range(100):
     row=dict(at=datetime.now(timezone.utc).isoformat(),archives=archives,builder=stats.stdout.strip(),latest_log=next((line.strip() for line in reversed(lines) if line.strip()),'')[:450])
     with (root/'build-observations.jsonl').open('a') as output:output.write(json.dumps(row)+'\n')
     print(json.dumps(row),flush=True)
+    if (root/'deployment-verification.json').exists() or 'failed to solve:' in '\n'.join(lines[-40:]):
+        break
     time.sleep(45)

@@ -15,6 +15,7 @@ WORKDIR /app
 
 ARG DENO_VERSION=2.5.5
 COPY build_download.py /usr/local/bin/clipforge-build-download.py
+COPY build_wheel_cache.py /usr/local/bin/clipforge-build-wheel-cache.py
 
 COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
@@ -87,20 +88,27 @@ COPY requirements.txt requirements-gpu.txt ./
 # Keep downloads outside image layers. Resume transiently interrupted wheels;
 # never ignore a failed installation or skip the image's readiness checks.
 RUN --mount=type=cache,id=clipforge-pip,target=/root/.cache/pip,sharing=locked \
+    --mount=type=bind,from=dependency-cache,target=/build-download-cache,ro \
     unset PIP_NO_CACHE_DIR \
-    && python -m pip install --timeout 120 --retries 5 --upgrade pip==26.3 \
-    && python -m pip install --timeout 120 --retries 5 --resume-retries 5 -r requirements-gpu.txt \
-    && python -m pip check
+    && python /usr/local/bin/clipforge-build-wheel-cache.py /build-download-cache/.build-cache/wheels /tmp/verified-build-wheels \
+    && python -m pip install --find-links=/tmp/verified-build-wheels --timeout 120 --retries 10 --upgrade pip==26.3 \
+    && python -m pip install --find-links=/tmp/verified-build-wheels --timeout 120 --retries 10 --resume-retries 25 -r requirements-gpu.txt \
+    && python -m pip check \
+    && rm -rf /tmp/verified-build-wheels
 
 # Free local neural tools are isolated from CTranslate2 and backend dependencies.
 # Public checkpoints are cached on /app/data by normal first use, with no paid API.
 COPY requirements-free-animation.txt /tmp/requirements-free-animation.txt
 RUN --mount=type=cache,id=clipforge-pip,target=/root/.cache/pip,sharing=locked \
+    --mount=type=bind,from=dependency-cache,target=/build-download-cache,ro \
     unset PIP_NO_CACHE_DIR \
+    && python /usr/local/bin/clipforge-build-wheel-cache.py /build-download-cache/.build-cache/wheels /tmp/verified-build-wheels \
     && python -m venv /opt/free-animation \
-    && /opt/free-animation/bin/pip install --timeout 120 --retries 5 --upgrade pip==26.3 \
-    && /opt/free-animation/bin/pip install --timeout 120 --retries 5 --resume-retries 5 -r /tmp/requirements-free-animation.txt \
-    && /opt/free-animation/bin/pip check
+    && /opt/free-animation/bin/pip install --find-links=/tmp/verified-build-wheels --timeout 120 --retries 10 --upgrade pip==26.3 \
+    && /opt/free-animation/bin/pip install --index-url https://download.pytorch.org/whl/cu128 --find-links=/tmp/verified-build-wheels --timeout 120 --retries 10 --resume-retries 25 torch==2.8.0 torchvision==0.23.0 \
+    && /opt/free-animation/bin/pip install --find-links=/tmp/verified-build-wheels --timeout 120 --retries 10 --resume-retries 25 -r /tmp/requirements-free-animation.txt \
+    && /opt/free-animation/bin/pip check \
+    && rm -rf /tmp/verified-build-wheels
 ENV FREE_ANIMATION_PYTHON=/opt/free-animation/bin/python
 
 RUN python -m playwright install --with-deps chromium \

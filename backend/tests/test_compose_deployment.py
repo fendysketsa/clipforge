@@ -292,6 +292,7 @@ def test_compose_command_includes_all_readiness_gates_and_shared_bot_image(tmp_p
     assert result.returncode==0,result.stderr
     services=json.loads(result.stdout)['services']
     backend,frontend,bot=(services[name] for name in ('backend','frontend','telegram-bot'))
+    assert backend['build']['additional_contexts']['dependency-cache']==str(ROOT)
     for service, mode in ((backend, 'min'), (frontend, 'max')):
         cache = service['build']
         assert cache['cache_from'][0].startswith('type=local,src=./.build-cache/')

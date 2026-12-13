@@ -7,6 +7,8 @@ services:
     image: clipforge-backend:latest
     build:
       context: ./backend
+      additional_contexts:
+        dependency-cache: .
       # An OCI cache outside Docker's disposable builder cache survives the
       # required builder prune. Keep one generation, without accumulating blobs.
       cache_from:

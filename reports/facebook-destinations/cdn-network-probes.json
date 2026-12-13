@@ -1,0 +1,31 @@
+{
+  "asset": "nvidia_cudnn_cu12-9.29.0.40-py3-none-manylinux_2_27_x86_64.whl",
+  "sha256": "d9b9184290e7f9997bcd7ccaef4e992f7f736e0717755bbd6002afac611e97aa",
+  "probe_range_bytes": 1048576,
+  "results": [
+    {
+      "ip": "151.101.0.223",
+      "exit_code": 28,
+      "result": "206 45977 151.101.0.223",
+      "error": "curl: (28) Operation timed out after 12000 milliseconds with 551743 out of 1048576 bytes received\n"
+    },
+    {
+      "ip": "151.101.64.223",
+      "exit_code": 28,
+      "result": "206 44616 151.101.64.223",
+      "error": "curl: (28) Operation timed out after 12001 milliseconds with 535451 out of 1048576 bytes received\n"
+    },
+    {
+      "ip": "151.101.128.223",
+      "exit_code": 28,
+      "result": "206 50479 151.101.128.223",
+      "error": "curl: (28) Operation timed out after 12000 milliseconds with 605786 out of 1048576 bytes received\n"
+    },
+    {
+      "ip": "151.101.192.223",
+      "exit_code": 28,
+      "result": "206 69957 151.101.192.223",
+      "error": "curl: (28) Operation timed out after 12000 milliseconds with 839521 out of 1048576 bytes received\n"
+    }
+  ]
+}
