@@ -1,0 +1,32 @@
+{
+  "layouts": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "primaryHeight": 44
+    },
+    {
+      "width": 1280,
+      "overflow": false,
+      "primaryHeight": 44
+    },
+    {
+      "width": 1024,
+      "overflow": false,
+      "primaryHeight": 44
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "primaryHeight": 44
+    },
+    {
+      "width": 320,
+      "overflow": false,
+      "primaryHeight": 44
+    }
+  ],
+  "duplicate_click_single_request": true,
+  "target_survives_reload": true,
+  "errors": []
+}

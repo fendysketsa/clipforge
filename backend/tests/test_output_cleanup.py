@@ -76,3 +76,19 @@ def test_startup_orphan_cleanup_preserves_shared_storyboard_library(monkeypatch,
     monkeypatch.setattr(api, "youtube_uploads", {})
     api.cleanup_orphan_output_roots(min_age_seconds=60)
     assert image.read_bytes() == b"shared-story-input"
+
+
+def test_startup_preserves_standalone_deliveries_and_pending_facebook_media(monkeypatch,tmp_path):
+    import api
+    examples=['example-delivery','example-review','pending-facebook']
+    for name in examples:
+        folder=tmp_path/name;folder.mkdir();(folder/'video.mp4').write_bytes(b'keep')
+    (tmp_path/examples[0]/'delivery.json').write_text('{"publication_allowed":false}')
+    (tmp_path/examples[1]/'review.json').write_text('{"decision":"HOLD"}')
+    for path in [tmp_path,*tmp_path.rglob('*')]:os.utime(path,(time.time()-7200,)*2)
+    monkeypatch.setattr(api,'OUTPUTS_DIR',tmp_path)
+    monkeypatch.setattr(api,'jobs',{})
+    monkeypatch.setattr(api,'youtube_uploads',{})
+    monkeypatch.setattr(api,'facebook_output_urls',lambda:['/outputs/pending-facebook/video.mp4'],raising=False)
+    assert api.cleanup_orphan_output_roots(min_age_seconds=60)==0
+    assert all((tmp_path/name/'video.mp4').read_bytes()==b'keep' for name in examples)

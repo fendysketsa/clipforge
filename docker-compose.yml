@@ -632,6 +632,8 @@ services:
         condition: service_healthy
       frontend:
         condition: service_healthy
+      deployment-cache-cleanup:
+        condition: service_completed_successfully
     # Complete startup verification even with `up -d` (Compose >= 2.30).
     post_start:
       - command: ["python", "/app/deployment_runtime.py", "wait-ready"]
@@ -644,3 +646,29 @@ services:
     init: true
     stop_grace_period: 60s
     restart: unless-stopped
+
+  deployment-cache-cleanup:
+    # Selected automatically by the normal three-service up command. No daemon,
+    # network, credentials or Docker socket; only this fixed cache path is removed.
+    image: clipforge-backend:latest
+    container_name: fendy-clipper-deployment-cache-cleanup
+    entrypoint: ["python", "/app/deployment_cache_cleanup.py"]
+    command: []
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 16
+    mem_limit: 128m
+    volumes:
+      - .:/www/wwwroot/clipper/clipforge
+      - ./backend:/www/wwwroot/clipper/clipforge/backend:ro
+      - ./frontend:/www/wwwroot/clipper/clipforge/frontend:ro
+      - ./.git:/www/wwwroot/clipper/clipforge/.git:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    restart: "no"

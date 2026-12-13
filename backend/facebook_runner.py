@@ -20,6 +20,7 @@ import facebook_production as production
 import facebook_story_catalogue as fiction
 import facebook_storytelling as storytelling
 import facebook_trends
+import facebook_destinations as destinations
 
 
 def now():return datetime.now(timezone.utc).isoformat()
@@ -47,6 +48,7 @@ class Runner:
             result=policy.snapshot(data.data.get('autopilot'),data.data.get('autopilot_runs',{}),
                 list(data.data['uploads'].values()),data.data.get('activity'),monetization=data.data.get('monetization'))
             result.update(scheduler_running=bool(self.thread and self.thread.is_alive()),
+                destinations=destinations.status(data.data),
                 heartbeat=data.data.get('autopilot_heartbeat'),message=data.data.get('autopilot_message'),
                 activity_error=data.data.get('activity_error'))
             if include_catalogue:
@@ -74,12 +76,13 @@ class Runner:
         data=self.store()
         with data.lock:return policy.config(data.data.get('autopilot'))['enabled'] and not self.stop.is_set()
 
-    def request_original(self,request_id,topic=None,series=None,custom_topic=None,style=None):
+    def request_original(self,request_id,topic=None,series=None,custom_topic=None,style=None,destination_id=None):
         """Reserve one new source; repeated HTTP requests keep the same identity."""
         key='requested:'+request_id
         data=self.store()
-        fingerprint=hashlib.sha256(json.dumps(dict(topic=topic,series=series,
-            custom_topic=custom_topic,style=style),sort_keys=True).encode()).hexdigest()
+        intent=dict(topic=topic,series=series,custom_topic=custom_topic,style=style)
+        if destination_id is not None:intent['destination_id']=destination_id
+        fingerprint=hashlib.sha256(json.dumps(intent,sort_keys=True).encode()).hexdigest()
         def existing():
             row=data.data.setdefault('autopilot_runs',{}).get(key)
             if row and row.get('request_fingerprint',fingerprint)!=fingerprint:
@@ -96,11 +99,12 @@ class Runner:
                 rows=data.data.setdefault('autopilot_runs',{})
                 if found:=existing():return found
                 if not self.enabled():raise ValueError('Aktifkan otomasi Facebook terlebih dahulu.')
+                target=destinations.choose(data.data,destination_id)
                 if any(r.get('status') in policy.ACTIVE for r in rows.values()):
                     raise ValueError('Masih ada produksi atau unggahan yang harus diselesaikan.')
                 with api_job_capacity(self.api) as available:
                     if not available:raise ValueError('Menunggu kapasitas produksi; maksimal dua proses bersamaan.')
-                snapshot=data.data.get('monetization') or {}
+                snapshot=destinations.account_snapshot(data.data,target['id'])
                 if any((snapshot.get(k) or {}).get('state')=='restricted' for k in ('program','policy')):
                     raise ValueError('Pembatasan Facebook masih aktif; publikasi ditahan.')
                 if any(age(u.get('created_at'))<3*3600 for u in data.data['uploads'].values()):
@@ -128,7 +132,7 @@ class Runner:
                         if topic is not None and topic not in available:
                             raise ValueError('Topik tidak tersedia pada bank otomatis.')
                         if topic is None:
-                            picked=self.pick_story(seed, list(rows.values()))
+                            picked=self.pick_story(seed, list(rows.values()),target=target)
                             custom_topic=picked['text'];style=style or picked['style']
                         else:
                             custom_topic=topic
@@ -158,6 +162,7 @@ class Runner:
                     progress_percent=0,message='Reel cerita topik baru dicatat; menunggu worker Facebook.'
                     if plan.get('story') else 'Reel animasi baru dicatat; menunggu worker Facebook.')
                 row['request_fingerprint']=fingerprint
+                destinations.reserve(data.data,row,target)
                 rows[key]=row;data.save()
                 return dict(row)
         finally:self.lock.release()
@@ -261,13 +266,15 @@ class Runner:
                 if any(row.get(key)!=value for key,value in values.items()):row.update(values);changed=True
             if changed:data.save()
 
-    def pick_story(self, seed, history):
+    def pick_story(self, seed, history, *, target=None):
         data=self.store()
         with data.lock:settings=policy.config(data.data.get('autopilot'))
         if settings['trends_enabled']:
             snapshot=facebook_trends.refresh(self.api.JOBS_PATH.parent/'facebook_trends.json')
             return facebook_trends.choose(seed,sorted(history,key=lambda r:r.get('created_at','')),
-                snapshot,originals.director_config(),render_style=settings['render_style'])
+                snapshot,originals.director_config(),render_style=settings['render_style'],
+                allowed_themes=target['theme_keys'] if target and (target['id']!='main' or
+                    (data.data.get('destination_rotation') or {}).get('enabled')) else None)
         try:return fiction.choose(seed, history)
         except ValueError:return fiction.choose(seed, history, originals.director_config())
 
@@ -309,6 +316,7 @@ class Runner:
     def process(self,key):
         api=self.api;data=self.store()
         with data.lock:row=dict(data.data['autopilot_runs'][key])
+        with data.lock:destinations.row_destination(data.data,row)
         if fiction.retired(row):
             self.retire_unwanted()
             return
@@ -457,22 +465,29 @@ class Runner:
             if not completed:api.set_job(job_id,status='failed',finished_at=now(),error=message)
             self.update(key,status='dropped' if isinstance(exc,originals.SourceRejected) else 'failed',message=message)
 
-    def story_lane_ready(self):
+    def story_lane_ready(self,destination_id='main'):
         data=self.store()
         with data.lock:
-            cached=dict(data.data.get('story_audience_recovery') or {})
-            profile=(data.data.get('session') or {}).get('verified_profile_id')
+            page=destination_id!='main'
+            container=data.data.setdefault('story_audience_by_destination',{}) if page else data.data
+            cache_key=destination_id if page else 'story_audience_recovery'
+            cached=dict(container.get(cache_key) or {})
+            profile=destinations.destination(data.data,destination_id).get('profile_id')
         if not profile:return False
         if cached.get('profile_id')==profile and age(cached.get('checked_at'))<1800:
             return cached.get('public_verified') is True
         # Persist the quiet period before browser IO, including failed probes.
         with data.lock:
-            data.data['story_audience_recovery']=dict(profile_id=profile,checked_at=now(),public_verified=False)
+            container[cache_key]=dict(profile_id=profile,checked_at=now(),public_verified=False)
             data.save()
         try:
-            with self.api.social_upload_turn():verified=browser.probe_story_audience(profile)
+            if page:
+                with self.api.social_upload_turn(),self.api.facebook_destination_browser(dict(destination_id=destination_id,profile_id=profile)):
+                    verified=browser.probe_story_audience(profile)
+            else:
+                with self.api.social_upload_turn():verified=browser.probe_story_audience(profile)
             with data.lock:
-                data.data['story_audience_recovery']['public_verified']=verified is True
+                container[cache_key]['public_verified']=verified is True
                 data.save()
             return verified is True
         except Exception:return False
@@ -523,7 +538,8 @@ class Runner:
                                 auto_reconcile_attempts=(row.get('auto_reconcile_attempts') or 0)+1)
                     if discover:
                         try:
-                            with self.api.social_upload_turn(),browser.connection() as context:
+                            with self.api.social_upload_turn(),(self.api.facebook_destination_browser(row)
+                                    if row.get('destination_id','main')!='main' else browser.connection()) as context:
                                 recent=browser.recent_reel_urls(context,row['profile_id'])
                             baseline=set(row['existing_reel_urls'])
                             urls=list(dict.fromkeys([url for url in recent if url not in baseline]+urls))
@@ -531,7 +547,8 @@ class Runner:
                         except Exception:pass
                     if discover_story:
                         try:
-                            with self.api.social_upload_turn(),browser.connection() as context:
+                            with self.api.social_upload_turn(),(self.api.facebook_destination_browser(row)
+                                    if row.get('destination_id','main')!='main' else browser.connection()) as context:
                                 recent=browser.recent_story_urls(context,row['profile_id'])
                             urls=list(dict.fromkeys(recent+urls))
                             data.update(row['id'],candidate_video_urls=urls[:12])
@@ -541,7 +558,7 @@ class Runner:
                         except Exception:continue
             if age(row.get('finished_at'))<1800 or age(row.get('recovery_attempt_at'))<1800:continue
             retry=(action=='retry_transfer' or action=='wait_story_audience' and row.get('attempts',1)<3
-                   and self.story_lane_ready())
+                   and (self.story_lane_ready(row['destination_id']) if row.get('destination_id','main')!='main' else self.story_lane_ready()))
             if retry and self.enabled():
                 # Reserve a failed-dispatch cooldown before rechecking QC/session.
                 data.update(row['id'],recovery_attempt_at=now(),recovery_action=action)
@@ -576,13 +593,16 @@ class Runner:
                         row.get('status')=='failed' and row.get('attempts',1)<3 and age(row.get('updated_at'))>=1800):
                     self.process(row['key']);return
             with data.lock:
-                snapshot=data.data.get('monetization') or {}
+                target=destinations.choose(data.data)
+                snapshot=destinations.account_snapshot(data.data,target['id'])
                 if (snapshot.get('program') or {}).get('state')=='restricted' or (snapshot.get('policy') or {}).get('state')=='restricted':
                     self.note('Facebook menunjukkan pembatasan; publikasi otomatis ditahan.');return
                 uploads=list(data.data['uploads'].values())
-                blocked_kinds={'story'} if any(recovery.upload_plan(u)=='wait_story_audience' for u in uploads) else set()
+                blocked_kinds={'story'} if any(recovery.upload_plan(u)=='wait_story_audience'
+                    and u.get('destination_id','main')==target['id'] for u in uploads) else set()
                 slot=policy.eligible(datetime.now(timezone.utc),data.data.get('autopilot'),
-                    runs,uploads,monetization=snapshot,blocked_kinds=blocked_kinds)
+                    runs,uploads,monetization=snapshot,blocked_kinds=blocked_kinds,
+                    **({'destination_id':target['id']} if target['id']!='main' else {}))
             if not slot:
                 self.note('Menunggu jadwal berikutnya atau hasil proses yang sedang berjalan.');return
             with api_job_capacity(self.api) as available:
@@ -590,7 +610,7 @@ class Runner:
                 recent_rows=sorted(runs.values(),key=lambda r:r.get('created_at',''))[-7:]
                 series=policy.config(data.data.get('autopilot'))['series']
                 if series==stories.SERIES_KEY:
-                    picked=self.pick_story(slot['content_seed'],list(runs.values()))
+                    picked=self.pick_story(slot['content_seed'],list(runs.values()),target=target)
                     content=stories.plan(slot['content_seed'],slot['kind'],picked['text'],style=picked['style'])
                     content['editorial']=picked['editorial']
                     content.update(self.story_settings(slot['kind'],content['editorial']))
@@ -610,6 +630,7 @@ class Runner:
                          'created_at':now(),'updated_at':now(),'progress_percent':0,
                          'message':'Slot Facebook dicatat; menyiapkan cerita topik.' if content.get('story')
                              else 'Slot Facebook dicatat; menyiapkan demonstrasi asli.'}
+                    destinations.reserve(data.data,row,target)
                     data.data['autopilot_runs'][slot['key']]=row;data.save()
                 self.process(slot['key'])
         finally:self.lock.release()

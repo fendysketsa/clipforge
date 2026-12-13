@@ -79,7 +79,8 @@ def parse_pages(pages: dict[str, str], *, account_verified=False, checked_at=Non
     checked_at = checked_at or datetime.now(timezone.utc).isoformat()
     overview, content, rate, health, insights = (pages.get(key, '') for key in ('overview','content','rate','health','insights'))
     status_section = overview.split('Status monetisasi', 1)[-1][:500] if 'Status monetisasi' in overview else ''
-    active = bool(re.search(r'Profil Anda (?:aktif dan )?menghasilkan uang', status_section, re.I))
+    active_match=re.search(r'(Profil|Halaman) Anda (?:aktif dan )?menghasilkan uang', status_section, re.I)
+    active = bool(active_match)
     restricted = bool(re.search(r'monetisasi (?:dinonaktifkan|ditangguhkan|dibatasi)|monetization (?:disabled|suspended|restricted)', health + status_section, re.I))
     program_state = ('restricted' if restricted else 'active' if active else 'unknown') if account_verified else 'unknown'
     period = re.search(r'Pendapatan\s+(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)', content, re.I)
@@ -116,7 +117,7 @@ def parse_pages(pages: dict[str, str], *, account_verified=False, checked_at=Non
     payout = payout_status(pages.get('payout', ''))
     result = {
         'version': VERSION, 'checked_at': checked_at, 'account_verified': account_verified,
-        'program': {'state': program_state, 'evidence': 'Profil Anda menghasilkan uang' if active and account_verified else None},
+        'program': {'state': program_state, 'evidence': f'{active_match.group(1)} Anda menghasilkan uang' if active and account_verified else None},
         'policy': {'state': ('restricted' if restricted else 'clear' if no_restrictions else 'unknown') if account_verified else 'unknown'},
         'earnings': {'estimated_usd': amount(estimated.group(1)) if estimated and account_verified else None,
                      'period': period.group(1) if period else None,
@@ -201,11 +202,14 @@ def clip_assessment(job) -> dict:
             'Izin penggunaan tidak otomatis memenuhi orisinalitas Facebook. Watermark, subtitle, crop dan perubahan kecepatan saja belum cukup; utamakan demonstrasi atau analisis asli Anda.'}
 
 
-def collect(expected_profile: str) -> dict:
+def collect(expected_profile: str, *, destination=None) -> dict:
     """Read only authenticated pages; persist sanitized facts, never payout data."""
     pages, failures = {}, []
     with browser.connection() as context:
-        identity = browser.session(context, expected_profile=expected_profile)
+        if destination:
+            from facebook_identity import identity as page_identity
+            identity=page_identity(context,destination)
+        else:identity = browser.session(context, expected_profile=expected_profile)
         if not identity.get('account_verified') or not expected_profile:
             raise RuntimeError('Periksa sesi dan identitas Facebook target sebelum analisis monetisasi.')
         for key,url in URLS.items():

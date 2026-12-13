@@ -20,6 +20,7 @@ export type FacebookUpload = {
   message: string; upload_confirmed: boolean; video_url?: string | null;
   submission_started: boolean; caption: string;
   sha256?: string; duplicate_of?: string;
+  destination_id?: string; destination_label?: string;
   can_retry?: boolean; retry_block_reason?: string | null;
   recovery_status?: 'skipped'; recovery_action?: string; recovery_at?: string;
   title?: string; created_at?: string;
@@ -39,10 +40,14 @@ export type FacebookAutoRun = {
   key: string; kind: 'reel' | 'story'; title: string; status: string; job_id: string;
   progress_percent: number; message?: string; created_at: string; video_url?: string | null;
   custom_topic?: string | null; style?: string | null;
+  destination_id?: string; destination_label?: string;
 };
+export type FacebookDestinations={rotation_enabled:boolean;next_destination_id:string|null;
+  targets:{id:string;label:string;niche:string;kind:'profile'|'page';enabled:boolean;verified:boolean;profile_url?:string|null}[]};
 export type FacebookStoryStyle = {key: string; label: string; description: string};
 export type FacebookTopicBankRow = {text: string; style: string};
 export type FacebookAutopilot = {
+  destinations?: FacebookDestinations;
   version: number; config: {enabled: boolean; weekly_posts: number; weekly_stories: number; timezone: string; series?:string;
     extra_story_enabled?: boolean; extra_story_time?: string; trends_enabled?: boolean;
     render_style?: 'cinematic_3d' | 'animated_2d'; long_story_enabled?: boolean};

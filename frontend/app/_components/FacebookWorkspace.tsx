@@ -52,13 +52,14 @@ export function FacebookWorkspace() {
     const key=facebookClipKey(job.id,clip.url);return (uploadIndex.byClip.get(key)||uploadIndex.byHash.get(audits[key]?.sha256||''))?.id;
   })));
   const orphanUploads=uploadIndex.rows.filter(post=>!represented.has(post.id)&&!confirmedFacebookUpload(post)&&post.recovery_status!=='skipped'&&['queued','running','needs_review','failed'].includes(post.status));
+  const destinationNames=useMemo(()=>new Map((automatic?.runs||[]).map(row=>[row.job_id,row.destination_label])),[automatic]);
   const active=automatic?.active;
   const standalone=active&&!pendingProductions.some(({job})=>job.id===active.job_id);
   const waiting=pendingProductions.length+orphanUploads.length+(standalone?1:0);
   const enabled=automatic?.config.enabled;
   const toggle=()=>void perform('toggle',()=>facebookRequest('facebook/autopilot',{enabled:!enabled}));
   const accountCheck=(login=false)=>void perform('session',()=>facebookRequest(login?'social/login':'facebook/session/check',{}));
-  const uploadStatus=(post:FacebookUpload)=><div className="fbPost" role="status"><strong>{confirmedFacebookUpload(post)?`${post.kind==='story'?'Cerita':'Reel'} terkonfirmasi`:post.recovery_status==='skipped'?'Dilewati; hasil belum terverifikasi':statusLabel[post.status]}</strong><p>{post.message}</p>
+  const uploadStatus=(post:FacebookUpload)=><div className="fbPost" role="status"><strong>{post.destination_label?`${post.destination_label} · `:''}{confirmedFacebookUpload(post)?`${post.kind==='story'?'Cerita':'Reel'} terkonfirmasi`:post.recovery_status==='skipped'?'Dilewati; hasil belum terverifikasi':statusLabel[post.status]}</strong><p>{post.message}</p>
     {post.video_url&&post.upload_confirmed?<a href={post.video_url} target="_blank" rel="noreferrer">Lihat {post.kind==='story'?'Cerita':'Reel'} ↗</a>:null}
     {post.can_retry===true?<button type="button" className="uiButton" disabled={!!busy} onClick={()=>void perform(`retry:${post.id}`,()=>facebookRequest(`facebook/uploads/${post.id}/retry`,{}))}>Ulangi proses sebelum Post</button>:post.status==='failed'?<p className="fbHint">{post.retry_block_reason||'Perbarui status upload sebelum mencoba lagi.'}</p>:null}
     {post.status==='needs_review'?<div className="fbReconcile"><label>Permalink {post.kind==='story'?'Cerita':'Reel'} yang sudah diposting<input type="url" value={remoteUrls[post.id]||''} placeholder={post.kind==='story'?'https://www.facebook.com/stories/…/':'https://www.facebook.com/reel/…/'} onChange={event=>setRemoteUrls(previous=>({...previous,[post.id]:event.target.value}))}/></label><button type="button" className="uiButton" disabled={!!busy||!remoteUrls[post.id]} onClick={()=>void perform(`verify:${post.id}`,()=>facebookRequest(`facebook/uploads/${post.id}/verify-remote`,{video_url:remoteUrls[post.id]}))}>Cocokkan hasil posting</button></div>:null}
@@ -73,6 +74,12 @@ export function FacebookWorkspace() {
       <span className="fbScheduleTime"><Clock3 size={15}/>{automatic?.next_slot?`${automatic.next_slot.kind==='story'?'Cerita':'Reel'} terjadwal · ${new Date(automatic.next_slot.due_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} WIB`:'Menunggu jadwal'}</span>
       <button className="uiButton" type="button" disabled={!!busy||!automatic} onClick={toggle}>{enabled?<CirclePause size={15}/>:<Play size={15}/>}{enabled?'Jeda otomasi':'Lanjutkan otomasi'}</button></div>
     {error ? <p role="alert" className="fbError">{error}</p> : null}
+    {(automatic?.destinations?.targets.length||0)>1?<details className="fbRouting"><summary>
+      {automatic?.destinations?.rotation_enabled?'Upload bergantian':'Tujuan upload'} · {automatic?.destinations?.targets.length} tujuan
+      <span>Berikutnya: {automatic?.destinations?.targets.find(target=>target.id===automatic.destinations?.next_destination_id)?.label||'Menunggu verifikasi'}</span>
+    </summary><ul>{automatic?.destinations?.targets.map(target=><li key={target.id}>
+      <strong>{target.label}</strong><span>{target.niche}</span><small>{target.verified&&target.enabled?'Terverifikasi':'Belum siap upload'}</small>
+    </li>)}</ul></details>:null}
     <div className="fbBuildGrid"><div className="fbCreationColumn">
       <FacebookAutopilotPanel data={automatic||null} styles={config?.story_styles||[]} onRefresh={refresh}/>
       <details className="fbManual" id="facebook-manual"><summary><span className="fbManualIcon"><Upload size={18}/></span><span><strong>Gunakan video sendiri</strong><small>Potong rekaman menjadi Reel siap upload</small></span><ChevronRight size={17}/></summary>
@@ -95,9 +102,9 @@ export function FacebookWorkspace() {
       <section className="fbResults" aria-label="Antrean produksi dan upload Facebook">
         <header className="fbResultsHeading"><div><h2>Antrean produksi & upload</h2><p>{!config?'Memuat antrean…':waiting?`${waiting} pekerjaan perlu dipantau`:'Belum ada pekerjaan dalam antrean'}</p></div><button className="uiButton" onClick={() => void refresh()} type="button" aria-label="Perbarui antrean Facebook"><RefreshCw size={15}/></button></header>
         {config&&!error&&!waiting?<div className="fbEmpty"><CheckCircle2 size={28}/><h3>Siap untuk video berikutnya.</h3><p>Buat video baru atau tunggu produksi terjadwal. Progres dan hasil siap upload tampil di sini.</p></div>:null}
-        {standalone?<article className="fbProduction"><header><div><span className="fbState">{statusLabel[active.status]||active.status}</span><h3>{active.title||'Menyiapkan video'}</h3></div></header><div className="fbProgress"><progress value={active.progress_percent||0} max={100}/><span>{active.message||'Menunggu worker…'}</span></div></article>:null}
+        {standalone?<article className="fbProduction"><header><div><span className="fbState">{active.destination_label?`${active.destination_label} · `:''}{statusLabel[active.status]||active.status}</span><h3>{active.title||'Menyiapkan video'}</h3></div></header><div className="fbProgress"><progress value={active.progress_percent||0} max={100}/><span>{active.message||'Menunggu worker…'}</span></div></article>:null}
         {pendingProductions.map(({job,results}) => <article className="fbProduction" key={job.id}>
-          <header><div><span className={`fbState is-${job.status}`}>{job.status === 'completed' ? 'Render selesai · menunggu publikasi' : statusLabel[job.status] || job.status}</span><h3>{job.source_title || `Produksi Facebook · ${job.id.slice(0,8)}`}</h3></div><small>{new Date(job.created_at).toLocaleDateString('id-ID', {timeZone:'Asia/Jakarta'})}</small></header>
+          <header><div><span className={`fbState is-${job.status}`}>{destinationNames.get(job.id)?`${destinationNames.get(job.id)} · `:''}{job.status === 'completed' ? 'Render selesai · menunggu publikasi' : statusLabel[job.status] || job.status}</span><h3>{job.source_title || `Produksi Facebook · ${job.id.slice(0,8)}`}</h3></div><small>{new Date(job.created_at).toLocaleDateString('id-ID', {timeZone:'Asia/Jakarta'})}</small></header>
           {['queued','running'].includes(job.status) ? <div className="fbProgress" aria-live="polite"><progress value={job.progress_percent || 0} max={100}/><span>{job.progress_detail || 'Menunggu worker…'}</span><button type="button" disabled={!!busy} onClick={() => void perform(job.id, () => cancelJob(job.id))}>Batalkan produksi</button></div> : null}
           {job.error ? <details className="fbFailureDetail"><summary>Lihat kendala produksi</summary><p className="fbError">{job.error}</p></details> : null}
           {job.clips.map(clip => {

@@ -14,6 +14,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 ARG DENO_VERSION=2.5.5
+COPY build_download.py /usr/local/bin/clipforge-build-download.py
 
 COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
@@ -35,8 +36,8 @@ RUN stdlib_repaired="${PYTHON_SUBPROCESS_FILE}.repaired" \
     && chmod 0444 "$PYTHON_SUBPROCESS_BACKUP" \
     && python -m py_compile "$PYTHON_SUBPROCESS_BACKUP"
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+RUN apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update \
+    && apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends \
       ca-certificates \
       curl \
       ffmpeg \
@@ -61,8 +62,8 @@ RUN apt-get update \
       libxfixes3 \
       libxkbcommon0 \
       libsm6 \
-    && curl -fsSLo /tmp/deno.zip \
-      "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-x86_64-unknown-linux-gnu.zip" \
+    && python /usr/local/bin/clipforge-build-download.py \
+      "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-x86_64-unknown-linux-gnu.zip" /tmp/deno.zip \
     && unzip -q /tmp/deno.zip -d /usr/local/bin \
     && chmod 0755 /usr/local/bin/deno \
     && deno --version \
@@ -72,8 +73,9 @@ RUN apt-get update \
 # One production animation backend, pinned to an audited official archive.
 # Installation is part of the standard image build, never a host activation step.
 ARG BLENDER_VERSION=4.2.3
-RUN curl -fsSLo /tmp/blender.tar.xz \
-      "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
+RUN python /usr/local/bin/clipforge-build-download.py \
+      --sha256 3a64efd1982465395abab4259b4091d5c8c56054c7267e9633e4f702a71ea3f4 \
+      "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz" /tmp/blender.tar.xz \
     && echo "3a64efd1982465395abab4259b4091d5c8c56054c7267e9633e4f702a71ea3f4  /tmp/blender.tar.xz" | sha256sum -c - \
     && mkdir -p /opt/blender \
     && tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /opt/blender \

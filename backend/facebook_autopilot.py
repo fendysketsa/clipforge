@@ -73,7 +73,7 @@ def week(current=None):
     return start.isoformat(), (start+timedelta(days=6)).isoformat()
 
 
-def bonus_plan(snapshot=None,uploads=(),current=None):
+def bonus_plan(snapshot=None,uploads=(),current=None,*,destination_id='main'):
     """Prioritize the first real Reels, never equate uploads with a bonus award."""
     snapshot=snapshot or {};bonus=snapshot.get('bonus') or {}
     current=local_now(current)
@@ -107,6 +107,7 @@ def bonus_plan(snapshot=None,uploads=(),current=None):
         if minimum>130:return {**result,'state':'duration_not_supported'}
         confirmed=0
         for row in uploads:
+            if row.get('destination_id','main')!=destination_id:continue
             length=row.get('duration_seconds')
             if (row.get('kind','reel')=='reel' and row.get('upload_confirmed') is True and row.get('video_url')
                     and type(length) in (int,float) and minimum<=length<=130
@@ -150,7 +151,7 @@ def slots(current=None, settings=None, *, bonus_priority=False):
     return sorted(rows,key=lambda row:row['due_at'])
 
 
-def eligible(current, settings, runs, uploads, monetization=None, *, blocked_kinds=()):
+def eligible(current, settings, runs, uploads, monetization=None, *, blocked_kinds=(),destination_id='main'):
     settings = config(settings)
     if not settings['enabled']:
         return None
@@ -166,8 +167,9 @@ def eligible(current, settings, runs, uploads, monetization=None, *, blocked_kin
         return None
     # An uncertain Story retains its upload identity and holds the Story lane;
     # independent Reel slots may continue without replaying that submission.
-    held_kinds=set(blocked_kinds)|{row.get('kind','reel') for row in runs.values() if row.get('status') in {'qc_wait','needs_review'}}
-    for slot in slots(current,settings,bonus_priority=bonus_plan(monetization,uploads,current)['priority']):
+    held_kinds=set(blocked_kinds)|{row.get('kind','reel') for row in runs.values()
+        if row.get('status') in {'qc_wait','needs_review'} and row.get('destination_id','main')==destination_id}
+    for slot in slots(current,settings,bonus_priority=bonus_plan(monetization,uploads,current,destination_id=destination_id)['priority']):
         if slot['due'] and slot['key'] not in runs and slot['kind'] not in held_kinds:
             return slot
     return None

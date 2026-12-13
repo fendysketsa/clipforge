@@ -20,6 +20,11 @@ sudo docker image prune -f
 sudo docker buildx du
 ```
 
+The same standard command automatically runs `deployment-cache-cleanup` after
+backend and frontend are healthy, before starting telegram-bot. It executes
+`rm -rf -- /www/wwwroot/clipper/clipforge/.build-cache` against the mounted
+deployment directory. Do not delete this cache while a build/export is running.
+
 Do not run `docker system prune --volumes` or delete `backend/data`,
 `backend/outputs`, or `backend/uploads`: browser profiles (remote upload
 identity), publication holds, operator settings, and local model caches live

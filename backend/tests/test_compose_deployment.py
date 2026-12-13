@@ -300,6 +300,13 @@ def test_compose_command_includes_all_readiness_gates_and_shared_bot_image(tmp_p
     assert frontend['depends_on']['backend']['condition']=='service_healthy'
     assert bot['depends_on']['backend']['condition']=='service_healthy'
     assert bot['depends_on']['frontend']['condition']=='service_healthy'
+    cleanup=services['deployment-cache-cleanup']
+    assert bot['depends_on']['deployment-cache-cleanup']['condition']=='service_completed_successfully'
+    assert cleanup['image']==backend['image'] and 'build' not in cleanup
+    assert cleanup['network_mode']=='none' and cleanup['read_only']
+    assert cleanup['depends_on']['frontend']['condition']=='service_healthy'
+    assert cleanup['depends_on']['backend']['condition']=='service_healthy'
+    assert cleanup['entrypoint']==['python','/app/deployment_cache_cleanup.py']
     assert bot['post_start'][0]['command'][-1]=='wait-ready'
     assert 'deployment_runtime.py' in backend['healthcheck']['test'][2]
     assert 'deployment-health.cjs' in frontend['healthcheck']['test'][2]

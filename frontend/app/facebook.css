@@ -32,6 +32,12 @@
 .fbStatusDot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .fbScheduleTime { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 12px; line-height: 1.7; }
 .fbScheduleBar > button { margin-left: auto; }
+.fbRouting { color: var(--text-secondary); font-size: 12px; }
+.fbRouting summary { cursor: pointer; min-height: 40px; line-height: 1.8; }
+.fbRouting summary span { margin-left: 14px; color: var(--text-muted); }
+.fbRouting ul { display: grid; gap: 12px; list-style: none; padding: 0; margin: 10px 0; }
+.fbRouting li { display: flex; flex-wrap: wrap; gap: 7px 14px; line-height: 1.8; }
+.fbRouting li small { color: var(--text-muted); }
 .fbWorkspace .uiButton { min-height: 40px; }
 .fbUploadOnly { padding: 0 22px 18px; }
 .fbUploadOnly .fbPost { padding-top: 0; border-top: 0; }

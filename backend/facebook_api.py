@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from contextlib import nullcontext
 import json
 import logging
 import os
@@ -29,6 +30,8 @@ import facebook_cleanup
 import facebook_story_catalogue as fiction
 import facebook_storytelling as storytelling
 import facebook_trends
+import facebook_destinations as destinations
+import facebook_identity
 from source_download import redact as redact_diagnostic
 
 
@@ -48,6 +51,7 @@ class FacebookUploadInput(BaseModel):
     job_id: str
     clip_url: str
     kind: Literal['reel','story'] = 'reel'
+    destination_id: str | None = Field(default=None,pattern=r'^[a-z][a-z0-9_-]{0,31}$')
 
 
 class FacebookAutopilotInput(BaseModel):
@@ -66,6 +70,19 @@ class FacebookOriginalInput(BaseModel):
     series: str | None = Field(default=None,max_length=32)
     custom_topic: str | None = Field(default=None,max_length=140)
     style: str | None = Field(default=None,max_length=32)
+    destination_id: str | None = Field(default=None,pattern=r'^[a-z][a-z0-9_-]{0,31}$')
+
+
+class FacebookDestinationInput(BaseModel):
+    id: str = Field(pattern=r'^[a-z][a-z0-9_-]{0,31}$')
+    label: str = Field(min_length=1,max_length=80)
+    profile_url: str = Field(max_length=300)
+    niche: str = Field(min_length=10,max_length=300)
+    theme_keys: list[Literal['horror','nostalgia','comedy','digital_life']] = Field(min_length=1,max_length=4)
+
+
+class FacebookRotationInput(BaseModel):
+    enabled: bool
 
 
 class FacebookVerifyInput(BaseModel):
@@ -133,7 +150,16 @@ def install(app, api):
     def session_check(open_login=False):
         data = store()
         with api.social_upload_turn():
-            previous = data.data.get('session') or {}
+            with data.lock:
+                previous = dict(data.data.get('session') or {})
+                known_pages=[dict(row) for row in (data.data.get('destinations') or {}).values() if row.get('verified')]
+            expected=previous.get('verified_profile_id','')
+            if expected and known_pages:
+                with browser.connection() as context:
+                    active=browser.active_user(context)
+                    page=next((row for row in known_pages if row.get('profile_id')==active and row.get('owner_id')==expected),None)
+                    if page and browser.logged_user(context)==expected:
+                        facebook_identity.switch(context,previous.get('profile_name') or page.get('owner_switch_label'),expected)
             result = browser.check_session(open_login=open_login,
                 expected_profile=previous.get('verified_profile_id', ''))
         with data.lock:
@@ -154,6 +180,14 @@ def install(app, api):
             logging.getLogger(__name__).warning('Facebook local cleanup deferred: %s',type(exc).__name__)
             return dict(cleaned_uploads=0,removed_files=0,freed_bytes=0,deferred=1,
                         errors=[dict(error=type(exc).__name__)])
+
+    def destination_browser(row):
+        data=store()
+        with data.lock:
+            target=destinations.row_destination(data.data,row,ready=True)
+            owner=dict(data.data.get('session') or {})
+        return facebook_identity.using(target,owner) if target['kind']=='page' else browser.connection()
+    api.facebook_destination_browser=destination_browser
 
     def qc(job, clip):
         issues = []
@@ -250,12 +284,19 @@ def install(app, api):
                 if row.get('autopilot_key') and not facebook_autopilot.config(data.data.get('autopilot'))['enabled']:
                     raise RuntimeError('Otomasi dijeda sebelum publikasi; file dipertahankan.')
                 if row.get('autopilot_key'):
-                    account=data.data.get('monetization') or {}
+                    account=((data.data.get('destinations') or {}).get(row.get('destination_id'),{}).get('monetization')
+                             if row.get('destination_id','main')!='main' else data.data.get('monetization')) or {}
                     if (account.get('program') or {}).get('state')=='restricted' or (account.get('policy') or {}).get('state')=='restricted':
                         raise RuntimeError('Pembatasan Facebook masih aktif; publikasi otomatis ditahan.')
                 upload_function = browser.upload_story if row.get('kind') == 'story' else browser.upload
-                result = upload_function(api.output_path_from_url(clip.url), row['caption'], row['profile_id'],
-                                         lambda **changes: data.update(identifier, **changes))
+                with data.lock:
+                    target=destinations.row_destination(data.data,row,ready=True)
+                    owner=dict(data.data.get('session') or {})
+                page_target=target if target['kind']=='page' else None
+                with facebook_identity.using(target,owner) if page_target else nullcontext():
+                    result = upload_function(api.output_path_from_url(clip.url), row['caption'], row['profile_id'],
+                        lambda **changes: data.update(identifier, **changes),
+                        **({'destination':page_target} if page_target else {}))
                 data.update(identifier, **result, finished_at=now())
                 if result.get('upload_confirmed') is True:
                     cleanup_local()
@@ -320,7 +361,7 @@ def install(app, api):
             snapshot['check_state'] = data.data.get('monetization_check', 'idle')
             snapshot['last_error'] = data.data.get('monetization_error')
             snapshot['confirmed_local_uploads'] = sum(bool(row.get('upload_confirmed'))
-                for row in data.data['uploads'].values())
+                for row in data.data['uploads'].values() if row.get('destination_id','main')=='main')
             snapshot['actions']=monetization.actions(snapshot)
         return snapshot
 
@@ -421,17 +462,25 @@ def install(app, api):
 
     @app.post('/api/facebook/uploads')
     def enqueue(request: FacebookUploadInput):
-        return enqueue_media(request.job_id,request.clip_url,request.kind)
+        return enqueue_media(request.job_id,request.clip_url,request.kind,request.destination_id)
 
-    def enqueue_media(job_id,clip_url,kind='reel'):
+    def enqueue_media(job_id,clip_url,kind='reel',destination_id=None):
         data = store()
         with data.lock:
             # Completed uploads remain idempotent after their local media is
             # deleted. Do not require QC/file access to return that identity.
             for row in data.data['uploads'].values():
                 if (row['job_id'], row['clip_url']) == (job_id, clip_url):
+                    if destination_id and row.get('destination_id','main')!=destination_id:
+                        raise HTTPException(409,'Video ini sudah terikat pada tujuan lain; buat video baru yang berbeda.')
                     return dict(row)
             job, clip, _ = api.find_job_clip(job_id,clip_url)
+            planned=data.data.get('autopilot_runs',{}).get(job.request.facebook_autopilot_key) or {}
+            bound=planned.get('destination_id',destination_id or 'main')
+            if destination_id and planned and destination_id!=bound:
+                raise HTTPException(409,'Tujuan video sudah terikat sejak produksi; tidak dipindahkan.')
+            try:target=destinations.row_destination(data.data,{**planned,'destination_id':bound},ready=bound!='main')
+            except ValueError as exc:raise HTTPException(409,str(exc)) from exc
             audit = qc(job, clip)
             if kind=='story' and (audit.get('encoded_duration_seconds') or 0)>55:
                 raise HTTPException(409,'Reel dua menit tidak dikirim sebagai Story pendek; pilih Reel.')
@@ -440,6 +489,8 @@ def install(app, api):
             # Both exact source and hash are durable idempotency identities.
             for row in data.data['uploads'].values():
                 if row['sha256'] == audit['sha256'] or (row['job_id'], row['clip_url']) == (job.id, clip.url):
+                    if row.get('destination_id','main')!=target['id']:
+                        raise HTTPException(409,'File yang sama sudah terikat ke akun/Page lain; upload lintas tujuan ditahan.')
                     return dict(row)
             status = data.data.get('session') or {}
             try:
@@ -455,7 +506,8 @@ def install(app, api):
                        autopilot_key=job.request.facebook_autopilot_key,
                        duration_seconds=audit.get('encoded_duration_seconds'),
                        sha256=audit['sha256'], caption=audit['caption'], status='queued',
-                       target_email=browser.TARGET_EMAIL, profile_id=status['verified_profile_id'],
+                       target_email=browser.TARGET_EMAIL, profile_id=target['profile_id'],
+                       owner_id=target['owner_id'],destination_id=target['id'],destination_label=target['label'],
                        submission_started=False, upload_confirmed=False, video_url=None,
                        attempts=1,
                        created_at=now(), updated_at=now(), message='Menunggu browser bersama.')
@@ -479,7 +531,7 @@ def install(app, api):
         if audit['issues'] or audit.get('sha256') != row['sha256']:
             raise HTTPException(409, '; '.join(audit['issues']) or 'Identitas file berubah.')
         status = session_check()
-        if not status.get('account_verified') or status.get('profile_id') != row['profile_id']:
+        if not status.get('account_verified') or status.get('profile_id') != row.get('owner_id',row['profile_id']):
             raise HTTPException(409, 'Akun target belum terverifikasi.')
         with data.lock:
             current = data.data['uploads'][identifier]
@@ -507,8 +559,15 @@ def install(app, api):
             # identity check below remains mandatory; no ID is invented.
             if allowed and url not in allowed:
                 raise HTTPException(409, 'Story harus cocok dengan ID respons publikasi yang tersimpan.')
-        with api.social_upload_turn(), browser.connection() as context:
-            status = browser.session(context, expected_profile=row['profile_id'])
+        with data.lock:
+            target=None
+            if row.get('destination_id','main')!='main':
+                try:target=destinations.row_destination(data.data,row,ready=True)
+                except ValueError as exc:raise HTTPException(409,str(exc)) from exc
+            owner=dict(data.data.get('session') or {})
+        with api.social_upload_turn(), (facebook_identity.using(target,owner)
+                if target else browser.connection()) as context:
+            status = facebook_identity.identity(context,target) if target else browser.session(context, expected_profile=row['profile_id'])
             verify = browser.verify_story if row.get('kind')=='story' else browser.verify_remote
             verified = status.get('account_verified') and verify(context, url, row['caption'], row['profile_id'])
         if not verified:
@@ -613,11 +672,104 @@ def install(app, api):
         try:return json.loads(path.read_text())
         except FileNotFoundError:return dict(version=facebook_trends.VERSION,state='awaiting_discovery')
 
+    @app.get('/api/facebook/destinations')
+    def destination_status():
+        data=store()
+        with data.lock:return destinations.status(data.data)
+
+    @app.post('/api/facebook/trends/refresh')
+    def refresh_trends():
+        return facebook_trends.refresh(api.JOBS_PATH.parent/'facebook_trends.json',force=True)
+
+    @app.post('/api/facebook/destinations')
+    def register_destination(request:FacebookDestinationInput):
+        if request.id=='main':raise HTTPException(409,'Identitas profil utama tidak diganti melalui Page.')
+        try:url=destinations.canonical_profile_url(request.profile_url)
+        except ValueError as exc:raise HTTPException(422,str(exc)) from exc
+        data=store()
+        with data.lock:
+            owner=(data.data.get('session') or {}).get('verified_profile_id')
+            if not owner:raise HTTPException(409,'Verifikasi akun pemilik dahulu.')
+            old=(data.data.get('destinations') or {}).get(request.id)
+            if old:
+                if old['profile_url']!=url or old['label']!=request.label:
+                    raise HTTPException(409,'Tujuan sudah terikat; gunakan ID tujuan baru untuk Page lain.')
+                if (data.data.get('destination_rotation') or {}).get('enabled'):
+                    others=[row for key,row in destinations.targets(data.data).items() if key!=request.id and row.get('enabled')]
+                    if any(set(row['theme_keys']).intersection(request.theme_keys) for row in others):
+                        raise HTTPException(409,'Tema tiap tujuan harus berbeda.')
+                old.update(niche=request.niche,theme_keys=request.theme_keys);data.save()
+                return destinations.status(data.data)
+            data.data.setdefault('destinations',{})[request.id]=dict(id=request.id,label=request.label,
+                kind='page',profile_url=url,owner_id=owner,niche=request.niche,
+                theme_keys=request.theme_keys,verified=False,enabled=False,profile_id=None)
+            data.save()
+        return destination_status()
+
+    @app.post('/api/facebook/destinations/{identifier}/verify')
+    def verify_destination(identifier:str):
+        data=store()
+        with data.lock:
+            try:target=destinations.destination(data.data,identifier)
+            except ValueError as exc:raise HTTPException(404,str(exc)) from exc
+            if target['kind']!='page':raise HTTPException(409,'Gunakan pemeriksaan sesi untuk profil utama.')
+            owner=dict(data.data.get('session') or {})
+            owner['profile_id']=owner.get('verified_profile_id') or owner.get('profile_id')
+        try:
+            with api.social_upload_turn(),browser.connection() as context:
+                verified=facebook_identity.bind_page(context,target,owner)
+        except Exception as exc:raise HTTPException(409,str(exc)) from exc
+        with data.lock:
+            current=data.data['destinations'][identifier]
+            if current['profile_url']!=target['profile_url']:raise HTTPException(409,'Tujuan berubah saat verifikasi.')
+            current.update(verified,enabled=True)
+            data.data['session']['profile_name']=verified['owner_switch_label']
+            data.save()
+        return destination_status()
+
+    @app.post('/api/facebook/destinations/rotation')
+    def destination_rotation(request:FacebookRotationInput):
+        data=store()
+        with data.lock:
+            ready=[row for row in destinations.targets(data.data).values() if row.get('enabled') and row.get('verified')]
+            if request.enabled:
+                if len(ready)<2:raise HTTPException(409,'Dua tujuan harus terverifikasi sebelum rotasi aktif.')
+                if not facebook_autopilot.config(data.data.get('autopilot'))['trends_enabled']:
+                    raise HTTPException(409,'Aktifkan pencarian tren untuk rotasi dengan niche berbeda.')
+                seen=set()
+                for row in ready:
+                    if seen.intersection(row['theme_keys']):raise HTTPException(409,'Tema tiap tujuan harus berbeda.')
+                    seen.update(row['theme_keys'])
+            rotation=data.data.setdefault('destination_rotation',{})
+            rotation.update(enabled=request.enabled)
+            rotation.setdefault('last_reserved_id','main')
+            data.save()
+        return destination_status()
+
+    @app.post('/api/facebook/destinations/{identifier}/monetization/check')
+    def destination_monetization(identifier:str):
+        data=store()
+        with data.lock:
+            try:target=destinations.destination(data.data,identifier,ready=True)
+            except ValueError as exc:raise HTTPException(409,str(exc)) from exc
+            owner=dict(data.data.get('session') or {})
+        if target['kind']!='page':raise HTTPException(409,'Gunakan pemeriksaan monetisasi profil utama.')
+        try:
+            with api.social_upload_turn(),facebook_identity.using(target,owner):
+                snapshot=monetization.collect(target['profile_id'],destination=target)
+        except Exception as exc:raise HTTPException(409,str(exc)) from exc
+        with data.lock:
+            snapshot['confirmed_local_uploads']=sum(bool(row.get('upload_confirmed')) for row in data.data['uploads'].values()
+                if row.get('destination_id','main')==identifier)
+            data.data['destinations'][identifier]['monetization']=snapshot;data.save()
+        return snapshot
+
     @app.post('/api/facebook/originals')
     def original(request: FacebookOriginalInput):
         try:
             row=runner.request_original(request.request_id,request.topic,request.series,
-                request.custom_topic,request.style)
+                request.custom_topic,request.style,
+                **({'destination_id':request.destination_id} if request.destination_id is not None else {}))
         except ValueError as exc:raise HTTPException(409,str(exc)) from exc
         start_background(runner.process_requested,row['key'])
         return row
@@ -635,6 +787,8 @@ def install(app, api):
             if request.extra_story_time is not None:settings['extra_story_time']=request.extra_story_time
             try:settings=facebook_autopilot.config(settings)
             except ValueError as exc:raise HTTPException(422,str(exc)) from exc
+            if (data.data.get('destination_rotation') or {}).get('enabled') and not settings['trends_enabled']:
+                raise HTTPException(409,'Rotasi dengan niche berbeda memerlukan pencarian tren aktif.')
             data.data['autopilot']=settings
             data.save()
         return runner.state()
@@ -694,3 +848,9 @@ def install(app, api):
                            row.get('job_id')==job_id and row.get('status') in facebook_autopilot.ACTIVE
                            for row in data.data.get('autopilot_runs',{}).values())
     api.facebook_upload_protected = protected
+    def output_urls():
+        data=store()
+        with data.lock:
+            return [row['clip_url'] for row in data.data['uploads'].values()
+                    if row.get('clip_url') and (row.get('local_cleanup') or {}).get('state') not in ('deleted','missing')]
+    api.facebook_output_urls=output_urls

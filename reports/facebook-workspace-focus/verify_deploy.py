@@ -28,7 +28,8 @@ def snapshot():
         facebook_autopilot=facebook.get('autopilot'),
         facebook_identity_sha256=hashlib.sha256(str((facebook.get('session') or {}).get('verified_profile_id')).encode()).hexdigest(),
         persistent_directories={name:(BACKEND/name).stat().st_ino for name in ['data','outputs','uploads']},
-        examples={name:sha(BACKEND/'outputs'/name) for name in examples},
+        examples={name:dict(exists=(BACKEND/'outputs'/name).exists(),
+            sha256=sha(BACKEND/'outputs'/name) if (BACKEND/'outputs'/name).exists() else None) for name in examples},
         calibration=sha(BACKEND/'data/local-video/motion-acceptance.json'))
 
 phase=sys.argv[1]
@@ -64,11 +65,16 @@ assert workspace['config']['session'].get('account_verified')
 schedule=get('http://127.0.0.1:8010/api/automation/viral-cc/schedule');assert schedule['enabled'] is False
 native=get('http://127.0.0.1:7860/clipforge/video')
 assert native.get('ready') and native.get('motion_verified'),native
+cleanup=json.loads(call('docker','inspect','fendy-clipper-deployment-cache-cleanup'))[0]
+assert cleanup['State']['Status']=='exited' and cleanup['State']['ExitCode']==0
+assert not (ROOT/'.build-cache').exists()
+cleanup_result=json.loads(call('docker','logs','fendy-clipper-deployment-cache-cleanup'))
 result=dict(verified_at=datetime.now(timezone.utc).isoformat(),protected=checks,containers=containers,
     health=health,backend_release=manifest['release_id'],frontend=front,
     facebook=dict(scheduler_running=auto['scheduler_running'],config=auto['config'],
         queue_jobs=len(workspace['productions']),upload_records=len(workspace['uploads']),
         session_verified=workspace['config']['session'].get('account_verified')),
-    youtube_cron_enabled=schedule['enabled'],native_ready=native.get('ready'),motion_verified=native.get('motion_verified'))
+    youtube_cron_enabled=schedule['enabled'],native_ready=native.get('ready'),motion_verified=native.get('motion_verified'),
+    cache_cleanup=cleanup_result)
 (OUT/'deployment-verification.json').write_text(json.dumps(result,indent=2))
 print(json.dumps(result,indent=2))

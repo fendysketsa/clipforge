@@ -1,0 +1,15 @@
+{
+  "checked_at": "2026-12-13T06:18:40.035711+00:00",
+  "prior_build_error": "curl 56: Recv failure: Connection reset by peer during Blender download",
+  "download_attempts": 5,
+  "resume_partial": true,
+  "blender_sha256_required": true,
+  "regression_tests": "538 passed",
+  "builder_cpu_period": 100000,
+  "builder_cpu_quota": 200000,
+  "builder_memory_bytes": 6442450944,
+  "builder_memory_swap_bytes": 8589934592,
+  "deployment_status": "rebuilding after nested-client fix; not yet activated",
+  "native_page_binding_verified": true,
+  "native_nested_playwright_repaired_and_verified": true
+}

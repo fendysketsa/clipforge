@@ -4638,12 +4638,24 @@ def cleanup_orphan_output_roots(*, min_age_seconds: int | None = None) -> int:
         if (upload_root := output_top_level_dir_from_url(upload.clip_url)) is not None:
             protected.add(upload_root)
 
+    # Facebook keeps independent durable submission evidence, including jobs
+    # already absent from the in-memory job list. Never prune those as orphans.
+    facebook_urls = globals().get('facebook_output_urls')
+    if callable(facebook_urls):
+        for url in facebook_urls():
+            if (upload_root := output_top_level_dir_from_url(url)) is not None:
+                protected.add(upload_root)
+
     now = time.time()
     removed = 0
     for item in list(OUTPUTS_DIR.iterdir()):
         try:
             resolved = item.resolve()
             if resolved.parent != root or resolved in protected or not item.is_dir():
+                continue
+            # Standalone previews/deliveries are deliberately retained for
+            # review and may have no scheduler job. Age is not discard consent.
+            if any((item / name).is_file() for name in ('delivery.json', 'review.json')):
                 continue
             if not any(item.iterdir()):
                 item.rmdir()

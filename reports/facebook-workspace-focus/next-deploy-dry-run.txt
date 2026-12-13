@@ -1,0 +1,29 @@
+ Image clipforge-backend:latest Building 
+ Image clipforge-frontend Building 
+ backend ==> ==> writing image dryRun-754a08ddf8bcb1cf22f310f09206dd783d42f7dd 
+ backend ==> ==> naming to clipforge-backend:latest 
+ frontend ==> ==> writing image dryRun-9ecc8459ea5f39f9da55cb4d71a70b5d1e0f0b80 
+ frontend ==> ==> naming to clipforge-frontend 
+ Image frontend Built 
+ Image backend Built 
+ Container fendy-clipper-backend Recreate 
+ Container fendy-clipper-backend Recreated 
+ Container fendy-clipper-frontend Recreate 
+ Container fendy-clipper-frontend Recreated 
+ Container fendy-clipper-telegram-bot Recreate 
+ Container fendy-clipper-telegram-bot Recreated 
+ Container fendy-clipper-backend Starting 
+ Container fendy-clipper-backend Started 
+ Container fendy-clipper-backend Waiting 
+ Container fendy-clipper-backend Healthy 
+ Container fendy-clipper-frontend Starting 
+ Container fendy-clipper-frontend Started 
+ Container fendy-clipper-frontend Waiting 
+ Container fendy-clipper-frontend Healthy 
+ Container fendy-clipper-deployment-cache-cleanup Starting 
+ Container fendy-clipper-deployment-cache-cleanup Started 
+ Container fendy-clipper-deployment-cache-cleanup Waiting 
+ Container fendy-clipper-deployment-cache-cleanup Exited 
+ Container fendy-clipper-telegram-bot Starting 
+ Container fendy-clipper-telegram-bot interactive exec is not supported in dry-run mode 
+interactive exec is not supported in dry-run mode

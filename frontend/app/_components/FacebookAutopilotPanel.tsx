@@ -5,12 +5,13 @@ import toast from 'react-hot-toast';
 import { FacebookRequestError, facebookRequest, type FacebookAutopilot, type FacebookStoryStyle } from '../../lib/facebook';
 
 const STORAGE='clipforge.facebook.pending-build';
-type PendingBuild={request_id:string;series:string;custom_topic:string|null;style:string|null};
+type PendingBuild={request_id:string;series:string;custom_topic:string|null;style:string|null;destination_id?:string};
 const remember=(value:PendingBuild|null)=>{try{if(value)sessionStorage.setItem(STORAGE,JSON.stringify(value));else sessionStorage.removeItem(STORAGE);}catch{/* The server ledger remains authoritative. */}};
 
 export function FacebookAutopilotPanel({data,styles,onRefresh}:{data:FacebookAutopilot|null;styles:FacebookStoryStyle[];onRefresh:()=>Promise<void>}) {
   const [topic,setTopic]=useState('');
   const [style,setStyle]=useState('');
+  const [destination,setDestination]=useState('auto');
   const [busy,setBusy]=useState(false);
   const [pending,setPending]=useState<PendingBuild|null>(null);
   const locked=useRef(false);
@@ -19,6 +20,7 @@ export function FacebookAutopilotPanel({data,styles,onRefresh}:{data:FacebookAut
     const saved=JSON.parse(sessionStorage.getItem(STORAGE)||'null') as PendingBuild|null;
     if(saved&&/^[a-f0-9]{32}$/.test(saved.request_id)){
       intent.current=saved;setPending(saved);setTopic(saved.custom_topic||'');setStyle(saved.style||'');
+      setDestination(saved.destination_id||'auto');
     }
   }catch{remember(null);}},[]);
   useEffect(()=>{
@@ -32,6 +34,7 @@ export function FacebookAutopilotPanel({data,styles,onRefresh}:{data:FacebookAut
     locked.current=true;setBusy(true);
     const value=intent.current||{request_id:crypto.randomUUID().replaceAll('-',''),
       series:topic.trim()?'topik':data.config.series||'topik',custom_topic:topic.trim()||null,style:style||null};
+    if(!intent.current&&destination!=='auto')value.destination_id=destination;
     intent.current=value;setPending(value);remember(value);
     try{
       await facebookRequest('facebook/originals',value);
@@ -54,7 +57,11 @@ export function FacebookAutopilotPanel({data,styles,onRefresh}:{data:FacebookAut
           onChange={event=>setTopic(event.target.value)}/>
       </label>
       <p className="fbHint">Kosongkan topik untuk memilih cerita otomatis.</p>
-      <details className="fbBuildOptions"><summary>Gaya cerita</summary><label>Gaya<select aria-label="Gaya cerita" value={style} disabled={busy||!!pending} onChange={event=>setStyle(event.target.value)}>
+      <details className="fbBuildOptions"><summary>Gaya cerita dan tujuan</summary>
+        {(data?.destinations?.targets.length||0)>1?<label>Tujuan video<select aria-label="Tujuan video" value={destination} disabled={busy||!!pending} onChange={event=>setDestination(event.target.value)}>
+          <option value="auto">Otomatis mengikuti giliran</option>{data?.destinations?.targets.map(target=><option key={target.id} value={target.id} disabled={!target.enabled||!target.verified}>{target.label}</option>)}
+        </select></label>:null}
+        <label>Gaya<select aria-label="Gaya cerita" value={style} disabled={busy||!!pending} onChange={event=>setStyle(event.target.value)}>
         <option value="">Pilih otomatis</option>{styles.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}</select></label></details>
       <button type="submit" className="uiButton uiButton--primary fbSubmit" disabled={!data||!data.config.enabled||!data.scheduler_running||busy||!!data.active}>
         {busy?<Loader2 size={17} className="spin"/>:<Sparkles size={17}/>}{busy?'Mencatat permintaan…':pending?'Coba lagi permintaan yang sama':'Buat video'}

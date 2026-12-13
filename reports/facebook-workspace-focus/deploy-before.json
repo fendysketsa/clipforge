@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-13T03:32:07.345551+00:00",
+  "captured_at": "2026-12-13T04:57:17.758022+00:00",
   "controls": {
     "youtube_upload_control.json": {
       "paused": true,
@@ -39,7 +39,10 @@
     "uploads": 2125038
   },
   "examples": {
-    "pocong-simpul-terakhir/Simpul-Terakhir-2-menit.mp4": "eaf803e1497b728da35a236b3bab51f5054590992fd49b45fedb5b9645ab43dc"
+    "pocong-simpul-terakhir/Simpul-Terakhir-2-menit.mp4": {
+      "exists": false,
+      "sha256": null
+    }
   },
   "calibration": "a37aa6f3bd3f6bbd273f4e22513407fa72e22b1fb91e0a2116cd082eef40c0be"
 }

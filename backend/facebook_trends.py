@@ -17,6 +17,9 @@ MAX_AGE_HOURS = 24
 LOCK = threading.Lock()
 OFF_TOPIC = re.compile(r'\b(politik|pemilu|pilkada|presiden|menteri|jokowi|prabowo|korupsi|perang|bencana)\b',re.I)
 THEMES = {
+    'digital_life': dict(label='Kehidupan digital dan teknologi sehari-hari',genre='comedy',
+        pattern=r'\b(WhatsApp|chatbot|kecerdasan buatan|teknologi|aplikasi|AI|gawai)\b',
+        angle='Komedi fiksi kehidupan digital dan kerja: salah kirim chat, kebiasaan aplikasi, atau salah paham teknologi. Tidak mengarang berita atau tips faktual.'),
     'horror': dict(label='Misteri dan horor atmosferik Indonesia', genre='horror',
         pattern=r'\b(horor|horror|hantu|misteri|mistis|angker|urban legend)\b',
         angle='Misteri fiksi dengan petunjuk visual, ketegangan tanpa gore, dan pengungkapan tuntas.'),
@@ -34,6 +37,8 @@ FEEDS = [
       for key,query in [('horror','cerita horor misteri Indonesia'),
                         ('nostalgia','nostalgia masa kecil Indonesia'),
                         ('comedy','komedi situasi Indonesia viral')]],
+    ('news_digital_life','https://news.google.com/rss/search?'+urlencode(dict(
+        q='teknologi aplikasi AI WhatsApp Indonesia when:7d',hl='id',gl='ID',ceid='ID:id'))),
 ]
 
 
@@ -92,14 +97,14 @@ def collect(current=None):
         basis='Indonesian search and news discovery signals', facebook_performance_verified=False)
 
 
-def refresh(path, current=None):
+def refresh(path, current=None, *, force=False):
     checked = current or datetime.now(timezone.utc)
     with LOCK:
         previous = {}
         try:
             previous = json.loads(Path(path).read_text())
             age = checked-datetime.fromisoformat(previous['checked_at'])
-            if timedelta(0)<=age<timedelta(hours=REFRESH_HOURS):
+            if not force and timedelta(0)<=age<timedelta(hours=REFRESH_HOURS):
                 return previous
         except (OSError, ValueError, KeyError, TypeError):
             pass
@@ -108,7 +113,7 @@ def refresh(path, current=None):
         return snapshot
 
 
-def choose(seed, history, snapshot, config, current=None, *, render_style='animated_2d'):
+def choose(seed, history, snapshot, config, current=None, *, render_style='animated_2d',allowed_themes=None):
     import facebook_story_catalogue as fiction
     checked = current or datetime.now(timezone.utc)
     try:
@@ -116,6 +121,8 @@ def choose(seed, history, snapshot, config, current=None, *, render_style='anima
         if not timedelta(0)<=age<=timedelta(hours=MAX_AGE_HOURS):
             raise ValueError('Sinyal tren perlu diperbarui.')
         themes = snapshot['themes']
+        if allowed_themes is not None:
+            themes=[row for row in themes if row['key'] in allowed_themes]
         if snapshot.get('state')!='ready' or not themes:
             raise ValueError('Sumber tren belum memberi tema yang dapat diproduksi.')
     except (KeyError, TypeError) as exc:

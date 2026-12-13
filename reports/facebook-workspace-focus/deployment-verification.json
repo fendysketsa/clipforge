@@ -1,0 +1,83 @@
+{
+  "verified_at": "2026-12-13T05:05:01.900342+00:00",
+  "protected": {
+    "controls": true,
+    "facebook_autopilot": true,
+    "facebook_identity_sha256": true,
+    "persistent_directories": true,
+    "examples": true,
+    "calibration": true
+  },
+  "containers": {
+    "backend": {
+      "running": true,
+      "health": "healthy",
+      "restarts": 0,
+      "image": "sha256:9ce94ed3337c4e01a67c6304c5185670722e4b3c445339770bcbd3745965bca1"
+    },
+    "frontend": {
+      "running": true,
+      "health": "healthy",
+      "restarts": 0,
+      "image": "sha256:5bb8111f4ad3cd57e0e7533bf90339136151118f00ad1e84be494930dbc8ec06"
+    },
+    "telegram-bot": {
+      "running": true,
+      "health": "healthy",
+      "restarts": 0,
+      "image": "sha256:9ce94ed3337c4e01a67c6304c5185670722e4b3c445339770bcbd3745965bca1"
+    }
+  },
+  "health": {
+    "backend": {
+      "healthy": true,
+      "role": "backend",
+      "release_id": "eb2d244c997c285da6f73c69e3a8df4d1b36a9a894949c86771fc412d0641b39"
+    },
+    "frontend": "Frontend healthy: cv9eyr376DQodu69DvSxO",
+    "telegram-bot": {
+      "healthy": true,
+      "role": "telegram-bot",
+      "release_id": "eb2d244c997c285da6f73c69e3a8df4d1b36a9a894949c86771fc412d0641b39"
+    }
+  },
+  "backend_release": "eb2d244c997c285da6f73c69e3a8df4d1b36a9a894949c86771fc412d0641b39",
+  "frontend": {
+    "schema": 1,
+    "build_id": "cv9eyr376DQodu69DvSxO",
+    "release_id": "f107b83a308577e7c13db8286847682a428f4bf0c789f307395be929e7f6f368",
+    "ui_verified": true
+  },
+  "facebook": {
+    "scheduler_running": true,
+    "config": {
+      "enabled": true,
+      "weekly_posts": 13,
+      "weekly_stories": 56,
+      "timezone": "Asia/Jakarta",
+      "reel_times": [
+        "11:30",
+        "18:30"
+      ],
+      "story_time": "15:00",
+      "extra_story_enabled": true,
+      "extra_story_time": "21:30",
+      "series": "topik",
+      "version": 1,
+      "trends_enabled": true,
+      "render_style": "cinematic_3d",
+      "long_story_enabled": false
+    },
+    "queue_jobs": 40,
+    "upload_records": 18,
+    "session_verified": true
+  },
+  "youtube_cron_enabled": false,
+  "native_ready": true,
+  "motion_verified": true,
+  "cache_cleanup": {
+    "removed": "/www/wwwroot/clipper/clipforge/.build-cache",
+    "existed": true,
+    "freed_bytes": 7570135505
+  }
+}

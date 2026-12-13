@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import time
+import threading
 from urllib.parse import urlparse
 from browser_page_activity import new_background_page, start_background_page_activity, stop_background_page_activity
 
@@ -16,6 +17,7 @@ from browser_page_activity import new_background_page, start_background_page_act
 TARGET_EMAIL = 'fendysketsa@gmail.com'
 CONTACT_URL = 'https://accountscenter.facebook.com/personal_info/contact_points/'
 CREATE_URL = 'https://www.facebook.com/reels/create/'
+_connection_state=threading.local()
 
 
 def cdp_url() -> str:
@@ -29,13 +31,24 @@ def now() -> str:
 
 @contextmanager
 def connection():
+    # Page operations run inside the destination identity context. Reuse that
+    # thread's client: nesting sync_playwright starts a second event loop and
+    # fails before verification/upload. Only the outer owner disconnects it.
+    existing=getattr(_connection_state,'context',None)
+    if existing is not None:
+        yield existing
+        return
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         browser = pw.chromium.connect_over_cdp(cdp_url(), timeout=15000, no_defaults=True)
         if not browser.contexts:
             raise RuntimeError('Browser bersama belum mempunyai profil aktif.')
         # Exiting Playwright disconnects only the client; never browser.close().
-        yield browser.contexts[0]
+        _connection_state.context=browser.contexts[0]
+        try:
+            yield _connection_state.context
+        finally:
+            del _connection_state.context
 
 
 def facebook_page(context, *, create: bool = True):
@@ -84,6 +97,28 @@ def own_profile(context, profile_id: str, page=None) -> dict:
             page.close()
 
 
+def current_profile_name(context,profile_id):
+    """The account picker names its current actor; generic profile headings do not."""
+    if active_user(context)!=profile_id:raise RuntimeError('Profil berubah saat membaca nama akun.')
+    page=new_background_page(context)
+    activity=start_background_page_activity(page)
+    try:
+        page.goto('https://www.facebook.com/',wait_until='domcontentloaded',timeout=45000)
+        button=page.get_by_role('button',name=re.compile(
+            r'^(Akun, profil Anda|Account, your profile|Akun Anda|Profil Anda|Your profile|Account)$',re.I))
+        button.press('Enter',timeout=15000)
+        dialog=page.get_by_role('dialog').first
+        dialog.wait_for(state='visible',timeout=10000)
+        lines=[line.strip() for line in dialog.inner_text(timeout=10000).splitlines() if line.strip()]
+        name=lines[0] if lines else ''
+        if (not name or len(name)>100 or name.casefold() in {'kelola profil','manage profile','pilih profil','select profile'}
+                or active_user(context)!=profile_id):
+            raise RuntimeError('Nama akun aktif belum terbaca di pemilih profil.')
+        return name
+    finally:
+        stop_background_page_activity(activity);page.close()
+
+
 def session(context, *, open_login: bool = False, expected_profile: str = '') -> dict:
     result = dict(status='login_required', logged_in=False, account_verified=False,
                   target_email=TARGET_EMAIL, profile_id=None, checked_at=now(),
@@ -118,6 +153,7 @@ def session(context, *, open_login: bool = False, expected_profile: str = '') ->
         if verified:
             try:
                 profile_details = own_profile(context, profile, contact)
+                profile_details['profile_name']=current_profile_name(context,profile)
             except Exception:
                 profile_details = dict(profile_url=None, professional_mode=None)
     except Exception:
@@ -246,11 +282,14 @@ def recent_reel_urls(context,profile_id: str,profile_url: str='') -> list[str]:
     finally:stop_background_page_activity(activity);page.close()
 
 
-def upload(path: Path, caption: str, profile_id: str, checkpoint) -> dict:
+def upload(path: Path, caption: str, profile_id: str, checkpoint, *, destination=None) -> dict:
     """One attempt only. Save the submission boundary before the Post click."""
     from playwright.sync_api import expect
     with connection() as context:
-        status = session(context, expected_profile=profile_id)
+        if destination:
+            from facebook_identity import identity
+            status=identity(context,destination)
+        else:status = session(context, expected_profile=profile_id)
         if not status['account_verified'] or status['profile_id'] != profile_id:
             raise RuntimeError(status['message'])
         existing=set(recent_reel_urls(context,profile_id,status.get('profile_url','')))
@@ -287,7 +326,7 @@ def upload(path: Path, caption: str, profile_id: str, checkpoint) -> dict:
                 r'(?:Audiens postingan|Post audience)[\s\S]*(?:Publik|Public)', re.I))
             if audience.count() != 1 or not audience.first.is_visible():
                 raise RuntimeError('Audiens publik Reel belum terbukti; upload ditahan sebelum Post.')
-            if active_user(context) != profile_id:
+            if active_user(context) != profile_id or destination and logged_user(context)!=destination['owner_id']:
                 raise RuntimeError('Akun Facebook berubah sebelum Post.')
             if post.count() != 1:
                 raise RuntimeError('Tombol publikasi Facebook belum dapat dikenali secara pasti.')
@@ -418,11 +457,14 @@ def probe_story_audience(profile_id):
         finally:page.close()
 
 
-def upload_story(path: Path,caption: str,profile_id: str,checkpoint) -> dict:
+def upload_story(path: Path,caption: str,profile_id: str,checkpoint, *, destination=None) -> dict:
     """Publish once, reconcile only the matching create response, never replay Post."""
     from playwright.sync_api import expect
     with connection() as context:
-        identity=session(context,expected_profile=profile_id)
+        if destination:
+            from facebook_identity import identity as target_identity
+            identity=target_identity(context,destination)
+        else:identity=session(context,expected_profile=profile_id)
         if not identity.get('account_verified'):raise RuntimeError(identity['message'])
         page=new_background_page(context);submitted=confirmed=False;created=[]
         activity=start_background_page_activity(page)
@@ -447,7 +489,8 @@ def upload_story(path: Path,caption: str,profile_id: str,checkpoint) -> dict:
             # Require visible Public proof. Do not silently change global Story privacy.
             if not story_public_audience(page):
                 raise RuntimeError('Audiens publik Story belum terbukti; ditahan sebelum Bagikan.')
-            if active_user(context)!=profile_id:raise RuntimeError('Profil berubah sebelum Story dikirim.')
+            if active_user(context)!=profile_id or destination and logged_user(context)!=destination['owner_id']:
+                raise RuntimeError('Profil berubah sebelum Story dikirim.')
             checkpoint(submission_started=True,status='running',message='Mengirim Story; menunggu ID dari respons Facebook.')
             submitted=True;post.press('Enter',timeout=15000)
             deadline=time.monotonic()+90

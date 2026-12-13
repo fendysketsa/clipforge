@@ -1,0 +1,49 @@
+{
+  "configured_at": "2026-12-13T06:41:30.106000+00:00",
+  "native_verification": "2026-12-13T06:37:57.318055+00:00",
+  "runtime_activation": "Pending image rebuild",
+  "routing": {
+    "version": 1,
+    "rotation_enabled": true,
+    "next_destination_id": "fnd",
+    "targets": [
+      {
+        "id": "main",
+        "label": "Profil utama",
+        "kind": "profile",
+        "profile_id": "100000284326847",
+        "owner_id": "100000284326847",
+        "profile_url": "https://www.facebook.com/hafendycandranugrahaayahekayshaayunindyagavaputri/",
+        "switch_label": "Condro Kirono Luckytoo",
+        "verified": true,
+        "enabled": true,
+        "theme_keys": [
+          "horror",
+          "nostalgia"
+        ],
+        "niche": "Cerita horor dan nostalgia keluarga"
+      },
+      {
+        "id": "fnd",
+        "label": "FND",
+        "kind": "page",
+        "profile_url": "https://www.facebook.com/profile.php?id=100066228805989",
+        "niche": "Humor kehidupan digital dan keseharian kerja",
+        "theme_keys": [
+          "digital_life",
+          "comedy"
+        ],
+        "owner_id": "100000284326847",
+        "profile_id": "100066228805989",
+        "verified": true,
+        "enabled": true,
+        "switch_label": "FND",
+        "owner_switch_label": "Condro Kirono Luckytoo",
+        "checked_at": "2026-12-13T06:37:57.318055+00:00"
+      }
+    ]
+  },
+  "existing_uploads_unchanged": true,
+  "existing_productions_unchanged": true,
+  "autopilot_settings_unchanged": true
+}

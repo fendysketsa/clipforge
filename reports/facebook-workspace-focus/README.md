@@ -25,3 +25,13 @@ Evidence:
 - `buildx-du.txt`: remaining builder disk usage after the required post-build image cleanup.
 
 No semantic claim is made that differently encoded or independently generated similar videos share the same file hash. Unconfirmed remote submissions retain their publication holds.
+
+## Follow-up: automatic post-build cache cleanup
+
+The standard three-service deployment now starts the one-shot `deployment-cache-cleanup` dependency after backend/frontend health checks, before telegram-bot. It runs the exact fixed-path removal requested by the operator. The container has no network, credentials or Docker socket, and runtime/source subdirectories are mounted read-only within its deployment mount. Cache removal failure blocks bot startup. The final deployment verification checks exit code zero and absence of `.build-cache`.
+
+The Next.js dependency and compatible transitive dependencies were patched; the resulting production dependency audit reports zero vulnerabilities.
+
+## Prior startup cleanup incident
+
+The first deployment snapshot verified `backend/outputs/pocong-simpul-terakhir/Simpul-Terakhir-2-menit.mp4`. After that initial activation, the pre-existing orphan cleanup removed one output directory (`prior-startup-cleanup.txt`), and the standalone pocong example directory was absent before the new cache cleanup was run. This is distinct from `.build-cache` deletion. The previous routine protected jobs and YouTube records, but did not recognize standalone delivery/review manifests or Facebook upload references. Both protections are now implemented and tested. The missing example has not been restored; the final before/after snapshots explicitly record that it was already absent.
