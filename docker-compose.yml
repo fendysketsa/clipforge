@@ -14,7 +14,10 @@ services:
       cache_from:
         - type=local,src=./.build-cache/backend
       cache_to:
-        - type=local,dest=./.build-cache/backend,mode=min,reset=true
+        # A cache export must never fail a deployment: another `up --build` on
+        # this host resets the same directory, and losing a cache refresh is
+        # cheaper than leaving the stack on the previous image.
+        - type=local,dest=./.build-cache/backend,mode=min,reset=true,ignore-error=true
     container_name: fendy-clipper-backend
     network_mode: host
     # YouTube Studio is a memory-heavy Chromium app. The Docker default
@@ -563,7 +566,7 @@ services:
         - type=local,src=./.build-cache/frontend
       cache_to:
         # Include the npm/builder stages: the small final image lacks node_modules.
-        - type=local,dest=./.build-cache/frontend,mode=max,reset=true
+        - type=local,dest=./.build-cache/frontend,mode=max,reset=true,ignore-error=true
       args:
         NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8010}
     container_name: fendy-clipper-frontend

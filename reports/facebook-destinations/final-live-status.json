@@ -1,0 +1,53 @@
+{
+  "verified_at": "2026-12-15T04:54:28.291637+00:00",
+  "containers": {
+    "fendy-clipper-backend": {
+      "health": "healthy",
+      "restarts": 0
+    },
+    "fendy-clipper-frontend": {
+      "health": "healthy",
+      "restarts": 0
+    },
+    "fendy-clipper-telegram-bot": {
+      "health": "healthy",
+      "restarts": 0
+    }
+  },
+  "build_cache_absent": true,
+  "buildx_disk_usage": "ID        RECLAIMABLE   SIZE      LAST ACCESSED\nReclaimable:\t0B\nTotal:\t\t0B",
+  "additional_buildx_prune_reclaimed_gb": 28.14,
+  "facebook": {
+    "scheduler_running": true,
+    "statuses": {
+      "running": 1,
+      "completed": 9,
+      "failed": 30
+    },
+    "active_jobs": [
+      {
+        "id": "3bd4f5d573214d73a39653bfab299b3d",
+        "status": "running",
+        "updated_at": "2026-12-15T04:51:37.800786+00:00",
+        "progress_stage": "visual_qc",
+        "progress_detail": "Perbaikan visual otomatis 1/1; identitas dan arah cerita tetap dikunci.",
+        "progress_percent": 40,
+        "error": null
+      }
+    ],
+    "message": "Menunggu jadwal berikutnya atau hasil proses yang sedang berjalan.",
+    "heartbeat": "2026-12-15T04:51:37.805748+00:00"
+  },
+  "community": {
+    "scheduler_running": true,
+    "message": "Jadwal susulan menunggu jeda 1 jam.",
+    "statuses": {
+      "ready": 1,
+      "published": 13,
+      "needs_review": 1,
+      "rescheduled": 4
+    },
+    "next_due_at": "2026-12-15T09:00:00+07:00",
+    "next_attempt_at": "2026-12-15T05:52:00.575884+00:00"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "source_job_id": "3bd4f5d573214d73a39653bfab299b3d",
+  "source_clip_url": "/outputs/facebook_autopilot/3bd4f5d573214d73a39653bfab299b3d/film_project/SHOT_001.neural.motion/000.mp4",
+  "repair_attempted": true,
+  "decision": "DROP_SOURCE",
+  "confidence": 0.99,
+  "hard_gates": {
+    "rights": true,
+    "media_integrity": false,
+    "meaning_preserved": false,
+    "context_safe": true
+  },
+  "ai_checks": {
+    "hook": false,
+    "standalone_clarity": false,
+    "payoff": false,
+    "caption": false,
+    "crop": false,
+    "visual_quality": false,
+    "audio_quality": false
+  },
+  "evidence": [
+    "Inspection scope: failed 0.8-second motion segment; the complete narrated film has not been produced.",
+    "Reference artwork shows a girl holding a radio. At 0.000, 0.167, 0.333 and 0.500 seconds the repaired segment replaces the visible girl with curtains.",
+    "The radio floats across the curtain opening and deforms; source identity and object continuity are not preserved.",
+    "The segment has no audio, as expected for an unfinished motion layer; it is not a completed upload candidate."
+  ],
+  "repair_instructions": [],
+  "delete_source": true,
+  "upload_allowed": false,
+  "reviewed_at": "2026-12-15T05:14:54.546330+00:00",
+  "sha256": "3a06b81590e48a5c0e255c7d8a6aa2ac52d0fa64fb6746ab9deeee46e172b19e",
+  "approved_artwork_retained": true
+}

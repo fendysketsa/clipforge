@@ -31,14 +31,14 @@ with sync_playwright() as playwright:
     status.first.wait_for(state='attached', timeout=60000)
     panel.locator('.communityHistory > summary').click()
     assert panel.get_by_role('checkbox').count() == 0
-    published = panel.locator('.communityHistory').get_by_text('Draf komentar', exact=True)
-    published.first.click()
-    button = panel.locator('.communityHistory').get_by_role('button', name='Salin komentar', exact=True).first
+    entry = panel.locator('.communityHistory li').first
+    post_url = entry.locator('a').first.get_attribute('href')
+    original = next(post for post in state['posts'] if post['post_url'] == post_url)
+    entry.get_by_text('Draf komentar', exact=True).click()
+    button = entry.get_by_role('button', name='Salin komentar', exact=True)
     button.click()
     copied = page.evaluate('navigator.clipboard.readText()')
-    expected = {post.get('engagement', {}).get('comment_text') for post in state['posts']
-        if post.get('status') == 'published'}
-    assert copied and copied in expected
+    assert copied and copied == original['engagement']['comment_text']
     layouts = []
     for width in [1440, 1024, 390, 320]:
         page.set_viewport_size({'width': width, 'height': 1000})

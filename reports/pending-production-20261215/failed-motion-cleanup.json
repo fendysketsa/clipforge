@@ -1,0 +1,21 @@
+{
+  "completed_at": "2026-12-15T05:20:44.343160+00:00",
+  "job_id": "3bd4f5d573214d73a39653bfab299b3d",
+  "automatic_decision": "dropped",
+  "removed_generated_clips": [
+    {
+      "file": "000.mp4",
+      "bytes": 1019046,
+      "sha256": "3a06b81590e48a5c0e255c7d8a6aa2ac52d0fa64fb6746ab9deeee46e172b19e"
+    },
+    {
+      "file": "000.rejected.mp4",
+      "bytes": 1003838,
+      "sha256": "76c1cde02caaa6c2158522393b4885ef971b3e5884f27a14498a38e2f9ddb9df"
+    }
+  ],
+  "approved_artwork_sha256": "37cd5aed2561a23528516885b791fcbd20334677c0b0008238544085a72b1de6",
+  "approved_artwork_preserved": true,
+  "remote_submission_found": false,
+  "backend_state_modified": false
+}

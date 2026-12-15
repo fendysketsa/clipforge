@@ -1,0 +1,101 @@
+{
+  "boundaries": [
+    {
+      "join": "000->001",
+      "mean_abs_difference": 2.826
+    },
+    {
+      "join": "001->002",
+      "mean_abs_difference": 0.712
+    },
+    {
+      "join": "002->003",
+      "mean_abs_difference": 2.01
+    },
+    {
+      "join": "003->004",
+      "mean_abs_difference": 1.941
+    },
+    {
+      "join": "004->005",
+      "mean_abs_difference": 0.954
+    },
+    {
+      "join": "005->006",
+      "mean_abs_difference": 3.709
+    },
+    {
+      "join": "006->007",
+      "mean_abs_difference": 5.898
+    },
+    {
+      "join": "007->008",
+      "mean_abs_difference": 3.066
+    },
+    {
+      "join": "008->009",
+      "mean_abs_difference": 1.963
+    },
+    {
+      "join": "009->010",
+      "mean_abs_difference": 2.844
+    },
+    {
+      "join": "010->011",
+      "mean_abs_difference": 3.56
+    },
+    {
+      "join": "011->012",
+      "mean_abs_difference": 0.886
+    },
+    {
+      "join": "012->013",
+      "mean_abs_difference": 2.428
+    },
+    {
+      "join": "013->014",
+      "mean_abs_difference": 3.413
+    },
+    {
+      "join": "014->015",
+      "mean_abs_difference": 2.242
+    },
+    {
+      "join": "015->016",
+      "mean_abs_difference": 1.34
+    },
+    {
+      "join": "016->017",
+      "mean_abs_difference": 5.7
+    },
+    {
+      "join": "017->018",
+      "mean_abs_difference": 6.424
+    },
+    {
+      "join": "018->019",
+      "mean_abs_difference": 4.263
+    },
+    {
+      "join": "019->020",
+      "mean_abs_difference": 4.296
+    },
+    {
+      "join": "020->021",
+      "mean_abs_difference": 3.339
+    },
+    {
+      "join": "021->022",
+      "mean_abs_difference": 1.291
+    },
+    {
+      "join": "022->023",
+      "mean_abs_difference": 1.57
+    }
+  ],
+  "missing": [],
+  "note": "native 12 fps, 5 s chunks",
+  "chunks_present": 24,
+  "worst_join": 6.424,
+  "passes": true
+}

@@ -31,11 +31,78 @@
   "community_connected_automation_available": false,
   "video_native_automation_default": false,
   "youtube_upload_hold_preserved": true,
-  "deployment_status": "pending standard rebuild",
+  "deployment_status": "activated and live verified",
   "official_sources": [
     "https://developers.google.com/youtube/terms/developer-policies",
     "https://developers.google.com/youtube/data/reference/rest/v3/comments",
     "https://developers.google.com/youtube/data/reference/rest/v3/videos/rate",
     "https://support.google.com/youtube/answer/9409432"
-  ]
+  ],
+  "live_runtime": {
+    "verified_at": "2026-12-15T04:51:00.610704+00:00",
+    "containers": {
+      "fendy-clipper-backend": "healthy",
+      "fendy-clipper-frontend": "healthy",
+      "fendy-clipper-telegram-bot": "healthy"
+    },
+    "config": {
+      "enabled": true,
+      "interval_days": 1,
+      "post_time": "09:00",
+      "timezone": "Asia/Jakarta",
+      "auto_engagement": false
+    },
+    "capability": {
+      "available": false,
+      "mode": "draft_only",
+      "reason": "Integrasi resmi untuk like, komentar, dan sematan Community belum terhubung. Draf komentar dapat disalin dan dipasang melalui YouTube."
+    },
+    "original_publication_preserved": true,
+    "youtube_upload_hold_preserved": true,
+    "native_shorts_automation_enabled": false,
+    "unsupported_enable_rejected": {
+      "detail": "Interaksi Community otomatis belum didukung integrasi yang terhubung. Gunakan draf komentar melalui YouTube."
+    },
+    "served_ui_verified": true,
+    "remote_writes_performed": false
+  },
+  "live_ui": {
+    "verified_at": "2026-12-15T04:54:31.686394+00:00",
+    "live": true,
+    "layouts": [
+      {
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "overflow": false
+      },
+      {
+        "width": 320,
+        "overflow": false
+      }
+    ],
+    "clipboard_exact": true,
+    "unsupported_checkbox_hidden": true,
+    "disabled_status_truthful": true,
+    "writes": [],
+    "errors": [],
+    "config": {
+      "enabled": true,
+      "interval_days": 1,
+      "post_time": "09:00",
+      "timezone": "Asia/Jakarta",
+      "auto_engagement": false
+    },
+    "capability": {
+      "available": false,
+      "mode": "draft_only",
+      "reason": "Integrasi resmi untuk like, komentar, dan sematan Community belum terhubung. Draf komentar dapat disalin dan dipasang melalui YouTube."
+    }
+  }
 }

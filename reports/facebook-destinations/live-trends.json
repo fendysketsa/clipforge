@@ -1,0 +1,618 @@
+{
+  "version": 1,
+  "checked_at": "2026-12-15T04:50:19.658253+00:00",
+  "state": "ready",
+  "themes": [
+    {
+      "key": "digital_life",
+      "label": "Kehidupan digital dan teknologi sehari-hari",
+      "genre": "comedy",
+      "angle": "Komedi fiksi kehidupan digital dan kerja: salah kirim chat, kebiasaan aplikasi, atau salah paham teknologi. Tidak mengarang berita atau tips faktual.",
+      "score": 23.715,
+      "evidence_count": 47
+    },
+    {
+      "key": "horror",
+      "label": "Misteri dan horor atmosferik Indonesia",
+      "genre": "horror",
+      "angle": "Misteri fiksi dengan petunjuk visual, ketegangan tanpa gore, dan pengungkapan tuntas.",
+      "score": 5.261,
+      "evidence_count": 18
+    },
+    {
+      "key": "nostalgia",
+      "label": "Nostalgia dan kenangan keluarga",
+      "genre": "family",
+      "angle": "Cerita fiksi kenangan keluarga Indonesia, benda lama yang bermakna, dan perubahan hubungan.",
+      "score": 3.841,
+      "evidence_count": 14
+    },
+    {
+      "key": "comedy",
+      "label": "Humor situasi sehari-hari",
+      "genre": "comedy",
+      "angle": "Komedi fiksi dengan salah paham yang masuk akal dan payoff visual yang jelas.",
+      "score": 1.173,
+      "evidence_count": 3
+    }
+  ],
+  "evidence": [
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "20 Film Horor Thailand Terbaik yang Paling Menyeramkan, Wajib Masuk Watchlist - Dafunda",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE13cS1tTWxrTG0tWlVQZGVpNklBS1k0S0w4TlFMVEdRYm5CbEhIa0k1SDNVbVRmc3hSaVJELXJONVBHOF9rWW9ocHRQV1ppUmljdFN0WFBRTFp4N2xmWnVyMC16Y1g?oc=5",
+      "published_at": "2026-12-14T03:04:30+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Nonton Film Horor Datang Akan Pergi (2026): Sinopsis, Jadwal Tayang, dan Pemeran - Mamikos",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5wdlRsQW5fOTB6blN4MXFCU204TkY3OXUtRmxhUTdpSkxBSkJqZWVXbkF1SWdCX0MxdkdpUHJ0VXZlbjVVbTZTdE1FN0lqVG5mOXJOVUtGUlpWR3VKcGhkbkl6X3dyalBQdEtVOWJ1RG9SemM?oc=5",
+      "published_at": "2026-12-10T05:32:11+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Fiilm Horor Indonesia dengan Cerita Paling Menegangkan, Cocok Masuk Daftar Tontonan - Radar Pati",
+      "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNZXlJblNidHVYWjNjQ2ZFNFpwUlViaEZrRnRjaUdKcDBwV1gtR3dvSWNKRWVXUHNReEVkc0oyTUk4Z2FINW5aYXFFTlI4YjVmaFFVdXpJVlhmcFBZS2Vpc3RwX0ZST2RNY2FoN2xxaWc2azh6VXdQWFIwTE1FUEs1ekd4alhVWGtuQ0pVS18ydXd4ekNaVEl5ZTJLd3dwQjl5cldQdDlnV2xNcHp5UXVhaHNFNFgwUll3RWNTVUswQXJuM1YwM2R6YzRHXzN5VjRDQVBCVDJ3MNIB3AFBVV95cUxNQ095a1hOTzBVZXJ5ZldpRXBoaGpSVy0wMm1tb2NIZHRmT2Qtd1BwSzBIYS1maDNweExlTEQzMTIteVV4Y05KRjJ6aktFX3VIdnhPd29YdGVYRUh4YTJKTkVHaWs5bmh0ODFSUnlSQVFFN2JpVGU3aWhBb2FvU1hhZmdoVmpnVjkwYUlUMFFDbHkwRkt3TzVJMVBfNDJST0pOdlU5OE5TN1Fuc2ZqS09nM0tXeUlsRXQ3YUZfZkkzVWZTYl93cHpXbEx4ZjhXOF95eERMMjFaYVRPYzRf?oc=5",
+      "published_at": "2026-12-14T08:02:04+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Sinopsis dan Daftar Pemain Film Hajatan Setan, Horor Ritual Pasar Penuh Misteri - Harapan Rakyat",
+      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPZlVWS19iNnNYeTFMNUk3UkhqY0g2UTNyYW82MWJhODBxajRZZzlfRTdfQ18wX0FVbDM5dFVDaE9oWGk2WWNiVVk5b25NcC1nbXVXeE5PVkp3Tktmdk9HSnZFLTBCRFhxb2paRW5HcEFnemFkRkM5bkxYZEVMdEstSE5pLVNNRFJfUEl3dVFDa2pkWWR3d1p4WGQ0bHdLSTdUMGJnbXROVktFR0RYenBQVnBkYmtvb2Fr?oc=5",
+      "published_at": "2026-12-08T12:57:49+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "5 Film Horor Tayang Desember 2026, Lengkap dengan Jadwal dan Sinopsisnya - Katadata.co.id",
+      "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPSHlsMEo3MnB4REpkWHloQjFNUW84a3k5UXRXbENrTmtWb0ZDcm9EOEhGV1VTT3k0WDNXOXMyQTBKUy1lMjI0VzhTMlNTRUR6SEgzWENQazVjeUpsYTE4T0gyY1h2Q3B2Zy1JWFhldUNNV3JfNk8tc2tVbWgzaW9POG1hOFFQUlYwbHdhazRWTkYwR2Y0d25vUF9KLUtpX21mRGRjclRkX1RmMUFNVzkzNmh4NlVlSnFiSmtTallRcG9Hd9IBxwFBVV95cUxQZkRCVC1KSDIwY0l1ZnFzNFVPbTNzOE5GUjJvSW11ak1XS0JNcXpJbTJQV3laOGtpZUJhaEFoeVJLRlZ6QnJRR3Q1a1JkT2JIaXhFTjQ3Z3lsb3pnSnNTOUd0NkQxUmQxTnZzTUtma0J6TXdyU2dYN21DMjN6eGpDbmh5a2hhQmZEUW83eUZhN3RPSmRyWFI5NkFfTW9WeGhlcDV5RWtFMjJqOXRqTlZwNEg1SG9SaWVIeHF4LUR1blRFVVlLazU0?oc=5",
+      "published_at": "2026-12-14T07:09:00+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Sinopsis dan Pemain Hajatan Setan, Film Horor Indonesia Terbaru - kumparan.com - Kumparan.com",
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNRG1QM3FWQWFmYTEySWRHMmdJR01XVWFWa0pEYW5pcFB6bVdrN3JyNTJyWWx5RTJvSlliMGlrTTJyVjlEbFNaclhJY2JHWElmS05Yc0ZzcTFtbG9JYjRfMk50dlMteks3ZGV5a044UV9HY3U4UXhSVUNEMTZPMzg0YW5fRDZ1emhoOXlDM1k5YXJpc3BXYmF6MlhYVHF3UVdtdl9IblBQdUhuSzNoTXRXZNIBuAFBVV95cUxNSjd1MDVzXzh3b2kxblZlWHhWdjduVXhiRXlQeGI0SUh2LTB6aHBjWk03dFdFcXRJVUFBTG5UdWNRRzJEV3ZlOTJEWU5Id084b1RzSnp1X2xZeVlHXzlVT3Y1OGotSjJGWTVORzdvMy0yTmxmb0k2OWtrYTZZSUFCSXZaQ3V5NWJqSVNwSzBKeDV4MmFDNGFLdFVKNFNSNXZyR1hHYV9mblFsTGw2d0Fjd29pdjFrOS12?oc=5",
+      "published_at": "2026-12-14T11:59:24+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Pok Ame Ame Ubah Lagu Anak Jadi Teror Horor - RRI.co.id",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPVXZhUUxsWHhXZTkyb1pid2NjTldpSUpEZ2dEQ0NvZmJ6VzBVOVBOZ2RmOGRnbjdheFI2VXlPZWNFdU5hZy1iNWs3eURmN3ZoQ0h3MFNvZjlaWjU4LXNpX2pIdlV2eFJpZ3BsMEZaTzkwT1UxSy1fS3dLTi1ITzA0RWNZVWVoS2NkX1Nz?oc=5",
+      "published_at": "2026-12-10T07:25:00+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "YouTube Nadia Omara dan Strategi OTT dalam Mengembangkan Program Kisah Horor KHW - kumparan.com - Kumparan.com",
+      "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPUDlSSDRvS21hRGxUZGdRc2F1eldCRGpDUWlfSERHdzFOYTlXM0JEa0NQSnNkTW00Rmc3bmpJREV1eThjUHJXUDlpV1R4ZXhSalJ6MTkzMFA2U0lsRHptaUs1QWpmYTd0TV9icDk0UkNSVmlTdUhzZkVpR1VEUTR4QzNSYXpyYy16TEtTcXh6RlJmTEFpeXRMT2ZDSlZFemJ6VS1ISURDbzFMTExScFFvVjlBc09hbTFVcEVqLVpTMGVIblFOLVHSAc4BQVVfeXFMUGhGWDRCT05oWUhSbE5ycFNFVmtQWUltbWItYWMzV2ZnVERKNDRwYTJsMER6V1VDdFVzeldVb1U5bTNKRi1WU21kOW40bGRwMzNTTUN5U3E1ZkpINGtia0U2YmxIbndHSXNQV0xrSW5fYUExMmQydWY1eHhzSHpPY3BvUkRNTG53NExqZUN2bWZJME9IbkFxZ0JPbDVVREJ1dU0wb2ZOR0FfNU8xMVVKOC1NRnNya0FVU2twbnJIRlhIVkhxTEo5aGhZMzB6S0E?oc=5",
+      "published_at": "2026-12-10T08:00:00+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Nadia Omara, Kreator di Balik Popularitas KHW yang Punya Ribuan Kisah Horor - Blitar Kawentar",
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNRFRfZ1lGQnVhN21KWmg5bmRXT25EVXNqc0JkdkNwdWZpZEN5MmhRX1Bzb2RtX0tvb0FleDNRUEZlNEZEZTZXTmdsOFBNRzAxaGJjZlBmOXB4SFJ1WnBoTTY2MXdnVnpGNTJNNnExWVU1ZmJaRUVTWEtZdVRaVzE0enpId2gxZnFlX3E5Nmh3SXhmcTVKQlEydlZ5cWJLU0NHRnZXZFZHNHRCUTVXcEdZN0FSSG8xalRiY1dmSTZwdjU3YTdaX2J1ME5iYVFxUlXSAdQBQVVfeXFMTkhUTGlfS0dpd3Y4QjRqWnRMSW5wRVA0ckx4THVncjlHRHZYYjJkaUs5RGFOaW1IUGMwSXhWcXUtUlh3RTdlLXJDcDVXeGRvWGlZR3BjRXhfWi01LVlVcWU3YzRldzJQWWtWdndGVmpVYXZwaUp1YUUwNHNuYTM0UmVYVDhka2tQaTJ5TXBXTGFQa1RNNlNZRjd6cDlpd0xIQ01pZ2E5S0JVZHROZjNJVVhpWmloTzRPX0lsRkNhYlM3Rk5JVzVsRnlIZVQ3NVZYU3Q3M0I?oc=5",
+      "published_at": "2026-12-10T11:21:26+00:00"
+    },
+    {
+      "theme": "comedy",
+      "source": "news_horror",
+      "title": "Film Beneran Horor Padukan Teror Hantu dan Komedi - RRI.co.id",
+      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOUkc1Y0daRDY0Z3BrcF9mT1pfZTFvSENaNjZRNzRwNzBxRDR3d1RSRHBma0g2S2t3WXRQYVAxRWdRNFlkSGtETVZsdTN2T1RNMl9VejBBUkRvZEZMNjhDUDlyM3VOLVRQdGJ1WWJhZVFzSVdiZUV0UnlWa1czanRzNm5lUjItQ2FDQm5ySlVCNUE2VGEzZlE?oc=5",
+      "published_at": "2026-12-14T07:46:00+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Film Horor Terlaris 2026, Danur Puncaki Daftar - rayatimes.id",
+      "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTFBLRG5ObVJOY044M1hKOTdqWGJHT2k3eUlDY1M1WjBKQmQ2SktOY0xNVWVVZ0ljaEE1OEZKZmsyc3RNWEJwMTc5SFFQSlBORDA1bWJXUUZENjE1YjBFN2FQMnF2cmZHa1pHVXRQRkR4VEF6R1Y0VnBDNGtvRDl5eE0?oc=5",
+      "published_at": "2026-12-13T01:45:12+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Rekomendasi Film Horor Indonesia Populer dengan Teror yang Bikin Tegang - kumparan.com - Kumparan.com",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQZHg2V2IxTWxOSXA3dURMMk11SWRxdTBMVHNtV180bHYxNFBSdVVKcXROaGxNNTM0WWR5T2FIS0ozNDJ2alNDeV81TXE3M1lYeWd2Zl9GbHhWUVRHanE3VVpoa3VRaFZaU2JEM1pZWncxVUxUU2Z3bU5uTUxYWXN4eXJqLUF3ZTZ3d2dhMHpKbEFIVElhZEg1ZngzQjJtM0l2RDV0b09qLUtQM1FoOUxGNk1tbVBaWGJkUG9xQ9IBxAFBVV95cUxNMDduZmZKVlNBZWF6QWd0djFWbFhvLU5ST2ZGTGRIT1VHRk1aeVVreWN0UF9CZEJpMzlVS3VNeVczc0dTWldKWnhuVE82bDg5U3Bsd3o1MGwxckNZWE9RdnlUZnZ5UEJMTVh4M2cxZzN2b1Q4d1BMVloyUWJXSklobWpmc3pjOGRxaWlwQk9EdzBKNzBzTkFSTWptellTeWNVaEpGd1c4eFN1STBTNElvdXRvaDRGNF9WT0p1Z2VQRFdqTlpk?oc=5",
+      "published_at": "2026-12-10T08:00:00+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "5 Film Horor Desember: Jadwal Padat, Pilihan Cerita Beragam Halaman all - Kompasiana.com",
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNZWUyZmFnSmFhdklfaUlzbDlsZmo1UUtpZXozSHVnSjdyOUE4TThnaExIV2lLM1E0by1jbi1GQWdjTHVJd3JZdEVLQUoxSUhPcXpfcHJYSldVaW1zRXNxOTNuYXlnOFBVZmVPRkRnejR2V21TUDhXZGtGVnVwbWM2aXoxRVBPdkozVjROcmhXQy1Wa1c4VVRiQmM0clJYY2Z5bmY2REJCd0NmX2FUVEhMY1oxbEhVcDcxRGhabGduRVBPY25zNGxtMU5fVHBablU?oc=5",
+      "published_at": "2026-12-08T08:43:00+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Joko Anwar Siapkan Jawaban Misteri Pengabdi Setan 3 - RRI.co.id",
+      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOVFo4VENsdWZoUVdGQTFCRm1hRV9YOF9oQXloZWdlVGY5NGtBbC01MVVRZTBJbW5HU2RRLXJKV2NDMks4M0tSa2ZlS2g3SGM2cmNCNHJXc0VTemhEUU9DczBmR1M4Q2Z2aG1LcmRkbFltVElnbmQ1MFYtYXgxcWQ1Rl9WakRpS3pCQ0hFcmo5U1dOYVRWZERBcA?oc=5",
+      "published_at": "2026-12-14T07:45:00+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Kesempatan Kedua Main Film Horor, Nadya Ulya Benci dengan Karakternya - kitakininews.co.id",
+      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNdlVIakdTRHNUX0tQcmNrcWgzYzk4MDhmYXdvU0txb3ZOa0dacDY4bVotaHRzU0JvdW9oWEVWYlZaY25peTJYc2FtQThlcFFpZFBPT3FHaTVqNmgzSGlzYWZ0aVQyc1B5aUJjMTNNQXkwaWlJLWdKdHJHZ1pQbHNGSU5xTlBDZ2N3TW9YVDI0SjAwZWh6bFRkTzROS1c2YXV5NjBCQ1hvaTJlMU9MNGJidldIcFh4RTTSAbcBQVVfeXFMUDg3ZjhJSTUwdk5zZk1TNHhJU3I4dUhiLW5SakVveEhCMW9tMmJ0c3hQWm9PdnhjZDZ6NXdkQXlzeHVfQVJfVWdnSHpZdkhBUmY1NzJKUGE4eW54djFNbDdHbTJnWF9pS29fM0NlS3RRQ3lENmw1aFpMTHYzamhwUHFCZkpWd09pR2FzV0E3anNCRWhpa04zcnlrb0VWQXd0ZXFNS1BZcENYTGN5ZVYwTENhbTJFRllJ?oc=5",
+      "published_at": "2026-12-11T14:55:00+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Deretan Film Indonesia di 2027, dari Horor hingga Drama - Medcom.id",
+      "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQd0dZTmQydC1icmZ1OUI1X3ZFem44WXFZdTlZb1pGTXNzRS1WNVdkS1hmM0JyLUZZY2xWejNwSmxjSnN2MzJic2x3UkRVbm8zTUlmMjBNWnV4T3ktOEtocjFUQ213VHJjSjM4aF9fRzktOW1iTlpqTXV2SFhBTG9GcnFiYlpRckl4LWpRd0RNQ19CR1lzcDBEYVRwa2FZYk9reDE1dThHNkw4QQ?oc=5",
+      "published_at": "2026-12-09T12:35:11+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Home A Loan: Film Horor-Thriller Korea 2026, Simak Sinopsisnya! - Kabar Terdepan",
+      "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE5yRHRmMWtjVmxFbXE0R2tpeklqd1p2UHdJSXZfUDlhRVdQQl9pV09tOVV0X1Y4THBMYmR2cXNoeVVKSFA1LTdNczl6WHRBYlB3RW5hN3d1LWxiX0tyb3JEYzhzbGpPeFQyek1uVVRWMTRkb0FqNlgyTA?oc=5",
+      "published_at": "2026-12-10T02:22:40+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_horror",
+      "title": "Gudang Angker Lawang Hadirkan Wisata Sejarah Horor di Batu - cwibc.co.id",
+      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNZVpTT05yVDJDOFNXMFNtS2Q4OEQ5Y2haQjM4VW9faUp2S1lqUzh1MV9VY1c4c0NYZjJzMlZ4Q0lpSVlxZ2ZzREtKekRRLWJhY2otREpLZGZ2Y3pUTFJxMUxUYmV6dlpvQXFpX3Q0TFZhd2c5N2dzaU82VVB0LWxHb0lFR3Q?oc=5",
+      "published_at": "2026-12-08T17:10:00+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Merawat Nostalgia Jajanan Masa Kecil Lewat Kreasi Donat - Validnews",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQZGFZbkpTRzZEcDVUdThnNzZIeUM4cTU2azBhQXBYV2w1N2V2bU1XOGgySngtTG1DZnZYY2FULXB1Uzg1bFUzZE5RaXNHRTRXS3pzcVJHdTNmWExmN0dFUDM2Z0d3eFMyeWxWRHRqbktWdy0wX0hSZ0FOampzV1hOS2cwYldFNWlMUGJaQW5EN3pKZHU5cUxIRnMwaEhYRERHYklqN2JCZWd5TEFwd1hxQmpONDN4M2k4RlV2OA?oc=5",
+      "published_at": "2026-12-14T13:07:00+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Lirik Lagu 'Kenangan Natal Masa Kecil' Black Sweet Lengkap dengan Chord - detikcom",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQaEFuWGUxRkFOZ0JySUNFSDQ3VmJqRE9XVWliWDlVLVJKYUh3MHI5VXZoWGt3QmJ4V3VCVXY1cHMxbWF0eWI0TmZUV1JEajV4THFjR2VPTHRjdWZBTXdjN1ZGX0g4M2tFcDQ3ODFnOWpBdFJWYXltTndJdVZLOU1oLTJ6SkNMMTd2Nmg2OUJwNks4aldZTGo1Z0NyVFNJODZnWXZVTG1sS0VCX3RFVVJMYlBWRU91S2pYQ3fSAboBQVVfeXFMUGhBblhlMUZBTmdCcklDRUg0N1ZiakRPV1VpYlg5VS1SSmFIdzByOVV2aFhrd0JieFd1QlV2NXBzMW1hdHliNE5mVFdSRGo1eExxY0dlT0x0Y3VmQU13YzdWRl9IODNrRXA0NzgxZzlqQXRSVmF5bU53SXVWSzlNaC0yekpDTDE3djZoNjlCcDZLOGpXWUxqNWdDclRTSTg2Z1l2VUxtbEtFQl90RVVSTGJQVkVPdUtqWEN3?oc=5",
+      "published_at": "2026-12-12T16:00:03+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Nostalgia 7 Keseruan Natal di Masa Kecil, Mana yang Paling Kamu Rindukan? - Jawaban.com",
+      "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxQMHgwWS1IN0RjckpzNzlmaEo1RTc0ZV9RYUptZWxWeE9LdDJ4LUN2cjlGdm05akE0NTVBSFdSd2djNEtnc3gydkt3RG1xYjk5cjVVc1cyS3ZpVzJtYW43dVlLNFZIams3M1A5MlhwV1JGWDVhWHFzRDYtYkhSODNrdWRMNXc0ckcyb2E0aE1SVzlad2hlc1pUVlRINHE1bHFaMXpzZVBVa01lVXF1TlRLd1lVNDFRSFRNWEdoNGZaWDRfUGEtRHVydDZNZWxkRnJXdV9xZzlwNi1Walk?oc=5",
+      "published_at": "2026-12-08T08:58:24+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Christmas Candy Wonderland hadirkan nostalgia masa kecil - ANTARA News",
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPVk5NaUVlWjhNaXlzQjZjWkI0MjR5dFpHb1NObjQzUFZBVDhDeHgyb3RIR1lnMlFNbUFFSGtWWGI4TGpIX3dRWDIwNHFkWkExS21vWHNSYmppTGJRdFdOeEhzVGNEcGpjNnNhZkJnWXZmVi10dmFGWHc4VEVoMTBqc1VqS1IyTGl1UWJMYWFDb0VmVG4zYlBmWGFpRXd1SkQt?oc=5",
+      "published_at": "2026-12-12T12:32:49+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Drifting Home Review: Ketika Tempat Menyimpan Berbagai Kenangan dan Trauma - www.cultura.id",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1MUlZoOGhQSjZybUUwQ29TRzdYeVV0Nnd4dC1Ub0YxWFdiNlJWQzZKOUN4M25aME9oOHZWa21xLUtpSDExdkc5TVdpZXprY3VqZlBFQ1h3?oc=5",
+      "published_at": "2026-12-10T08:00:00+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Warren Hue Gandeng NIKI Rilis Lagu SENAYAN, Nostalgia Masa Kecil di Jakarta Jadi Inspirasi - VIVA.co.id",
+      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOQ084eVJKdEFlOVF0ZnI0Vy1CNkVnZUJKTGc2LWxkRVpwU1A5RWl2T0lGRHVJUDMtbEFOc1Z2TDEwWl85VlR4c3U2QVRzbmJDbDUzOFZsY3BUbHE5X1hTbE1hdDA0SWxoWll3TkZOekNsVlFXN1Qzd2d6c29Za2pIMTdISmE5SnhXNXhuSWl3aUNpcFdhanMyUWs5R1I4Qi0yT0hKRVBQR1FSTnFadjVfb28yMHNSeHhXYUZBdXlDcXV3VG45cEJaZktsY0JCR3gzejBlT3p30gHbAUFVX3lxTE1Mb1JTelh5VWZ5M05wb2ZNRGdlNG1PM29BMnMzRWR6ZmNfVW5ZdE5RRkZVRlhLTHdXbm9ITnBMb3BSTEQzSGdMQnVhZU52TmtUQmdVaWF2YTZnZlBDendGeDdTRUNEVERjQUtvcjljcTJMX3JoUVpIRm5iZlBCY1JlWjVVSE05cDFlMnpLcWh6YUVwUHlwM3A0LW1LLS1LYTUtbElzTEhWa0g4VWx1UTZIbUVnZWtVUlBMMDNpNkpyRGFaa3gtWFRvZjdwMG5PR2JvMTdYR243TFA4aw?oc=5",
+      "published_at": "2026-12-12T04:54:09+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Serunya Akhir Pekan Bermain Gledekan Bersama di Singosari: Jadi Hiburan dan Nostalgia Masa Kecil - Radar Malang",
+      "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxQODE4aGpfd3VaNmZmS0lrN1RacXkxQmVudkdZd2hDeEZ0UjE5Q2V3WHAxVFBCbGtYbFZKQnVHNGdtZThZQ09ESWVpbXFCTUZxU0FjbHcwQ1JlTzloWVVTYjBBYzZzTkJKcjJwVEpHb0FNX1B2blVPMm83R3cxTFR4Z01jd1FGeS0zRGNUWnBOcGdFRlJkbEdtQ0JzMjMweXdFU295Mmkxc1U0SFFhY21oeFR5M2ZRNlVMY0ctZEdsZUFWT3FfdXdPR29qS090WWxLeHM5NmJRZl9WYnFxS3dkTWJyR1RKblXSAecBQVVfeXFMUDgxOGhqX3d1WjZmZktJazdUWnF5MUJlbnZHWXdoQ3hGdFIxOUNld1hwMVRQQmxrWGxWSkJ1RzRnbWU4WUNPREllaW1xQk1GcVNBY2x3MENSZU85aFlVU2IwQWM2c05CSnIycFRKR29BTV9Qdm5VTzJvN0d3MUxUeGdNY3dRRnktM0RjVFpwTnBnRUZSZGxHbUNCczIzMHl3RVNveTJpMXNVNEhRYWNtaHhUeTNmUTZVTGNHLWRHbGVBVk9xX3V3T0dvaktPdFlsS3hzOTZiUWZfVmJxcUt3ZE1ickdUSm5V?oc=5",
+      "published_at": "2026-12-13T01:47:26+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Warren Hue dan NIKI Hidupkan Nostalgia Senayan Lewat Lagu - CentralBatam",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBvSHowZzBUeHU2dEJISVc0THVNYjJNT01jZVNjc19GaFlRdWF5V29Od2p4NUkxcmRUODI4WUg0Y0l2V1FSbjJkNk1BcVNWZzA2OVJkS1RWOWItcnhSaGJqQi1xMTdzUQ?oc=5",
+      "published_at": "2026-12-12T06:04:38+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Koleksi Buku Jadul Ingatkan Masa Sekolah Dasar - RRI.co.id",
+      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPT3Z4OXN6TUFYeko5NW1xaUdsX3pnQW10cGhPUjJ0Y28yRzJtYUdfNlVOQ2RQUzBDOEJNWThldUF5QTU2b0duVmxzYW8wZ3p3QlplbjdCWW5OUlhTbXhudnJ0NFpTUkdKOUc1SjQyNk1PMEl4dnAxTV9DcjFVcEkyV0ZEc04yR3gwYmpfQ3RvbExXZw?oc=5",
+      "published_at": "2026-12-14T13:07:00+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "6 Aroma Parfum yang Cocok dengan Kepribadian, dari si Penyuka Nostalgia hingga Romantis - life.indozone.id",
+      "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNalNMTWxrY2prdnJwcFpMSU8tdDVZWDNDYTBiZlViaFpKR3NSUDV2X1dScndEVHpLSEZjZkRSaEVzODJLcENJQ05lRG00cU45d1JKdjZDT2x5M2NYSXVpMzFnV21EOEEzcWVMOWMxS2RTLTJlcmc5REhBZTJqYUFSSm0yWXhmVTlQQzIzeFlIdWdhQTRJTzRaZHZqOVREcXJ3WC0xdG1jZU5sR1FCUUtyS01lb1RWT2VQaHluc1J6U0JnMXdMWGFqZWtB?oc=5",
+      "published_at": "2026-12-11T06:50:00+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Ini Alasan Hujan Punya Aroma Khas, Rahasia Petrichor, Geosmin, dan Efek Nostalgia - Liputan6.com",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1nNXVORGhCUHVUY3hEVng3LVVMVmR6dVFCX0ZJWlZLYVM3bVkwQXFCbE54VU43c2trSWFzb1VsZUgwdW5sVHNJRjNUMmhZT3VRalR3cWJqaS1LRmNQUVFTVlFZLUJ5cklMN1RoU2NyWGVVQ2w5X3RNcmVPNA?oc=5",
+      "published_at": "2026-12-09T00:30:10+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Daya Tarik Reuni Aktor Senior Indonesia dalam Tren Film Nostalgia Modern 2026 - Harianmemokepri.com",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOZTZMaF92VXdQNXZjZXg1blN0cm1mT0RmR1p2blh6akNMNUQwczl5S2M2Q0lEREQtVWRpdjlZclluZldFYWZXWWFJU1NJUXN0QXQ5ZWpSWWtERC1VenhuZGtaWlU0bUpPd0o5WUpKWVdiczFobzhTNndOYXI0eGFvZzBua0J1ODBHdUEwYThLOEJReGhWYmlUWFVMUWdueWVQWUhQTl9XRHU0dGV0VS1rSkhFQm5DVDE1RGdUaQ?oc=5",
+      "published_at": "2026-12-10T05:31:13+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Nostalgia Film Romance Indonesia Dulu yang Tetap Melekat di Hati - Navigasi.co.id",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNUVVxS3hMVXFOb0lTakYzZVd1N01tLW1CZ2tNSHVLbzVTNmVLMlFpTHdkTHR1c2dBc3hPN3gyOXdnTHdaalVkYUpfbi16UWxLUlk1emY1ZnpmTXEzRF9hd001MWd3VmcxRjY5X1E4T092aFpKS0o5WmRhVmxWVnI0Tjd4YjZMc3NjcGdFNVZxUXZxQzZ4NTNaOGJXX255TEFnNUVVZw?oc=5",
+      "published_at": "2026-12-12T03:57:41+00:00"
+    },
+    {
+      "theme": "nostalgia",
+      "source": "news_nostalgia",
+      "title": "Digicam Jadul, Tren Baru Gen Z Halaman 1 - Kompasiana.com",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNd3JRNUh0U291eGR0TVRzTkFUZkdPYXYweGw3Y3VzWVAwNFIyQjlYbEhZbHk2d0ltSlBvUUVEMTNqaEtHUXR5U01kLVowN0djSWU4aUJKcDZKSjlpMU9vclV1dllqcGdlc3lCUldTamZIZ2t2RDg5cGNUUGViaExzV1hLOWJYMDB3Nm5WVFpaLWpsRy1VeWJnVlVkX01sSjQ?oc=5",
+      "published_at": "2026-12-11T03:58:05+00:00"
+    },
+    {
+      "theme": "horror",
+      "source": "news_nostalgia",
+      "title": "Misteri Film Bioskop Pok Ame Ame Ketika Lagu Permainan Anak Menjadi Teror Mencekam - Banjarnegaraku",
+      "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxOdE03amZyMi02Z1pNY2RlbTB6TGp5aUdveU9RWGJrbzhMR3o2NHdJQXVPS1BWUFZfZFlpdUFOODhNandrTi01NVBsVlVLNUdTN2haeEJ3VHYzR1hyUWMyQm9YbmFzVXBPU3pkTGx1enlLcVo1dGpDNUNGc3RkWko3cWVWTVBDMnN2cEtORTJsMHR0YmhUUHBCeWJ3R292a0I3QklBR1ZXeWhMWEl1SzFjTmVIVzhZVHlKVzVwdXJ5NW9ZRUh0Y25Ubm1HRnA1RFltdjNYU3FKMVI3dw?oc=5",
+      "published_at": "2026-12-14T05:00:00+00:00"
+    },
+    {
+      "theme": "comedy",
+      "source": "news_comedy",
+      "title": "Hantu Budeg: Horor Komedi Legendaris! Arwah Citra yang Tuli, Teror di Rumah Indekos Jakarta Penuh Kesalahpahaman Konyol! - Ruang Harian - Ruang Harian",
+      "url": "https://news.google.com/rss/articles/CBMi_wFBVV95cUxQMGJFWkREbk5jQ18tNFU0RmVWcllGUy1XSGJxYUpTVkNJNUd3YTB5c05SbkZFY3dhaWlNcWo4SUJCUTdVNExLckhhYVYtM2dVeEFIMWJnaFhpdnpFVkkwSFlrWkRIWXJtY2xiNUc0WWZDeXJpeFpmZnNqUHpSUV9MYWFmaUI4VXI5TG1Ub1FQOURhQmdrNHB0d1BqNUJFakFXRk9ZTnIxZkU0X1lFRHdNTlNVNVhMQlRLMnFVZ2pHNWFFQXlzZWdkTndiNGJEeWlTMG01U2R1UlJGX2ZpdDg4RUgxdXVaU0hEWUxBZzRyR2szUWlER0NDWVBfN2ZKdUnSAYQCQVVfeXFMT0R5T1h6RVNQVWhiWTM5cjFzSEw3ckotX0JOYU1KWnVQS1FzRkVGTFdsaHpPTHk5NF9BQkc4N2s1YU0xZHZlV0I4Q3ZPOV95OERIVVNrSEdQUFN0QXRxT1lrQmgtU0ZRR0tFYnNfZ3h1RmRuOGs3MFJnRTlyRkJHamo1ZmZNWXJLaFFia3R4c3Z3VS1nNVA2NnNkUFVoZ3UwZTdscXpiWmFPMUZ2OElUY3ZERWxaeW02aWhRNTR3eHhabUxfdk8tTlVTVy1nRFdRUnhBY1ZvLURqTmgyeEoyZmdkN3pKOHVxSjdEMEJxXzlZbU0tU3pBVTVnMVY1YVhqcktwVWU?oc=5",
+      "published_at": "2026-12-08T17:00:00+00:00"
+    },
+    {
+      "theme": "comedy",
+      "source": "news_comedy",
+      "title": "Nonton Film Komedi Beneran Horor (2026): Sinopsis, Jadwal, dan Daftar Pemain - Mamikos",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFBUMWtKUUlFbFlOWXhKSldhTkVLWFNSd2xrcVQzOW1ONjN1LWJhZUt0clJFQUlqYjBlOXMzdEc1SE1zSmM0cHFPdWtPQVowQzVtMXh0akZqUlE1NzZTakhvcldmS0MtSjVWSzBWcDR0RQ?oc=5",
+      "published_at": "2026-12-14T05:30:08+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Whatsapp down: Meta sebut 'gangguan akses' ke Instagram, Facebook, dan WhatsApp 'telah teratasi' - BBC",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1VeFN1SnEzaENzbnFtWDlUcGRnb3ZONFZ4Wk0tSGU0ZDR0UmRSVnRGSm5KR2ptQmlmNWVWcDR0SldaNzhESHNCMF9zaWVjU1BjbDFsaHhvamZQdGdNYndtdm130gFnQVVfeXFMTzg5YnBzZlZuWXJ4eEVhUzhrU1ZmWDVxbWhfZU5QeHZwOEpkUXNJWXJ0U3RDd0Q4djhZdFl1NUJxcUNSRk04a01aVG9wUFZ0aGNVZTFkSHplTVh6cWdjbWg5NkY5RHl2NA?oc=5",
+      "published_at": "2026-12-14T10:09:49+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Inggris Paksa Meta Buka Akses AI Pesaing di WhatsApp, Indonesia? - Howl.Link",
+      "url": "https://news.google.com/rss/articles/CBMiO0FVX3lxTE1USHM3ZENJQUFIYmF1VWZvRGY3bG5FZHA2R1NhbWh0dEVCQW5ZZVhKQTFIVnhYaTVkdExz?oc=5",
+      "published_at": "2026-12-15T01:17:43+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Down Global, Whatsapp Hingga Instagram Kompak Error - CNN Indonesia",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNNzF0bkJSMDFRY3Z5VjZCNGpoUzgwUjBSUWUtbkRRMWo2dVdhcG1tUXFZTTllZ0ZwUFdRWm9qSnR1SWIxVURibEJGanpqMHpkX2w0Z0p4UE1KZjRubTdlYVB1V1VSZl9lUFhscURaZDhHN0psaXJiTF9IVGcwYTBIRHFBeU5VZ3VGcTBleUxJSFhLMDdKYXo3Z1VOeTNyTFluU3JCNGs0Q0dGQWpjWER0NHVqajJaZU9OSmJadXdn?oc=5",
+      "published_at": "2026-12-14T05:51:24+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Batasi Akses Asisten AI Pihak Ketiga di WhatsApp - Limapagi",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE00cUgwS0FrVUpINWJxdkVyNzFXei1ZR2o3YW42Mlp5U0oyZWlqRmtQczRRODRGNG96ZDBXZVFVZk1JWG9qRERGbWIzOGpTNl94VFhxNjJXRGVyUHRHSHYxeEFLN3BxQQ?oc=5",
+      "published_at": "2026-12-13T07:09:09+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Bersih-Bersih WhatsApp, Agen AI Pihak Ketiga Mulai Diblokir 14 Desember 2026 - TINTAHIJAU.com",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOUEdQTU5heU54NHFYY19tSkZGd0RQR3N4eUtvdFEyVjgzb2tOYkc1Q2lZUzNzNmtoS2ZUdU4yXzc3T1RnekloMExMR0lMc3hrVzJtR1lfREpraVNkZUw2ZjN5M0EyVU5ZNDEwSzl6TGl1UVVXV0lFelk4SncwMGhfcFYtSGNmU0hxSW5MWXpEcDVPTnBlbHZMN1hhUDNnZEFYeWZINjlrdmVqdjllMW1zSFRiSnhxQ2ZPb1E?oc=5",
+      "published_at": "2026-12-14T01:04:16+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Mulai Bersihkan WhatsApp dari Agen AI Pesaing, Pengguna Instinct Harus Pindah! - BeritaTrans",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFA0S05YV2hhQ2QwRF9zZ1pqMTFQdG5ILUJ5d2ZaTXBjMFVidjJIYS1IdDNyVFhnd3BSQmtlTGtxVG15a21TU0hpMDZNelRnY0JhZGRPV1VVZlZnSnhpVlRFN3lBWHFVeXJzOEFGZjlZbzdRdE0?oc=5",
+      "published_at": "2026-12-14T09:38:22+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Google Resmi Jadi Partner Teknologi Pencarian dan AI Timnas Indonesia Selama Tiga Tahun - Kompas.com",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQcUNFOVVvZFp1S1VJc21fNnhhSVRGYXktZVhWVk85Z3ZIb1RGTzQ3SDN3SEpUeU5LMlJIT2ROQWlRWkNKOVdwYUdDZE9IY2YzUWFqZHB1Tm9TT2VobXBkaHlReEVYLXBnV2xDbzR6Mm1FUTFpT0NSQnBiM05mYjdZVEh5NnZHN19WbWlZRlRrYVhCYnZLUExVdkN5YkRZZm00Z2UzaWhrbnlPandMWFVqajhYNDk3Zk9Ra2tCSDdDZGViZm8?oc=5",
+      "published_at": "2026-12-11T09:08:00+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Inovasi kecerdasan buatan antarkan Prudential Indonesia raih empat penghargaan - ANTARA News Megapolitan",
+      "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPWVU4bUpleVEwdExDX0ZaaUNVRENDbUZhSWNLLXRHWTNaRGJWT1NiNlhzcWFyVWVLMjZxZktPZUpnY3dYSjFFYWFHdUQyb2FkcnVzUGo0bS1tMGZaTW4wam1LTmNtNXNtMjFjOUlqaUtDWmFaNm1fdTZ2MHc2ZmR0SGVoMFppVHhxck1DcHNmdjZfcGp0VGJIQmhOMTJVOUFnNlVSelg0bjllcTIxd012RlpFc3lmbU4zcWFPeDlSYTVncDE3ZkHSAcsBQVVfeXFMTzFXbl9BZlVxUWdoSC1WbnJkZEluRGZjeU82WXVyUS10ejF1dzRxNGZINjBLRmplUVIyNWp4QTJfV2VDeHpxR21jU1RBWnBia1BKVHBlaTJJR3JuSWJyN1A3a1VlQmFTWmxTbEVVY1FRZmtqUDN5Uk0zMkY5dC1sUW5ScVBLNWgxSTNCNXZFQ2FoN2ViY0hSODBxdEg3aEFmdmNRNkhCaVhRam1iNVh0R2U2WFY3bkM3Wmk5azVnX1R1U0VBclJCOEpGdk0?oc=5",
+      "published_at": "2026-12-15T03:17:35+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "AI Berpotensi Tambah PDB Indonesia Rp 6.185 Triliun - Demokratis.co.id",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5MVUpDNWxhZnFfYUxTdnpVYWEybWpZc0k4eWJ6UXlJQTlPdzRBRlk4cTJHelBxVV9hODZfbUdjN0pCRXJ3b1VQekxrR1R0ZTVWdnljdG5VZl9GUENJXzhndTBpR2w?oc=5",
+      "published_at": "2026-12-13T10:33:53+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "WhatsApp Gangguan Hari Ini, Tak Bisa Kirim Foto, Video dan Dokumen - TIMES Network AI",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNNVZEaXdSTHVLY3dzS2lYY2xoMzUwY01MbzhydFBWdUZKc2ZuVmpVZ2x3MVNPOVJSWUNiR3RvSFNnSEpGeEtSSzNMVHlsRlRkUUxicFNNZ0pQVHRlNnNVT1l1dzZfMWExUUNxZ2phV0tXdllNNGdXSGtqekdSUU5NcVJfdjBzQ3gzMExqeg?oc=5",
+      "published_at": "2026-12-14T05:03:00+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "AWS Ungkap Tren Perusahaan Indonesia Beralih ke AI - Limapagi",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9rS0c2TkxKS2J1RVgxbzROQUp5VTdMVVIxTDFxYXhCOGlVV1BVYVFWNUdOSnQxcmJVUGdvVU85eF8wQnN3N3pIcHE4WGZUYXp0Vm4wOUZiYnNsakx4cnNfeUpEdGhHNUk?oc=5",
+      "published_at": "2026-12-14T11:07:56+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Layanan Meta Down, WhatsApp, IG, Facebook, dan Threads Kompak Error di Indonesia - Kompas.com",
+      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPR2N2QWwzM0ItSzFKeXBudkhhV3k0NG05azBVaFcxeG1tUGdxZUYwNjl5dUJ1UFBBQXZQanRHVG1TZG9QS0U4Q2JaRzBlcmpKOEY0dnA5dEZuVzRyd044UmJMLWNvN0ZqXzBHQlZaWVVrWm83U2Z1WG5KaXVGUEFmNGlTRS0yNVBqaC1TNjQ5YXZmN0dQQTUyT0JGYjdxUjBhOXlReUdRcWdHSXkxdzI5QVVRRENXRTJQSVNYdTk3TXhGOS03?oc=5",
+      "published_at": "2026-12-14T05:18:00+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Synnex Metrodata Indonesia Dorong Transformasi Distribusi melalui AI Hub dan SATU - ANTARA News",
+      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNT2UzeDdsTTFnbFZWbWlrREdEZ3QydUFqT2tVbk11RmpxdE5CQzlCQ1lqRFF1UmloemJKQTh3cEJTa0RmRzQzTWJ0UGVtT3hsNlRZN20yT3h5NWtzcjR1TXI4b1U4Ymg0NVBZa1dwOHhvczlNc1pndmtmVFlsek9ucXh3WUFYUHo4TG1KZDA5UWhtbHNsRC1qdmh2Vkh4R3lVNUJyVUJkX3NSbHBnNThEWk80QWNjVVc1d2NRUURSVF_SAcMBQVVfeXFMT01lYW9fSVZ6aUFjcTYwNDR5ME5XQVlCLUJFdjEwWW9uRTZ4WW1XVGcyMzJDeTQ5T2xpTTY3Tkhna3NhM1NwOXZhVjRiakpaaWpRUVRDNUg5MkFfa2VzU19WYUdncC1qbFNKdXdnamYxeUxGMVJNaTlEdWlwTG8weUVrOTN1dGxCTFNMWDV0ZHZqaUlaeGt2YmVFZHJGaGF0M2RKRzJzbjZRZG5wbXM3U0dtaFA0X0ljd2QwMkxaYThodldR?oc=5",
+      "published_at": "2026-12-09T09:18:56+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "WhatsApp Down Senin Siang, Ribuan Pengguna Keluhkan Gagal Kirim Foto dan Dokumen - TINTAHIJAU.com",
+      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOUEtqTkVZWGJBZS1reXM3bDRjbDdiSnQzRlN1aTBOZmloUDdQNzBDbHAyMGhEMDMwMjRwd2YzUEt3RFQybGJFMjl4Mk0yYmd6cnlubjlZem5nSU1JSDhGTVZnODZsYUpiZFRRX0lRSEl3ejJTbnlZQlNsQ0xqT2VFY3dFRkxobWUxb0pteVVpQ0VtdXBoWkQ1cHhrcTNPNGdqQTB2SklmbE42Q1lRS0Q0VmlFWjlEYUJz?oc=5",
+      "published_at": "2026-12-14T05:08:02+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "WhatsApp Instagram dan Facebook Alami Gangguan Serentak - Demokratis.co.id",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBHRzBPbU4xdXREMWhvcl9nbzh0OGRzamNTbi13UF9jUW1WUjZ6Sno4OXdHQUlSM2d4LXhlT0hfOTFUOGZQVko4Nm9RMnR5aWNZeDRzRUN4bV80UHp6WFFGZnRyeGU4cFRPZWlkTWZ3?oc=5",
+      "published_at": "2026-12-14T05:25:30+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "WhatsApp Instagram dan Facebook Alami Gangguan Serentak - Limapagi",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE11ZjF5SHRmaEdPb0VWdXltUlY4c19TTllUaXFNbE1LWnYxbVVTSllBMmxEVTVsVnY3X3RuZDRLTHhOTDl4Mk96X2N4T0NhbWE4UVNVM1p4NGJPWThFbUs0OU9QSTgwZldXUGU5WQ?oc=5",
+      "published_at": "2026-12-14T05:26:50+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Buka Suara Usai Instagram hingga WhatsApp Kompak Down - CNN Indonesia",
+      "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNN0JWTDZSWm15TFJnWVpXUDZFdGFkREgzQktWZ1NIMDNiNVkxa2FyVVI4a0RwQnh1aUp6YnRyVER2ZE5MTlNXU2IxZ2FfWkFZOW1QeXBqMk53VjRqbDZtakVQV3VXbGVBN2NsZnBtcEhkNm90LVA1OGE3Xy1qODhJY1Q3TEQ1U05scm8yd3Ntdmp3X1UxU2VjTnBLT1JzXzl0UnBZWC1WQ3BPUml1akVYUFcyT29NdENJdTdlTTRJYURmQQ?oc=5",
+      "published_at": "2026-12-14T06:13:52+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Batasi AI Pihak Ketiga di WhatsApp Mulai 14 Desember 2026 - Indonesians.id - Indonesians.id",
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQYjBQQnl4Mjh6b2NkSUxVcElhcnJacFB2dkkwTDM4eHNVUXRzWnkzY05JX0oxQlJ3MVhLYVZMNTA5TTk3NUkxQ0t0eERWV2djUGpJaG1EUFhFRkEtZXZfdmJNakFEcElLLUlNLWtkQWtuV1JTbzdXRUZPeWlnOFYxSGowSTdOSnNUU04yMi1XdmxxQUJnOEZteWZVSFE1ZWE5WVZKa3NSNjllNi1Db1Rv0gG0AUFVX3lxTE9hV2tMbTVZaHdHNWtKdzRzOE9JS2VoVEhjci13VkZxTXFWaWFlM2lQUXZOdWh4bzVHdlFjNkE2OVZJOExQMTBDTlUwNXlHWk0yWWZza3FSMUo4ajdFYnN2ckRIX1Q4dVB3dlFRUTlPclVPanJnYUNxclhzYmRiNmJtYk9YTUNPcWhIek1YTVI0VTJmQkVVRzU5cDl5ZFdtd1VVSWRVVzhtWnZiMzhMOWZNTVBFSw?oc=5",
+      "published_at": "2026-12-13T07:17:40+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Pop‑up AI Market WhatsApp Hadir di Jakarta, Dukung UMKM Lokal Manfaatkan Teknologi Jelang Musim Belanja Akhir Tahun! - Ruang Harian - Ruang Harian",
+      "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxOTkstbDdDaXdLLTFyQ0tvR19INXZVX2xGTE1pQ2xNb1YxdU1pSm9EY1JJREd4RlhjeUdldXVsVTU2S09vMnNNZ0d1Sk9TVmdfTUU2enh0cXZKaTBtSmVBdjhOb1ZLM2JkbE1TQUVlQzJMSi1PdjhJVHN2OU84aFR3QmttR08wcVk2VllWNXk2eFZmRkZObHlfNS03ZW5QQWUtR0k0NFk3MGl4S3FzTGhySzJuM194UTNyUHpoZ1dfczJ3WjVtNDVzazZPZ2UyaURaWlBqa2RiNnZWRlNVYjVqR3kxWHFlOXFydGpaaTNfcE91azTSAfgBQVVfeXFMTkZISldJNU9YWTI3REpaN0dxZUt5TGJiQWg5NlczR0xkbWZabG8xdDBPWFRkN3N6dE1IOGhQUFNzWS1BVU4ySFVIT2pLV2QxdjlWMzhqNWVSZTVISDktNWtYUGV4eEFnRWtzdHUtQ1l6ZW52LURCSWVYWGpMd1RLaFk5dmYtRWRUSGpDWXZ6Qjg3RWVtdDRoN0EtUGtrdzVrRm9BUkU3c25BY2N6aWhlZGxjTFl3XzF5VkVhTW02WFNSajZidDh3aVhGUHAyeVN4N1pvNWJNTlhBV1FYQzZwNC04VGFHaUtVZ3VUSXk3b2RrbnF2QkpXMDE?oc=5",
+      "published_at": "2026-12-14T02:38:30+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Inggris Larang Meta Blokir AI Pesaing di WhatsApp, RI Ikut? - Inilah.com",
+      "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxQQ005WUxKXzM2RkhhWXQ2aENKakN4TW9KZ19aWThjZXBpS09DS2p0eDJJZG1kRzdsdjdKc0lCRy1ZZm9UMkkyTV9CNHp4SWlsbE1naTEzbTRXOGFSMS1PWk9aRk5sVzhtTkZqTjM2S1pmbEtuQ1RPR0JpZHc3QklOMVl6cmZsQTg?oc=5",
+      "published_at": "2026-12-14T22:30:00+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Layanan Meta Terganggu di Indonesia, WhatsApp hingga Threads Sulit Digunakan - Indonesians.id - Indonesians.id",
+      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQWHhnT2pPUkFyNC0wNkJ5UXhmMGNSZmtDa290MTJ4YjlmZGpWcS1hR2RnT1BYTjRDQjliMnVpU25qVGIzeUZGQ1UyQ1lFQTBDbXYwbVJ0LUg2QVQzOEpmak1fUFBhaTdBY3otaHBqZGptNU9mcHdEOVF6STYwUkdDcG5SNXVRUVZ2ek1qbWxyN3R3VVZyWHpaTTFKbzFpVkFLclpCTV9MdnNuSmhoUTZXSG5iMmptS0h4b3lnV0h6N2xuRVlQaGxPa9IByAFBVV95cUxQWHhnT2pPUkFyNC0wNkJ5UXhmMGNSZmtDa290MTJ4YjlmZGpWcS1hR2RnT1BYTjRDQjliMnVpU25qVGIzeUZGQ1UyQ1lFQTBDbXYwbVJ0LUg2QVQzOEpmak1fUFBhaTdBY3otaHBqZGptNU9mcHdEOVF6STYwUkdDcG5SNXVRUVZ2ek1qbWxyN3R3VVZyWHpaTTFKbzFpVkFLclpCTV9MdnNuSmhoUTZXSG5iMmptS0h4b3lnV0h6N2xuRVlQaGxPaw?oc=5",
+      "published_at": "2026-12-14T05:34:00+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Batasi Akses Asisten AI Pihak Ketiga di WhatsApp - BeritaJejaring.co.id",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5mUGZGcDU5NkdJUy1uRmcyMXRrX1ZZOE12SHU2Vk5xd2tpeHBaLXVXNnBmX0FmZGNoUnVUUVVKZW4ybDREVThaakFYVmdaYkZ0VXM4V2N3NXdBN3hWMU9td29mZ0lrNFpTaEEwSg?oc=5",
+      "published_at": "2026-12-13T07:07:53+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Down, Ini 7 Alternatif Aplikasi Komunikasi Selain Instagram dan WhatsApp - Pikiran-Rakyat.com",
+      "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOcUVmSFBpQk1QcndvTk51WDdaeDVlNUxUMjVzclZtVUlzako1VUQ4LWs2V3hDRmNpYjVxWHF5bUNjTF8tamtwU1pkdnZhX21hTGJJMko1blVjbGJULUkzS0dYQWxRNGZHLU93MWhocXVOYzVpVWw2M1R2Z3dCTFM1dHpvUW5yMHRaM05Na1dfVVd3aExDbWNHbkdxSkxyeWo0Ry0yV2FFdUdSMzBXVF9EcDZWS2tIMzkzeGpPTlhjYWVTd1hIOGZMWkM0WQ?oc=5",
+      "published_at": "2026-12-14T07:25:13+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "AWS Paparkan Pergeseran Perusahaan Indonesia ke Modernisasi Database dan AI - Indonesians.id - Indonesians.id",
+      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPXzlqamUxQWRNQmRMemZLeFlPcDE2bnVxcV9ocVAxUlZIRnlkal9IMEdmSkxWUFNuclpQbWUyWjZWTUZPUTlEV3hKWHZJOGttZ3VHOGpURWZMSklPNm0yOTc4Y2EtczREN2dtcW5VQUxrTFF3QktLTFBVblhfYm5uU0JxeWpFY1NSTXJzNFhvV2ZseVhUekRoNEZ2ODY1elhMMjNjb1BGeDZZay1VbkhlZGoyTFBKMElic29MYUFNX0_SAcYBQVVfeXFMT2FMVGItR1RjcjRtdFo5QXJ2Mk81d1Vpa3U0RGljblI1eXZrUzBxV2xvWGpqeUNZcmRlTDZKejF0bHVVQkpwV3RZTUFrQnctc1Y1Z3YtdHM4dFJuejJaSnpsOXVieGdmNHpnSFdWMXhJbmVSNjJwejNWX2xQRWFNSWU4aTdrQ1pHVjcycjlzWEhCYnJGN250X2hmeGViWFJXb2ttWFZxWWRLT1p0WElnbGJIdnVqanFOT2thUXlOeTIzYlphdzFR?oc=5",
+      "published_at": "2026-12-14T11:35:43+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "AWS Ungkap Tren Penggunaan Cloud dan AI di Indonesia - BeritaJejaring.co.id",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5IYTBSTnFZcC1xMUZNbkp0ZFFxTnZ3UGF6RWpreDJfeXFZeXZtWHktSzJfOGhCdlhIN2p2a2tva2UzeVk3Yndlak0yNzhzUWJCTHN0UEtmZGdGMkRXSWNCQw?oc=5",
+      "published_at": "2026-12-14T11:07:55+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Batasi AI Pesaing di WhatsApp Mulai Hari Ini, Instinct Terdampak - Mata Pers Indonesia - Mata Pers Indonesia",
+      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxON0ZDb2I3aUQ0RzdpLW14dS0wTVNJNU03NnlYakh5UHd5VWpGZXhxZElOWVYxbUlQczBpMXhHQ284RlBpOWtubXAyZTVUNDdLTzFpOVhDOGE4U2lDZkJrZElUSHVrN0xvQ25uakdIeExWb0VHUEE1dTBiczhMMjkwTTVDcWJDVkdhWUNISFBnUk1qVW94TWJuMkhQTW1ZY3FjeWxvLUE0WW5XSkoxekJGMHNRUWtQaUgxMVFkd0hjNExJZ1p00gHKAUFVX3lxTE9fZlpnb0tRWDB1c0tjNjkxSjREUEtTNzhlUVFsM3gyR3VRV09GSnZpRkxWemdqV2xENjRDSWxKNnIzMS16cWZZaS1ZTnpMY2xRSU9PdU81aWVid0QxNVc3b25XU1VSSVRHSE1URVh4LTVKMjBXaVVSRmZLYk45T3ZCMnQ2VnAxYTl3aVdrOXNtYnFWcDZFVE82SmMzUkFiMXRGUEYxRWVaYVFuaHkwWUp4ams4UnV5WHdRdExSaTdFRlNvaV9ReUpiOWc?oc=5",
+      "published_at": "2026-12-14T02:20:05+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Layanan Meta Gangguan, Pengguna Facebook hingga WhatsApp Tak Bisa Kirim File - Bisnis Tekno",
+      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQaUZoY3BubHpzeUZVTEhiZHY2M1RFSDRTWGtuWWZLbkQ3STEycVFRUHYwU3ZkVzFUVDhidkpsMjhEQ2owYVJwdTFjY19jUlFUWU1FSkI3elpZMWNhS0NRcTZBNHVaYml6SXB6Z2NuMzFNUktIcGdEZmFEaWhRdGMtTDdsZElOTk9qbmphSU9VcTNIWUdiYXFfXzVvMS1KaVIyYUgySFJQTmdnX05aNzlOR2s0dEZ4U0RndjlYcnphWlBwSnpudF9BUQ?oc=5",
+      "published_at": "2026-12-14T04:59:00+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Akui Gangguan Global WhatsApp, Instagram, Facebook, dan Threads - Indonesians.id - Indonesians.id",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNZVl2c1FYc1VndkREbjZmMXJrS0s2a01oTDBXQnk4LVFMbG9WQnhOZGF1Mi1KZTh5bm5adEVvYWtHWEo3V3hFM1I5c3JPOFBmSkplZm5wX0hoc2l5a2NCa0VxakxLc2N5N1FvN1pYOVB0MGdabFhCQWxYelVlT1BNUGxHb2I1SXA3ajB6WjB2d0N4T2tJMnlvWV85dzR0bVRjNmhRR0RQTWoyYlRCWS1LNWpZa9IBuAFBVV95cUxPX3ZFcTV0S0tiVlVMUmo1ZVNxRk1hT3pDLXAyc1pianBqemp6MHhlQzc3R184c0NyVWMtelQ3Z2g0ZlZlQW9SeFIzUm5pUmhpOXlYS0RnRGwydUViWkJMUnRfcjcwZWZvSnBRTUhJeFAtZ1RUQ0JjMGRISUNvVVVXZjBtQUNrelc1X0dBVjR5c2pNdnQwTk9hNGpSS1dRVUhtb2ZZaExHSGtXVW1UUW1SRFYyWnlYbHNk?oc=5",
+      "published_at": "2026-12-14T08:25:29+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "SMI Luncurkan AI Hub dan Portal SATU untuk Percepat Digitalisasi - cwibc.co.id",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE9OVTN6WFhUc1lvWUdYYjNXQ2JORzNZTF83UExlcXBXWDNnN3pfZzlvNUZvWnFTNllfQlhyOUNKUjdILTlYRkxBMG5GYWNKc1d5dE5LdDJSN3hOVDBqLTNDeTBn?oc=5",
+      "published_at": "2026-12-11T03:11:11+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Facebook, Instagram, dan WhatsApp Down Serentak Hari Ini Senin 14 Desember 2026, Ribuan Pengguna Keluhkan Gagal Akses - Newest Indonesia",
+      "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxQeHVCaHNlS2ZrWkFQN19RdTlNdUM4RTBxZ1I3S2RYbjNOTFcyWnFVblZ0a3VTbW5WS2dMdXNKVF9RWXFibzQtbmdTZkhoTW0tbXJvcGJGSGRVV2Q3UkhULWlXOXh0ZndNdEhvWG1SQkZZTXZVZF9wRGV4MEJQMkl3RDJoNzRNTWVLZHlKTndJUmZIMjdsb1RBRzE0ZFdDUVBvMXVtd1NYeXJRWmN1YTdWQ2NCNnBtR1UtRlJBUzdMN2k0Nlo2VElzNWZmVm1rQUd0SUFIQUtFSXdFbjNjRVlxaF9XdjJpSXREZkFJ?oc=5",
+      "published_at": "2026-12-14T04:58:50+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Remaja AS Raup USD 94.400 dari Startup Video AI Ride FX - BeritaJejaring.co.id",
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5aVngyYnBhTjlvSDVvSWpnQzdYblp2UjZacU16bjFBWnlxczRtMjZTNzRMYkVyalhWbHMyNmtlV0wycTlUV18tbnhZZkd5TlNfYXVsUTg2RFY3bDF0VHBWeTEyY204aUhs?oc=5",
+      "published_at": "2026-12-14T01:52:43+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "AWS Ungkap Tren Cloud dan AI Perusahaan Indonesia - cwibc.co.id",
+      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9xTXBCWDFHYlBfN0RSWTlSQWllNU9pWERvMHZxM1RyT2FKcEtxcjBsamRkZjlURG1GMkFZejlYby1KcGgyY013Nk1kNkpNRm82RHI5Ukl3dWhRVEE?oc=5",
+      "published_at": "2026-12-14T11:13:07+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Tanpa Biaya di Muka, PT AI Indonesia Luncurkan UMKM.AI dengan Skema Bagi Hasil Omzet Baru - Newest Indonesia",
+      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPWE0yRW1maGJsckI0NUJIa3o3TkJiVWdRaHo2NnAzdkJBM2xZV19uRkd1SGxJOVpLRWliVm1WdnIxWlctM2FiWnZIN0NqRk9INENKeUdfR09PQzlKMWJXdmRRcWNnal9oNk9UMEVseXhQUFlacUZoa2Q0SXRvMzlWUHdqZkhXTXJXOUs1dFJaZzJlMlBzWWg2eHhWYXc0S0tBTUVWODVBZW8zMWpPeHNlOHlvQWw4UUdZSVdIeHdXbnEyRGJ3Ym9wSA?oc=5",
+      "published_at": "2026-12-12T08:27:40+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "WhatsApp Gangguan dan Gagal Kirim Foto serta Video - bsinews.id",
+      "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5yMW1ra2F1WHRza1VwLVVWNzJEVG40TnJmZXVYUktuTjQxNkdGTDk4TVdTQVVDNFpNVFJMUW1mckp6djNBbmpUNmdYX09LVGhYVUNRdWNSUVlsLVRC?oc=5",
+      "published_at": "2026-12-14T05:06:26+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta Down Serentak! WhatsApp, Instagram, dan Facebook Tumbang, Pengguna Indonesia Ikut Terdampak - Radar Banyuwangi",
+      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPcFdjVkxMTU1DMUVscENaN1NXZ2FYNDMtV0RvTlo5ejl2ZmJRLWxldVA4bkdOWVFrSHpWOHlxd3lzMVZjamc2NGxyTUJTUzhhUEotYTdJLWUxVjI5c2ItbHZiT1dYTTE2LUh2ZGM3TXZobDFZLVJhSGk2cWJQSVBfS1N0ejc4d1hoUlBNNjVnTUxsZVE3ekZnUjFpWC04VkNQNGZCX3FpejBDeUlyWnduVk1YbEF6aUp6RVdVczNiY0dTUWtsYV9lcTJlRDd5dEg5Q1p5dTJuaHFBWS15ZDEySWUwVV9GWlJr0gHoAUFVX3lxTE9wV2NWTExNTUMxRWxwQ1o3U1dnYVg0My1XRG9OWjl6OXZmYlEtbGV1UDhuR05ZUWtIelY4eXF3eXMxVmNqZzY0bHJNQlNTOGFQSi1hN0ktZTFWMjlzYi1sdmJPV1hNMTYtSHZkYzdNdmhsMVktUmFIaTZxYlBJUF9LU3R6Nzh3WGhSUE02NWdNTGxlUTd6RmdSMWlYLThWQ1A0ZkJfcWl6MEN5SXJad25WTVhsQXppSnpFV1VzM2JjR1NRa2xhX2VxMmVEN3l0SDlDWnl1Mm5ocUFZLXlkMTJJZTBVX0ZaUms?oc=5",
+      "published_at": "2026-12-14T05:55:34+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Bukan Jaringan Internet atau Wifi Error! Whatsapp Down, Pengguna Ramai Keluhkan Tak Bisa Kirim Foto hingga File - Strategi.id - Strategi.id",
+      "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNWk56RnRxeFdaaGM5eE54X1o3QWFyX0VHYnY2YjR5aW1ibE44NUYxYVRPNGJHZGVzMUtETlM1eXBkX1JnNV9fLXl2SkFleVRJa0IwUmtVZ2xXNkFaMnQyNW9aeDA1cFpmRE54MVJ5UUpDR3I1S1FqUG9tbHctam05ZUM3QWhQSXpYaEtNM3hXdHVTS0V5bWZxbm9wNWIwaXAwd3BzLW5xel9rbXJVN3dtVDdlWENuUldsTF9sQ0VYLXgzQ3NMRHpYY0otbFdyT3lyQlVaZzlQZDhIcDZrM2lweThmdndWR3IwTkNn0gHwAUFVX3lxTE1OUndRelgzZnlWQlpNeUxDdHI5dngzRHo2RFN5M2ZiZzd6UGwtQ2M4eFFoNkF1WUVGZG1Kb2xjSGE4ZWM3OFMtTWVFV1dneC05ZmFrUUZRVmhuZnVVbjdYZlFEMlJ6RUJOOEtYMGZZZmpTQ3ZaVjkxTVFRUFBuOUZzbkp6UXBxYVBXY2E3VHRNQm5DVnQ5RWlGZVpzQ1pZb1BkSTNjdG1WZmpfZjVvT0hVWVBtLVREX3VBTS1JTDhldWllSWN0eFZsTFB0UjlVSTg0UzFLam9zalU0NkxmR2VzWFJRbEk1WlR2a3lQYlMyNw?oc=5",
+      "published_at": "2026-12-14T06:43:40+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Kemkomdigi Dorong ASEAN Perkuat Investasi dan Tata Kelola AI - bsinews.id",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5yWmJQdVJOaUJBMlRocmhSdGNtSV9VOE0yRWNMYmRWNFNMRFlUM3NfR3pUMDE4UFlYanM4TnV4TVpNenI5WWd4VTBpQzlBWjJ3Sm4tUVdRY2ZqTE5aQUV2VlFUOTFpZzNUdXB1UVpkSQ?oc=5",
+      "published_at": "2026-12-14T05:21:32+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Google Jadi Partner Teknologi Pencarian dan AI Timnas Sepak Bola Indonesia - VOI.ID",
+      "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQd0hwbFRWWERXdHplZHNKNVNmSkk3OXhRbFNrRTg5amc4ekdOUk9OSnhoaUZWdHpybmxXaHNNM0VrM1lRdFBVMUlIT2gxejBocHF0RURjY09Talp3UnBLdjBLVXB5UTB0enNtRGt2dno2eWRfUGl5SWw5NjcyaWxEZHhWLWdhY1M5ZW55dHhUbFV2b0RFTlZHdXVBTmJRMmM2MkpWU2xpR3pWdw?oc=5",
+      "published_at": "2026-12-11T07:08:00+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "WhatsApp Instagram dan Facebook Alami Gangguan pada 14 Desember - bsinews.id",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9WXzBuV0k0Z01Qd2s0MGtWa21GTWxYb2ZBOExPb0diSFJUSjNEbGM5NDRKQ0JaNjQ5Y2RWMUFUX0JVMGRpelNmZGd3V2QtbWVCMndnLWFncllVbzZnS2tQalBaNmxxUQ?oc=5",
+      "published_at": "2026-12-14T04:55:06+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "WhatsApp Gangguan, Pengguna Gagal Kirim Foto dan Video - cwibc.co.id",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5xNHBlY0Fkc0RXNm9GWWxxVDFMY3NTM3VnTEp5RzlKUEtCR3pFMXM2RVgwUFhlYUhON3hFOE9zaGNxMUR2QnN5WHQ2WXE4bWtuQmlYVGJKR24waG9MeEZvdFR3?oc=5",
+      "published_at": "2026-12-14T04:56:43+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Oppo Luncurkan Watch 5 di Indonesia dengan Trainer AI Mulai Rp 2,7 Juta - Indonesians.id - Indonesians.id",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQY0RGSXdPQThoVmdyRWNnUTh5dXg5aEt6NDA1Y3VzRnpPbEZGdmlDVmQ2b3BrRmZBOFZ3VVhHZkpJVmRLel9YbkhnZHFVQTVLejFnVV9fSDFXaFVYejVmejFzZEZxODBNS1lVMUs3QUUxWG0tckdBX2ZidGFxSHNFM1oxMVhtQ1ZncV9MRjJna1RtUWYwSzNTWV9wenQ4dDRuSlpWblJYWkdEdEZVVm9pTmxaS0htTUtPY2fSAb8BQVVfeXFMT3FXWUR3M1Z2Q3lBYlhtRmR1QkliQ2dncXprSWRrUFhVNmhRYkV4UG5SMlFzM2lZcEpIS2l6Q2NnZzVRUFB3cXhHUUtTYVRUdE9EUlFKVDRzX1g3a1lienVubGp3X29Kemo4ODYzaEZfQ3I4LV9nZHpZZ2hPYXBkYjdWVEhLX2I0VVpuVHpiLWRTUVBLS00wMVZtTmRxbjdRMUswckUxejNkSDV6LThtdnQ5c2lsQlEzNGNrX3dDcUU?oc=5",
+      "published_at": "2026-12-11T06:30:40+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Meta AI Terbaru Desember 2026 Fitur - JournalArta",
+      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTFBCV19VdjdhVTIzbkIzM3pGWmp1SGhtR2kxdFNTcWVJUU1iQnlFMVk2SVFGZzlUTFFVZ2xlQVJ3WUJhTWx2czFUb2pPV29wQ1pGbjZqX2FyYnl1bHFzakNNbWZOTXFjT1VSNXBrbUJ2RldCck9idHhRNVhR?oc=5",
+      "published_at": "2026-12-15T02:04:52+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "WhatsApp Hingga Instagram Kompak Down, Meta Akui Adanya Kendala Akses Pengguna - Newest Indonesia",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNZnJoTUFIVElWM21HcFdpUzcwY0R2TkZSNm1NR2lPTHYwQXNESzBja3c1MVl3Tkw3VGFKU1FyVFRLNXZRTjdJeGNGdDNzZnlfVmtfd2JLT3NuczhaQ3lBUTl0UGtsYjFEdDhuYk5NVDNfeVBaMlJHQ21YZFczMjE3aF9aSTBfa0x3OTFzYnhORTQ0QVZCMHB3ZEJzeWhFV1hLak5kVlM5b2VyUUdpTlFEc2RWc04zVl9OZkE?oc=5",
+      "published_at": "2026-12-14T16:05:43+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Muse AI Agen Pribadi Meta Terbaru 2026 - JournalArta",
+      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNY25JeWlFelJzOXVMYTZiOHo2WUhUZWtha0l3OE1LYng1SEtKVzN4c0lEUzk3Sk96emFVTDY2dEJvdWFNUVg3Q0pFU20tbHYxSmZPWW43Z3Vabmh2MUhkaVhqTUw0WWVYOFpRZmEtVUh1bDZIeUpYQlZ0OVhabTBKekZaMk1lZw?oc=5",
+      "published_at": "2026-12-15T02:00:56+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "Gangguan Meta di Indonesia Hambat WhatsApp, Instagram, Facebook, dan Threads - gadget.qoo10.co.id",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOeUpyU3dLVkV5QWtPYnVQb095MFpKMXlrc2FpWkRQZzFxVEYtTm54bzZaWEZOMHZWMGV4OXMybEt3c1U2WUxGcVFKSGotS09ocVBFNzRiNWs0cXphdlVEX0c3MmpVbG9zUzE5bHFnQ1RWM21tQ3VMNXFUM1JueUlhSWlQS1hsb0pZSlQ4UWVuY1UwOTlTc1RUQl9yLWFOQQ?oc=5",
+      "published_at": "2026-12-14T06:27:49+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "WhatsApp, Instagram, Facebook, dan Threads Terganggu Bersamaan, Pengiriman Berkas hingga Unggahan Terkendala - Indonesians.id - Indonesians.id",
+      "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxQenVxZ29XUi0zTmZtNHdWaWQ2QTBPZ3BHZkZKQkxTdUVWdzdNX2NyVl9KQzBHRTg0M2Iteng1MVNJU3NiRUF4R0VlaVlUSjVSUUh4aUJWWFh6TXFPOHFwZ0NlVU9xaVZDdkoybjg2RUNHRmFfclpCQWJRVU1ZYllJc2VKX19wSS16WU9lNDZVakpzdnN5NXdOdDVHb0NPVXRMT3VuNlRZaTRVeUhWOTJqSFQyQlZDNmNDcnBvdDh4dHYzaTFlNFFzYXRDQnUtLUEwMWJERkNneG1BeGU5Z1FYRi14NmFVdS15TEJ0d9IB7AFBVV95cUxQenVxZ29XUi0zTmZtNHdWaWQ2QTBPZ3BHZkZKQkxTdUVWdzdNX2NyVl9KQzBHRTg0M2Iteng1MVNJU3NiRUF4R0VlaVlUSjVSUUh4aUJWWFh6TXFPOHFwZ0NlVU9xaVZDdkoybjg2RUNHRmFfclpCQWJRVU1ZYllJc2VKX19wSS16WU9lNDZVakpzdnN5NXdOdDVHb0NPVXRMT3VuNlRZaTRVeUhWOTJqSFQyQlZDNmNDcnBvdDh4dHYzaTFlNFFzYXRDQnUtLUEwMWJERkNneG1BeGU5Z1FYRi14NmFVdS15TEJ0dw?oc=5",
+      "published_at": "2026-12-14T07:11:00+00:00"
+    },
+    {
+      "theme": "digital_life",
+      "source": "news_digital_life",
+      "title": "META Down! Whatsapp hingga Instagram Kompak Bermasalah, Pengguna Ramai-ramai Keluhkan - Strategi.id - Strategi.id",
+      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxPbzdUaEotOEhYY2xsQkx4Tnh3bHRWcGUzZVRCNzRtb0R5ODRlY0ZiRU5VMGdZMXIzWTdGN1hVVVhCZTcwY1VwWThyZV9fZEc5bFAtSjJ0Ym1JZXNScWZldTVwWEhZMDJlNkdfSVRpMTZFc1JtenV6VHg3Tm1JR0FZQWduNGdSUEVvbmVOMk1BcklrQXlSeU4wMVpYdHpEb0U0TEdyLU9UazZXYnowdjVLTHN6X005emZCUXNMTzZkRzIzeDlBdHFJRU5Ob25RUdIBzgFBVV95cUxPbzdUaEotOEhYY2xsQkx4Tnh3bHRWcGUzZVRCNzRtb0R5ODRlY0ZiRU5VMGdZMXIzWTdGN1hVVVhCZTcwY1VwWThyZV9fZEc5bFAtSjJ0Ym1JZXNScWZldTVwWEhZMDJlNkdfSVRpMTZFc1JtenV6VHg3Tm1JR0FZQWduNGdSUEVvbmVOMk1BcklrQXlSeU4wMVpYdHpEb0U0TEdyLU9UazZXYnowdjVLTHN6X005emZCUXNMTzZkRzIzeDlBdHFJRU5Ob25RUQ?oc=5",
+      "published_at": "2026-12-14T07:12:00+00:00"
+    }
+  ],
+  "unavailable_sources": [],
+  "basis": "Indonesian search and news discovery signals",
+  "facebook_performance_verified": false
+}

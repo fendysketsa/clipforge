@@ -1,11 +1,7 @@
 {
-  "checked_at": "2026-12-15T04:11:33.850736+00:00",
-  "deployment_status": "standard rebuild running; Deno official pinned image; verified-wheel reuse; YouTube interaction fixes",
-  "sessions": {
-    "compose": 44386,
-    "post_deploy_review": 36430,
-    "download_monitor": 91172
-  },
+  "checked_at": "2026-12-15T04:56:05.421193+00:00",
+  "deployment_status": "standard rebuild complete; live services, source identity, routing and UI verified",
+  "sessions": {},
   "source_frozen": true,
   "facebook_regressions_passed": 538,
   "native_fnd_binding_verified": true,
@@ -21,13 +17,12 @@
   "native_fnd_policy": "clear",
   "native_fnd_payout": "unknown",
   "youtube_hold_preserved": true,
-  "build_stage": "base images and system dependencies",
+  "build_stage": "deployed and healthy",
   "pip_successful_resumes": 0,
   "remaining": [
-    "Finish the running standard Compose build; do not launch a duplicate build.",
-    "Post-deploy review waits for actual healthy services, then verifies source/runtime, routing, cache cleanup, dangling-image prune/buildx usage, trends, native Page monetization and live UI.",
-    "Inspect real live screenshots and verify the interrupted production resumes.",
-    "Do not claim a Page post or monetization approval without remote evidence."
+    "One interrupted Facebook production is running visual QC and an automatic repair; its final output/publication is not yet confirmed.",
+    "FND monetization access and payout readiness remain unknown; no FND publication is claimed.",
+    "The previously missing standalone pocong sample was absent before this rebuild and is not restored by deployment."
   ],
   "preserved_wheels": 74,
   "preserved_wheel_bytes": 1673959722,
@@ -36,5 +31,8 @@
   "youtube_interaction_regressions_passed": 138,
   "youtube_community_mode": "draft_only",
   "youtube_native_video_automation_default": false,
-  "youtube_upload_hold_preserved": true
+  "youtube_upload_hold_preserved": true,
+  "runtime_verification": "runtime-review.json",
+  "final_status": "final-live-status.json",
+  "buildx_remaining_bytes": 0
 }

@@ -25,6 +25,13 @@ backend and frontend are healthy, before starting telegram-bot. It executes
 `rm -rf -- /www/wwwroot/clipper/clipforge/.build-cache` against the mounted
 deployment directory. Do not delete this cache while a build/export is running.
 
+Run one deployment at a time. Two overlapping `up --build` invocations share
+`.build-cache` with `reset=true`: each resets the directory the other is
+exporting into, which aborts the build with `failed to lock cache store for
+export` before any container is recreated. The cache export now carries
+`ignore-error=true` so a lost cache refresh never fails a deployment, but the
+build itself still must not be run twice in parallel.
+
 Do not run `docker system prune --volumes` or delete `backend/data`,
 `backend/outputs`, or `backend/uploads`: browser profiles (remote upload
 identity), publication holds, operator settings, and local model caches live

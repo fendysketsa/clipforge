@@ -1,0 +1,16 @@
+{
+  "verified_at": "2026-12-15T04:52:01.173980+00:00",
+  "deployment_verified": true,
+  "routing_verified": true,
+  "native_page_verified": true,
+  "page_program": {
+    "state": "unknown",
+    "evidence": null
+  },
+  "page_policy": {
+    "state": "clear"
+  },
+  "trend_state": "ready",
+  "live_ui_verified": true,
+  "post_build_prune_done": true
+}

@@ -1,0 +1,48 @@
+{
+  "captured_at": "2026-12-15T04:50:12.307493+00:00",
+  "controls": {
+    "youtube_upload_control.json": {
+      "paused": true,
+      "automatic_resume": false,
+      "review_on": "2027-03-12"
+    },
+    "auto_viral_schedule_control.json": {
+      "enabled": false
+    },
+    "automatic_upload_policy.json": {
+      "enabled": false
+    },
+    "long_production.json": {
+      "enabled": false,
+      "auto_qc_private_upload": false
+    }
+  },
+  "facebook_autopilot": {
+    "enabled": true,
+    "weekly_posts": 13,
+    "weekly_stories": 56,
+    "timezone": "Asia/Jakarta",
+    "reel_times": [
+      "11:30",
+      "18:30"
+    ],
+    "story_time": "15:00",
+    "extra_story_enabled": true,
+    "extra_story_time": "21:30",
+    "series": "digital",
+    "version": 1
+  },
+  "facebook_identity_sha256": "f6942fb984e95b1f4f66364e9cd191066e1efe85991a78748f0fc686939ef9d2",
+  "persistent_directories": {
+    "data": 2125078,
+    "outputs": 2125037,
+    "uploads": 2125038
+  },
+  "examples": {
+    "pocong-simpul-terakhir/Simpul-Terakhir-2-menit.mp4": {
+      "exists": false,
+      "sha256": null
+    }
+  },
+  "calibration": "a37aa6f3bd3f6bbd273f4e22513407fa72e22b1fb91e0a2116cd082eef40c0be"
+}

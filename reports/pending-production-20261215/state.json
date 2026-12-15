@@ -1,0 +1,16 @@
+{
+  "updated_at": "2026-12-15T05:39:14.560516+00:00",
+  "primary_job": "dropped_after_one_failed_motion_repair",
+  "approved_source_raster_preserved": true,
+  "demo_worker_session": 52926,
+  "monitor_session": 43764,
+  "application_source_changed": false,
+  "rebuild_needed": false,
+  "standalone_publication_allowed": false,
+  "progress": {
+    "completed_chunks": 8,
+    "total_chunks": 24,
+    "seconds": 40
+  },
+  "chunks_per_gpu_turn": 2
+}

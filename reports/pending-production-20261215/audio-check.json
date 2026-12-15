@@ -1,0 +1,27 @@
+{
+  "duration_seconds": 120,
+  "neural_utterances": 15,
+  "voices": {
+    "narrator": {
+      "voice": "id-ID-ArdiNeural",
+      "rate": "+3%",
+      "pitch": "+0Hz"
+    },
+    "mira": {
+      "voice": "id-ID-GadisNeural",
+      "rate": "-5%",
+      "pitch": "+0Hz"
+    },
+    "father": {
+      "voice": "jv-ID-DimasNeural",
+      "rate": "-8%",
+      "pitch": "-4Hz"
+    }
+  },
+  "fallback": false,
+  "speech_truncated": false,
+  "last_speech_end": 119.07302083333333,
+  "fade_starts_at": 119.35,
+  "caption_cues": 53,
+  "channels": 2
+}
