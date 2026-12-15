@@ -1,4 +1,11 @@
-"""Render the requested original pocong film with actual animated 3D geometry."""
+"""Render the requested original pocong film with actual animated 3D geometry.
+
+Eight scripted scenes are covered by eighteen motivated shots: the opening
+knocks, the establishing wide, over-the-shoulder at the headstone, Mira's
+lantern and letter, the breaking mound, the slow rise, the father's face, the
+red thread, Mira's decision, the letter insert, the bowed head, the return,
+and the dawn callback where Mira knocks the headstone three times.
+"""
 import argparse
 import ctypes
 import hashlib
@@ -12,7 +19,7 @@ import sys
 import time
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.noise import noise_vector
 
 HERE = Path(__file__).resolve().parent
@@ -23,6 +30,20 @@ from blender_worker import material, mesh, surface, curve, panel
 def smooth(value):
     value = max(0., min(1., value))
     return value * value * (3 - 2 * value)
+
+
+def lerp(a, b, u):
+    return a + (b - a) * u
+
+
+def keys(table, t):
+    """Piecewise smooth interpolation over (time, value) keys."""
+    if t <= table[0][0]:
+        return table[0][1]
+    for (ta, va), (tb, vb) in zip(table, table[1:]):
+        if t <= tb:
+            return lerp(va, vb, smooth((t - ta) / (tb - ta)))
+    return table[-1][1]
 
 
 def render_still(scene, target):
@@ -62,12 +83,17 @@ def light(name, kind, location, color, energy, size=3):
     return obj
 
 
-def father_head(mat, parent):
-    """Use the CC0 authored human topology, not assembled facial primitives."""
+def verify_assets():
     assets=HERE/'assets/makehuman'
     for record in json.loads((assets/'provenance.json').read_text())['assets']:
         if hashlib.sha256((assets/record['url'].rsplit('/',1)[1]).read_bytes()).hexdigest()!=record['sha256']:
             raise RuntimeError('Authored face asset changed after provenance verification.')
+    return assets
+
+
+def father_head(mat, parent):
+    """Use the CC0 authored human topology, not assembled facial primitives."""
+    assets=verify_assets()
     vertices=[];faces=[];group=''
     for line in (assets/'base.obj').read_text().splitlines():
         if line.startswith('v '):vertices.append([float(x) for x in line.split()[1:4]])
@@ -88,6 +114,232 @@ def father_head(mat, parent):
         [tuple(mapping[i] for i in f) for f in faces],mat,parent,subdiv=2)
     centers=[position([sum(vertices[i][axis] for i in indices)/len(indices) for axis in range(3)]) for indices in eyes.values()]
     return obj,centers
+
+
+def mira_head(mat, parent):
+    """Authored Asian female young morph, local to the head pivot at its origin."""
+    assets=verify_assets()
+    vertices=[];faces=[];group=''
+    lines=(assets/'base.obj').read_text().splitlines()
+    for line in lines:
+        if line.startswith('v '):vertices.append([float(x) for x in line.split()[1:4]])
+    for line in (assets/'asian-female-young.target').read_text().splitlines():
+        if not line.strip() or line.startswith('#'):continue
+        row=line.split();index=int(row[0])
+        vertices[index]=[a+float(b) for a,b in zip(vertices[index],row[1:4])]
+    eyes={}
+    for line in lines:
+        if line.startswith('g '):group=line[2:]
+        elif line.startswith('f '):
+            indices=[int(t.split('/')[0])-1 for t in line.split()[1:]]
+            if group in ('joint-l-eye','joint-r-eye'):eyes.setdefault(group,set()).update(indices)
+            if group=='body' and all(vertices[i][1]>5.0 and abs(vertices[i][0])<1.15 for i in indices):faces.append(indices)
+    scale=.102
+    def position(v):return (v[0]*scale,-(v[2]-.6)*scale-.012,(v[1]-5.85)*scale)
+    selected=sorted(set(i for face in faces for i in face));mapping={v:i for i,v in enumerate(selected)}
+    obj=mesh('Mira authored human face',[position(vertices[i]) for i in selected],
+        [tuple(mapping[i] for i in f) for f in faces],mat,parent,subdiv=2)
+    centers=[position([sum(vertices[i][axis] for i in indices)/len(indices) for axis in range(3)]) for indices in eyes.values()]
+    return obj,centers
+
+
+def place_between(obj, a, b, base_length=1.0):
+    """Orient a unit-z part along the segment a to b, scaling its length."""
+    a=Vector(a);b=Vector(b);delta=b-a;length=max(1.e-4,delta.length)
+    rotation=Vector((0,0,1)).rotation_difference(delta.normalized())
+    matrix=rotation.to_matrix().to_4x4()
+    for row in range(3):matrix[row][2]*=length/base_length
+    matrix.translation=a
+    obj.matrix_world=matrix
+
+
+def segment(name, mat, radii, parent=None, subdiv=1):
+    """A unit-length limb/torso along +z with authored metres radii."""
+    profile=[]
+    for index,(rx,ry) in enumerate(radii):
+        profile.append((index/(len(radii)-1),rx,ry))
+    return surface(name,profile,mat,parent=parent,segments=20,subdiv=subdiv)
+
+
+def body_joints(spot, yaw, hands, feet, *, lean=0., root_z=.92, scale=1.):
+    fx,fy=math.sin(yaw),-math.cos(yaw)
+    rx,ry=-math.cos(yaw),-math.sin(yaw)
+    front=(fx,fy,0.);right=(rx,ry,0.)
+    def add(a,b):return tuple(x+y for x,y in zip(a,b))
+    def mul(a,k):return tuple(x*k for x in a)
+    def sub(a,b):return tuple(x-y for x,y in zip(a,b))
+    def length(a):return math.sqrt(sum(x*x for x in a))
+    def ik(root,target,upper,lower,pole):
+        delta=sub(target,root);distance=max(1.e-8,length(delta));direction=mul(delta,1/distance)
+        projected=sub(pole,mul(direction,sum(x*y for x,y in zip(pole,direction))))
+        if length(projected)<1.e-6:projected=(1.,0.,0.)
+        projected=mul(projected,1/length(projected))
+        reach=min(upper+lower-1.e-6,max(abs(upper-lower)+1.e-6,distance))
+        along=(upper*upper-lower*lower+reach*reach)/(2*reach)
+        height=math.sqrt(max(0.,upper*upper-along*along))
+        joint=add(root,add(mul(direction,along),mul(projected,height)))
+        end=add(root,mul(direction,reach))
+        return joint,end,length(sub(end,target))
+    pelvis=(spot[0],spot[1],root_z)
+    chest=add(add(pelvis,(0.,0.,.50*scale)),mul(front,lean*.22*scale))
+    neck=add(chest,(0.,0.,.12*scale))
+    result=dict(pelvis=pelvis,chest=chest,neck=neck)
+    errors={}
+    for side,sign in (('L',-1),('R',1)):
+        shoulder=add(chest,add(mul(right,sign*.165*scale),(0.,0.,-.03)))
+        hip=add(pelvis,mul(right,sign*.09*scale))
+        target_hand=hands[side]
+        target_foot=feet[side]
+        pole_arm=add(add(mul(front,-.55+lean*1.2),mul(right,sign*.55)),(0.,0.,-.15))
+        elbow,hand,herror=ik(shoulder,target_hand,.265*scale,.245*scale,pole_arm)
+        pole_leg=add(mul(front,1.),(0.,0.,.2))
+        knee,foot,ferror=ik(hip,target_foot,.425*scale,.405*scale,pole_leg)
+        result.update({f'shoulder{side}':shoulder,f'elbow{side}':elbow,f'hand{side}':hand,
+            f'hip{side}':hip,f'knee{side}':knee,f'foot{side}':foot,
+            f'toe{side}':add(foot,mul(front,.18))})
+        errors[f'hand{side}']=herror;errors[f'foot{side}']=ferror
+    return result,errors
+
+
+def build_mira(state):
+    """Mira: stylised adult figure with authored face, coat, trousers and scarf."""
+    coat=material('Mira deep teal coat','#2b3b3f',True)
+    trousers=material('Mira charcoal trousers','#22252b',True)
+    skin=material('Mira warm skin','#a58068')
+    skin.node_tree.nodes.get('Principled BSDF').inputs['Subsurface Weight'].default_value=.06
+    hair=material('Mira dark hair','#221a1a');hair.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.42
+    scarf=material('Mira red knitted scarf','#8d332c',True)
+    shoes=material('Mira dark canvas shoes','#26262a',True)
+    white=material('Mira eye whites','#9c9a8f');iris=material('Mira iris','#2a211c')
+    root=bpy.data.objects.new('Mira',None);bpy.context.collection.objects.link(root)
+    parts={}
+    parts['torso']=segment('Mira coat torso',coat,[(.145,.105),(.125,.098),(.13,.10),(.16,.108),(.185,.102),(.175,.09)],subdiv=2)
+    parts['neck']=segment('Mira neck',skin,[(.046,.046),(.044,.044),(.045,.045)],subdiv=1)
+    for side in ('L','R'):
+        parts[f'upper_arm{side}']=segment(f'Mira coat sleeve upper {side}',coat,[(.064,.064),(.055,.055),(.050,.052)],subdiv=2)
+        parts[f'forearm{side}']=segment(f'Mira coat sleeve lower {side}',coat,[(.050,.050),(.043,.046),(.036,.040)],subdiv=2)
+        parts[f'palm{side}']=sphere(f'Mira hand {side}',(0,0,0),(.034,.028,.048),skin)
+        parts[f'thigh{side}']=segment(f'Mira trouser thigh {side}',trousers,[(.088,.088),(.078,.078),(.064,.066)],subdiv=2)
+        parts[f'shin{side}']=segment(f'Mira trouser shin {side}',trousers,[(.062,.062),(.052,.054),(.040,.044)],subdiv=2)
+        shoe=panel(f'Mira shoe {side}',(0,0,0),(.095,.25,.075),shoes,.02);parts[f'shoe{side}']=shoe
+    # Head assembly pivots at the skull base so it can nod with the acting.
+    head=bpy.data.objects.new('Mira head pivot',None);bpy.context.collection.objects.link(head)
+    face,eye_centers=mira_head(skin,head)
+    parts['face']=face;parts['head_pivot']=head
+    for x,y,z in eye_centers:
+        sphere('Mira eyeball',(x,y-.002,z),(.016,.014,.017),white,head)
+        sphere('Mira iris',(x,y-.015,z),(.0075,.003,.0075),iris,head)
+    # Hair: a scalp shell open at the face and a long back fall.
+    hv=[];hf=[];rows=10;cols=25
+    for j in range(rows):
+        u=j/(rows-1)
+        z=.268-.30*u
+        for i in range(cols):
+            a=math.radians(64)+ (math.tau-math.radians(128))*(i/(cols-1))
+            radius=1.0-.10*smooth(max(0.,(u-.35)/.65))
+            w=.004*math.sin(a*9+u*7)
+            x=(.128*radius+w)*math.sin(a)
+            y=-.006-(.140*radius+w)*math.cos(a)
+            hv.append((x,y,z))
+    for j in range(rows-1):
+        for i in range(cols-1):
+            a=j*cols+i;hf.append((a,a+1,a+cols+1,a+cols))
+    mesh('Mira hair cap',hv,hf,hair,head,subdiv=2)
+    bv=[];bf=[];brows=11;bcols=17
+    for j in range(brows):
+        u=j/(brows-1);z=.20-.52*u
+        for i in range(bcols):
+            v=i/(bcols-1)*2-1
+            width=.118+.022*u
+            y=.075+.055*u+.028*(v*v)-.018*math.cos(v*math.pi*3)*smooth(u*1.6)
+            bv.append((v*width,y,z+.012*math.cos(v*math.pi*3)))
+    for j in range(brows-1):
+        for i in range(bcols-1):
+            a=j*bcols+i;bf.append((a,a+1,a+bcols+1,a+bcols))
+    mesh('Mira long hair back',bv,bf,hair,head,subdiv=2)
+    for side in (-1,1):
+        sv=[];sf=[];srows=8;scols=7
+        for j in range(srows):
+            u=j/(srows-1);z=.16-.44*u
+            for i in range(scols):
+                v=i/(scols-1)*2-1
+                sv.append((side*(.108+.018*u)+v*.036,-.012+.020*u+.012*(v*v),z-.02*abs(v)))
+        for j in range(srows-1):
+            for i in range(scols-1):
+                a=j*scols+i;sf.append((a,a+1,a+scols+1,a+scols) if side<0 else (a+scols+1,a+1,a,a+scols))
+        mesh('Mira side lock',sv,sf,hair,head,subdiv=2)
+    # Scarf: a neck loop and two knitted tails, the story's red yarn.
+    loop=curve('Mira scarf loop',[( .085*math.cos(i*math.tau/28),-.01+.072*math.sin(i*math.tau/28),0)
+        for i in range(29)],scarf,.027)
+    parts['scarf_loop']=loop
+    parts['scarf_front']=segment('Mira scarf front',scarf,[(.032,.013),(.036,.014),(.034,.013),(.026,.012)],subdiv=2)
+    parts['scarf_back']=segment('Mira scarf back',scarf,[(.030,.012),(.034,.013),(.032,.012),(.024,.011)],subdiv=2)
+    # Letter: two hinged halves so it can be opened and folded, text on the left half.
+    paper_mat=material('Mira letter paper','#d9cda6',True)
+    ink=material('Mira letter ink','#243029')
+    paper=bpy.data.objects.new('Mira letter',None);bpy.context.collection.objects.link(paper)
+    left=panel('Letter left half',(-.0525,0,0),(.105,.30,.002),paper_mat,.002);left.parent=paper
+    right_verts=[];right_faces=[]
+    x0,x1,y0,y1,t=-0.0,.105,-.15,.15,.0011
+    for zz in (-t,t):
+        right_verts.extend([(x0,y0,zz),(x1,y0,zz),(x1,y1,zz),(x0,y1,zz)])
+    right_faces=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(2,3,7,6),(1,2,6,5),(3,0,4,7)]
+    right=mesh('Letter right half',right_verts,right_faces,paper_mat,paper,subdiv=0)
+    letter=text('Father letter','Kalau kamu pulang,\nlampu teras tetap\nBapak nyalakan.',
+        (-.0525,0,.0022),.0122,ink,rotation=(0,0,0),parent=paper)
+    letter.data.align_y='CENTER';letter.data.extrude=0;letter.data.bevel_depth=0;letter.visible_shadow=False
+    parts.update(paper=paper,paper_right=right)
+    state['mira']=dict(parts=parts,root=root,head=head)
+    return state['mira']
+
+
+def build_shots(spans):
+    s=[p['start'] for p in spans];e=[p['end'] for p in spans]
+    return [
+        dict(name='knocks',start=0.0,end=4.6,cam=((1.32,-2.72,.60),(1.12,-2.42,.55)),
+             look=((-.10,1.05,.34),(-.05,.95,.40)),lens=35,fstop=5.6,focus=(-.05,1.3,.55)),
+        dict(name='establish',start=4.6,end=e[0],cam=((5.0,-3.2,2.35),(4.45,-2.55,2.12)),
+             look=((-.12,1.10,.55),(-.05,1.15,.62)),lens=40,fstop=8.0,focus=(0,.4,.8)),
+        dict(name='ots_headstone',start=e[0],end=16.5,cam=((2.42,-2.20,1.64),(2.18,-1.86,1.57)),
+             look=((0,1.45,.84),(0,1.42,.92)),lens=50,fstop=4.0,focus=(0,1.45,.9)),
+        dict(name='hands_letter',start=16.5,end=e[1],cam=((1.88,-.88,1.44),(1.72,-.80,1.37)),
+             look=((1.28,.42,1.18),(1.22,.38,1.15)),lens=60,fstop=2.8,focus=(1.3,.45,1.15)),
+        dict(name='mound_break',start=e[1],end=32.7,cam=((1.06,-2.88,.48),(.78,-2.06,.42)),
+             look=((0,.15,.30),(0,.10,.64)),lens=30,fstop=5.6,focus=(0,.10,.7)),
+        dict(name='rise',start=32.7,end=e[2],cam=((1.56,-3.26,.62),(1.40,-2.90,.66)),
+             look=((0,.15,1.00),(0,.05,1.35)),lens=34,fstop=5.6,focus=(0,.05,1.5)),
+        dict(name='face',start=e[2],end=51.0,cam=((.62,-1.62,1.92),(.56,-1.45,1.88)),
+             look=((0,0,1.80),(0,0,1.79)),lens=65,fstop=2.2,focus=(0,0,1.79)),
+        dict(name='red_thread',start=51.0,end=e[3],cam=((.40,-.95,2.06),(.36,-.82,2.02)),
+             look=((-.02,-.02,1.97),(-.02,-.02,1.95)),lens=85,fstop=1.8,focus=(-.04,-.02,1.99)),
+        dict(name='resolve',start=e[3],end=64.5,cam=((.74,-1.66,1.36),(.66,-1.55,1.33)),
+             look=((1.46,-2.55,1.26),(1.45,-2.52,1.28)),lens=55,fstop=2.8,focus=(1.46,-2.55,1.3)),
+        dict(name='letter_insert',start=64.5,end=71.9,cam=((1.82,-2.06,1.74),(1.77,-2.01,1.69)),
+             look=((1.42,-2.44,1.12),(1.42,-2.42,1.12)),lens=55,fstop=3.2,focus=(1.42,-2.42,1.12)),
+        dict(name='remember',start=71.9,end=e[4],cam=((.88,-1.98,1.40),(.80,-1.86,1.37)),
+             look=((1.46,-2.55,1.36),(1.46,-2.55,1.34)),lens=60,fstop=2.4,focus=(1.46,-2.55,1.36)),
+        dict(name='approach',start=e[4],end=84.0,cam=((2.58,-1.88,1.46),(2.36,-1.70,1.43)),
+             look=((.45,.35,1.32),(.35,.30,1.46)),lens=45,fstop=4.0,focus=(.4,.3,1.45)),
+        dict(name='reach',start=84.0,end=88.0,cam=((1.96,-1.56,1.62),(1.84,-1.42,1.60)),
+             look=((.15,.10,1.70),(.10,.05,1.80)),lens=50,fstop=3.2,focus=(.15,.05,1.8)),
+        dict(name='knot_release',start=88.0,end=93.2,cam=((.72,-1.10,1.98),(.66,-.98,1.94)),
+             look=((-.02,-.02,1.90),(-.02,-.02,1.86)),lens=70,fstop=2.2,focus=(0,0,1.88)),
+        dict(name='head_bow',start=93.2,end=e[5],cam=((.74,-1.42,1.86),(.68,-1.28,1.82)),
+             look=((0,-.02,1.78),(0,-.02,1.72)),lens=55,fstop=2.4,focus=(0,-.02,1.78)),
+        dict(name='return',start=e[5],end=104.4,cam=((1.56,-3.32,.70),(1.48,-3.05,.72)),
+             look=((0,.20,.95),(0,.25,.45)),lens=36,fstop=6.3,focus=(0,.3,.7)),
+        dict(name='aftermath',start=104.4,end=e[6],cam=((2.32,-2.36,1.42),(2.18,-2.15,1.40)),
+             look=((.30,.75,.70),(.30,.80,.75)),lens=50,fstop=4.0,focus=(.2,.9,.6)),
+        dict(name='dawn',start=e[6],end=120.0,cam=((2.56,-2.96,1.22),(2.24,-2.68,1.18)),
+             look=((.15,1.45,.80),(.10,1.45,.85)),lens=38,fstop=5.6,focus=(.1,1.45,.85)),
+    ]
+
+
+def pick_shot(shots, t):
+    for shot in shots:
+        if shot['start']<=t<shot['end']:
+            return shot
+    return shots[-1]
 
 
 def build_scene(width, height, fps):
@@ -123,7 +375,6 @@ def build_scene(width, height, fps):
     soil=material('Fresh damp earth','#322b22',True);grass=material('Moonlit grass','#263c32',True)
     stone=material('Weathered limestone','#69716c',True);bark=material('Rough old wood','#322e28',True)
     red=material('Faded red wool','#7f2f2d',True);ink=material('Carved dark lettering','#202927')
-    paper_mat=material('Old cream paper','#d8caa0',True)
     # Multiscale earth and woven linen retain detail in foreground shots.
     for mat,colors,scale,strength,distance in (
         (soil,((.008,.006,.004,1),(.075,.042,.018,1)),13,.7,.055),
@@ -166,11 +417,14 @@ def build_scene(width, height, fps):
                 a=j*(nx+1)+i;faces.append((a,a+1,a+nx+2,a+nx+1) if side>0 else (a+nx+1,a+nx+2,a+1,a))
         earth=mesh('Breaking continuous grave mound',vertices,faces,soil,subdiv=1)
         tiles.append((earth,side))
+    pebbles=[]
     for index in range(85):
         x=rng.uniform(-.9,.9);y=rng.uniform(-1.48,1.48)
         if abs(x)<.5 and abs(y)<1.1:continue
         radius=rng.uniform(.015,.055)
-        sphere('Scattered grave stones',(x,y,.035),(radius,radius*.8,radius*.65),stone)
+        stone_obj=sphere('Scattered grave stones',(x,y,.035),(radius,radius*.8,radius*.65),stone)
+        if abs(x)<.8 and abs(y)<1.35 and len(pebbles)<10:
+            pebbles.append((stone_obj,x,y,rng.uniform(0,.18)))
     # An arched marker, with legible lettering placed in the 3D scene.
     marker=panel('Father headstone',(0,1.45,.48),(.8,.16,.96),stone,.1)
     sphere('Rounded headstone crown',(0,1.45,.94),(.4,.085,.2),stone)
@@ -205,7 +459,7 @@ def build_scene(width, height, fps):
             canopy=sphere('Leafy tree crown',(x+ox,y+oy,h+oz),(.65,.7,.6),grass)
             for vertex in canopy.data.vertices:
                 vertex.co+=noise_vector(vertex.co*9)*.18
-    # The warm porch light is a physical object seen in the final shot.
+    # The warm porch light is a physical object seen in the closing shot.
     house=material('Distant plaster','#656355');panel('House in distance',(-1,12,1.1),(3.4,1,2.2),house,.05)
     roof=material('Aged clay roof','#52372d',True)
     mesh('Village house pitched roof',[(-3,11.25,2.2),(1,11.25,2.2),(-1,11.25,3.1),(-3,12.8,2.2),(1,12.8,2.2),(-1,12.8,3.1)],[(0,2,5,3),(2,1,4,5),(0,1,2),(3,5,4)],roof,subdiv=0)
@@ -215,6 +469,18 @@ def build_scene(width, height, fps):
     shader.inputs['Emission Color'].default_value=(1,.38,.08,1);shader.inputs['Emission Strength'].default_value=3
     panel('Porch window',(-.9,11.45,1.2),(.42,.05,.65),emissive,.02)
     practical=light('Porch lamp','POINT',(-.9,11.1,1.5),(1,.48,.16),45)
+    # A spade and a small wreath make the grave read as freshly closed.
+    spade_wood=material('Spade worn ash','#6a5238',True);spade_metal=material('Spade dark iron','#4a4e4f')
+    curve('Spade shaft',[(1.28,2.12,.86),(1.18,1.98,.45),(1.08,1.84,.10)],spade_wood,.022)
+    curve('Spade grip',[(1.20,2.06,.92),(1.32,2.16,.96),(1.40,2.24,.92)],spade_wood,.018)
+    blade=panel('Spade blade',(1.06,1.80,.02),(.20,.04,.30),spade_metal,.02);blade.rotation_euler.x=.22
+    wreath_mat=material('Wreath leaves','#33432f',True)
+    wreath=curve('Grave wreath ring',[(.06+.17*math.cos(i*math.tau/32),1.30+.045*math.sin(i*math.tau/32),.18+.14*math.sin(i*math.tau/32))
+        for i in range(33)],wreath_mat,.032)
+    for n in range(9):
+        a=n*math.tau/9
+        sphere('Wreath bloom',(.06+.16*math.cos(a),1.285,.18+.13*math.sin(a)),(.035,.03,.035),
+               material(f'Wreath flower {n}','#c8c0a4'))
     # Lantern and gate establish Mira's camera-side position.
     metal=material('Aged lantern iron','#343332');glass=material('Lantern warm panes','#d59b4d')
     lantern=bpy.data.objects.new('Mira lantern',None);bpy.context.collection.objects.link(lantern);lantern.location=(1,-1.7,.32)
@@ -279,21 +545,16 @@ def build_scene(width, height, fps):
         tails.append((tail,side,[v.co.copy() for v in tail.data.vertices]))
     for z,r in ((.75,.294),(.065,.188)):
         curve('Cloth binding',[(r*math.cos(i*math.tau/64),r*.7*math.sin(i*math.tau/64),z+.006*math.sin(i*.5)) for i in range(65)],rope,.018,root)
-    thread=curve('Red thread clue',[(-.055,-.08,2.13),(-.08,-.11,2.05),(-.11,-.1,1.95)],red,.008,root)
+    thread=curve('Red thread clue',[(-.055,-.08,2.13),(-.08,-.11,2.05),(-.11,-.10,1.95)],red,.008,root)
     head=bpy.data.objects.new('Subtle head acting',None);bpy.context.collection.objects.link(head);head.parent=root;head.location=(0,0,1.5)
     for obj in list(bpy.data.objects):
         if obj.parent==root and obj not in (head,body) and 'binding' not in obj.name:
             obj.parent=head;obj.location.z-=1.5
     face_rest=[v.co.copy() for v in face.data.vertices]
-    # A camera-side letter keeps the story in Mira's point of view.
     bpy.ops.object.camera_add(location=(3,-5,2.2));camera=bpy.context.object;camera.name='Story camera';scene.camera=camera
     camera.data.lens=48;camera.data.clip_start=.05
     focus=bpy.data.objects.new('Camera focus',None);bpy.context.collection.objects.link(focus);focus.location=(0,0,1.4)
     camera.data.dof.use_dof=True;camera.data.dof.focus_object=focus;camera.data.dof.aperture_fstop=4.5
-    letter=panel('Mira letter',(0,0,0),(.30,.20,.003),paper_mat,.003);letter.parent=camera
-    letter_text=text('Father letter','Kalau kamu pulang,\nlampu teras tetap\nBapak nyalakan.',(0,-.17,-1.094),.019,ink,rotation=(0,0,0),parent=camera)
-    letter_text.data.align_y='CENTER'
-    letter_text.data.extrude=0;letter_text.data.bevel_depth=0;letter_text.visible_shadow=False
     moon=light('Cool moon key','AREA',(-3,1,6),(.43,.62,1),450,4)
     fill=light('Readable face fill','AREA',(1,-4,3),(.42,.65,.7),50,4)
     rim_light=light('Warm cloth edge','AREA',(3,1.5,3),(1,.54,.26),160,3)
@@ -303,28 +564,29 @@ def build_scene(width, height, fps):
     volume.inputs['Density'].default_value=.004;volume.inputs['Color'].default_value=(.28,.39,.43,1)
     fogmat.node_tree.links.new(volume.outputs['Volume'],out.inputs['Volume'])
     fog=panel('Bounded atmospheric volume',(0,3,3),(18,22,7),fogmat,0)
-    return dict(scene=scene,root=root,body=body,cloth_rest=cloth_rest,tiles=tiles,tails=tails,thread=thread,
+    state=dict(scene=scene,root=root,body=body,cloth_rest=cloth_rest,tiles=tiles,tails=tails,thread=thread,
         head=head,face=face,face_rest=face_rest,
-        camera=camera,focus=focus,letter=letter,letter_text=letter_text,lantern=lantern,lamp=lamp,
-        blades=blades,background=background,moon=moon,fill=fill,rim_light=rim_light)
+        camera=camera,focus=focus,lantern=lantern,lamp=lamp,
+        blades=blades,background=background,moon=moon,fill=fill,rim_light=rim_light,
+        practical=practical,emissive=emissive,pebbles=pebbles,shots=None,knot=Vector((0,.02,2.09)))
+    build_mira(state)
+    return state
 
 
-def animate(state, t, spans):
+def animate_pocong(state, t, spans):
     scene_index=next((i for i,span in enumerate(spans) if span['start']<=t<span['end']),7)
-    span=spans[scene_index];u=(t-span['start'])/(span['end']-span['start']);ease=smooth(u)
-    # Reveal and return follow the measured spoken story rather than wall-clock guesses.
     reveal_start=spans[2]['start']+1;reveal_end=spans[2]['end']
     lift=smooth((t-reveal_start)/(reveal_end-reveal_start))
-    retreat=smooth((t-spans[6]['start'])/(spans[6]['end']-spans[6]['start']))
-    height=-2.45+2.48*lift-2.65*retreat
-    root=state['root'];root.location=(.012*math.sin(t*.8),.014*math.cos(t*.7),height)
+    sink=smooth((t-99.6)/(106.4-99.6))
+    height=-2.45+2.50*lift-2.55*sink
+    bow=smooth((t-92.5)/3.5)*.34
+    root=state['root'];root.location=(.012*math.sin(t*.8),.014*math.cos(t*.7),height-bow*.10)
     root.rotation_euler=(.018*math.sin(t*.7),.02*math.sin(t*.45),.035*math.sin(t*.32))
     root.scale=(1+.004*math.sin(t*1.8),1+.006*math.sin(t*1.8),1)
     mouth=0
     for turn in state.get('utterances',[]):
         if turn.get('mouth_envelope') and turn['start']<=t<turn['end']:
             values=turn['mouth_envelope'];mouth=values[min(len(values)-1,int((t-turn['start'])*24))]
-    bow=.08*smooth((t-spans[5]['end']+4)/3)
     state['head'].rotation_euler=(.018*math.sin(t*.9)+mouth*.009+bow,.014*math.sin(t*.6),.022*math.sin(t*.4))
     for vertex,rest in zip(state['face'].data.vertices,state['face_rest']):
         weight=max(0,min(1,(1.67-rest.z)/.12))
@@ -332,7 +594,7 @@ def animate(state, t, spans):
     for vertex,rest in zip(state['body'].data.vertices,state['cloth_rest']):
         a=math.atan2(rest.y,rest.x);wind=.004*math.sin(t*1.1+a*3+rest.z*5)
         vertex.co=(rest.x+math.cos(a)*wind,rest.y+math.sin(a)*wind,rest.z)
-    release=smooth((t-state.get('knot_release_time',spans[5]['start']+11))/3)
+    release=smooth((t-89.2)/2.8)
     for obj,side,verts in state['tails']:
         for vertex,rest in zip(obj.data.vertices,verts):
             factor=max(0,min(1,(rest.x*side-.018)/.07))
@@ -342,49 +604,216 @@ def animate(state, t, spans):
     state['thread'].rotation_euler.x=0
     state['thread'].location.z=-1.5-.5*release
     rupture=smooth((t-reveal_start)/(reveal_end-reveal_start))
-    settle=1-retreat
-    for obj,direction in state['tiles']:
-        knock=sum(.025*math.exp(-max(0,t-a)*22) for a in (.1,.49,.88) if t>=a)
+    settle=1-smooth((t-106.4)/1.7)
+    for index,(obj,direction) in enumerate(state['tiles']):
+        knock=sum(.022*math.exp(-max(0,t-a)*22) for a in (.10,.49,.88) if t>=a)
         obj.location=(direction*.6*rupture*settle,0,.025*math.sin(t*3)*math.sin(math.pi*rupture)*settle+knock)
         obj.rotation_euler.y=.10*direction*rupture*settle
+    for obj,x,y,delay in state['pebbles']:
+        hop=0.
+        for a in (.10,.49,.88):
+            dt=t-a-delay
+            if 0<dt<.40:hop=max(hop,.11*.40*dt-dt*dt*1.6+.032*math.sin(dt*26))
+        obj.location.z=.035+hop
+        obj.location.x=x+hop*.18*math.copysign(1,x or 1)
     for blade,h,phase in state['blades']:
         blade.rotation_euler.y=.04*math.sin(t*1.8+phase)
         blade.rotation_euler.x=.025*math.cos(t*1.3+phase)
-    # Motivated shot changes cover the location, grave movement, reveal, letter and resolution.
-    positions=[((2.6,-5.2,2.2),(1.8,-4.4,1.7),(0,0,.3),42),
-               ((1.35,-3.7,1.5),(.85,-3.05,1.3),(0,.65,.5),48),
-               ((1.9,-3.1,1.2),(1.2,-2.6,1.6),(0,0,1.0),42),
-               ((.75,-2.0,1.85),(.4,-1.7,1.88),(0,0,1.78),58),
-               ((.65,-2.4,1.7),(.5,-2.2,1.72),(0,0,1.45),48),
-               ((.7,-1.75,2.1),(.4,-1.5,2.0),(0,0,1.95),58),
-               ((1.7,-3.0,1.8),(2.1,-3.7,1.9),(0,0,.75),45),
-               ((1.1,-2.5,1.35),(.2,-3.2,1.75),(-.15,3.8,1.0),43)]
-    start,end,target,lens=positions[scene_index]
-    camera=state['camera'];camera.location=Vector(start).lerp(Vector(end),ease)
-    if scene_index==2:target=(0,0,max(.15,min(1.3,height+1.65)))
-    if scene_index==3:target=(0,0,height+1.8)
-    camera.rotation_euler=(Vector(target)-camera.location).to_track_quat('-Z','Y').to_euler()
-    camera.data.lens=lens;state['focus'].location=target
-    camera.data.dof.aperture_fstop=14 if scene_index in (4,5) else 4.5
-    show_letter=scene_index in (4,5)
-    state['letter'].hide_render=not show_letter;state['letter_text'].hide_render=not show_letter
-    reach=smooth((t-spans[5]['start']-3)/5)*(1-smooth((t-spans[5]['end']+2)/2)) if scene_index==5 else 0
-    state['letter'].rotation_euler.z=.025*math.sin(t*1.3)*(1-reach)
-    state['letter_text'].rotation_euler.z=state['letter'].rotation_euler.z
-    bpy.context.view_layer.update()
-    # Place one physical paper corner at the knot. Moving the entire sheet
-    # straight toward the camera target would intersect the father's forehead.
-    knot_world=state['head'].matrix_world @ Vector((-.055,-.08,.63))
-    corner_local=camera.matrix_world.inverted() @ knot_world
-    target_center=corner_local-Vector((.15,-.10,0))
-    center=Vector((0,-.18,-1.1)).lerp(target_center,reach)
-    state['letter'].location=center
-    state['letter_text'].location=center+Vector((0,.01,.006))
-    state['lamp'].data.energy=105+8*math.sin(t*8)+4*math.cos(t*13)
+    return height
+
+
+def animate_mira(state, t, spans):
+    """Mira walks, retreats, reads, reaches for the thread, kneels and knocks."""
+    parts=state['mira']['parts']
+    path=[(0.0,3.05,-6.4),(2.0,2.85,-5.3),(4.4,2.55,-3.3),(7.4,1.95,-1.45),
+          (9.9,1.42,-.05),(11.2,1.24,.30),(24.9,1.24,.30),(30.4,1.40,-1.02),
+          (38.2,1.48,-2.72),(58.7,1.48,-2.72),(62.2,1.46,-2.55),(77.6,1.46,-2.55),
+          (82.6,1.30,-.45),(84.4,.95,.34),(86.4,.58,.62),(97.6,.58,.62),
+          (104.2,1.06,.50),(110.8,1.10,.66),(112.4,.94,1.32),(113.9,.78,1.88),(120.,.78,1.88)]
+    def path_at(time):
+        if time<=path[0][0]:return path[0][1],path[0][2]
+        for (ta,xa,ya),(tb,xb,yb) in zip(path,path[1:]):
+            if time<=tb:
+                u=smooth((time-ta)/(tb-ta))
+                return lerp(xa,xb,u),lerp(ya,yb,u)
+        return path[-1][1],path[-1][2]
+    x,y=path_at(t);dt=.08
+    px,py=path_at(t-dt);nx,ny=path_at(t+dt)
+    vx,vy=(nx-px)/(2*dt),(ny-py)/(2*dt)
+    speed=math.hypot(vx,vy)
+    walking=smooth((speed-.08)/.35)
+    # Facing: toward travel while walking, otherwise toward the grave or the stone.
+    grave_yaw=math.atan2(0.-x,-(0.20-y))
+    stone_yaw=math.atan2(0.-x,-(1.45-y))
+    walk_yaw=math.atan2(vx,-vy) if speed>.05 else grave_yaw
+    def blend_yaw(a,b,u):
+        d=(b-a+math.pi)%math.tau-math.pi
+        return a+d*u
+    base_yaw=grave_yaw
+    if t<114.5:base_yaw=blend_yaw(grave_yaw,walk_yaw,walking)
+    base_yaw=blend_yaw(base_yaw,stone_yaw,smooth((t-111.6)/1.6))
+    kneel=smooth((t-113.2)/1.5)*(1-smooth((t-119.4)/.6))
+    tiptoe=smooth((t-85.2)/1.2)*(1-smooth((t-88.4)/1.4))*.045
+    lean=.04+ .05*walking + .26*smooth((t-85.2)/1.4)*(1-smooth((t-89.0)/1.5)) + .18*kneel
+    root_z=.92+tiptoe-.47*kneel
+    front=(math.sin(base_yaw),-math.cos(base_yaw))
+    right=(-math.cos(base_yaw),-math.sin(base_yaw))
+    def local(dx,dy,dz):
+        return (x+right[0]*dx+front[0]*dy,y+right[1]*dx+front[1]*dy,dz)
+    # Feet: planted with a step cycle while walking, folded behind when kneeling.
+    phase=t*math.tau*1.55
+    def foot(side,sign):
+        fx0,fy0=x+right[0]*sign*.095,y+right[1]*sign*.095
+        if walking>.02:
+            dirx,diry=(vx/max(speed,.05),vy/max(speed,.05))
+            stride=.15*math.sin(phase+(0. if side=='L' else math.pi))
+            lift=.055*max(0.,math.sin(phase+(0. if side=='L' else math.pi)))*walking
+            fx0+=dirx*stride*walking;fy0+=diry*stride*walking;fz=.085+lift
+        else:fz=.085
+        if kneel>0:
+            kx=x-front[0]*.34+right[0]*sign*.11;ky=y-front[1]*.34+right[1]*sign*.11
+            fx0=lerp(fx0,kx,kneel);fy0=lerp(fy0,ky,kneel);fz=lerp(fz,.075,kneel)
+        return (fx0,fy0,fz)
+    # Hands: right carries the lantern; left carries the letter and reaches.
+    lantern_swing=math.sin(phase)*.045*walking
+    right_hand=local(.255+.05*walking, .02+lantern_swing, .97+.015*math.sin(phase*2)*walking)
+    left_hand=local(-.15,.16,1.06+.012*math.sin(t*1.4))
+    # Letter insert and reading: both hands hold the sheet.
+    read=smooth((t-63.4)/1.2)*(1-smooth((t-72.4)/1.2))
+    if read>0:
+        hold_r=local(.11,.20,1.17);hold_l=local(-.11,.20,1.17)
+        right_hand=tuple(lerp(a,b,read) for a,b in zip(right_hand,hold_r))
+        left_hand=tuple(lerp(a,b,read) for a,b in zip(left_hand,hold_l))
+    # Reach: left hand lifts the letter's edge to the red thread.
+    reach=smooth((t-85.4)/1.6)*(1-smooth((t-88.8)/1.2))
+    head_world=state['head'].matrix_world
+    thread_tip=head_world @ Vector((-.11,-.10,.45))
+    if reach>0:
+        target=thread_tip+Vector((.16,-.10,-.14))
+        left_hand=tuple(lerp(a,b,reach) for a,b in zip(left_hand,target))
+    # Dawn: right hand taps the headstone at the three measured knocks.
+    knock_times=[max(spans[7]['start'],116.0)+i*.46 for i in range(3)]
+    tap=0.
+    for k in knock_times:
+        d=(t-k)
+        if -.10<d<.24:tap=max(tap,math.exp(-((d-.02)/.075)**2))
+    dawn_pose=smooth((t-113.4)/1.4)
+    if dawn_pose>0:
+        stone_hand=(.10,1.29-tap*.07,.80+tap*.03)
+        right_hand=tuple(lerp(a,b,dawn_pose) for a,b in zip(right_hand,stone_hand))
+        fold_hand=local(-.06,.16,1.10)
+        left_hand=tuple(lerp(a,b,dawn_pose) for a,b in zip(left_hand,fold_hand))
+    joints,errors=body_joints((x,y),base_yaw,{'L':left_hand,'R':right_hand},
+        {'L':foot('L',-1),'R':foot('R',1)},lean=lean,root_z=root_z)
+    # Place every part along its joint pair.
+    place_between(parts['torso'],joints['pelvis'],joints['neck'],1.0)
+    place_between(parts['neck'],joints['chest'],joints['head'] if 'head' in joints else joints['neck'],1.0)
+    head_pivot=parts['head_pivot']
+    head_pos=Vector(joints['neck'])+Vector((0,0,.055))
+    head_pivot.location=head_pos
+    nod=.16*smooth((t-64.6)/.9)*(1-smooth((t-72.0)/1.2))+ .22*dawn_pose + .05*smooth((t-85.0)/1.5)*(1-smooth((t-89.0)/1.5))
+    glance=.06*math.sin(t*.8)
+    head_pivot.rotation_euler=(nod,0.,base_yaw+glance+.28*smooth((t-73.2)/1.0)*(1-smooth((t-77.2)/.9)))
+    for side in ('L','R'):
+        place_between(parts[f'upper_arm{side}'],joints[f'shoulder{side}'],joints[f'elbow{side}'],1.0)
+        place_between(parts[f'forearm{side}'],joints[f'elbow{side}'],joints[f'hand{side}'],1.0)
+        place_between(parts[f'thigh{side}'],joints[f'hip{side}'],joints[f'knee{side}'],1.0)
+        place_between(parts[f'shin{side}'],joints[f'knee{side}'],joints[f'foot{side}'],1.0)
+        palm=parts[f'palm{side}'];palm.location=joints[f'hand{side}']
+        palm.rotation_euler=(0,0,base_yaw)
+        shoe=parts[f'shoe{side}'];shoe.location=joints[f'foot{side}']
+        shoe.rotation_euler=(0,0,base_yaw)
+    # Scarf loop follows the neck; tails sway with the body.
+    loop=parts['scarf_loop']
+    loop.location=(joints['neck'][0],joints['neck'][1],joints['neck'][2]-.02)
+    loop.rotation_euler=(0,0,base_yaw)
+    sc_front_top=Vector(joints['neck'])+Vector((0,0,-.03))
+    sc_front_top+=Vector((front[0]*.06-front[1]*.005,front[1]*.06+front[0]*.005,0))
+    sway=.035*math.sin(t*1.6)
+    sc_front_bottom=sc_front_top+Vector((front[0]*.02+sway*.4,front[1]*.02,-.34))
+    place_between(parts['scarf_front'],sc_front_top,sc_front_bottom,1.0)
+    sc_back_top=Vector(joints['neck'])+Vector((-front[0]*.07,-front[1]*.07,-.02))
+    sc_back_bottom=sc_back_top+Vector((-front[0]*.02-sway*.3,-front[1]*.02,-.30))
+    place_between(parts['scarf_back'],sc_back_top,sc_back_bottom,1.0)
+    # Lantern hangs from the right hand; the point light travels with it.
+    hand_r=Vector(joints['handR'])
+    swing=.05*math.sin(phase)*walking
+    lantern_pos=hand_r+Vector((swing*.3,swing*.2,-.43))
+    lantern=state['lantern']
+    lantern.matrix_world=Matrix.Translation(lantern_pos) @ Matrix.Rotation(swing+ .03*math.sin(t*1.1),4,'X')
+    state['lamp'].location=lantern_pos+Vector((0,0,.23))
+    state['lamp'].data.energy=100+8*math.sin(t*8)+4*math.cos(t*13)
+    # Paper orientation: held in the left hand, lifted to camera for the insert.
+    paper=parts['paper']
+    hand_l=Vector(joints['handL'])
+    camera=state['camera']
+    center=hand_l+Vector((front[0]*.02,front[1]*.02,.07)) if read<.5 else hand_l+Vector((0,0,.015))
+    if reach>0:
+        center=hand_l.lerp(Vector(thread_tip)+Vector((.10,-.06,-.10)),.35*reach)+Vector((0,0,.05))
+    cam_dir=(Vector(camera.matrix_world.translation)-center)
+    if cam_dir.length>1e-4:cam_dir.normalize()
+    if read>0:
+        look_dir=Vector(state['camera'].matrix_world.translation)
+        # Place the held sheet in front of the camera-facing reading angle.
+        n_hold=Vector((front[0]*.34,front[1]*.34,.94)).normalized()
+        n_read=(look_dir-center).normalized()
+        normal=n_hold.lerp(n_read,read).normalized()
+    elif reach>0:
+        n_hold=Vector((front[0]*.34,front[1]*.34,.94)).normalized()
+        n_reach=Vector((-.25,-.30,.92)).normalized()
+        normal=n_hold.lerp(n_reach,reach).normalized()
+    else:
+        normal=Vector((front[0]*.34,front[1]*.34,.94)).normalized()
+    up=Vector((0,0,1.)); up=(up-normal*up.dot(normal))
+    if up.length<1e-4:up=Vector((0,1,0))
+    up.normalize()
+    if read>.5:
+        # Keep the letter's top pointing away from the reading camera so the lines read upright.
+        to_target=(center-Vector(state['camera'].matrix_world.translation))
+        to_target=(to_target-normal*to_target.dot(normal))
+        if to_target.length>1e-4:up=to_target.normalized()
+    xaxis=up.cross(normal).normalized();yaxis=normal.cross(xaxis)
+    basis=Matrix((xaxis,yaxis,normal)).transposed().to_4x4();basis.translation=center
+    paper.matrix_world=basis
+    fold=smooth((t-114.4)/1.2)
+    parts['paper_right'].rotation_euler.y=-math.pi*fold
+    return errors
+
+
+def animate(state, t, spans):
+    shots=state['shots'];shot=pick_shot(shots,t)
+    spans_scene=next((i for i,span in enumerate(spans) if span['start']<=t<span['end']),7)
+    u=max(0.,min(1.,(t-shot['start'])/(shot['end']-shot['start'])))
+    ue=smooth(u)
+    camera=state['camera']
+    camera.location=Vector(shot['cam'][0]).lerp(Vector(shot['cam'][1]),ue)
+    look=Vector(shot['look'][0]).lerp(Vector(shot['look'][1]),ue)
+    camera.rotation_euler=(look-camera.location).to_track_quat('-Z','Y').to_euler()
+    camera.data.lens=shot['lens']
+    state['focus'].location=shot['focus']
+    camera.data.dof.aperture_fstop=shot['fstop']
     dawn=smooth((t-spans[7]['start'])/(spans[7]['end']-spans[7]['start']))
-    state['background'].inputs['Strength'].default_value=.22+.28*dawn
-    state['moon'].data.energy=450-100*dawn
-    state['fill'].data.energy=50+80*dawn
+    # Per-shot motivated light balance; the practical lantern is animated by Mira.
+    state['moon'].data.energy=(450-120*dawn)*({'face':.72,'red_thread':.62,'letter_insert':.55,
+        'remember':.78,'resolve':.65,'dawn':1.0}.get(shot['name'],1.0))
+    state['fill'].data.energy=50+90*dawn+({'face':22,'resolve':26,'remember':24,'letter_insert':30,
+        'aftermath':10,'dawn':60}.get(shot['name'],0))
+    state['rim_light'].data.energy=160+({'face':90,'red_thread':70,'knot_release':60,'head_bow':50,
+        'hands_letter':40,'dawn':30}.get(shot['name'],0))
+    state['background'].inputs['Strength'].default_value=.22+.30*dawn
+    colour=Vector((.045,.075,.12)).lerp(Vector((.105,.145,.20)),dawn)
+    state['background'].inputs['Color'].default_value=(*colour,1)
+    animate_pocong(state,t,spans)
+    bpy.context.view_layer.update()
+    animate_mira(state,t,spans)
+    # The porch lamp answers the three dawn knocks on the headstone.
+    knock_pulse=0.
+    for k in [max(spans[7]['start'],116.0)+i*.46 for i in range(3)]:
+        d=t-k
+        if -.05<d<.5:knock_pulse=max(knock_pulse,math.exp(-max(0,d)*10)* (1 if d>0 else 1))
+    state['practical'].data.energy=45+dawn*55+knock_pulse*45
+    state['emissive'].node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value=3+knock_pulse*2.2
+    bpy.context.view_layer.update()
 
 
 def main():
@@ -396,8 +825,8 @@ def main():
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     folder=Path(args.folder).resolve();timing=json.loads((folder/'timing.json').read_text());spans=timing['scenes']
     state=build_scene(args.width,args.height,args.fps)
+    state['shots']=build_shots(spans)
     state['utterances']=timing.get('utterances',[])
-    state['knot_release_time']=next((c['start'] for c in timing.get('captions',[]) if c['text'].startswith('Simpul di')),spans[5]['start']+11)
     if args.preview is not None or args.previews:
         for moment in (args.previews or [args.preview]):
             animate(state,moment,spans)
