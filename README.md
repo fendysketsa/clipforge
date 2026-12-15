@@ -1110,6 +1110,30 @@ While the guard is active:
 Leave `CHANNEL_STRIKE_GUARD=false` on a healthy channel: the normal rights gate
 still applies, but own/licensed sources are not blocked.
 
+#### Upload hold versus guard (read this before resuming)
+
+Pausing YouTube uploads for a production pivot is an operator choice, and the
+guard flag is a separate decision. They must not drift apart:
+
+- `backend/data/youtube_upload_control.json` (`{"paused": true, ...}`) holds
+  every YouTube submission at the upload boundary.
+- While a strike is still on record and its window has not closed,
+  `upload_resume_block_reason()` makes the combination "guard off + uploads
+  running" impossible: both `create_youtube_upload_record()` and the uploader
+  refuse with `409` and the exact fix (`CHANNEL_STRIKE_GUARD=true` + recreate).
+  Only after `CHANNEL_STRIKE_EXPIRES_AT` may an unguarded resume proceed.
+- `GET /api/channel-safety/status` therefore reports `risk`:
+
+| `risk` | Meaning |
+|---|---|
+| `guarded` | Guard on; third-party reuse blocked and Private-first enforced. |
+| `contained_by_upload_hold` | Guard off, but uploads are paused. Safe today, blocked from resuming until the guard returns. |
+| `exposed` | Guard off, uploads not paused, strike still on record. Fix immediately. |
+| `clear` | Guard off and the strike window has closed. |
+
+`risk=off` is not a problem by itself; `risk=exposed` is. A weekly report that
+only looks at `state` will raise false alarms during an intentional hold.
+
 Do not expose the backend publicly without authentication, rate limits, request validation, quotas, and cleanup. The backend accepts URLs and runs expensive jobs.
 
 ## Editorial Elevation

@@ -8,6 +8,10 @@ type RecoveryStatus = {
   active: boolean;
   state: string;
   strike_count: number;
+  risk?: "guarded" | "contained_by_upload_hold" | "exposed" | "clear";
+  upload_paused?: boolean;
+  upload_hold?: { reason?: string; review_on?: string; automatic_resume?: boolean };
+  resume_blocked_reason?: string | null;
   emergency_stop?: boolean;
   recovery_plan?: { daily_targets: { private_short: number } };
   scheduled_demotion?: { pending: number; failed?: number; sweeper_running: boolean; scope?: string };
@@ -46,8 +50,15 @@ export function ChannelRecoveryStatus() {
       <p>{!status ? "Status belum tersedia." : status.emergency_stop ? "Pengiriman YouTube dihentikan."
         : status.state === "awaiting_studio_verification" ? "Perlindungan aktif sambil menunggu verifikasi di Studio."
         : status.active ? "Perlindungan aktif. Upload baru masuk Private."
+        : status.risk === "exposed" ? "Teguran masih tercatat tanpa perlindungan: upload YouTube ditolak sampai guard diaktifkan."
+        : status.upload_paused ? "Perlindungan pemulihan tidak aktif, tetapi upload YouTube dijeda operator."
         : "Perlindungan pemulihan tidak aktif."}</p>
       {status ? <p>Teguran tercatat {status.strike_count} · verifikasi melalui Studio</p> : null}
+      {status?.upload_paused ? <p>
+        Upload YouTube dijeda sampai {status.upload_hold?.review_on || "pemeriksaan berikutnya"}
+        {status.upload_hold?.automatic_resume ? "; resume otomatis menyala." : "; resume otomatis mati."}
+      </p> : null}
+      {status?.resume_blocked_reason ? <p>{status.resume_blocked_reason}</p> : null}
       {status?.scheduled_demotion?.sweeper_running ? <p>
         {status.scheduled_demotion.scope === "copyright_hold_video_ids"
           ? `${status.scheduled_demotion.pending} video terkait teguran menunggu pemeriksaan Private.`

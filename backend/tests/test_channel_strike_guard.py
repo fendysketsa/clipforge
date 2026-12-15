@@ -1,4 +1,5 @@
 """The strike guard must block reuse and force Private without touching renders."""
+import json
 from datetime import datetime, timezone
 
 import pytest
@@ -217,3 +218,98 @@ def test_dry_run_upload_is_not_rewritten(monkeypatch):
 def test_queue_demotion_is_inert_when_guard_is_off(monkeypatch):
     enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
     assert api.youtube_guard_visibility_updates(queued_upload(visibility="public")) == {}
+
+
+def write_upload_hold(paused: bool, **extra) -> None:
+    channel_safety.YOUTUBE_UPLOAD_CONTROL_PATH.write_text(
+        json.dumps({"paused": paused, **extra}), encoding="utf-8"
+    )
+
+
+def test_operator_hold_contains_the_risk_while_guard_is_off(monkeypatch):
+    enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
+    write_upload_hold(True, reason="Fokus Facebook", review_on="2027-03-12")
+    status = channel_safety.guard_status()
+    assert status["state"] == "off"
+    assert status["risk"] == "contained_by_upload_hold"
+    assert status["upload_paused"] is True
+    assert status["resume_blocked_reason"]
+
+
+def test_guard_off_without_a_hold_is_reported_as_exposed(monkeypatch):
+    enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
+    write_upload_hold(False)
+    status = channel_safety.guard_status()
+    assert status["risk"] == "exposed"
+    assert channel_safety.upload_resume_block_reason()
+
+
+def test_missing_hold_file_does_not_crash_status(monkeypatch):
+    enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
+    channel_safety.YOUTUBE_UPLOAD_CONTROL_PATH.unlink(missing_ok=True)
+    status = channel_safety.guard_status()
+    assert status["upload_paused"] is False
+    assert status["upload_hold"] == {}
+    assert status["risk"] == "exposed"
+
+
+def test_guard_on_clears_the_resume_interlock(monkeypatch):
+    enable_guard(monkeypatch)
+    write_upload_hold(False)
+    status = channel_safety.guard_status()
+    assert status["risk"] == "guarded"
+    assert status["resume_blocked_reason"] is None
+
+
+def test_expired_strike_allows_unguarded_resume(monkeypatch):
+    enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
+    write_upload_hold(False)
+    after = datetime(2027, 3, 8, 6, 0, tzinfo=timezone.utc)
+    assert channel_safety.upload_resume_block_reason(after) is None
+    status = channel_safety.guard_status(after)
+    assert status["risk"] == "clear"
+    assert status["days_remaining"] == 0
+
+
+def test_resume_block_names_days_and_the_exact_fix(monkeypatch):
+    enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
+    reason = channel_safety.upload_resume_block_reason(
+        datetime(2026, 12, 15, 2, 0, tzinfo=timezone.utc)
+    )
+    assert "sisa 82 hari" in reason
+    assert "CHANNEL_STRIKE_GUARD=true" in reason
+
+
+class _StubUpload:
+    dry_run = False
+
+
+def test_upload_boundary_refuses_to_resume_without_the_guard(monkeypatch):
+    enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
+    write_upload_hold(False)
+    assert api.youtube_upload_content_issue(_StubUpload())
+
+
+def test_private_publication_gate_honours_the_upload_hold(monkeypatch):
+    import youtube_private_publication as publication
+
+    enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
+    write_upload_hold(True, reason="Fokus Facebook", review_on="2027-03-12")
+    assert publication.gate_reason() == channel_safety.youtube_upload_pause_reason()
+
+
+def test_private_publication_gate_blocks_unguarded_resume(monkeypatch):
+    import youtube_private_publication as publication
+
+    enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
+    write_upload_hold(False)
+    assert "CHANNEL_STRIKE_GUARD=true" in publication.gate_reason()
+
+
+def test_private_publication_gate_reopens_after_the_strike_window(monkeypatch):
+    import youtube_private_publication as publication
+
+    enable_guard(monkeypatch, CHANNEL_STRIKE_GUARD="false")
+    write_upload_hold(False)
+    monkeypatch.setattr(channel_safety, "_now", lambda: datetime(2027, 6, 1, tzinfo=timezone.utc))
+    assert publication.gate_reason() in {"", "Publikasi otomatis dijeda."}

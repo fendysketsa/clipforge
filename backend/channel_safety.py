@@ -42,6 +42,33 @@ def youtube_upload_pause_reason() -> str | None:
     return None
 
 
+def _read_upload_control() -> dict[str, Any] | None:
+    """Parse the persisted operator hold; ``None`` when absent or unreadable."""
+    try:
+        saved = json.loads(YOUTUBE_UPLOAD_CONTROL_PATH.read_text())
+    except (OSError, ValueError):
+        return None
+    return saved if isinstance(saved, dict) else None
+
+
+def upload_hold() -> dict[str, Any]:
+    """Operator hold details, always a dict so status output stays stable."""
+    saved = _read_upload_control()
+    if saved is None:
+        return {}
+    return {
+        "paused": saved.get("paused") is True,
+        "reason": str(saved.get("reason") or ""),
+        "review_on": str(saved.get("review_on") or ""),
+        "automatic_resume": saved.get("automatic_resume") is True,
+    }
+
+
+def youtube_upload_paused() -> bool:
+    """True only for a well-formed hold that explicitly pauses uploads."""
+    return bool(upload_hold().get("paused"))
+
+
 def _env_bool(name: str, default: bool = False) -> bool:
     value = os.environ.get(name)
     if value is None:
@@ -116,6 +143,36 @@ def strike_guard_active(now: datetime | None = None) -> bool:
     return strike_guard_configured()
 
 
+def strike_recorded(now: datetime | None = None) -> bool:
+    """A strike is on record and its 90-day window has not closed yet.
+
+    Unlike :func:`strike_guard_active`, this ignores the operator flag: it
+    describes the channel's actual enforcement state, which is what a resume
+    decision must be based on.
+    """
+    return strike_count() > 0 and not guard_expired(now)
+
+
+def upload_resume_block_reason(now: datetime | None = None) -> str | None:
+    """Refuse to resume YouTube uploads while a live strike is on record unguarded.
+
+    Pausing uploads for a production pivot is a legitimate operator choice, but
+    it is not a reason to drop the guard: the moment uploads resume the channel
+    is exposed again. This interlock makes "guard off" safe only while uploads
+    stay held, so a later resume cannot silently bypass the strike protection.
+    """
+    moment = now or _now()
+    if strike_guard_configured() or not strike_recorded(moment):
+        return None
+    remaining = days_remaining(moment)
+    window = f" (sisa {remaining} hari)" if remaining else ""
+    return (
+        f"Upload belum boleh dilanjutkan: strike hak cipta masih tercatat{window} "
+        "dan CHANNEL_STRIKE_GUARD=false. Set CHANNEL_STRIKE_GUARD=true di .env, "
+        "recreate service, lalu pastikan Private-first aktif sebelum upload lagi."
+    )
+
+
 def emergency_stop_active() -> bool:
     """Two recorded strikes on RYUUNDY are an emergency during this recovery."""
     return _env_bool("CHANNEL_RECOVERY_EMERGENCY_STOP") or (
@@ -179,10 +236,24 @@ def guard_status(now: datetime | None = None) -> dict[str, Any]:
         state = "awaiting_studio_verification"
     else:
         state = "active"
+    hold = upload_hold()
+    paused = bool(hold.get("paused"))
+    if active:
+        risk = "guarded"
+    elif paused:
+        risk = "contained_by_upload_hold"
+    elif strike_recorded(moment):
+        risk = "exposed"
+    else:
+        risk = "clear"
     return {
         "state": state,
         "active": active,
+        "risk": risk,
         "configured": strike_guard_configured(),
+        "upload_paused": paused,
+        "upload_hold": hold,
+        "resume_blocked_reason": upload_resume_block_reason(moment),
         "private_first": strike_guard_private_first(),
         "strike_count": strike_count(),
         "emergency_stop": emergency_stop_active(),

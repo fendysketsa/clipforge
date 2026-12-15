@@ -193,7 +193,15 @@ def adaptive(monkeypatch):
     return monkeypatch
 
 
+def pin_clock(monkeypatch, moment=NORMAL):
+    """Pin the editorial clock so seasonal windows cannot change the expectation."""
+    original = policy.local_now
+    monkeypatch.setattr(policy, "local_now",
+        lambda now=None: original(now) if now is not None else moment)
+
+
 def test_cron_factory_applies_policy_but_manual_constructor_does_not(adaptive):
+    pin_clock(adaptive)
     cron=api.scheduled_auto_viral_request()
     assert cron.cron_theme_key=="lecture_wisdom"
     assert cron.cron_editorial_slot==0 and cron.cron_editorial_month
@@ -263,6 +271,7 @@ def test_live_monthly_research_adds_open_current_month_kajian_and_knowledge(adap
 
 
 def test_monthly_political_discovery_preserves_publication_hold(adaptive):
+    pin_clock(adaptive)
     profile=api.RYUUNDY_CRON_THEME_PROFILES["domestic_politics"]
     adaptive.setattr(api,"scheduled_ryuundy_theme_profile",lambda:("domestic_politics",profile))
     adaptive.setenv("AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE","true")

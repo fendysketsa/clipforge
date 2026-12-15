@@ -95,6 +95,10 @@ Tujuan: pertumbuhan dari mesin konten, bukan dari volume upload.
 - Baru setelah 0: ajukan review monetisasi/YPP bila terdampak.
 - `CHANNEL_STRIKE_GUARD=false` hanya setelah strike terbukti 0.
 - Tetap pertahankan aturan sumber. Guard boleh mati, kebiasaan tidak.
+- Kalau upload YouTube sedang dijeda
+  (`backend/data/youtube_upload_control.json`), guard boleh `false` selama jeda.
+  Sistem menolak resume upload tanpa guard sampai strike kedaluwarsa, jadi jeda
+  produksi tidak bisa berubah menjadi celah.
 
 ## Target terukur (realistis, bukan janji)
 
@@ -129,8 +133,8 @@ menambah jumlah upload.
 | Membatalkan jadwal publik yang sudah tersimpan | **Otomatis** | `run_strike_guard_private_demotion_once` → `youtube_uploader.py make-private` (Private + verifikasi reload) |
 | Menjeda cron sourcing | **Otomatis** | Scheduler berhenti membuat kampanye sumber selama guard aktif |
 | Mencatat strike & tanggalnya | **Otomatis** | `.env` + `GET /api/channel-safety/status` |
-| Laporan mingguan status guard | **Otomatis** | Automation "Laporan mingguan guard strike RYUUNDY" (Senin 09.00 WIB) |
-| Cek bahwa guard benar-benar live | **Otomatis** | Automation "Cek deploy guard strike (sekali)" (8 Des 2026, 09.00 WIB) |
+| Laporan mingguan status guard | **Otomatis** | Automation "Laporan mingguan Channel Safety RYUUNDY (hold-aware)" (Senin 09.00 WIB) — membedakan `guarded`, `contained_by_upload_hold`, `exposed`, `clear` |
+| Menolak resume upload tanpa guard | **Otomatis** | `upload_resume_block_reason()` → `409` di pembuatan record dan di uploader selama strike masih tercatat |
 | Publish video setelah Checks bersih | **Manual** | Tidak boleh diotomatiskan selama strike; itu keputusan operator |
 | Copyright School & banding | **Manual** | Hanya bisa dilakukan pemilik akun |
 | Audit katalog (Private/hapus) | **Manual** | Butuh penilaian hak per video |
