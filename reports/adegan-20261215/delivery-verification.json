@@ -1,0 +1,50 @@
+{
+  "checked_at": "2026-12-15T11:12:41.704562+00:00",
+  "media": "backend/outputs/pocong-simpul-terakhir-adegan/Simpul-Terakhir-2-menit.mp4",
+  "sha256": "8b940cb9bd59ecc1bce4285a6bf23f3c57103957ad9511576defb61cf23ee528",
+  "size_bytes": 81930982,
+  "duration_seconds": 120.0,
+  "video": {
+    "codec": "h264",
+    "width": 1080,
+    "height": 1920,
+    "avg_frame_rate": "30/1",
+    "frames": 3600,
+    "passes_3600_frames": true,
+    "passes_1080x1920": true,
+    "passes_30fps": true
+  },
+  "audio": {
+    "codec": "aac",
+    "channels": 2,
+    "sample_rate": "48000",
+    "duration": 120.0
+  },
+  "passes_120s": true,
+  "audio_track_present": true,
+  "shot_fingerprints": {
+    "002s": "4116341c5a5fee819375efdcd829e34f87f2e4343f0ea49730e72a1b1ff5d310",
+    "030s": "fe39359dee644859939bffc59c3b9d15ca40f42157e45a4157170be9da929f73",
+    "047s": "59c7526463f6919a079e78859fcc981d00672eebd358574db847acfee0149520",
+    "062s": "3c7b67def607cade93ff33447d5c5b89b09f1dfb708732475a59e111013c3de5",
+    "085s": "8c3a8c630a0d198d32f1bea2c43030a951f32155e88c89279ae87c06d2bf12a2",
+    "104s": "2d9ca5d2e848b9371804827fddebe2ddbd6a1ef657345ae558d6b75480224913",
+    "117s": "de5a97e227ea5297716f7cabfb3d4c1599d3fee6498e3b841ee9bac0d52953a3"
+  },
+  "distinct_shots": 7,
+  "black_and_freeze": {
+    "black": [],
+    "frozen": []
+  },
+  "audio_levels": {
+    "levels": [
+      "[Parsed_volumedetect_0 @ 0x5ff243c12c40] mean_volume: -19.7 dB",
+      "[Parsed_volumedetect_0 @ 0x5ff243c12c40] max_volume: -1.5 dB"
+    ],
+    "silence_starts": []
+  },
+  "publication_allowed": false,
+  "note": "Local delivery evidence only. Not a Facebook publication or monetization approval.",
+  "failures": [],
+  "passed": true
+}

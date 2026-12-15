@@ -51,12 +51,28 @@ kuburan). Selain itu:
 4. **Lampu per shot**: exposure dan porsi lampu bulan/isi/rim berbeda untuk shot
    malam yang sempit, plus lampu praktis lentera yang bergerak bersama tangan.
 
-## Status
+## Hasil render dan QC
 
 - Preview 18 shot diperiksa sebagai contact sheet sebelum render penuh
-  (`preview-review.json`).
-- Render penuh 24 chunk berjalan di latar belakang
-  (`reports/adegan-20261215/render-driver.log`), lalu ekspor
-  `backend/outputs/pocong-simpul-terakhir-adegan/Simpul-Terakhir-2-menit.mp4`.
+  (`preview-review.json`), lalu render 24 chunk dan ekspor selesai.
+- Delivery: `backend/outputs/pocong-simpul-terakhir-adegan/Simpul-Terakhir-2-menit.mp4`,
+  120,0 s, 1080x1920, 3600 frame, 30 fps (animasi native 12 fps),
+  SHA-256 `8b940cb9bd59ecc1bce4285a6bf23f3c57103957ad9511576defb61cf23ee528`.
+- `verify_delivery.py` (`delivery-verification.json`): 3600 frame, 1080x1920,
+  30 fps, 120,0 s, audio AAC stereo 48 kHz 120,0 s, tujuh sampel shot berbeda,
+  `blackdetect` dan `freezedetect` kosong, mean -19,7 dB / peak -1,5 dB,
+  `failures: []`, `passed: true`.
+- Deteksi pergantian adegan pada file final menemukan 12 cut keras
+  (1,23 s yang merupakan flash-forward pembuka, lalu 4,63; 41,73; 50,97; 58,8;
+  64,47; 71,9; 77,97; 83,97; 87,97; 93,23; 97,73 s), belum termasuk cut yang
+  gradasinya mirip.
+- `check_chunk_continuity.py`: dua sambungan menonjol (006->007 = 12,8;
+  015->016 = 15,2) sehingga skrip menandai `passes=false`. Diukur ulang
+  terhadap tetangganya, nilai itu sama dengan gerakan normal di dalam chunk yang
+  sama (join 7,4 vs baseline 7,8; join 11,3 vs baseline 11,5), jadi itu gerakan
+  kamera/pocong yang cepat, bukan lompatan frame. Tidak ada chunk yang hilang.
+- Backend yang sedang berjalan menyajikan file yang sama:
+  `GET /outputs/pocong-simpul-terakhir-adegan/Simpul-Terakhir-2-menit.mp4`
+  mengembalikan 200, 81.930.982 byte, SHA-256 identik.
 - `publication_allowed=false`. Contoh ini tidak dikirim ke FND atau tujuan
   Facebook mana pun, dan bukan klaim publikasi atau monetisasi.
