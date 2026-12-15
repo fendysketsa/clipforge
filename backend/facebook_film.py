@@ -482,6 +482,12 @@ def timeline(plan, length):
         raise ValueError(f'Durasi film harus {minimum}-{maximum} detik.')
     for index, (stage, scene) in enumerate(zip(plan['stages'], plan['production']['scenes'])):
         start, end = float(stage['start']), float(stage['end'])
+        closing = index == len(plan['stages'])-1
+        # The plan rounds its closing beat to whole seconds, while the film ends
+        # with the measured narration. A sub-second overshoot is rounding, not a
+        # broken timeline; a larger one still means the plan and audio disagree.
+        if closing and 0 <= end-length <= 1.:
+            end = length
         if not math.isfinite(start+end) or abs(start-previous/FPS) > 1/FPS + .001 or end <= start or end > length + .01:
             raise ValueError('Timeline film terputus atau tidak valid.')
         boundary = round(end * FPS) if index < len(plan['stages'])-1 else round(length * FPS)

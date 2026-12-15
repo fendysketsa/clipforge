@@ -86,6 +86,17 @@ def test_spoken_audio_boundaries_define_every_frame(film_plan):
     with pytest.raises(ValueError,match='Timeline'):film.timeline(film_plan,bounds[-1])
 
 
+def test_closing_stage_rounding_is_not_a_broken_timeline(film_plan):
+    bounds=[0,3.312,11.328,21.312,33.167]
+    for i,stage in enumerate(film_plan['stages']):stage.update(start=bounds[i],end=bounds[i+1])
+    # The planner rounds its last beat up to a whole second; the voice is shorter.
+    film_plan['stages'][-1]['end']=33.5
+    shots=film.timeline(film_plan,bounds[-1])
+    assert shots[-1]['end_frame']==round(bounds[-1]*film.FPS)
+    # A real disagreement between plan and audio still fails loudly.
+    with pytest.raises(ValueError,match='Timeline'):film.timeline(film_plan,bounds[-1]-1.5)
+
+
 def test_provider_unavailable_stops_before_tts_or_vector(film_plan,tmp_path,monkeypatch):
     def offline():raise ValueError('offline')
     monkeypatch.setattr(film,'require_provider',offline)
