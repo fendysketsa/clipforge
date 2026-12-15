@@ -116,55 +116,67 @@ def father_head(mat, parent):
     return obj,centers
 
 
-def mira_head(mat, parent):
-    """Authored Asian female young morph, local to the head pivot at its origin."""
-    assets=verify_assets()
-    vertices=[];faces=[];group=''
+MIRA_SCALE=1.64/14.94
+MIRA_FOOT_OFFSET=8.16
+# Skeleton authored from the CC0 MakeHuman joint markers. Order is hierarchical,
+# because a pose matrix must be applied after its parent's.
+MIRA_BONES=[
+    ('pelvis','joint-pelvis','joint-spine-3'),
+    ('spine','joint-spine-3','joint-spine-1'),
+    ('chest','joint-spine-1','joint-neck'),
+    ('neck','joint-neck','joint-head'),
+    ('head','joint-head','joint-head-2'),
+    ('clavicleL','joint-l-clavicle','joint-l-shoulder'),
+    ('upper_armL','joint-l-shoulder','joint-l-elbow'),
+    ('forearmL','joint-l-elbow','joint-l-hand'),
+    ('clavicleR','joint-r-clavicle','joint-r-shoulder'),
+    ('upper_armR','joint-r-shoulder','joint-r-elbow'),
+    ('forearmR','joint-r-elbow','joint-r-hand'),
+    ('thighL','joint-l-upper-leg','joint-l-knee'),
+    ('shinL','joint-l-knee','joint-l-ankle'),
+    ('footL','joint-l-ankle','joint-l-foot-1'),
+    ('thighR','joint-r-upper-leg','joint-r-knee'),
+    ('shinR','joint-r-knee','joint-r-ankle'),
+    ('footR','joint-r-ankle','joint-r-foot-1'),
+]
+MIRA_ORDER=[name for name,_a,_b in MIRA_BONES]
+
+
+def mira_point(vertex):
+    """MakeHuman centimetres (y up, z forward) to metres (z up, -y forward)."""
+    return Vector((vertex[0]*MIRA_SCALE,-vertex[2]*MIRA_SCALE,(vertex[1]+MIRA_FOOT_OFFSET)*MIRA_SCALE))
+
+
+def authored(assets,target):
+    """Load the CC0 MakeHuman topology once and apply one macro target."""
+    vertices=[]
     lines=(assets/'base.obj').read_text().splitlines()
     for line in lines:
         if line.startswith('v '):vertices.append([float(x) for x in line.split()[1:4]])
-    for line in (assets/'asian-female-young.target').read_text().splitlines():
+    for line in (assets/target).read_text().splitlines():
         if not line.strip() or line.startswith('#'):continue
         row=line.split();index=int(row[0])
         vertices[index]=[a+float(b) for a,b in zip(vertices[index],row[1:4])]
-    eyes={}
+    groups={};group=''
     for line in lines:
-        if line.startswith('g '):group=line[2:]
-        elif line.startswith('f '):
-            indices=[int(t.split('/')[0])-1 for t in line.split()[1:]]
-            if group in ('joint-l-eye','joint-r-eye'):eyes.setdefault(group,set()).update(indices)
-            if group=='body' and all(vertices[i][1]>5.0 and abs(vertices[i][0])<1.15 for i in indices):faces.append(indices)
-    scale=.102
-    def position(v):return (v[0]*scale,-(v[2]-.6)*scale-.012,(v[1]-5.85)*scale)
-    selected=sorted(set(i for face in faces for i in face));mapping={v:i for i,v in enumerate(selected)}
-    obj=mesh('Mira authored human face',[position(vertices[i]) for i in selected],
-        [tuple(mapping[i] for i in f) for f in faces],mat,parent,subdiv=2)
-    centers=[position([sum(vertices[i][axis] for i in indices)/len(indices) for axis in range(3)]) for indices in eyes.values()]
-    return obj,centers
+        if line.startswith('g '):group=line[2:].strip()
+        elif line.startswith('f '):groups.setdefault(group,[]).append([int(token.split('/')[0])-1 for token in line.split()[1:]])
+    return vertices,groups
 
 
-def place_between(obj, a, b, base_length=1.0):
-    """Orient a unit-z part along the segment a to b, scaling its length."""
-    a=Vector(a);b=Vector(b);delta=b-a;length=max(1.e-4,delta.length)
-    rotation=Vector((0,0,1)).rotation_difference(delta.normalized())
-    matrix=rotation.to_matrix().to_4x4()
-    for row in range(3):matrix[row][2]*=length/base_length
-    matrix.translation=a
-    obj.matrix_world=matrix
+def joint_centres(vertices,groups):
+    centres={}
+    for name,faces in groups.items():
+        if not name.startswith('joint-'):continue
+        indices={i for face in faces for i in face}
+        centres[name]=mira_point([sum(vertices[i][k] for i in indices)/len(indices) for k in range(3)])
+    return centres
 
 
-def segment(name, mat, radii, parent=None, subdiv=1):
-    """A unit-length limb/torso along +z with authored metres radii."""
-    profile=[]
-    for index,(rx,ry) in enumerate(radii):
-        profile.append((index/(len(radii)-1),rx,ry))
-    return surface(name,profile,mat,parent=parent,segments=20,subdiv=subdiv)
-
-
-def body_joints(spot, yaw, hands, feet, *, lean=0., root_z=.92, scale=1.):
-    fx,fy=math.sin(yaw),-math.cos(yaw)
-    rx,ry=-math.cos(yaw),-math.sin(yaw)
-    front=(fx,fy,0.);right=(rx,ry,0.)
+def mira_joints(spot,yaw,hands,feet,*,lean=0.,root_z=.95):
+    """Connected adult anatomy with the authored MakeHuman proportions."""
+    front=(math.sin(yaw),-math.cos(yaw),0.)
+    right=(-math.cos(yaw),-math.sin(yaw),0.)
     def add(a,b):return tuple(x+y for x,y in zip(a,b))
     def mul(a,k):return tuple(x*k for x in a)
     def sub(a,b):return tuple(x-y for x,y in zip(a,b))
@@ -181,106 +193,115 @@ def body_joints(spot, yaw, hands, feet, *, lean=0., root_z=.92, scale=1.):
         end=add(root,mul(direction,reach))
         return joint,end,length(sub(end,target))
     pelvis=(spot[0],spot[1],root_z)
-    chest=add(add(pelvis,(0.,0.,.50*scale)),mul(front,lean*.22*scale))
-    neck=add(chest,(0.,0.,.12*scale))
-    result=dict(pelvis=pelvis,chest=chest,neck=neck)
+    chest=add(add(pelvis,(0.,0.,.44)),mul(front,lean*.18))
+    neck=add(chest,(0.,0.,.126))
+    head=add(neck,(0.,0.,.119))
+    result=dict(pelvis=pelvis,chest=chest,neck=neck,head=head)
     errors={}
     for side,sign in (('L',-1),('R',1)):
-        shoulder=add(chest,add(mul(right,sign*.165*scale),(0.,0.,-.03)))
-        hip=add(pelvis,mul(right,sign*.09*scale))
-        target_hand=hands[side]
-        target_foot=feet[side]
+        shoulder=add(chest,add(mul(right,sign*.165),(0.,0.,-.03)))
+        hip=add(pelvis,mul(right,sign*.105))
         pole_arm=add(add(mul(front,-.55+lean*1.2),mul(right,sign*.55)),(0.,0.,-.15))
-        elbow,hand,herror=ik(shoulder,target_hand,.265*scale,.245*scale,pole_arm)
+        elbow,hand,herror=ik(shoulder,hands[side],.25,.248,pole_arm)
         pole_leg=add(mul(front,1.),(0.,0.,.2))
-        knee,foot,ferror=ik(hip,target_foot,.425*scale,.405*scale,pole_leg)
+        knee,foot,ferror=ik(hip,feet[side],.462,.418,pole_leg)
         result.update({f'shoulder{side}':shoulder,f'elbow{side}':elbow,f'hand{side}':hand,
-            f'hip{side}':hip,f'knee{side}':knee,f'foot{side}':foot,
-            f'toe{side}':add(foot,mul(front,.18))})
+            f'hip{side}':hip,f'knee{side}':knee,f'foot{side}':foot})
         errors[f'hand{side}']=herror;errors[f'foot{side}']=ferror
     return result,errors
 
 
+def pose_character(rig,targets):
+    """Drive every bone to an absolute world segment, keeping its rest length."""
+    for name in MIRA_ORDER:
+        if name not in targets:continue
+        a,b=targets[name];bone=rig.pose.bones[name]
+        direction=Vector(b)-Vector(a)
+        if direction.length<1e-6:continue
+        rotation=Vector((0,1,0)).rotation_difference(direction.normalized())
+        matrix=rotation.to_matrix().to_4x4()
+        ratio=direction.length/rig.data.bones[name].length
+        for row in range(3):matrix[row][1]*=ratio
+        matrix.translation=Vector(a)
+        bone.matrix=matrix
+    bpy.context.view_layer.update()
+
+
 def build_mira(state):
-    """Mira: stylised adult figure with authored face, coat, trousers and scarf."""
-    coat=material('Mira deep teal coat','#2b3b3f',True)
-    trousers=material('Mira charcoal trousers','#22252b',True)
+    """Mira: the CC0 authored female body, skinned to a real armature."""
+    assets=verify_assets()
+    vertices,groups=authored(assets,'asian-female-young.target')
+    centres=joint_centres(vertices,groups)
     skin=material('Mira warm skin','#a58068')
     skin.node_tree.nodes.get('Principled BSDF').inputs['Subsurface Weight'].default_value=.06
-    hair=material('Mira dark hair','#221a1a');hair.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.42
+    hair=material('Mira dark hair','#221a1a');hair.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.5
+    knit=material('Mira deep teal knit','#2b3b3f',True)
+    skirt=material('Mira dark skirt','#20232a',True)
     scarf=material('Mira red knitted scarf','#8d332c',True)
-    shoes=material('Mira dark canvas shoes','#26262a',True)
-    white=material('Mira eye whites','#9c9a8f');iris=material('Mira iris','#2a211c')
-    root=bpy.data.objects.new('Mira',None);bpy.context.collection.objects.link(root)
-    parts={}
-    parts['torso']=segment('Mira coat torso',coat,[(.145,.105),(.125,.098),(.13,.10),(.16,.108),(.185,.102),(.175,.09)],subdiv=2)
-    parts['neck']=segment('Mira neck',skin,[(.046,.046),(.044,.044),(.045,.045)],subdiv=1)
-    for side in ('L','R'):
-        parts[f'upper_arm{side}']=segment(f'Mira coat sleeve upper {side}',coat,[(.064,.064),(.055,.055),(.050,.052)],subdiv=2)
-        parts[f'forearm{side}']=segment(f'Mira coat sleeve lower {side}',coat,[(.050,.050),(.043,.046),(.036,.040)],subdiv=2)
-        parts[f'palm{side}']=sphere(f'Mira hand {side}',(0,0,0),(.034,.028,.048),skin)
-        parts[f'thigh{side}']=segment(f'Mira trouser thigh {side}',trousers,[(.088,.088),(.078,.078),(.064,.066)],subdiv=2)
-        parts[f'shin{side}']=segment(f'Mira trouser shin {side}',trousers,[(.062,.062),(.052,.054),(.040,.044)],subdiv=2)
-        shoe=panel(f'Mira shoe {side}',(0,0,0),(.095,.25,.075),shoes,.02);parts[f'shoe{side}']=shoe
-    # Head assembly pivots at the skull base so it can nod with the acting.
-    head=bpy.data.objects.new('Mira head pivot',None);bpy.context.collection.objects.link(head)
-    face,eye_centers=mira_head(skin,head)
-    parts['face']=face;parts['head_pivot']=head
-    for x,y,z in eye_centers:
-        sphere('Mira eyeball',(x,y-.002,z),(.016,.014,.017),white,head)
-        sphere('Mira iris',(x,y-.015,z),(.0075,.003,.0075),iris,head)
-    # Hair: a scalp shell open at the face and a long back fall.
-    hv=[];hf=[];rows=10;cols=25
-    for j in range(rows):
-        u=j/(rows-1)
-        z=.268-.30*u
-        for i in range(cols):
-            a=math.radians(64)+ (math.tau-math.radians(128))*(i/(cols-1))
-            radius=1.0-.10*smooth(max(0.,(u-.35)/.65))
-            w=.004*math.sin(a*9+u*7)
-            x=(.128*radius+w)*math.sin(a)
-            y=-.006-(.140*radius+w)*math.cos(a)
-            hv.append((x,y,z))
-    for j in range(rows-1):
-        for i in range(cols-1):
-            a=j*cols+i;hf.append((a,a+1,a+cols+1,a+cols))
-    mesh('Mira hair cap',hv,hf,hair,head,subdiv=2)
-    bv=[];bf=[];brows=11;bcols=17
-    for j in range(brows):
-        u=j/(brows-1);z=.20-.52*u
-        for i in range(bcols):
-            v=i/(bcols-1)*2-1
-            width=.118+.022*u
-            y=.075+.055*u+.028*(v*v)-.018*math.cos(v*math.pi*3)*smooth(u*1.6)
-            bv.append((v*width,y,z+.012*math.cos(v*math.pi*3)))
-    for j in range(brows-1):
-        for i in range(bcols-1):
-            a=j*bcols+i;bf.append((a,a+1,a+bcols+1,a+bcols))
-    mesh('Mira long hair back',bv,bf,hair,head,subdiv=2)
-    for side in (-1,1):
-        sv=[];sf=[];srows=8;scols=7
-        for j in range(srows):
-            u=j/(srows-1);z=.16-.44*u
-            for i in range(scols):
-                v=i/(scols-1)*2-1
-                sv.append((side*(.108+.018*u)+v*.036,-.012+.020*u+.012*(v*v),z-.02*abs(v)))
-        for j in range(srows-1):
-            for i in range(scols-1):
-                a=j*scols+i;sf.append((a,a+1,a+scols+1,a+scols) if side<0 else (a+scols+1,a+1,a,a+scols))
-        mesh('Mira side lock',sv,sf,hair,head,subdiv=2)
-    # Scarf: a neck loop and two knitted tails, the story's red yarn.
-    loop=curve('Mira scarf loop',[( .085*math.cos(i*math.tau/28),-.01+.072*math.sin(i*math.tau/28),0)
-        for i in range(29)],scarf,.027)
-    parts['scarf_loop']=loop
-    parts['scarf_front']=segment('Mira scarf front',scarf,[(.032,.013),(.036,.014),(.034,.013),(.026,.012)],subdiv=2)
-    parts['scarf_back']=segment('Mira scarf back',scarf,[(.030,.012),(.034,.013),(.032,.012),(.024,.011)],subdiv=2)
-    # Letter: two hinged halves so it can be opened and folded, text on the left half.
+    shoes=material('Mira dark shoes','#1c1c20',True)
+    white=material('Mira eye whites','#a8a69a');iris=material('Mira iris','#241c18')
+    def part(name,faces,mat,subdiv=1):
+        used=sorted({i for face in faces for i in face});mapping={v:i for i,v in enumerate(used)}
+        return mesh(name,[mira_point(vertices[i]) for i in used],
+            [tuple(mapping[i] for i in face) for face in faces],mat,subdiv=subdiv)
+    # The helper meshes are authored garments: knit top, skirt and hair. Hair that
+    # covers the face is dropped, the rest is kept as a real hair shell.
+    parts=[part('Mira body',groups['body'],skin),
+           part('Mira knit top',[f for f in groups['helper-tights']
+                if sum(vertices[i][1] for i in f)/len(f)>.30],knit),
+           part('Mira skirt',groups['helper-skirt'],skirt),
+           part('Mira hair',[f for f in groups['helper-hair']
+                if not (sum(vertices[i][2] for i in f)/len(f)>.75
+                        and abs(sum(vertices[i][0] for i in f)/len(f))<.90
+                        and sum(vertices[i][1] for i in f)/len(f)>4.9)],hair)]
+    # Red knitted scarf: the story's thread colour, a real torus at the neck.
+    neck=centres['joint-neck'];scarf_verts=[];scarf_faces=[];ring,tube=28,8
+    for i in range(ring):
+        a=i*math.tau/ring;radius=.098+.014*math.sin(a*3)
+        for j in range(tube):
+            b=j*math.tau/tube
+            scarf_verts.append((neck.x+radius*math.cos(a)+.024*math.cos(b)*math.cos(a),
+                                neck.y+radius*math.sin(a)+.024*math.cos(b)*math.sin(a),
+                                neck.z-.03+.030*math.sin(b)))
+    for i in range(ring):
+        for j in range(tube):
+            a=i*tube+j;b=i*tube+(j+1)%tube;c=((i+1)%ring)*tube+(j+1)%tube;d=((i+1)%ring)*tube+j
+            scarf_faces.append((a,b,c,d))
+    parts.append(mesh('Mira scarf',scarf_verts,scarf_faces,scarf,subdiv=1))
+    rig_data=bpy.data.armatures.new('Mira skeleton')
+    rig=bpy.data.objects.new('Mira rig',rig_data)
+    bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active=rig;rig.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    for name,head,tail in MIRA_BONES:
+        bone=rig_data.edit_bones.new(name)
+        bone.head=centres[head];bone.tail=centres[tail]
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for obj in parts:obj.select_set(True)
+    bpy.context.view_layer.objects.active=rig
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    rig.select_set(False)
+    # Eyes and shoes are rigid: one vertex group each, no heat weighting.
+    def bind(obj,bone_name):
+        group=obj.vertex_groups.new(name=bone_name)
+        group.add(list(range(len(obj.data.vertices))),1.,'REPLACE')
+        modifier=obj.modifiers.new('Mira armature','ARMATURE');modifier.object=rig
+        parts.append(obj)
+    for eye in ('joint-l-eye','joint-r-eye'):
+        centre=centres[eye]
+        bind(sphere('Mira eyeball',(centre.x,centre.y-.006,centre.z),(.0125,.010,.0135),white),'head')
+        bind(sphere('Mira iris',(centre.x,centre.y-.013,centre.z),(.0065,.003,.0075),iris),'head')
+    for side,sign in (('L',1),('R',-1)):
+        ankle=centres[f'joint-{"l" if sign>0 else "r"}-ankle']
+        bind(panel(f'Mira shoe {side}',(ankle.x,ankle.y-.035,.05),(.095,.235,.075),shoes,.02),f'foot{side}')
+    lengths={name:(centres[tail]-centres[head]).length for name,head,tail in MIRA_BONES}
+    # The letter is a physical prop held by the hands, not a camera overlay.
     paper_mat=material('Mira letter paper','#d9cda6',True)
     ink=material('Mira letter ink','#243029')
     paper=bpy.data.objects.new('Mira letter',None);bpy.context.collection.objects.link(paper)
     left=panel('Letter left half',(-.0525,0,0),(.105,.30,.002),paper_mat,.002);left.parent=paper
     right_verts=[];right_faces=[]
-    x0,x1,y0,y1,t=-0.0,.105,-.15,.15,.0011
+    x0,x1,y0,y1,t=0.,.105,-.15,.15,.0011
     for zz in (-t,t):
         right_verts.extend([(x0,y0,zz),(x1,y0,zz),(x1,y1,zz),(x0,y1,zz)])
     right_faces=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(2,3,7,6),(1,2,6,5),(3,0,4,7)]
@@ -288,22 +309,22 @@ def build_mira(state):
     letter=text('Father letter','Kalau kamu pulang,\nlampu teras tetap\nBapak nyalakan.',
         (-.0525,0,.0022),.0122,ink,rotation=(0,0,0),parent=paper)
     letter.data.align_y='CENTER';letter.data.extrude=0;letter.data.bevel_depth=0;letter.visible_shadow=False
-    parts.update(paper=paper,paper_right=right)
-    state['mira']=dict(parts=parts,root=root,head=head)
+    state['mira']=dict(rig=rig,lengths=lengths,centres=centres,
+        parts=dict(paper=paper,paper_right=right))
     return state['mira']
 
 
 def build_shots(spans):
     s=[p['start'] for p in spans];e=[p['end'] for p in spans]
     return [
-        dict(name='knocks',start=0.0,end=4.6,cam=((1.32,-2.72,.60),(1.12,-2.42,.55)),
-             look=((-.10,1.05,.34),(-.05,.95,.40)),lens=35,fstop=5.6,focus=(-.05,1.3,.55)),
+        dict(name='knocks',start=0.0,end=4.6,cam=((1.62,-3.05,.72),(1.44,-2.78,.66)),
+             look=((-.05,.85,.38),(0,.75,.46)),lens=32,fstop=5.6,focus=(0,1.0,.55)),
         dict(name='establish',start=4.6,end=e[0],cam=((5.0,-3.2,2.35),(4.45,-2.55,2.12)),
              look=((-.12,1.10,.55),(-.05,1.15,.62)),lens=40,fstop=8.0,focus=(0,.4,.8)),
         dict(name='ots_headstone',start=e[0],end=16.5,cam=((2.42,-2.20,1.64),(2.18,-1.86,1.57)),
              look=((0,1.45,.84),(0,1.42,.92)),lens=50,fstop=4.0,focus=(0,1.45,.9)),
-        dict(name='hands_letter',start=16.5,end=e[1],cam=((1.88,-.88,1.44),(1.72,-.80,1.37)),
-             look=((1.28,.42,1.18),(1.22,.38,1.15)),lens=60,fstop=2.8,focus=(1.3,.45,1.15)),
+        dict(name='hands_letter',start=16.5,end=e[1],cam=((2.05,-1.05,1.30),(1.92,-.96,1.26)),
+             look=((1.30,.34,1.10),(1.26,.30,1.08)),lens=50,fstop=3.2,focus=(1.3,.35,1.08)),
         dict(name='mound_break',start=e[1],end=32.7,cam=((1.06,-2.88,.48),(.78,-2.06,.42)),
              look=((0,.15,.30),(0,.10,.64)),lens=30,fstop=5.6,focus=(0,.10,.7)),
         dict(name='rise',start=32.7,end=e[2],cam=((1.56,-3.26,.62),(1.40,-2.90,.66)),
@@ -318,8 +339,8 @@ def build_shots(spans):
              look=((1.42,-2.44,1.12),(1.42,-2.42,1.12)),lens=55,fstop=3.2,focus=(1.42,-2.42,1.12)),
         dict(name='remember',start=71.9,end=e[4],cam=((.88,-1.98,1.40),(.80,-1.86,1.37)),
              look=((1.46,-2.55,1.36),(1.46,-2.55,1.34)),lens=60,fstop=2.4,focus=(1.46,-2.55,1.36)),
-        dict(name='approach',start=e[4],end=84.0,cam=((2.58,-1.88,1.46),(2.36,-1.70,1.43)),
-             look=((.45,.35,1.32),(.35,.30,1.46)),lens=45,fstop=4.0,focus=(.4,.3,1.45)),
+        dict(name='approach',start=e[4],end=84.0,cam=((2.60,-3.30,1.52),(2.42,-3.05,1.48)),
+             look=((.25,.20,1.25),(.15,.10,1.38)),lens=38,fstop=4.0,focus=(.3,.2,1.4)),
         dict(name='reach',start=84.0,end=88.0,cam=((1.96,-1.56,1.62),(1.84,-1.42,1.60)),
              look=((.15,.10,1.70),(.10,.05,1.80)),lens=50,fstop=3.2,focus=(.15,.05,1.8)),
         dict(name='knot_release',start=88.0,end=93.2,cam=((.72,-1.10,1.98),(.66,-.98,1.94)),
@@ -330,8 +351,8 @@ def build_shots(spans):
              look=((0,.20,.95),(0,.25,.45)),lens=36,fstop=6.3,focus=(0,.3,.7)),
         dict(name='aftermath',start=104.4,end=e[6],cam=((2.32,-2.36,1.42),(2.18,-2.15,1.40)),
              look=((.30,.75,.70),(.30,.80,.75)),lens=50,fstop=4.0,focus=(.2,.9,.6)),
-        dict(name='dawn',start=e[6],end=120.0,cam=((2.56,-2.96,1.22),(2.24,-2.68,1.18)),
-             look=((.15,1.45,.80),(.10,1.45,.85)),lens=38,fstop=5.6,focus=(.1,1.45,.85)),
+        dict(name='dawn',start=e[6],end=120.0,cam=((2.30,-2.35,1.10),(2.05,-2.12,1.04)),
+             look=((.45,1.30,.70),(.40,1.32,.76)),lens=32,fstop=5.6,focus=(.5,1.3,.7)),
     ]
 
 
@@ -366,7 +387,7 @@ def build_scene(width, height, fps):
     scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast'
     scene.world.use_nodes=True
     background=scene.world.node_tree.nodes.get('Background');background.inputs['Color'].default_value=(.045,.075,.12,1)
-    background.inputs['Strength'].default_value=.22
+    background.inputs['Strength'].default_value=.30
     cloth=material('Ivory linen','#d6d4c3',True);cloth.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.88
     rope=material('Twisted burial cloth','#b9b9aa',True)
     skin=material('Quiet grey skin','#77796b',True);dark=material('Deep eye shadows','#11171a')
@@ -555,9 +576,9 @@ def build_scene(width, height, fps):
     camera.data.lens=48;camera.data.clip_start=.05
     focus=bpy.data.objects.new('Camera focus',None);bpy.context.collection.objects.link(focus);focus.location=(0,0,1.4)
     camera.data.dof.use_dof=True;camera.data.dof.focus_object=focus;camera.data.dof.aperture_fstop=4.5
-    moon=light('Cool moon key','AREA',(-3,1,6),(.43,.62,1),450,4)
-    fill=light('Readable face fill','AREA',(1,-4,3),(.42,.65,.7),50,4)
-    rim_light=light('Warm cloth edge','AREA',(3,1.5,3),(1,.54,.26),160,3)
+    moon=light('Cool moon key','AREA',(-3,1,6),(.43,.62,1),640,4)
+    fill=light('Readable face fill','AREA',(1,-4,3),(.42,.65,.7),85,4)
+    rim_light=light('Warm cloth edge','AREA',(3,1.5,3),(1,.54,.26),215,3)
     # A gentle low-density volume supplies atmospheric depth.
     fogmat=bpy.data.materials.new('Cemetery atmosphere');fogmat.use_nodes=True
     nodes=fogmat.node_tree.nodes;nodes.clear();out=nodes.new('ShaderNodeOutputMaterial');volume=nodes.new('ShaderNodeVolumePrincipled')
@@ -629,7 +650,7 @@ def animate_mira(state, t, spans):
           (9.9,1.42,-.05),(11.2,1.24,.30),(24.9,1.24,.30),(30.4,1.40,-1.02),
           (38.2,1.48,-2.72),(58.7,1.48,-2.72),(62.2,1.46,-2.55),(77.6,1.46,-2.55),
           (82.6,1.30,-.45),(84.4,.95,.34),(86.4,.58,.62),(97.6,.58,.62),
-          (104.2,1.06,.50),(110.8,1.10,.66),(112.4,.94,1.32),(113.9,.78,1.88),(120.,.78,1.88)]
+          (104.2,1.06,.50),(110.8,1.00,.60),(112.4,.82,1.02),(113.9,.60,.96),(120.,.60,.96)]
     def path_at(time):
         if time<=path[0][0]:return path[0][1],path[0][2]
         for (ta,xa,ya),(tb,xb,yb) in zip(path,path[1:]):
@@ -703,44 +724,37 @@ def animate_mira(state, t, spans):
         right_hand=tuple(lerp(a,b,dawn_pose) for a,b in zip(right_hand,stone_hand))
         fold_hand=local(-.06,.16,1.10)
         left_hand=tuple(lerp(a,b,dawn_pose) for a,b in zip(left_hand,fold_hand))
-    joints,errors=body_joints((x,y),base_yaw,{'L':left_hand,'R':right_hand},
+    joints,errors=mira_joints((x,y),base_yaw,{'L':left_hand,'R':right_hand},
         {'L':foot('L',-1),'R':foot('R',1)},lean=lean,root_z=root_z)
-    # Place every part along its joint pair.
-    place_between(parts['torso'],joints['pelvis'],joints['neck'],1.0)
-    place_between(parts['neck'],joints['chest'],joints['head'] if 'head' in joints else joints['neck'],1.0)
-    head_pivot=parts['head_pivot']
-    head_pos=Vector(joints['neck'])+Vector((0,0,.055))
-    head_pivot.location=head_pos
-    nod=.16*smooth((t-64.6)/.9)*(1-smooth((t-72.0)/1.2))+ .22*dawn_pose + .05*smooth((t-85.0)/1.5)*(1-smooth((t-89.0)/1.5))
-    glance=.06*math.sin(t*.8)
-    head_pivot.rotation_euler=(nod,0.,base_yaw+glance+.28*smooth((t-73.2)/1.0)*(1-smooth((t-77.2)/.9)))
+    nod=.16*smooth((t-64.6)/.9)*(1-smooth((t-72.0)/1.2))+.22*dawn_pose+.05*smooth((t-85.0)/1.5)*(1-smooth((t-89.0)/1.5))
+    glance=.06*math.sin(t*.8)+.28*smooth((t-73.2)/1.0)*(1-smooth((t-77.2)/.9))
+    head_yaw=base_yaw+glance
+    head_dir=Vector((math.sin(head_yaw)*math.sin(nod),-math.cos(head_yaw)*math.sin(nod),math.cos(nod)))
+    down=Vector(joints['neck'])-Vector(joints['pelvis'])
+    axis=down.normalized() if down.length>1e-4 else Vector((0,0,1))
+    pelvis=Vector(joints['pelvis'])
+    targets={'pelvis':(pelvis,pelvis+axis*.125),
+             'spine':(pelvis+axis*.125,pelvis+axis*.395),
+             'chest':(pelvis+axis*.395,Vector(joints['neck'])),
+             'neck':(Vector(joints['neck']),Vector(joints['neck'])+head_dir*.119)}
+    head_base=Vector(joints['neck'])+head_dir*.119
+    targets['head']=(head_base,head_base+head_dir*state['mira']['lengths']['head'])
+    forward=Vector((front[0],front[1],0.))
     for side in ('L','R'):
-        place_between(parts[f'upper_arm{side}'],joints[f'shoulder{side}'],joints[f'elbow{side}'],1.0)
-        place_between(parts[f'forearm{side}'],joints[f'elbow{side}'],joints[f'hand{side}'],1.0)
-        place_between(parts[f'thigh{side}'],joints[f'hip{side}'],joints[f'knee{side}'],1.0)
-        place_between(parts[f'shin{side}'],joints[f'knee{side}'],joints[f'foot{side}'],1.0)
-        palm=parts[f'palm{side}'];palm.location=joints[f'hand{side}']
-        palm.rotation_euler=(0,0,base_yaw)
-        shoe=parts[f'shoe{side}'];shoe.location=joints[f'foot{side}']
-        shoe.rotation_euler=(0,0,base_yaw)
-    # Scarf loop follows the neck; tails sway with the body.
-    loop=parts['scarf_loop']
-    loop.location=(joints['neck'][0],joints['neck'][1],joints['neck'][2]-.02)
-    loop.rotation_euler=(0,0,base_yaw)
-    sc_front_top=Vector(joints['neck'])+Vector((0,0,-.03))
-    sc_front_top+=Vector((front[0]*.06-front[1]*.005,front[1]*.06+front[0]*.005,0))
-    sway=.035*math.sin(t*1.6)
-    sc_front_bottom=sc_front_top+Vector((front[0]*.02+sway*.4,front[1]*.02,-.34))
-    place_between(parts['scarf_front'],sc_front_top,sc_front_bottom,1.0)
-    sc_back_top=Vector(joints['neck'])+Vector((-front[0]*.07,-front[1]*.07,-.02))
-    sc_back_bottom=sc_back_top+Vector((-front[0]*.02-sway*.3,-front[1]*.02,-.30))
-    place_between(parts['scarf_back'],sc_back_top,sc_back_bottom,1.0)
+        targets[f'clavicle{side}']=(Vector(joints['chest']),Vector(joints[f'shoulder{side}']))
+        targets[f'upper_arm{side}']=(Vector(joints[f'shoulder{side}']),Vector(joints[f'elbow{side}']))
+        targets[f'forearm{side}']=(Vector(joints[f'elbow{side}']),Vector(joints[f'hand{side}']))
+        targets[f'thigh{side}']=(Vector(joints[f'hip{side}']),Vector(joints[f'knee{side}']))
+        targets[f'shin{side}']=(Vector(joints[f'knee{side}']),Vector(joints[f'foot{side}']))
+        targets[f'foot{side}']=(Vector(joints[f'foot{side}']),
+            Vector(joints[f'foot{side}'])+forward*state['mira']['lengths'][f'foot{side}'])
+    pose_character(state['mira']['rig'],targets)
     # Lantern hangs from the right hand; the point light travels with it.
     hand_r=Vector(joints['handR'])
     swing=.05*math.sin(phase)*walking
-    lantern_pos=hand_r+Vector((swing*.3,swing*.2,-.43))
+    lantern_pos=hand_r+Vector((swing*.3,swing*.2,-.40))
     lantern=state['lantern']
-    lantern.matrix_world=Matrix.Translation(lantern_pos) @ Matrix.Rotation(swing+ .03*math.sin(t*1.1),4,'X')
+    lantern.matrix_world=Matrix.Translation(lantern_pos) @ Matrix.Rotation(swing+.03*math.sin(t*1.1),4,'X')
     state['lamp'].location=lantern_pos+Vector((0,0,.23))
     state['lamp'].data.energy=100+8*math.sin(t*8)+4*math.cos(t*13)
     # Paper orientation: held in the left hand, lifted to camera for the insert.
@@ -748,10 +762,9 @@ def animate_mira(state, t, spans):
     hand_l=Vector(joints['handL'])
     camera=state['camera']
     center=hand_l+Vector((front[0]*.02,front[1]*.02,.07)) if read<.5 else hand_l+Vector((0,0,.015))
+    reach_dir=Vector(thread_tip)-hand_l
     if reach>0:
-        center=hand_l.lerp(Vector(thread_tip)+Vector((.10,-.06,-.10)),.35*reach)+Vector((0,0,.05))
-    cam_dir=(Vector(camera.matrix_world.translation)-center)
-    if cam_dir.length>1e-4:cam_dir.normalize()
+        center=hand_l+reach_dir*.45
     if read>0:
         look_dir=Vector(state['camera'].matrix_world.translation)
         # Place the held sheet in front of the camera-facing reading angle.
@@ -760,7 +773,9 @@ def animate_mira(state, t, spans):
         normal=n_hold.lerp(n_read,read).normalized()
     elif reach>0:
         n_hold=Vector((front[0]*.34,front[1]*.34,.94)).normalized()
-        n_reach=Vector((-.25,-.30,.92)).normalized()
+        to_camera=Vector(state['camera'].matrix_world.translation)-hand_l
+        n_reach=to_camera.cross(Vector((0,0,1)))
+        n_reach=n_reach.normalized() if n_reach.length>1e-4 else n_hold
         normal=n_hold.lerp(n_reach,reach).normalized()
     else:
         normal=Vector((front[0]*.34,front[1]*.34,.94)).normalized()
@@ -790,17 +805,19 @@ def animate(state, t, spans):
     look=Vector(shot['look'][0]).lerp(Vector(shot['look'][1]),ue)
     camera.rotation_euler=(look-camera.location).to_track_quat('-Z','Y').to_euler()
     camera.data.lens=shot['lens']
+    state['scene'].view_settings.exposure={'knocks':1.35,'approach':.55,'reach':.35,
+        'letter_insert':.35,'aftermath':.25,'thread':.30,'knot_release':.30}.get(shot['name'],0.)
     state['focus'].location=shot['focus']
     camera.data.dof.aperture_fstop=shot['fstop']
     dawn=smooth((t-spans[7]['start'])/(spans[7]['end']-spans[7]['start']))
     # Per-shot motivated light balance; the practical lantern is animated by Mira.
-    state['moon'].data.energy=(450-120*dawn)*({'face':.72,'red_thread':.62,'letter_insert':.55,
+    state['moon'].data.energy=(640-160*dawn)*({'face':.72,'red_thread':.62,'letter_insert':.55,
         'remember':.78,'resolve':.65,'dawn':1.0}.get(shot['name'],1.0))
-    state['fill'].data.energy=50+90*dawn+({'face':22,'resolve':26,'remember':24,'letter_insert':30,
+    state['fill'].data.energy=85+90*dawn+({'face':22,'resolve':26,'remember':24,'letter_insert':30,
         'aftermath':10,'dawn':60}.get(shot['name'],0))
-    state['rim_light'].data.energy=160+({'face':90,'red_thread':70,'knot_release':60,'head_bow':50,
+    state['rim_light'].data.energy=215+({'face':90,'red_thread':70,'knot_release':60,'head_bow':50,
         'hands_letter':40,'dawn':30}.get(shot['name'],0))
-    state['background'].inputs['Strength'].default_value=.22+.30*dawn
+    state['background'].inputs['Strength'].default_value=.30+.28*dawn
     colour=Vector((.045,.075,.12)).lerp(Vector((.105,.145,.20)),dawn)
     state['background'].inputs['Color'].default_value=(*colour,1)
     animate_pocong(state,t,spans)
