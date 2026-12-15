@@ -1,0 +1,157 @@
+{
+  "verified_at": "2026-12-15T08:31:15.545688+00:00",
+  "commit": "0133be6",
+  "backend_release": "2d5f9f1fee5681d48496b481a2f7ba9a7b40e6fb74a7f6fa9b779558245ac970",
+  "containers": {
+    "backend": {
+      "running": true,
+      "health": "healthy",
+      "restarts": 0,
+      "image": "sha256:771261682a83337d1b4b79b6dc84a16166a2147c5b159ad46365e04741c69af8",
+      "started_at": "2026-12-15T08:29:46.459954386Z"
+    },
+    "frontend": {
+      "running": true,
+      "health": "healthy",
+      "restarts": 0,
+      "image": "sha256:7d29bb2367325535b82982e38c9b7b0afbf535a9c79299319d99f5cd16b926d1",
+      "started_at": "2026-12-15T08:30:03.803244873Z"
+    },
+    "telegram-bot": {
+      "running": true,
+      "health": "healthy",
+      "restarts": 0,
+      "image": "sha256:771261682a83337d1b4b79b6dc84a16166a2147c5b159ad46365e04741c69af8",
+      "started_at": "2026-12-15T08:30:10.171166344Z"
+    }
+  },
+  "health": {
+    "backend": {
+      "healthy": true,
+      "role": "backend",
+      "release_id": "2d5f9f1fee5681d48496b481a2f7ba9a7b40e6fb74a7f6fa9b779558245ac970"
+    },
+    "frontend": "Frontend healthy: z1p-ECFR2Ems6K3-vLpOc",
+    "telegram-bot": {
+      "healthy": true,
+      "role": "telegram-bot",
+      "release_id": "2d5f9f1fee5681d48496b481a2f7ba9a7b40e6fb74a7f6fa9b779558245ac970"
+    }
+  },
+  "checks": [
+    {
+      "name": "youtube_upload_hold_unchanged",
+      "passed": true,
+      "observed": {
+        "paused": true,
+        "automatic_resume": false,
+        "review_on": "2027-03-12"
+      }
+    },
+    {
+      "name": "facebook_identity_unchanged",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "persistent_directories_unchanged",
+      "passed": true,
+      "observed": {
+        "data": 2125078,
+        "outputs": 2125037,
+        "uploads": 2125038
+      }
+    },
+    {
+      "name": "motion_calibration_unchanged",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "backend_healthy",
+      "passed": true,
+      "observed": {
+        "running": true,
+        "health": "healthy",
+        "restarts": 0,
+        "image": "sha256:771261682a83337d1b4b79b6dc84a16166a2147c5b159ad46365e04741c69af8",
+        "started_at": "2026-12-15T08:29:46.459954386Z"
+      }
+    },
+    {
+      "name": "frontend_healthy",
+      "passed": true,
+      "observed": {
+        "running": true,
+        "health": "healthy",
+        "restarts": 0,
+        "image": "sha256:7d29bb2367325535b82982e38c9b7b0afbf535a9c79299319d99f5cd16b926d1",
+        "started_at": "2026-12-15T08:30:03.803244873Z"
+      }
+    },
+    {
+      "name": "telegram-bot_healthy",
+      "passed": true,
+      "observed": {
+        "running": true,
+        "health": "healthy",
+        "restarts": 0,
+        "image": "sha256:771261682a83337d1b4b79b6dc84a16166a2147c5b159ad46365e04741c69af8",
+        "started_at": "2026-12-15T08:30:10.171166344Z"
+      }
+    },
+    {
+      "name": "image_matches_host_source",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "name": "backend_and_bot_same_release",
+      "passed": true,
+      "observed": "2d5f9f1fee5681d48496b481a2f7ba9a7b40e6fb74a7f6fa9b779558245ac970"
+    },
+    {
+      "name": "frontend_release_verified",
+      "passed": true,
+      "observed": {
+        "release": "367fde9bec6f",
+        "mismatched": []
+      }
+    },
+    {
+      "name": "interlock_live_in_image",
+      "passed": true,
+      "observed": {
+        "risk": "contained_by_upload_hold",
+        "upload_paused": true,
+        "review_on": "2027-03-12",
+        "resume_blocked_reason": "Upload belum boleh dilanjutkan: strike hak cipta masih tercatat (sisa 82 hari) dan CHANNEL_STRIKE_GUARD=false. Set CHANNEL_STRIKE_GUARD=true di .env, recreate service, lalu pastikan Private-first aktif sebelum upload lagi."
+      }
+    },
+    {
+      "name": "facebook_scheduler_running",
+      "passed": true,
+      "observed": {
+        "running": true,
+        "enabled": true
+      }
+    },
+    {
+      "name": "facebook_session_verified",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "youtube_cron_still_disabled",
+      "passed": true,
+      "observed": false
+    },
+    {
+      "name": "deployment_cache_cleanup",
+      "passed": true,
+      "observed": 0
+    }
+  ],
+  "failed": [],
+  "publication_allowed": false
+}

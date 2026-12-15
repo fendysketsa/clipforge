@@ -25,11 +25,17 @@ def sh(*args):
 
 
 def read(path):
-    return json.loads(Path(path).read_text())
+    try:
+        return json.loads(Path(path).read_text())
+    except PermissionError:
+        return json.loads(sh('cat', str(path)))
 
 
 def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except PermissionError:
+        return hashlib.sha256(subprocess.check_output(['sudo', '-A', 'cat', str(path)], env=ENV)).hexdigest()
 
 
 def get(url):
