@@ -1,4 +1,5 @@
 FROM node:24-bookworm-slim AS node-runtime
+FROM denoland/deno:bin-2.5.5@sha256:12b891f1c027b011d844f8e6ad44aba552c925f366bc7c0597ee35a0ffb718bf AS deno-runtime
 
 FROM python:3.12-slim
 
@@ -13,16 +14,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-ARG DENO_VERSION=2.5.5
 COPY build_download.py /usr/local/bin/clipforge-build-download.py
 COPY build_wheel_cache.py /usr/local/bin/clipforge-build-wheel-cache.py
 
 COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
+COPY --from=deno-runtime /deno /usr/local/bin/deno
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
     && node --version \
-    && npm --version
+    && npm --version \
+    && deno --version
 
 # The local Docker/BuildKit snapshot has previously contained a raw 0xA0 byte
 # in subprocess.py. Repair that byte before pip (which imports subprocess), then
@@ -63,12 +65,6 @@ RUN apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https
       libxfixes3 \
       libxkbcommon0 \
       libsm6 \
-    && python /usr/local/bin/clipforge-build-download.py \
-      "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-x86_64-unknown-linux-gnu.zip" /tmp/deno.zip \
-    && unzip -q /tmp/deno.zip -d /usr/local/bin \
-    && chmod 0755 /usr/local/bin/deno \
-    && deno --version \
-    && rm -f /tmp/deno.zip \
     && rm -rf /var/lib/apt/lists/*
 
 # One production animation backend, pinned to an audited official archive.

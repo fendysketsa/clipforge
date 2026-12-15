@@ -34,6 +34,10 @@
 .communityHistory ul { list-style: none; padding: 0; margin: 0; }
 .communityHistory li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 0; line-height: 1.6; }
 .communityHistory li span { color: var(--text-secondary); font-size: 10px; }
+.communityHistory li details { flex-basis: 100%; min-width: 0; }
+.communityHistory li details p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.communityPreview details small { display: block; margin-top: 8px; }
+.communitySettings > .communityNext { grid-column: 1 / -1; }
 .communityError { color: var(--danger); font-size: 12px; line-height: 1.7; }
 .communityNotice { color: var(--success); font-size: 12px; }
 @media (max-width: 440px) {

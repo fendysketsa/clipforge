@@ -175,6 +175,10 @@ class Runner:
                     duplicate_guard=True, original_images=True,
                     image_style_version=content.RENDER_POLICY_VERSION,
                     engagement_version=engagement.VERSION,
+                    engagement_automation=dict(available=self.engager is not None,
+                        mode='connected_integration' if self.engager is not None else 'draft_only',
+                        reason='' if self.engager is not None else
+                        'Integrasi resmi untuk like, komentar, dan sematan Community belum terhubung. Draf komentar dapat disalin dan dipasang melalui YouTube.'),
                     engagement_duplicate_guard=True,
                     next_post=self.public_row(next_post) if next_post else None,
                     posts=[self.public_row(row) for row in posts[:50]])
@@ -223,6 +227,8 @@ class Runner:
             return self.public_row(self.prepare_locked(data))
 
     def configure(self, updates):
+        if updates.get('auto_engagement') is True and self.engager is None:
+            raise ValueError('Interaksi Community otomatis belum didukung integrasi yang terhubung. Gunakan draf komentar melalui YouTube.')
         with self.store.exclusive():
             data = self.store.read()
             previous = settings(data['config'])
@@ -377,6 +383,9 @@ class Runner:
             if (not config['enabled'] or not config['auto_engagement']
                     or channel_safety.strike_guard_active() or channel_safety.emergency_stop_active()):
                 return 0
+            if self.engager is None:
+                self.message='Interaksi Community menunggu integrasi yang mendukung izin YouTube; draf komentar tetap tersedia.'
+                return 0
             candidates = sorted(data['posts'].values(), key=lambda row: row.get('published_at', ''))
             for row in candidates:
                 state = row.get('engagement') or {}
@@ -428,9 +437,6 @@ class Runner:
 
                 try:
                     action = self.engager
-                    if action is None:
-                        from youtube_community_engagement_browser import engage
-                        action = engage
                     with self.api.social_upload_turn():
                         payload = deepcopy(row)
                         payload['engagement']['verify_only'] = verify_only

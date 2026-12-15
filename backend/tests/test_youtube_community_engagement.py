@@ -210,3 +210,13 @@ def test_api_preserves_opt_out_when_only_schedule_is_edited(runner):
     assert edited.json()['config']['auto_engagement'] is False
     invalid = client.post('/api/youtube/community/settings', json=dict(enabled=True, auto_engagement='false'))
     assert invalid.status_code == 422
+
+
+def test_unconnected_native_automation_does_not_make_external_writes(runner):
+    stamp,_,row=published(runner)
+    runner.engager=None
+    assert runner.state()['engagement_automation']['available'] is False
+    assert runner.process_engagement_once(stamp+timedelta(minutes=25))==0
+    assert runner.store.read()['posts'][row['id']]['engagement']['attempts']==0
+    with pytest.raises(ValueError,match='belum didukung'):
+        runner.configure({'auto_engagement':True})

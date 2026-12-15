@@ -1,0 +1,41 @@
+{
+  "tests_passed": 138,
+  "frontend_build": "passed",
+  "ui_preview": {
+    "preview": true,
+    "layouts": [
+      {
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "overflow": false
+      },
+      {
+        "width": 320,
+        "overflow": false
+      }
+    ],
+    "clipboard_exact": true,
+    "unsupported_checkbox_hidden": true,
+    "disabled_status_truthful": true,
+    "writes": [],
+    "errors": []
+  },
+  "community_auto_engagement": false,
+  "community_connected_automation_available": false,
+  "video_native_automation_default": false,
+  "youtube_upload_hold_preserved": true,
+  "deployment_status": "pending standard rebuild",
+  "official_sources": [
+    "https://developers.google.com/youtube/terms/developer-policies",
+    "https://developers.google.com/youtube/data/reference/rest/v3/comments",
+    "https://developers.google.com/youtube/data/reference/rest/v3/videos/rate",
+    "https://support.google.com/youtube/answer/9409432"
+  ]
+}

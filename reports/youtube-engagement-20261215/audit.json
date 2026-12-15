@@ -1,0 +1,51 @@
+{
+  "config": {
+    "enabled": true,
+    "interval_days": 1,
+    "post_time": "09:00",
+    "timezone": "Asia/Jakarta",
+    "auto_engagement": false
+  },
+  "guards": {
+    "CHANNEL_STRIKE_GUARD": "false",
+    "CHANNEL_STRIKE_COUNT": "1"
+  },
+  "latest_confirmed": {
+    "id": "8484c62b0477af2fa481b3f3",
+    "post_url": "https://www.youtube.com/post/Ugkxyyq4AAqq0htd8ltayoQ_hv_n3beIeagS",
+    "caption": "Satu langkah baik hari ini.\n\nKita tidak harus menyelesaikan semua masalah untuk membawa manfaat. Hubungi keluarga, bantu tetangga, atau selesaikan amanah kecil. Kebaikan dimulai dari tindakan yang sungguh dikerjakan.\n\nRenungan redaksi, bukan kutipan ayat, hadis, atau ucapan sahabat.\nRujukan: Terinspirasi Sahih al-Bukhari 6021\nhttps://sunnah.com/bukhari:6021\n\nKebaikan sederhana apa yang ingin kita lakukan hari ini?\n\n#PengingatKebaikan #RenunganIslami #RYUUNDY",
+    "target_channel_id": "UCAOZF9Qzj6DYoXKtLnP4UUQ",
+    "content": {
+      "key": "langkah-baik",
+      "category": "renungan",
+      "title": "Satu langkah baik hari ini.",
+      "line": "Mulai dari yang dekat dan mampu kita lakukan.",
+      "body": "Kita tidak harus menyelesaikan semua masalah untuk membawa manfaat. Hubungi keluarga, bantu tetangga, atau selesaikan amanah kecil. Kebaikan dimulai dari tindakan yang sungguh dikerjakan.",
+      "reference": "Terinspirasi Sahih al-Bukhari 6021",
+      "source_url": "https://sunnah.com/bukhari:6021",
+      "motif": "sunrise",
+      "checked_on": "2026-11-29",
+      "label": "Renungan Kebaikan",
+      "caption": "Satu langkah baik hari ini.\n\nKita tidak harus menyelesaikan semua masalah untuk membawa manfaat. Hubungi keluarga, bantu tetangga, atau selesaikan amanah kecil. Kebaikan dimulai dari tindakan yang sungguh dikerjakan.\n\nRenungan redaksi, bukan kutipan ayat, hadis, atau ucapan sahabat.\nRujukan: Terinspirasi Sahih al-Bukhari 6021\nhttps://sunnah.com/bukhari:6021\n\nKebaikan sederhana apa yang ingin kita lakukan hari ini?\n\n#PengingatKebaikan #RenunganIslami #RYUUNDY",
+      "content_hash": "5863c1d86fc68b0aa6c9ff3a2e929f6bf2bc1194447fcf972de11ec7edd1a9b3"
+    },
+    "engagement": {
+      "version": 1,
+      "status": "pending",
+      "comment_text": "Mulai dari yang dekat dan mampu kita lakukan.\n\nAmanah kecil apa yang ingin kita selesaikan hari ini?",
+      "caption_sha256": "5863c1d86fc68b0aa6c9ff3a2e929f6bf2bc1194447fcf972de11ec7edd1a9b3",
+      "liked": false,
+      "comment_submission_started": false,
+      "comment_confirmed": false,
+      "comment_id": "",
+      "pin_submission_started": false,
+      "pinned": false,
+      "attempts": 0,
+      "next_retry_at": null,
+      "last_error": "",
+      "completed_at": null,
+      "post_url": "https://www.youtube.com/post/Ugkxyyq4AAqq0htd8ltayoQ_hv_n3beIeagS"
+    },
+    "published_at": "2026-12-13T02:01:35.406646+00:00"
+  }
+}

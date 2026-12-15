@@ -1,0 +1,6 @@
+{
+  "image": "denoland/deno:bin-2.5.5",
+  "digest": "sha256:12b891f1c027b011d844f8e6ad44aba552c925f366bc7c0597ee35a0ffb718bf",
+  "entrypoint": null,
+  "command": null
+}

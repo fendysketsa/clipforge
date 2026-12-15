@@ -9,7 +9,7 @@ for sample in range(1000):
         if not proc.name.isdigit():continue
         try:
             command=(proc/'comm').read_text().strip()
-            if command.startswith('python'):
+            if command.startswith(('python','pip')):
                 for descriptor in (proc/'fd').iterdir():
                     try:
                         target=str(descriptor.readlink())

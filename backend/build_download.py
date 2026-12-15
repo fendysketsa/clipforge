@@ -6,15 +6,15 @@ import subprocess
 import time
 
 
-def download(url,output,*,sha256=None,attempts=5,max_seconds=600):
+def download(url,output,*,sha256=None,attempts=10,max_seconds=1200):
     if not url.startswith('https://'):raise ValueError('Build downloads require HTTPS.')
     output=Path(output);output.parent.mkdir(parents=True,exist_ok=True)
     for attempt in range(1,attempts+1):
         size=output.stat().st_size if output.exists() else 0
         print(f'Build download attempt {attempt}/{attempts}; resume at {size} bytes',flush=True)
         command=['curl','--fail','--location','--silent','--show-error',
-            '--connect-timeout','20','--max-time',str(max_seconds),
-            '--speed-limit','16384','--speed-time','60',
+            '--connect-timeout','30','--max-time',str(max_seconds),
+            '--speed-limit','4096','--speed-time','120',
             '--continue-at','-','--output',str(output),url]
         try:code=subprocess.run(command,timeout=max_seconds+30,check=False).returncode
         except subprocess.TimeoutExpired:code=28

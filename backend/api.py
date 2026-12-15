@@ -12805,7 +12805,7 @@ def youtube_short_auto_comment_pin(upload: YouTubeUploadJob) -> dict | None:
     """
     from youtube_video_engagement import comment_text, publish as publish_video_comment
     from youtube_video_engagement_browser import publish as publish_video_comment_action
-    if not env_bool('YOUTUBE_SHORTS_AUTO_COMMENT_PIN', True):
+    if not env_bool('YOUTUBE_SHORTS_AUTO_COMMENT_PIN', False):
         return None
     if upload.dry_run or upload.visibility != 'public':
         return None
@@ -12819,8 +12819,8 @@ def youtube_short_auto_comment_pin(upload: YouTubeUploadJob) -> dict | None:
     caption = '\n\n'.join(part for part in (upload.title or '', upload.description or '') if part.strip())
     text = comment_text(video_id, upload.title or '', upload.description or '')
 
-    def action(comment_text: str, *, checkpoint) -> dict:
-        return publish_video_comment_action(comment_text, checkpoint=checkpoint)
+    def action(comment_text: str, *, checkpoint, state) -> dict:
+        return publish_video_comment_action(video_id,comment_text=comment_text,checkpoint=checkpoint,state=state)
 
     proof = publish_video_comment(video_id=video_id, comment_text=text, caption=caption,
         checkpoint=None, action=action)
@@ -13649,7 +13649,9 @@ def run_youtube_upload(upload_id: str) -> None:
                 short_comment_error = None
                 if upload_confirmed_for_attempt and not upload.dry_run:
                     try:
-                        short_comment_proof = youtube_short_auto_comment_pin(upload)
+                        with youtube_uploads_lock:
+                            completed_upload=youtube_uploads.get(upload_id)
+                        short_comment_proof = youtube_short_auto_comment_pin(completed_upload or upload)
                     except Exception as comment_exc:
                         # The upload itself is already verified and completed; a
                         # failed comment/pin must not retroactively fail the Short.
@@ -13659,6 +13661,8 @@ def run_youtube_upload(upload_id: str) -> None:
                     logs.append(
                         f"YouTube Shorts komentar pertama + pin selesai: comment_id={short_comment_proof.get('comment_id', '')} pinned={short_comment_proof.get('pinned')}"
                     )
+                if short_comment_error or short_comment_proof is not None:
+                    set_youtube_upload(upload_id,logs=logs[-160:])
                 return
             if video_url and not upload.dry_run:
                 # YouTube has already created a remote draft. Retrying the
