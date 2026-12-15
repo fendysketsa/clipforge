@@ -32,6 +32,12 @@ export` before any container is recreated. The cache export now carries
 `ignore-error=true` so a lost cache refresh never fails a deployment, but the
 build itself still must not be run twice in parallel.
 
+If `up` ends with `container fendy-clipper-backend has no healthcheck configured`
+right after a recreate, the images are already built and the container does have
+its healthcheck; Compose evaluated the dependants while the new container was
+still in `created` state. Repeat the same `up` without `--build` instead of
+rebuilding.
+
 Do not run `docker system prune --volumes` or delete `backend/data`,
 `backend/outputs`, or `backend/uploads`: browser profiles (remote upload
 identity), publication holds, operator settings, and local model caches live

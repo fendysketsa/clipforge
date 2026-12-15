@@ -1,41 +1,41 @@
 {
-  "verified_at": "2026-12-15T08:31:15.545688+00:00",
-  "commit": "0133be6",
-  "backend_release": "2d5f9f1fee5681d48496b481a2f7ba9a7b40e6fb74a7f6fa9b779558245ac970",
+  "verified_at": "2026-12-15T11:20:56.627614+00:00",
+  "commit": "98989f8",
+  "backend_release": "77c3288449a58dc0c3c66ebfbf49f828204ff9d1a522acec307e87c2f7acc100",
   "containers": {
     "backend": {
       "running": true,
       "health": "healthy",
       "restarts": 0,
-      "image": "sha256:771261682a83337d1b4b79b6dc84a16166a2147c5b159ad46365e04741c69af8",
-      "started_at": "2026-12-15T08:29:46.459954386Z"
+      "image": "sha256:7dc1400853f1310843e63c4204ed75653a86afb03871598392f8b287831a5352",
+      "started_at": "2026-12-15T11:19:38.718875715Z"
     },
     "frontend": {
       "running": true,
       "health": "healthy",
       "restarts": 0,
-      "image": "sha256:7d29bb2367325535b82982e38c9b7b0afbf535a9c79299319d99f5cd16b926d1",
-      "started_at": "2026-12-15T08:30:03.803244873Z"
+      "image": "sha256:7cf7196ad0ef2b6ed080f85dc31e4b70f627895e36eda4f16b3bdcfd2816042e",
+      "started_at": "2026-12-15T11:19:55.599870806Z"
     },
     "telegram-bot": {
       "running": true,
       "health": "healthy",
       "restarts": 0,
-      "image": "sha256:771261682a83337d1b4b79b6dc84a16166a2147c5b159ad46365e04741c69af8",
-      "started_at": "2026-12-15T08:30:10.171166344Z"
+      "image": "sha256:7dc1400853f1310843e63c4204ed75653a86afb03871598392f8b287831a5352",
+      "started_at": "2026-12-15T11:20:01.919400418Z"
     }
   },
   "health": {
     "backend": {
       "healthy": true,
       "role": "backend",
-      "release_id": "2d5f9f1fee5681d48496b481a2f7ba9a7b40e6fb74a7f6fa9b779558245ac970"
+      "release_id": "77c3288449a58dc0c3c66ebfbf49f828204ff9d1a522acec307e87c2f7acc100"
     },
-    "frontend": "Frontend healthy: z1p-ECFR2Ems6K3-vLpOc",
+    "frontend": "Frontend healthy: eE3W8xr6sVi1Hp1N6f2tJ",
     "telegram-bot": {
       "healthy": true,
       "role": "telegram-bot",
-      "release_id": "2d5f9f1fee5681d48496b481a2f7ba9a7b40e6fb74a7f6fa9b779558245ac970"
+      "release_id": "77c3288449a58dc0c3c66ebfbf49f828204ff9d1a522acec307e87c2f7acc100"
     }
   },
   "checks": [
@@ -74,8 +74,8 @@
         "running": true,
         "health": "healthy",
         "restarts": 0,
-        "image": "sha256:771261682a83337d1b4b79b6dc84a16166a2147c5b159ad46365e04741c69af8",
-        "started_at": "2026-12-15T08:29:46.459954386Z"
+        "image": "sha256:7dc1400853f1310843e63c4204ed75653a86afb03871598392f8b287831a5352",
+        "started_at": "2026-12-15T11:19:38.718875715Z"
       }
     },
     {
@@ -85,8 +85,8 @@
         "running": true,
         "health": "healthy",
         "restarts": 0,
-        "image": "sha256:7d29bb2367325535b82982e38c9b7b0afbf535a9c79299319d99f5cd16b926d1",
-        "started_at": "2026-12-15T08:30:03.803244873Z"
+        "image": "sha256:7cf7196ad0ef2b6ed080f85dc31e4b70f627895e36eda4f16b3bdcfd2816042e",
+        "started_at": "2026-12-15T11:19:55.599870806Z"
       }
     },
     {
@@ -96,8 +96,8 @@
         "running": true,
         "health": "healthy",
         "restarts": 0,
-        "image": "sha256:771261682a83337d1b4b79b6dc84a16166a2147c5b159ad46365e04741c69af8",
-        "started_at": "2026-12-15T08:30:10.171166344Z"
+        "image": "sha256:7dc1400853f1310843e63c4204ed75653a86afb03871598392f8b287831a5352",
+        "started_at": "2026-12-15T11:20:01.919400418Z"
       }
     },
     {
@@ -108,7 +108,7 @@
     {
       "name": "backend_and_bot_same_release",
       "passed": true,
-      "observed": "2d5f9f1fee5681d48496b481a2f7ba9a7b40e6fb74a7f6fa9b779558245ac970"
+      "observed": "77c3288449a58dc0c3c66ebfbf49f828204ff9d1a522acec307e87c2f7acc100"
     },
     {
       "name": "frontend_release_verified",

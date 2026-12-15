@@ -57,3 +57,39 @@ Nothing was published. `publication_allowed=false` stays in force for the demo, 
 - `build.log` — successful run; `build-1.log` — aborted run with the cache race.
 - `verify_deploy.py` — read-only verifier (root-owned JSON files are read through `sudo`).
 - `deployment-verification.json` — the evidence written by that verifier.
+
+## Redeploy 15 December 2026 18:30 UTC: eighteen-shot film
+
+The source changed again after the film rework (`pocong_film_worker.py`, the
+MakeHuman female target and its provenance), so the standard deployment was run
+again. The build itself finished (`4361.5s`, both images built), but the
+first `up` aborted while starting the dependencies:
+
+```
+✘ Container fendy-clipper-backend  Error dependency backend failed to start
+dependency failed to start: container fendy-clipper-backend has no healthcheck configured
+```
+
+The freshly created backend container had in fact the healthcheck from
+`docker-compose.yml` (`python /app/deployment_runtime.py health`, verified with
+`docker inspect`). The failure is the known Compose race where the dependent
+services are evaluated while the recreated backend container is still in
+`created` state, so its health status does not exist yet. Re-running the same
+`up` without `--build` completed the start:
+
+```
+sudo docker-compose --env-file .env up -d backend frontend telegram-bot
+```
+
+No image needed to be rebuilt for that. `verify_deploy.py` then reported all 15
+checks passed (`deployment-verification.json`): three containers healthy with
+zero restarts, backend = telegram-bot = `77c3288449a5…`, image matches host
+source, frontend `ui_verified`, interlock `contained_by_upload_hold`, YouTube
+hold until 2027-03-12, Facebook scheduler running, cron disabled, persisted
+directories unchanged, cache cleanup exit 0. `docker buildx du` reports
+26.49 GB reclaimable.
+
+Lesson for the runbook: when `up --build --force-recreate` ends with
+"no healthcheck configured" right after a recreate, do not rebuild; just repeat
+the same `up` once the new container exists.
+
