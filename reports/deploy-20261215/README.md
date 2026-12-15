@@ -93,3 +93,20 @@ Lesson for the runbook: when `up --build --force-recreate` ends with
 "no healthcheck configured" right after a recreate, do not rebuild; just repeat
 the same `up` once the new container exists.
 
+## Deploy 15 December 2026 20:05 local: Facebook film timeline fix
+
+`backend/facebook_film.py` rejected a plan whose closing beat was rounded up
+to a whole second while the narration was 27.976 s long (commit `9db59b4`).
+The standard deployment command was run again; `COMPOSE_EXIT=0`,
+`RESULT=0` at 20:05 local, cache cleanup exited 0.
+
+Verified over HTTP without root access:
+
+- `/api/health` 200, frontend 200 with `ui_verified=true`.
+- Channel safety: `risk=contained_by_upload_hold`, `upload_paused=true`,
+  hold review 2027-03-12.
+
+Not verified in this run: `release_id` equality across backend, telegram-bot
+and the image manifest, and container restart counts, because those need
+`docker exec` as root. `reports/deploy-20261215/verify_deploy.py` repeats all
+15 checks when sudo is available.
