@@ -15,10 +15,26 @@ def test_removes_entire_cache_and_never_follows_a_link_to_runtime_data(tmp_path)
     root=project(tmp_path);cache=root/'.build-cache';cache.mkdir()
     (cache/'layer').write_bytes(b'cache'*100)
     (cache/'runtime-link').symlink_to(root/'backend/data',target_is_directory=True)
-    result=cleanup(root)
+    result=cleanup(root,min_free_gb=0)
     assert not cache.exists() and result['freed_bytes']==500
     assert all((root/'backend'/name/'preserved').is_file() for name in ('data','outputs','uploads'))
-    assert cleanup(root)['existed'] is False
+    assert cleanup(root,min_free_gb=0)['existed'] is False
+
+
+def test_keeps_a_warm_cache_while_the_disk_has_room(tmp_path):
+    root=project(tmp_path);cache=root/'.build-cache';cache.mkdir()
+    (cache/'layer').write_bytes(b'cache'*100)
+    result=cleanup(root,min_free_gb=0.0001)
+    assert cache.is_dir() and result['freed_bytes']==0 and result['existed'] is True
+    assert result['kept']==str(cache) and result['free_bytes']>=result['min_free_bytes']
+    assert (root/'backend/data/preserved').is_file()
+
+
+def test_environment_threshold_overrides_the_default(tmp_path,monkeypatch):
+    root=project(tmp_path);cache=root/'.build-cache';cache.mkdir()
+    (cache/'layer').write_bytes(b'cache'*100)
+    monkeypatch.setenv('CLIPFORGE_BUILD_CACHE_MIN_FREE_GB','0')
+    assert cleanup(root)['freed_bytes']==500 and not cache.exists()
 
 
 def test_refuses_a_substituted_top_level_cache_or_wrong_mount(tmp_path):

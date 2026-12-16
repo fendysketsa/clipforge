@@ -21,9 +21,13 @@ sudo docker buildx du
 ```
 
 The same standard command automatically runs `deployment-cache-cleanup` after
-backend and frontend are healthy, before starting telegram-bot. It executes
-`rm -rf -- /www/wwwroot/clipper/clipforge/.build-cache` against the mounted
-deployment directory. Do not delete this cache while a build/export is running.
+backend and frontend are healthy, before starting telegram-bot. It reclaims
+`.build-cache` from the mounted deployment directory only while disk space is
+tight: the cache is kept when at least 60 GB is free
+(`CLIPFORGE_BUILD_CACHE_MIN_FREE_GB` overrides that margin) and removed below
+it. Keeping it is what makes a rebuild fast; a changed Dockerfile or dependency
+still invalidates the matching layers on its own, so a warm cache never blocks a
+new install. Do not delete this cache while a build/export is running.
 
 Run one deployment at a time. Two overlapping `up --build` invocations share
 `.build-cache` with `reset=true`: each resets the directory the other is
