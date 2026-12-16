@@ -446,6 +446,11 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
             'When visual_review_batch is present, judge visual quality and identity only at the supplied timestamps; '
             'every remaining illustration is reviewed in other batches, and approval is combined only if all batches pass. '
             'The complete narrative and audio context remain available in every batch.')
+        if evidence['storytelling'].get('shot_seconds')==10:
+            prompt+=(' Each 10-second shot has separate localized movement on the subjects or prop described in its '
+                'motion_tracks. Compare early, middle and late frames. Require movement on each declared visible '
+                'target with coherent proportions and stable composition. Camera motion alone is insufficient. '
+                'Check that its direction and intensity fit the action and that cuts advance the story.')
     import facebook_screenplay as screenplay
     if screenplay.enabled(evidence.get('production_contract') or {}):
         prompt+=(' For this Reel also return screenplay_checks booleans '
@@ -456,7 +461,11 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
             'and whether their audible dialogue, visible speaking pose and name caption agree. '
             'Judge the shots covered by this batch with the full narrative for context. '
             'A missing or misidentified character, role-swapped dialogue, or incoherent framing cannot pass. '
-            'These are timed 2D speaking poses, so evaluate attribution and timing without demanding phoneme lip sync.')
+            'For shots with facial cues, check that only the identified speaker articulates during the audible words, '
+            'that silence returns the mouth to rest, and that the expression fits the authored delivery. '
+            'Check that the opening follows the character’s lip line and viewing angle, with no doubled outlines or pasted-on shapes. '
+            'A scripted shout needs a visibly wider vowel opening with stable corners, then a return to rest when the voice stops. '
+            'Word-aligned 2D mouth shapes approximate pronunciation within each word.')
     content = [{"type": "text", "text": prompt}]
     for frame in frames:
         content.extend([

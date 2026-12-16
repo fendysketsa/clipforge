@@ -298,6 +298,8 @@ def backend_contract(base: str) -> dict:
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_2d_version') != 1
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('screenplay_version') != 1
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('shot_motion_version') != 1
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('dialogue_motion_version') != 3
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('local_story_editor_version') != 1
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('visual_preflight_version') != 1
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('graphics_finishing_version') != 2
             or facebook.get('target_seconds') != 60 or facebook.get('max_seconds') != 70 or facebook.get('shot_seconds') != 10

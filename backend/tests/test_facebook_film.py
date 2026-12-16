@@ -16,6 +16,56 @@ import facebook_production as production
 import facebook_stories as stories
 
 
+def test_series_cast_keeps_verified_art_after_movie_cleanup(tmp_path,monkeypatch):
+    monkeypatch.setattr(film,'SERIES_REFERENCES',tmp_path/'archived')
+    prior=tmp_path/'facebook_autopilot'/('a'*32)
+    directory=prior/'film_project'
+    directory.mkdir(parents=True)
+    image=directory/'SHOT_001.png'
+    Image.new('RGB',(16,16),'green').save(image)
+    digest=film.sha(image)
+    asset=dict(image=image.name,image_sha256=digest,characters=['CHAR_001','CHAR_002'],
+               visual_quality=dict(result=dict(accepted=True),identity=dict(media_sha256=digest)))
+    editorial=dict(mode='series',series_id='same-series',episode=1,episode_count=2)
+    film.save_series_references(prior,editorial,dict(assets=[asset]))
+    image.unlink()
+    successor=prior.parent/('b'*32)
+    target=successor/'film_project'
+    target.mkdir(parents=True)
+    editorial.update(episode=2,previous_reference_job=prior.name,
+        previous_character_bible=[dict(id=actor) for actor in asset['characters']])
+    references=film.series_references(successor,editorial)
+    assert len(references)==1
+    anchor=film.shot_identity_reference(target,dict(characters=asset['characters']),[],references)
+    assert anchor.parent==target and film.sha(anchor)==digest
+    assert film.series_references(successor,{**editorial,'series_id':'new-series'})==[]
+
+
+def test_rejected_shout_preview_retries_with_a_different_renderable_aperture(tmp_path,monkeypatch):
+    from PIL import ImageDraw
+
+    image=tmp_path/'shot.png'
+    base=Image.new('RGB',(576,1024),'#e6b395')
+    ImageDraw.Draw(base).line([(239,585),(286,592),(342,583)],fill='#76382f',width=3)
+    base.save(image)
+    landmarks=dict(face=[240,160,760,770],mouth=[414,563,597,592])
+    pose=film.facial.SHAPES.index('shout_open')
+    shot=dict(speaker='CHAR_001',delivery='shout',face_poses=[0,pose,pose,0])
+    candidates=[]
+
+    def review(path,*args,**kwargs):
+        candidates.append(film.sha(path))
+        if len(candidates)==1:
+            raise film.visual_quality.VisualQualityRejected(dict(defects=['The opening strains the lip corners.']))
+        return dict(result=dict(accepted=True))
+
+    monkeypatch.setattr(film.visual_quality,'review',review)
+    checked=film.checked_face(tmp_path,image,shot,landmarks,42,'9:16',None)
+    assert len(set(candidates))==2 and checked['aperture_scale']==film.facial.APERTURE_SCALES[1]
+    with Image.open(tmp_path/checked['image']) as audited:
+        assert audited.tobytes()==film.face_preview(image,shot,landmarks,'9:16',checked['aperture_scale']).tobytes()
+
+
 @pytest.fixture
 def film_plan():
     source = stories.plan('film-test', 'reel', 'berbagi buku dengan teman di sekolah', style='moral_anak')

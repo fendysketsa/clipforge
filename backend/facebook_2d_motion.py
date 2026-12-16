@@ -6,7 +6,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 VERSION = 1
 
@@ -71,32 +71,15 @@ def patch_variant(base: Image.Image, variant: Image.Image, boxes: list[list[int]
 
 
 def mouth_cel(base: Image.Image, box: list[int], cel: str) -> Image.Image:
-    """Draw one cel-shaded speaking pose within a located mouth region."""
-    if not isinstance(box,list) or len(box)!=4 or any(type(value) is not int for value in box):
-        raise ValueError('Koordinat mulut tokoh belum terverifikasi.')
-    left, top, right, bottom = box
-    if not (0<=left<right<=1000 and 0<=top<bottom<=1000 and
-            18<=right-left<=250 and 4<=bottom-top<=125 and cel in VARIANTS['speak']):
-        raise ValueError('Area mulut harus kecil dan berada di dalam bingkai tokoh.')
-    base=base.convert('RGB')
-    width,height=base.size
-    x0,y0,x1,y1=round(left*width/1000),round(top*height/1000),round(right*width/1000),round(bottom*height/1000)
-    span=x1-x0
-    x,y=(x0+x1)/2,(y0+y1)/2
-    rx,ry=span*.53,max((y1-y0)*.55,span*(.11 if cel=='mouth_parted' else .23))
-    skin=ImageStat.Stat(base.crop((x0,max(0,y0-round(span*.19)),x1,max(1,y0)))).median
-    interior=tuple(round(value*.36 + warm) for value,warm in zip(skin,(10,1,2)))
-    lower=tuple(round(value*.60 + warm) for value,warm in zip(skin,(16,0,3)))
-    # Supersample only the edited patch so the outline follows the original line work.
-    radius=round(max(rx,ry))+3
-    patch=Image.new('RGBA',(radius*8,radius*8))
-    brush=ImageDraw.Draw(patch)
-    center=radius*4
-    brush.ellipse((center-rx*4,center-ry*4,center+rx*4,center+ry*4),fill=(*interior,255))
-    brush.ellipse((center-rx*2,center+ry*.55,center+rx*2,center+ry*3.5),fill=(*lower,255))
-    patch=patch.resize((radius*2,radius*2),Image.Resampling.LANCZOS)
-    result=base.copy()
-    result.paste(patch,(round(x)-radius,round(y)-radius),patch)
+    """Open the existing lip contour for the requested speaking pose."""
+    from facebook_lip_contour import LipContour
+
+    if cel not in VARIANTS['speak']:
+        raise ValueError('Pose bibir tidak didukung.')
+    result = base.convert('RGB')
+    contour = LipContour(result, box)
+    shape = 'soft' if cel == 'mouth_parted' else 'open'
+    result.paste(contour.patch(shape), contour.region[:2])
     return result
 
 
@@ -158,6 +141,9 @@ def shot_frames(base: Image.Image, variants: list[Image.Image], action: str, fra
         variant = variant.convert('RGB')
         if variant.size != base.size:
             raise ValueError('Varian shot harus berukuran sama dengan dasarnya.')
+        if action == 'speak':
+            cels.append(variant)
+            continue
         difference = ImageChops.difference(base, variant)
         change = difference.convert('L').filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3))
         local_depth = depth * np.clip(np.asarray(change, dtype=np.float32)/32, 0, 1)

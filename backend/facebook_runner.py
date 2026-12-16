@@ -356,6 +356,10 @@ class Runner:
                     if row.get('production_version'):
                         source=folder/'source-plan.json'
                         valid_existing=valid_existing and source.is_file() and meta.get('render_source_sha256')==originals.qc.sha256(source)
+                        if row.get('repaired_scene_ids'):
+                            rendered_plan=meta.get('original_demo') or {}
+                            valid_existing=(valid_existing and rendered_plan.get('repair_attempted') is True
+                                and rendered_plan.get('repaired_scene_ids')==row['repaired_scene_ids'])
                 except (OSError,ValueError):pass
             if not valid_existing:
                 if row.get('production_version')==production.VERSION:
@@ -364,7 +368,9 @@ class Runner:
                     originals.film.require_provider()
                 source_plan=row.get('authored_plan')
                 if not source_plan:
-                    with data.lock:previous=[r['script_sha256'] for r in data.data['autopilot_runs'].values() if r.get('script_sha256')]
+                    with data.lock:
+                        history=list(data.data['autopilot_runs'].values())
+                    previous=[r['script_sha256'] for r in history if r.get('script_sha256')]
                     draft=originals.plan(row['content_seed'],row['kind'],
                         topic=row.get('topic'),series=row.get('series','digital'),
                         custom_topic=row.get('custom_topic'),style=row.get('style'))
@@ -372,7 +378,7 @@ class Runner:
                     if row.get('storytelling'):draft['storytelling']=row['storytelling']
                     source_plan=originals.author(draft,
                         previous,**({'production_version':row['production_version']} if row.get('production_version') else {}),
-                        **(dict(progress=progress) if row.get('storytelling') else {}))
+                        **(dict(progress=progress,story_history=history) if row.get('storytelling') else {}))
                     with data.lock:history=list(data.data['autopilot_runs'].values())
                     fiction.validate_plan(source_plan,history)
                     self.update(key,authored_plan=source_plan,script_sha256=source_plan['script_sha256'],title=source_plan['title'])
@@ -402,10 +408,10 @@ class Runner:
             if decision.get('decision')=='REPAIR_ONCE' and not row.get('repair_attempted'):
                 instructions=' '.join(decision.get('repair_instructions',[])).casefold()
                 if sidecar.get('original_demo',{}).get('production') and record.get('scene_repairs'):
-                    self.update(key,repair_attempted=True,repair_instructions=decision['repair_instructions'])
                     source_plan=production.repair(json.loads((folder/'source-plan.json').read_text()),
                          record['scene_repairs'],decision['repair_instructions'],originals.director_config())
-                    self.update(key,authored_plan=source_plan,repaired_scene_ids=source_plan['repaired_scene_ids'])
+                    self.update(key,repair_attempted=True,repair_instructions=decision['repair_instructions'],
+                                authored_plan=source_plan,repaired_scene_ids=source_plan['repaired_scene_ids'])
                     media=originals.render(source_plan,folder,progress)
                     clip=clip.model_copy(update={'size_bytes':media.stat().st_size})
                     api.set_job(job_id,status='completed',clips=[clip],progress_percent=100,finished_at=now())

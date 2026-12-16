@@ -1,7 +1,11 @@
-from PIL import Image
+from PIL import Image, ImageDraw
 import numpy as np
 import pytest
+import wave
 import facebook_2d_motion as motion
+import facebook_shot_motion as shot_motion
+import facebook_dialogue_motion as face
+from facebook_lip_contour import LipContour
 
 
 def shot(color, size=(64, 96), dot=None):
@@ -72,6 +76,7 @@ def test_blink_switches_eyelid_cels_without_double_exposure():
 def test_speaking_cels_only_advance_inside_the_penuturs_audio_windows():
     neutral=Image.new('RGB',(100,100),'#e8bd99')
     box=[390,510,610,605]
+    ImageDraw.Draw(neutral).line([(39,55),(47,57),(55,57),(60,55)],fill='#703e36',width=2)
     parted=motion.mouth_cel(neutral,box,'mouth_parted')
     opened=motion.mouth_cel(neutral,box,'mouth_open')
     assert opened.getpixel((2,2))==neutral.getpixel((2,2))
@@ -87,6 +92,102 @@ def test_rejects_mismatched_sizes_and_too_few_frames():
         motion.compose(Image.new('RGB', (10, 10)), Image.new('RGB', (20, 10)), 4)
     with pytest.raises(ValueError):
         motion.compose(Image.new('RGB', (10, 10)), Image.new('RGB', (10, 10)), 1)
+
+
+def test_motion_tracks_move_each_subject_and_keep_the_rest_anchored():
+    base=Image.new('RGB',(160,160),'#112831')
+    base.paste('white',(25,40,48,78))
+    base.paste('#e7b85d',(108,80,140,105))
+    tracks=[dict(subject=actor,mode='lean',direction=direction) for actor,direction in
+            (('CHAR_001','down'),('CHAR_002','right'))]
+    regions=[dict(subject='CHAR_001',box=[80,150,385,580]),
+             dict(subject='CHAR_002',box=[580,400,975,770])]
+    warp=shot_motion.RasterMotion(base.size,tracks,regions)
+    assert warp.frame(base,0).tobytes()==base.tobytes()
+    assert warp.frame(base,.24).getpixel((80,100))==base.getpixel((80,100))
+    assert all(value>.005 for value in warp.measure(base).values())
+    with pytest.raises(ValueError,match='perubahan gerak'):
+        warp.measure(Image.new('RGB',base.size,'gray'))
+
+
+def test_word_aligned_mouth_shapes_respect_audio_pauses_and_narrator(tmp_path):
+    path=tmp_path/'voice.wav'
+    rate=48000
+    pcm=np.zeros(3*rate,dtype=np.int16)
+    boundaries=[(.1,.7,'papa'),(.9,1.4,'bibir'),(1.6,1.9,'kue')]
+    for start,end,_ in boundaries:
+        a,b=round(start*rate),round(end*rate)
+        pcm[a:b]=(2400*np.sin(np.arange(b-a)*2*np.pi*190/rate)).astype(np.int16)
+    with wave.open(str(path),'wb') as stream:
+        stream.setparams((1,2,rate,0,'NONE','not compressed'))
+        stream.writeframes(pcm.tobytes())
+    plan=dict(dialogue_timing=[dict(speaker='CHAR_001',start=0,end=2.5,
+        words=[dict(start=a,end=b,text=text) for a,b,text in boundaries]),dict(speaker='NARRATOR',start=2.5,end=3)])
+    face.bind_audio_motion(plan,path,30)
+    speaking,narrator=plan['dialogue_timing']
+    poses=speaking['face_poses']
+    assert len(poses)==75 and poses[24]==0 and poses[48-1]==0 and poses[-1]==0
+    assert {'closed','open','wide','round'}<={face.SHAPES[pose] for pose in poses}
+    assert 'face_poses' not in narrator
+
+
+def test_shout_uses_wider_voiced_vowels_and_keeps_closures_and_pauses(tmp_path):
+    path=tmp_path/'dialogue.wav'
+    rate=48000
+    pcm=np.zeros(rate*2,dtype=np.int16)
+    phrase=(2600*np.sin(np.arange(rate//2)*2*np.pi*190/rate)).astype(np.int16)
+    for second in range(2):
+        pcm[second*rate+4800:second*rate+28800]=phrase
+    with wave.open(str(path),'wb') as stream:
+        stream.setparams((1,2,rate,0,'NONE','not compressed'))
+        stream.writeframes(pcm.tobytes())
+    turns=[dict(speaker='CHAR_001',start=i,end=i+1,delivery=delivery,
+                words=[dict(start=i+.1,end=i+.6,text='bahaya')]) for i,delivery in enumerate(('neutral','shout'))]
+    face.bind_audio_motion(dict(dialogue_timing=turns),path,30)
+    neutral,loud=([face.SHAPES[pose] for pose in turn['face_poses']] for turn in turns)
+    assert 'open' in neutral and 'shout_open' in loud
+    assert neutral[-10:]==loud[-10:]==['rest']*10
+    assert [i for i,pose in enumerate(neutral) if pose=='closed']==[i for i,pose in enumerate(loud) if pose=='closed']
+
+
+def test_face_motion_only_changes_the_speaker_region():
+    base=Image.new('RGB',(160,160),'#e8bd99')
+    base.paste('#29232b',(13,52,53,57))
+    base.paste('#29232b',(100,55,141,59))
+    landmarks=dict(face=[35,190,435,685],mouth=[122,435,346,502])
+    ImageDraw.Draw(base).line([(20,73),(37,76),(54,73)],fill='#703e36',width=2)
+    motion=face.FaceMotion(base,landmarks,'worried')
+    wide=motion.frame(base,face.SHAPES.index('wide'),8)
+    rounded=motion.frame(base,face.SHAPES.index('round'),8)
+    assert motion.frame(base,0,8) is base
+    assert wide.tobytes()!=rounded.tobytes()
+    assert wide.crop((80,0,160,160)).tobytes()==base.crop((80,0,160,160)).tobytes()
+
+
+def test_side_view_uses_sloped_lip_line_and_preserves_the_face_outline():
+    base=Image.new('RGB',(240,160),'#e8bd99')
+    draw=ImageDraw.Draw(base)
+    draw.polygon([(0,0),(28,0),(48,160),(0,160)],fill='#53614c')
+    draw.line([(28,0),(48,160)],fill='#291b18',width=2)
+    draw.line([(36,57),(53,60),(75,64),(90,66)],fill='#824637',width=2)
+    contour=LipContour(base,[150,331,379,450])
+    expected=np.interp(np.arange(36,91),[36,53,75,90],[57,60,64,66])
+    assert np.max(np.abs(contour.seam-expected))<3
+    after=base.copy()
+    after.paste(contour.patch('open'),contour.region[:2])
+    pixels=np.asarray(base)
+    silhouette=np.all(pixels==[41,27,24],axis=-1)
+    assert np.array_equal(np.asarray(after)[silhouette],pixels[silhouette])
+    x=66
+    dark=np.flatnonzero(np.asarray(after)[52:78,x,0]<150)
+    assert len(dark)>=5 and np.all(np.diff(dark)==1)
+    assert after.getpixel((90,66))==base.getpixel((90,66))
+
+
+def test_lip_animation_rejects_a_crop_without_a_visible_lip_line():
+    blank=Image.new('RGB',(100,100),'#e8bd99')
+    with pytest.raises(ValueError,match='Garis bibir asli'):
+        LipContour(blank,[390,510,610,605])
 
 
 def test_write_frames_creates_numbered_pngs(tmp_path):

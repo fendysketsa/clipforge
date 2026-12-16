@@ -82,9 +82,10 @@ def test_animated_story_reservation_uses_the_selected_engine(runner):
     assert selected==dict(production_version=1,storytelling=None)
     assert store.data['autopilot']['series']=='topik'
     store.data['autopilot']=policy.config(dict(enabled=True,render_style='cinematic_3d'))
-    assert worker.story_settings('reel',dict(genre='horror'))['storytelling']['target_seconds']==120
+    storytelling=worker.story_settings('reel',dict(genre='horror'))['storytelling']
+    assert storytelling['target_seconds']==60 and storytelling['shot_seconds']==10
     store.data['autopilot']=policy.config(dict(enabled=True,render_style='cinematic_3d',long_story_enabled=False))
-    assert worker.story_settings('reel',dict(genre='horror'))==dict(production_version=2,storytelling=None)
+    assert worker.story_settings('reel',dict(genre='horror'))==dict(production_version=2,storytelling=storytelling)
 
 
 def test_cinematic_readiness_is_checked_before_authoring(runner,monkeypatch):

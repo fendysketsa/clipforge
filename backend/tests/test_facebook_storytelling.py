@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+from types import SimpleNamespace
+import wave
 
 import pytest
 
@@ -48,7 +50,7 @@ def long_plan(film_plan):
 @pytest.fixture
 def minute_plan(long_plan):
     plan=deepcopy(long_plan)
-    plan['storytelling']=story.profile('reel',plan['editorial'])
+    plan['storytelling']=deepcopy(story.PROFILE)
     scenes=plan['production']['scenes'][:5]
     plan['production'].update(scenes=scenes,motion_kind=film.MOTION_KIND)
     start=0
@@ -109,6 +111,40 @@ def test_group_coverage_and_two_speakers_follow_measured_turns(dialogue_plan):
     assert all(term in prompt for term in ('Exactly 3 characters','Raka at frame center','Mira at frame right'))
     assert screenplay.caption_segments(dialogue_plan,labels=True)[4].text.startswith('Raka: ')
     assert not screenplay.caption_segments(dialogue_plan,labels=False)[4].text.startswith('Raka: ')
+
+
+@pytest.mark.parametrize('count',[6,7])
+def test_fixed_shots_have_300_frames_and_each_visible_actor_has_a_track(dialogue_plan,count):
+    plan=deepcopy(dialogue_plan)
+    plan['storytelling']=story.profile('reel',plan['editorial'],count)
+    plan['stages']=plan['stages'][:3]
+    plan['production']['scenes']=scenes=plan['production']['scenes'][:3]
+    if count==7:
+        last=scenes[-1]
+        new=deepcopy(last['shots'][-1]);new['dialogue_turn']=3
+        last['shots'].append(new)
+        last['dialogue_turns'].append(dict(speaker='CHAR_003',addressee='CHAR_001',
+            text='Kalau semuanya sudah mendengar petunjuk itu, mari kita buka pintu bersama dan periksa hasilnya.'))
+        last['narration']=screenplay.spoken_text(last)
+        plan['stages'][-1]['text']=last['narration']
+    cursor=0
+    for stage,scene in zip(plan['stages'],scenes):
+        stop=cursor+10*len(scene['shots'])
+        stage.update(start=cursor,end=stop)
+        cursor=stop
+        for shot in scene['shots']:
+            shot['motion_tracks']=[dict(subject=actor,detail='Face and upper shoulders',mode='lean',direction='left')
+                                   for actor in shot['characters']]
+    plan['dialogue_timing']=[dict(turn,start=i*10,end=(i+1)*10,speech_windows=[[i*10+.2,i*10+7]])
+        for i,turn in enumerate(screenplay.spoken_stages(plan['production']))]
+    shots=film.timeline(plan,count*10)
+    assert len(shots)==count and shots[-1]['end_frame']==count*300
+    assert all(shot['end_frame']-shot['start_frame']==300 for shot in shots)
+    assert len(shots[4]['motion_tracks'])==3
+    scene3=scenes[-1]
+    scene3['shots'][0]['motion_tracks'].pop()
+    with pytest.raises(ValueError,match='setiap tokoh'):
+        film.timeline(plan,count*10)
 
 
 @pytest.mark.parametrize('fault',['missing_actor','missing_action','hidden_speaker','wrong_turn','same_voice','wrong_gender','wrong_time'])
@@ -226,6 +262,96 @@ def test_author_locks_narrative_before_two_small_visual_batches(fixture,batch_si
     assert result['production']['motion_kind']==film.MOTION_KIND
 
 
+def test_local_editor_repairs_shout_and_preserves_the_cast(dialogue_plan,monkeypatch):
+    editor=film.story_editor
+    script=dialogue_plan['production']
+    original=deepcopy(script)
+    scene=script['scenes'][0]
+    index=next(i for i,turn in enumerate(scene['dialogue_turns'],1) if turn['speaker']!=screenplay.NARRATOR)
+    requested=dict(scene_id=scene['scene_id'],turn=index)
+    calls=[]
+
+    def model(system,data,schema):
+        calls.append(data)
+        return dict(checks={name:True for name in editor.CHECKS},note='Penutur memperingatkan temannya dari jauh.',
+                    turns=[],states=[],beats={},shouts=[requested]),'local-digest'
+
+    def validate(replacement):
+        for item in replacement['scenes']:
+            item['narration']=screenplay.spoken_text(item)
+        screenplay.validate_script(replacement)
+
+    monkeypatch.setattr(editor,'local_reply',model)
+    history=[dict(premise='Sebelumnya tokoh salah membawa kotak kue.')]
+    result=editor.polish(script,dialogue_plan['editorial'],history,validate,None)
+    after=result['scenes'][0]['dialogue_turns'][index-1]
+    before=original['scenes'][0]['dialogue_turns'][index-1]
+    assert after=={**before,'delivery':'shout'}
+    assert result['characters']==original['characters'] and script==original
+    assert len(calls)==2 and calls[1]['recheck'] and calls[0]['previous_stories']==history
+    records=result['editorial_review']['reviews']
+    assert not records[0]['checks']['delivery'] and records[1]['checks']['delivery']
+
+
+def test_editor_holds_a_repeated_reveal_and_payoff_even_when_model_marks_pass(dialogue_plan,monkeypatch):
+    editor=film.story_editor
+    script=dialogue_plan['production']
+    repeat=dict(premise='Premis sebelumnya',reveal=script['narrative']['reveal'],
+                payoff=script['narrative']['meaningful_payoff'])
+    monkeypatch.setattr(editor,'local_reply',lambda *args: (dict(
+        checks={name:True for name in editor.CHECKS},note='Naskah lengkap.',
+        turns=[],states=[],beats={},shouts=[]),'local-digest'))
+    result,_=editor.review(script,dialogue_plan['editorial'],[repeat],recheck=False)
+    assert not result['checks']['novelty'] and 'Premis sebelumnya' in result['note']
+
+
+def test_new_reel_runs_local_editor_before_authoring_its_six_shots(dialogue_plan,monkeypatch):
+    import llm
+
+    plan=deepcopy(dialogue_plan)
+    plan['storytelling']=story.profile('reel',plan['editorial'])
+    scenes=plan['production']['scenes'][:3]
+    plan['production']['scenes']=scenes
+    raw={key:deepcopy(plan[key]) for key in ('title','caption','production')}
+    storyboard=[]
+    for scene in raw['production']['scenes']:
+        shots=scene.pop('shots')
+        for shot in shots:
+            shot['motion_tracks']=[dict(subject=actor,detail='Head and shoulders',mode='lean',direction='left')
+                                   for actor in shot['characters']]
+            shot['performance']=dict(objective='Reveal the clue.',emotion='Careful.',action='Turn toward the clue.',
+                initial_pose='Looking forward.',final_pose='Looking at the clue.',object_interaction='Hold the lamp steadily.',
+                environment_motion='Curtain moves softly.',lighting='Warm practical lamp, fixed exposure.',
+                sound_effects='none',transition='cut')
+        storyboard.append(dict(scene_id=scene['scene_id'],shots=shots))
+    events=[]
+    replies=iter([raw,dict(scenes=storyboard)])
+
+    def write(_config,messages,**kwargs):
+        user=json.loads(messages[1]['content'])
+        if 'scenes' in user:
+            assert user['scenes'][0]['dialogue_turns'][1]['delivery']=='shout'
+            events.append('storyboard')
+        else:
+            events.append('draft')
+        return json.dumps(next(replies))
+
+    def polish(contract,editorial,history,validate,progress):
+        events.append('local_editor')
+        assert history[0]['premise']=='Cerita sebelumnya berbeda.'
+        contract['scenes'][0]['dialogue_turns'][1]['delivery']='shout'
+        validate(contract)
+        return contract
+
+    history=[dict(editorial=dict(premise='Cerita sebelumnya berbeda.',genre='comedy'),
+                  authored_plan=deepcopy(dialogue_plan))]
+    monkeypatch.setattr(llm,'chat_completion',write)
+    monkeypatch.setattr(film.story_editor,'polish',polish)
+    result=film.author(plan,[],dict(base_url='http://configured',model='writer'),history=history)
+    assert events==['draft','local_editor','storyboard']
+    assert sum(len(scene['shots']) for scene in result['production']['scenes'])==6
+
+
 @pytest.mark.parametrize('target',[60,120])
 @pytest.mark.parametrize('seconds',[30,80,150,300,float('nan')])
 def test_unnatural_audio_speed_cannot_fake_a_duration(seconds,target):
@@ -252,6 +378,21 @@ def test_measured_audio_clock_and_all_subtitles_are_retimed_together(tmp_path,pr
     assert stages[-1]['end']==length
     assert target-1<cues[-1].end<=length
     assert all(a.end<=b.start for a,b in zip(cues,cues[1:]))
+
+
+def test_fixed_shot_audio_keeps_dialogue_inside_its_own_slot(tmp_path):
+    sources=[]
+    for index in range(2):
+        path=tmp_path/f'voice_{index}.wav'
+        with wave.open(str(path),'wb') as track:
+            track.setparams((1,2,48000,0,'NONE','not compressed'))
+            track.writeframes(bytes(3*48000*2))
+        sources.append(path)
+    stages=[dict(start=0.,end=3.),dict(start=3.,end=6.)]
+    cues=[SimpleNamespace(turn_index=i,start=i*3+.5,end=i*3+2.5) for i in range(2)]
+    path,rows,length=originals.fixed_shot_voice(stages,sources,cues,tmp_path,10)
+    assert length==20 and originals.duration(path)==20
+    assert [(cue.start,cue.end) for cue in rows]==[(.5,2.5),(10.5,12.5)]
 
 
 def test_cached_upload_approval_cannot_omit_new_narrative_checks(long_plan,tmp_path,monkeypatch):
@@ -285,8 +426,9 @@ def test_new_schedule_uses_minute_story_when_two_minute_opt_in_is_disabled(tmp_p
     store=Store(tmp_path/'facebook_workspace.json')
     store.data['autopilot']=dict(long_story_enabled=False,render_style='cinematic_3d')
     worker=Runner(None,lambda:store,session_check=None,enqueue=None,retry=None)
-    assert worker.story_settings('reel',dict(genre='comedy'))['storytelling']==story.PROFILE
-    assert all(worker.story_settings('reel',entry['editorial'])['storytelling']==story.PROFILE
+    assert worker.story_settings('reel',dict(genre='comedy'))['storytelling']==story.DEFAULT_PROFILE
+    assert worker.story_settings('reel',dict(genre='comedy'),shot_count=7)['storytelling']==story.FIXED_PROFILES[7]
+    assert all(worker.story_settings('reel',entry['editorial'])['storytelling']==story.DEFAULT_PROFILE
                for entry in catalogue.catalogue())
     assert worker.story_settings('story',dict(genre='comedy'))['storytelling'] is None
 

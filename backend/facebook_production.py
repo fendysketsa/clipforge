@@ -68,7 +68,7 @@ def capabilities():
                 motion_direction_version=DIRECTION_VERSION, parallax_layers=False,
                 scene_cache=True, max_scene_repairs=1, categories=list(CATEGORIES),
                 optional_background_provider='cloudflare_flux',
-                full_3d=False, generated_raster_keyframes=True, lip_sync=False,
+                full_3d=False, generated_raster_keyframes=True, lip_sync=True,
                 unsupported_topic_action='choose_another_before_production',
                 legacy_renderer=dict(engine='motlab',contract_version=VERSION,parallax_layers=True),
                 default_production_version=CURRENT_VERSION, default_story_engine=film_capabilities())

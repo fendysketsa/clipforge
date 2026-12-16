@@ -208,7 +208,7 @@ def script_identity(plan):
     return hashlib.sha256(re.sub(r'\W+',' ',text).strip().encode()).hexdigest()
 
 
-def author(source_plan,previous=(),*,production_version=None,progress=None):
+def author(source_plan,previous=(),*,production_version=None,progress=None,story_history=()):
     """Author new narration grounded in the executable demonstration, then QC it.
 
     The finite source catalog is not an endless carousel of identical scripts.
@@ -220,7 +220,8 @@ def author(source_plan,previous=(),*,production_version=None,progress=None):
             raise ValueError('Versi engine produksi Facebook tidak didukung.')
         try:
             if production_version == film.VERSION:
-                return film.author(source_plan, previous, director_config(),**(dict(progress=progress) if progress else {}))
+                return film.author(source_plan, previous, director_config(),
+                    **(dict(progress=progress) if progress else {}), **(dict(history=story_history) if story_history else {}))
             return production.author(source_plan,previous,director_config())
         except HTTPError as exc:
             if exc.code==422:
@@ -348,7 +349,7 @@ def fixed_shot_voice(stages,audio,rows,folder,seconds):
 
 
 def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
-          min_seconds=26,max_seconds=55,target_seconds=None,shot_seconds=None):
+          min_seconds=26,max_seconds=55,target_seconds=None,shot_seconds=None,word_timing=False):
     from deployment_runtime import write_json
     rows=[];audio=[];cursor=0.0
     for i,stage in enumerate(stages):
@@ -357,6 +358,9 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
         receipt=folder/f'voice_{i}.json'
         speaker_voice=stage.get('voice',voice_name)
         identity=dict(text=stage['text'],voice=speaker_voice,rate=rate,provider='edge_tts')
+        if word_timing:identity['boundary']='word'
+        delivery=stage.get('delivery','neutral')
+        if word_timing and delivery=='shout':identity['prosody']='shout_v1'
         reuse=False
         try:
             cached=json.loads(receipt.read_text())
@@ -368,9 +372,11 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
             progress(12+i*28/len(stages),'voice',f'Membuat narasi asli {i+1}/{len(stages)}')
             for _attempt in range(3):
                 try:
-                    subprocess.run([sys.executable,'-m','edge_tts','--voice',speaker_voice,'--rate='+rate,
-                        '--text',stage['text'],'--write-media',str(path),'--write-subtitles',str(subtitle)],
-                        check=True,capture_output=True,timeout=150)
+                    command=([sys.executable,str(Path(__file__).with_name('facebook_dialogue_motion.py')),
+                              stage['text'],speaker_voice,rate,str(path),str(subtitle),delivery] if word_timing else
+                              [sys.executable,'-m','edge_tts','--voice',speaker_voice,'--rate='+rate,
+                               '--text',stage['text'],'--write-media',str(path),'--write-subtitles',str(subtitle)])
+                    subprocess.run(command,check=True,capture_output=True,timeout=150)
                     break
                 except subprocess.CalledProcessError:
                     if _attempt == 2:
@@ -839,7 +845,11 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
                 '-t',str(span),'-vn','-ar','16000','-ac','1','-c:a','pcm_s16le','-f','wav','-'],timeout=30)
             samples.append(dict(start_seconds=t,duration_seconds=span,data=base64.b64encode(output).decode()))
         film_motion_kind = (sidecar.get('renderer') or {}).get('motion_kind') if plan.get('render_engine') == film.ENGINE else None
-        evidence=dict(target_platform='facebook',original_demo=True,job=context,plan=plan,
+        review_plan=plan
+        if plan.get('dialogue_timing'):
+            review_plan={**plan,'dialogue_timing':[{key:value for key,value in turn.items() if key!='face_poses'}
+                                                   for turn in plan['dialogue_timing']]}
+        evidence=dict(target_platform='facebook',original_demo=True,job=context,plan=review_plan,
             production_contract=plan.get('production'),
             media={'duration_seconds':length},output_subtitles=subtitles,audio_samples=samples,
             storytelling=profile,
@@ -855,7 +865,8 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
                 'Original script and animated demonstration; labelled simulation with synthetic narration.')
         if screenplay.enabled(plan.get('production') or {}):
             evidence['shot_timing']=[{key:asset[key] for key in ('scene_id','shot_id','speaker','dialogue_turn',
-                'start_frame','end_frame','angle','blocking')} for asset in sidecar['renderer']['assets']]
+                'start_frame','end_frame','angle','blocking','motion_tracks','motion_regions','delivery') if key in asset}
+                for asset in sidecar['renderer']['assets']]
         phase='provider'
         config=provider_config()
         if config['audio_review_mode']=='local_whisper' and reviewer is None:

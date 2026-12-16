@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 import math
 from types import SimpleNamespace
+import facebook_dialogue_motion as facial
 
 VERSION = 1
 NARRATOR = 'NARRATOR'
@@ -71,6 +72,8 @@ def validate_script(contract, previous_cast=()):
                 raise ValueError('Giliran dialog belum valid.')
             speaker, listener = turn.get('speaker'), turn.get('addressee')
             text(turn.get('text'), 2, 240)
+            if turn.get('delivery','neutral') not in facial.EMOTIONS:
+                raise ValueError('Mimik dialog belum sesuai pilihan ekspresi.')
             if 'addressee' not in turn:
                 raise ValueError('Isi lawan bicara atau null secara eksplisit.')
             if speaker == NARRATOR:
@@ -134,20 +137,24 @@ def spoken_stages(contract):
     voices = {actor['id']: actor['voice'] for actor in contract['characters']}
     voices[NARRATOR] = NARRATOR_VOICE
     return [dict(scene_id=scene['scene_id'], speaker=turn['speaker'], addressee=turn['addressee'],
-                 text=turn['text'], voice=voices[turn['speaker']])
+                 text=turn['text'], voice=voices[turn['speaker']],
+                 **({'delivery':turn['delivery']} if 'delivery' in turn else {}))
             for scene in contract['scenes'] for turn in scene['dialogue_turns']]
 
 
-def bind_timing(plan, spoken, cues):
+def bind_timing(plan, spoken, cues, *, word_timing=False):
     timings = []
     for index, turn in enumerate(spoken):
         windows=[]
+        words=[]
         last=turn['start']
         for cue in cues:
             if cue.turn_index == index and min(turn['end'],cue.end)>max(last,cue.start):
                 windows.append([max(last,cue.start),min(turn['end'],cue.end)])
                 last=windows[-1][1]
-        timings.append({**turn, 'speech_windows':windows})
+                if word_timing:
+                    words.append(dict(start=windows[-1][0],end=windows[-1][1],text=cue.text))
+        timings.append({**turn, 'speech_windows':windows, **({'words':words} if word_timing else {})})
     for stage, scene in zip(plan['stages'],plan['production']['scenes']):
         turns = [turn for turn in timings if turn['scene_id'] == scene['scene_id']]
         stage.update(start=turns[0]['start'],end=turns[-1]['end'])
@@ -178,6 +185,13 @@ def timed_turns(plan):
                     or not last-.001<=window[0]<window[1]<=end+.001):
                 raise ValueError('Waktu ucapan berada di luar shot penutur.')
             last=window[1]
+        if 'words' in turn:
+            words=turn['words']
+            if (not isinstance(words,list) or len(words)!=len(windows) or any(
+                    not isinstance(word,dict) or [word.get('start'),word.get('end')]!=window
+                    or not isinstance(word.get('text'),str) or not word['text'].strip()
+                    for word,window in zip(words,windows))):
+                raise ValueError('Timing kata tidak cocok dengan audio giliran dialog.')
     return timings
 
 
@@ -202,7 +216,8 @@ def shot_script(plan, shots):
         for actor in shot['blocking']:
             lines.append(f"{names[actor['character']]} ({actor['position']}) — {actor['action']}")
         listener=f" → {names[turn['addressee']]}" if turn['addressee'] else ''
-        lines.append(f"{names[turn['speaker']]}{listener}: {turn['text']}")
+        delivery=f" ({turn['delivery']})" if turn.get('delivery','neutral')!='neutral' else ''
+        lines.append(f"{names[turn['speaker']]}{listener}{delivery}: {turn['text']}")
     return '\n'.join(lines)+'\n'
 
 

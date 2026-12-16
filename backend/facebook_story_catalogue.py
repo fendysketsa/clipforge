@@ -1,5 +1,6 @@
 """Original fiction briefs and durable variety rules for Facebook's scheduled lane."""
 from copy import deepcopy
+from collections import Counter
 from difflib import SequenceMatcher
 import hashlib
 import json
@@ -178,6 +179,9 @@ def available_briefs(history):
                                               or history_brief(prior))
             e['previous_character_bible'] = (authored.get('production') or {}).get('characters') or []
             e['previous_post_url'] = prior['video_url']
+            job_id = prior.get('job_id')
+            if isinstance(job_id,str) and re.fullmatch(r'[0-9a-f]{32}',job_id):
+                e['previous_reference_job'] = job_id
         available.append(row)
     return available
 
@@ -202,11 +206,14 @@ def choose(seed, history=(), config=None):
     available = available_briefs(history)
     if not available:
         return generate(seed, history, config)
-    recent_genres = [(r.get('editorial') or {}).get('genre') for r in history[-1:]]
+    recent_genres = [(r.get('editorial') or {}).get('genre') for r in history[-6:]]
     recent_series = [(r.get('editorial') or {}).get('series_id') for r in history[-2:]]
-    varied = [r for r in available if r['editorial']['genre'] not in recent_genres
+    varied = [r for r in available if r['editorial']['genre'] not in recent_genres[-1:]
               and (r['editorial'].get('series_id') is None or r['editorial']['series_id'] not in recent_series)]
     pool = varied or available
+    counts=Counter(recent_genres)
+    least_used=min(counts[r['editorial']['genre']] for r in pool)
+    pool=[r for r in pool if counts[r['editorial']['genre']]==least_used]
     index = int(hashlib.sha256((seed + ':fiction-variety-v1').encode()).hexdigest()[:12], 16) % len(pool)
     return deepcopy(pool[index])
 
@@ -273,7 +280,8 @@ def validate_plan(plan, history=()):
         for actor in e.get('previous_character_bible', []):
             found=current.get(actor['id']) or {}
             if (found.get('name') != actor.get('name') or found.get('appearance') != actor.get('appearance')
-                    or (actor.get('gender') and found.get('gender') != actor.get('gender'))):
+                    or (actor.get('gender') and found.get('gender') != actor.get('gender'))
+                    or (actor.get('voice') and found.get('voice') != actor.get('voice'))):
                 raise ValueError('Identitas, gender atau tampilan tokoh seri berubah dari episode sebelumnya.')
     script = ' '.join(str(s.get('text') or '') for s in plan.get('stages', []))
     for row in history:
