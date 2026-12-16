@@ -57,7 +57,10 @@ def test_comment_plan_viral_shorts_and_seo_respect_guards():
     assert shorts['format'] == 'short' and shorts['max_seconds'] == 55
     assert yt_skills.run('yt-seo', {'topic': 'belajar sejarah dengan cerita'})['keywords']
     plan = yt_skills.run('yt-plan', {})
-    assert plan['catch_up'] is False and plan['quota']['weekly_posts'] == 13
+    import facebook_autopilot as policy
+    # Three to five Reels per day (FACEBOOK_REEL_TIMES), so the weekly quota
+    # follows the configured schedule instead of a fixed number.
+    assert plan['catch_up'] is False and plan['quota']['weekly_posts'] == 7 * len(policy.REEL_TIMES)
 
 
 @pytest.mark.parametrize('skill_id,payload', [
