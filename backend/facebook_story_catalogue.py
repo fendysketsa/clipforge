@@ -272,8 +272,9 @@ def validate_plan(plan, history=()):
         current={a.get('id'): a for a in (plan.get('production') or {}).get('characters', [])}
         for actor in e.get('previous_character_bible', []):
             found=current.get(actor['id']) or {}
-            if found.get('name') != actor.get('name') or found.get('appearance') != actor.get('appearance'):
-                raise ValueError('Identitas atau tampilan tokoh seri berubah dari episode sebelumnya.')
+            if (found.get('name') != actor.get('name') or found.get('appearance') != actor.get('appearance')
+                    or (actor.get('gender') and found.get('gender') != actor.get('gender'))):
+                raise ValueError('Identitas, gender atau tampilan tokoh seri berubah dari episode sebelumnya.')
     script = ' '.join(str(s.get('text') or '') for s in plan.get('stages', []))
     for row in history:
         other = row.get('authored_plan') or {}
@@ -296,6 +297,7 @@ def title_and_caption(plan):
             plan['title'] = prefix + plan['title'][:80-len(prefix)]
     # The premise is reviewed Indonesian data. A model's English caption or
     # generic engagement copy must not leak into the public story description.
-    # No call-to-action here: public_caption drops any line with words such as
-    # "ikuti", "like" or "komentar", which would empty the caption and block upload.
-    plan['caption'] = 'Cerita fiksi orisinal. ' + str(e['premise'])[:198]
+    # No call-to-action or fiction-disclaimer prefix here: public_caption drops
+    # lines with words such as "ikuti", "like" or "komentar", and the operator
+    # wants the story written plainly instead of an "original fiction" label.
+    plan['caption'] = str(e['premise'])[:198]

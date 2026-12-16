@@ -39,6 +39,16 @@ def film_plan():
     return film.assemble(source,raw)
 
 
+def test_character_gender_is_validated_and_used_in_shot_prompt(film_plan):
+    plan=deepcopy(film_plan)
+    plan['production']['characters'][0]['gender']='female'
+    film.validate(plan['production'],plan)
+    prompt=film.shot_prompt(plan['production'],plan['production']['scenes'][0]['shots'][0],'9:16')
+    assert 'Raka (female)' in prompt
+    plan['production']['characters'][0]['gender']='woman'
+    with pytest.raises(ValueError):film.validate(plan['production'],plan)
+
+
 def test_new_contract_does_not_migrate_existing_vectors(film_plan):
     assert film_plan['render_engine'] == film.ENGINE
     assert 'motion_version' not in film_plan and 'creative_policy' not in film_plan

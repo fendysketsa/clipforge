@@ -10,6 +10,15 @@ NARRATOR = 'NARRATOR'
 NARRATOR_VOICE = 'id-ID-ArdiNeural'
 CAST_VOICES = ('id-ID-GadisNeural', 'jv-ID-DimasNeural', 'jv-ID-SitiNeural',
                'su-ID-JajangNeural', 'su-ID-TutiNeural')
+VOICE_GENDERS = {'id-ID-GadisNeural': 'female', 'jv-ID-DimasNeural': 'male',
+                 'jv-ID-SitiNeural': 'female', 'su-ID-JajangNeural': 'male',
+                 'su-ID-TutiNeural': 'female', NARRATOR_VOICE: 'male'}
+
+
+def voice_gender(voice):
+    return VOICE_GENDERS.get(voice, 'neutral')
+
+
 ANGLES = ('eye_level', 'high_angle', 'low_angle', 'profile', 'over_shoulder')
 POSITIONS = ('left', 'center_left', 'center', 'center_right', 'right')
 QC_CHECKS = ('cast_coverage', 'readable_blocking', 'dialogue_attribution')
@@ -36,6 +45,12 @@ def validate_script(contract, previous_cast=()):
     voices = [actor.get('voice') for actor in cast]
     if any(voice not in CAST_VOICES for voice in voices) or len(set(voices)) != len(voices):
         raise ValueError('Setiap tokoh membutuhkan suara neural yang berbeda dan konsisten.')
+    for actor in cast:
+        gender = str(actor.get('gender') or '').casefold()
+        if gender and gender not in ('female', 'male', 'neutral'):
+            raise ValueError('Gender tokoh harus female, male atau neutral.')
+        if gender in ('female', 'male') and voice_gender(actor['voice']) != gender:
+            raise ValueError('Suara tokoh tidak cocok dengan gender pada Character Bible.')
     if len({text(actor.get('name'), 2, 30).casefold() for actor in cast}) != len(cast):
         raise ValueError('Nama penutur pada subtitle harus berbeda.')
     for actor in previous_cast:

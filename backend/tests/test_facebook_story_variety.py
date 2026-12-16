@@ -90,13 +90,14 @@ def test_generated_premise_cannot_revive_retired_or_repeated_or_unsourced_topics
     with pytest.raises(ValueError):fiction.choose('fresh',history,dict(base_url='http://configured',model='project-model'))
 
 
-def test_numbered_series_and_fiction_disclosure_are_part_of_film_identity(film_plan):
+def test_numbered_series_and_plain_caption_are_part_of_film_identity(film_plan):
     series=next(r['editorial'] for r in fiction.catalogue() if r['editorial'].get('series_id'))
     film_plan['editorial']=series
     fiction.title_and_caption(film_plan)
     title=film_plan['title'];caption=film_plan['caption']
     assert title.startswith('Arsip Kamar Tujuh · Ep. 1/3: ')
-    assert caption.startswith('Cerita fiksi orisinal.')
+    assert caption.startswith(series['premise'])
+    assert not caption.startswith('Cerita fiksi orisinal.')
     fiction.title_and_caption(film_plan)
     assert film_plan['title']==title and film_plan['caption']==caption
     fiction.validate_plan(film_plan)

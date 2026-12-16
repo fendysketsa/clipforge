@@ -68,10 +68,10 @@ def dialogue_plan(minute_plan):
     plan=deepcopy(minute_plan)
     contract=plan['production']
     contract['screenplay_version']=screenplay.VERSION
-    contract['characters'][0].update(name='Dina',voice='id-ID-GadisNeural')
+    contract['characters'][0].update(name='Dina',gender='female',voice='id-ID-GadisNeural')
     contract['characters'].extend([
-        dict(id='CHAR_002',name='Raka',appearance='Dark hair and a blue sweater.',voice='jv-ID-DimasNeural'),
-        dict(id='CHAR_003',name='Mira',appearance='Green scarf and a light apron.',voice='jv-ID-SitiNeural')])
+        dict(id='CHAR_002',name='Raka',gender='male',appearance='Dark hair and a blue sweater.',voice='jv-ID-DimasNeural'),
+        dict(id='CHAR_003',name='Mira',gender='female',appearance='Green scarf and a light apron.',voice='jv-ID-SitiNeural')])
     spoken=[]
     for index,(scene,stage) in enumerate(zip(contract['scenes'],plan['stages'])):
         group=index==2
@@ -111,7 +111,7 @@ def test_group_coverage_and_two_speakers_follow_measured_turns(dialogue_plan):
     assert not screenplay.caption_segments(dialogue_plan,labels=False)[4].text.startswith('Raka: ')
 
 
-@pytest.mark.parametrize('fault',['missing_actor','missing_action','hidden_speaker','wrong_turn','same_voice','wrong_time'])
+@pytest.mark.parametrize('fault',['missing_actor','missing_action','hidden_speaker','wrong_turn','same_voice','wrong_gender','wrong_time'])
 def test_screenplay_rejects_unclear_coverage_or_dialogue(dialogue_plan,fault):
     production=dialogue_plan['production']
     wide,close=production['scenes'][2]['shots']
@@ -122,6 +122,7 @@ def test_screenplay_rejects_unclear_coverage_or_dialogue(dialogue_plan,fault):
         close['blocking'][0]['character']='CHAR_001'
     if fault=='wrong_turn':close['dialogue_turn']=1
     if fault=='same_voice':production['characters'][2]['voice']=production['characters'][1]['voice']
+    if fault=='wrong_gender':production['characters'][1]['gender']='female'
     if fault=='wrong_time':dialogue_plan['dialogue_timing'][5]['start']+=.5
     with pytest.raises(ValueError):film.timeline(dialogue_plan,60)
 

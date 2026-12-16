@@ -169,6 +169,9 @@ def validate(contract, plan):
             raise ValueError('Identitas tokoh film tidak stabil.')
         ids.append(actor['id'])
         _text(actor.get('name'), 80); _text(actor.get('appearance'), 800)
+        gender = str(actor.get('gender') or '').casefold()
+        if gender and gender not in ('female', 'male', 'neutral'):
+            raise ValueError('Gender tokoh film harus female, male atau neutral.')
     profile=storytelling.settings(plan)
     fixed=bool(profile and profile.get('shot_seconds'))
     count=profile['scene_count'] if profile else 4
@@ -306,7 +309,7 @@ def author_story(source_plan,previous,config,progress=None):
             meaning='Makna yang lahir dari pilihan tokoh',
             art_bible='English original 2D anime cel-shaded line work, palette and background style',
             location_bible='English recurring architecture, materials and spatial layout',
-            characters=[dict(id='CHAR_001',name='Nama tokoh',appearance='English exact age, face, hair, immutable clothes')],
+            characters=[dict(id='CHAR_001',name='Nama tokoh',gender='female|male|neutral',appearance='English exact age, gender, face, hair, immutable clothes')],
             narrative={k:'Keterangan konkret, bukan janji kualitas' for k in
                 ('dramatic_question','opening_clue','reveal','meaningful_payoff','ending_echo')},
             scenes=[dict(scene_id=f'SCENE_{i+1:03}',narration='Narasi Indonesia',initial_state='Keadaan awal',
@@ -327,7 +330,7 @@ def author_story(source_plan,previous,config,progress=None):
         'Catat setiap tokoh yang hadir di participants, termasuk yang sedang mendengar atau bereaksi. '
         'Satu babak memakai satu ruang dan waktu. Jelaskan ruang dan penanda tetap dalam place. '
         'Pilih suara dari enum voice yang cocok untuk masing-masing tokoh dan berbeda antar tokoh. '
-        'Gadis, Siti dan Tuti bersuara perempuan. Dimas dan Jajang bersuara laki-laki. '
+        'Cocokkan suara dengan gender tokoh: Gadis, Siti dan Tuti bersuara perempuan; Dimas dan Jajang bersuara laki-laki. '
         'Pertahankan voice sebelumnya untuk tokoh yang sudah punya suara. ' if dialogue else '')
     timing=(f'Tepat {profile["min_shots"]} giliran suara untuk seluruh cerita, satu giliran per shot 10 detik. '
             'Tempatkan dua atau tiga giliran per babak. Buka kalimat pertama dengan kejadian konkret. '
@@ -347,8 +350,13 @@ def author_story(source_plan,previous,config,progress=None):
         'Jangan menggantung demi Part 2 atau menambah monster yang membatalkan penyelesaian. '
         'Makna ditunjukkan lewat tindakan, bukan ceramah moral penutup. Bahasa Indonesia natural dan tepat; '
         'jangan membacakan usia atau deskripsi kamera. Fiksi tidak diklaim nyata. '
+        'Tentukan gender setiap tokoh dari nama, peran dan teks cerita; isi field gender dan buat appearance sesuai gender itu '
+        '(ibu, gadis, perempuan atau saudara perempuan digambar sebagai perempuan; ayah, pemuda, laki-laki atau saudara laki-laki sebagai laki-laki). '
+        'Jangan mengganti gender tokoh antar shot. '
+        'Untuk tokoh "Anak" yang netral, ikuti gender peran yang ditiru atau properti yang dipakai: '
+        'anak yang meniru tarian Ibu dengan sepatu balerina digambar sebagai anak perempuan. '
         'Pocong boleh menjadi tokoh horor fiksi. Hindari Pak RT, ronda, fakta eksternal, klaim kesehatan/agama/sejarah dan ajakan berlebihan. '
-        'Untuk seri, teruskan akibat episode sebelumnya, jangan merangkum ulang; pertahankan id/name/appearance '
+        'Untuk seri, teruskan akibat episode sebelumnya, jangan merangkum ulang; pertahankan id/name/gender/appearance '
         'previous_character_bible persis. initial_state setiap babak sama persis end_state sebelumnya. '
         'Jangan menulis shots dulu. Balas JSON sesuai schema.')
     messages=[dict(role='system',content=system),dict(role='user',content=json.dumps(dict(
@@ -480,7 +488,7 @@ def author(source_plan, previous, config,progress=None):
             motion_kind=MOTION_KIND, meaning='Makna sesuai topik',direction_version=direction.VERSION,
             art_bible='English: coherent 2D anime cel-shaded line work, palette and background style',
             location_bible='English: recurring architecture, time of day, layout and materials',
-            characters=[dict(id='CHAR_001', name='Nama', appearance='English: precise age, face, hair, clothes and color; immutable')],
+            characters=[dict(id='CHAR_001', name='Nama', gender='female|male|neutral', appearance='English: precise age, gender, face, hair, clothes and color; immutable')],
             scenes=[dict(scene_id=f'SCENE_{i+1:03}', narration='Narasi Indonesia',
                 initial_state='Keadaan yang diteruskan dari babak sebelumnya', end_state='Keadaan akhir',
                 shots=[dict(visible_moment='English: one concrete illustrated moment grounded in narration',
@@ -500,8 +508,11 @@ def author(source_plan, previous, config,progress=None):
         'Jika ada editorial, ikuti premis, genre dan daftar tokoh di sana. '
         'Jika ada story_notes, wujudkan emotional_stake, opening_clue, resolution dan ending_echo '
         'dalam tindakan, narasi dan shot; jangan menggantinya dengan konflik lain. '
+        'Tentukan gender setiap tokoh dari nama, peran dan teks cerita; isi field gender dan buat appearance sesuai gender itu '
+        '(ibu, gadis, perempuan atau saudara perempuan digambar sebagai perempuan; ayah, pemuda, laki-laki atau saudara laki-laki sebagai laki-laki). '
+        'Jangan mengganti gender tokoh antar shot. '
         'Untuk seri, pertahankan tokoh dan akibat episode sebelumnya, lalu ceritakan konflik baru; '
-        'Salin id, name dan appearance previous_character_bible persis jika tersedia; '
+        'Salin id, name, gender dan appearance previous_character_bible persis jika tersedia; '
         'sertakan tokoh utama yang tercantum dalam cast sejak episode pertama. '
         'jangan merangkum ulang episode lama. Cerita tunggal harus selesai dalam video ini. '
         'Pocong boleh menjadi tokoh horor fiksi. Hindari tokoh Pak RT atau ronda. Variasikan konflik dan akhir, bukan hanya nama. '
@@ -539,7 +550,8 @@ def author(source_plan, previous, config,progress=None):
 
 
 def shot_prompt(contract, shot, aspect,genre=''):
-    cast = [f"{c['name']}: {c['appearance']}" for c in contract['characters'] if c['id'] in shot['characters']]
+    cast = [f"{c['name']}" + (f" ({c['gender']})" if c.get('gender') else '') + f": {c['appearance']}"
+            for c in contract['characters'] if c['id'] in shot['characters']]
     framing = {'wide':'wide environmental composition, location and bodies readable',
                'medium':'medium composition, waist up and meaningful props readable',
                'close':'close-up on facial emotion, eyes sharply focused',
