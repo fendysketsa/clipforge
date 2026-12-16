@@ -338,7 +338,8 @@ def review(path, context, *, reference=None, moving=False,progress=None):
         'Attached tapered hair clumps, hair strands, fur, whiskers, feathers and pointed design features are '
         'intentional stylization, not unexplained spikes. A style preference is not a material defect. '
         'Report the exact visible break or detached fragment; do not invent geometry hidden by the crop. '
-        'The first picture is whole-scene context; inspect the second close-up using that context. '
+        'The first two pictures are a known rejected fused hand, then a cleaner hand reference. '
+        'The third picture is whole-scene context; inspect the fourth close-up using that context. '
         'Subjects may be human, animal, imaginary, robotic or inanimate: respect their intended '
         'design. Cropped-off parts at image borders are NOT defects. Intended background depth-of-field '
         'blur is valid. At organic joints require smooth continuous surfaces: dark V-shaped or diagonal '
@@ -349,7 +350,7 @@ def review(path, context, *, reference=None, moving=False,progress=None):
     detail_reports=[];detail_frame_indices=[]
     with Image.open(SIGNATURES/'rejected-hand.png') as bad, Image.open(SIGNATURES/'clean-hand.png') as good:
         anatomy_references=[encoded(bad),encoded(good)]
-    detail_prompt+=' The third picture is a known rejected fused hand. The fourth is a cleaner hand reference. Judge only the second picture, using these contrast examples to detect the same kinds of anatomy defects.'
+    detail_prompt+=' Judge only the fourth picture, using the first three as fixed contrast and context so the repeated prefix stays cacheable.'
     with generation_gpu(timeout=2400):
         unload_models()
         try:
@@ -391,7 +392,7 @@ def review(path, context, *, reference=None, moving=False,progress=None):
                 frames=[]
                 if moving:
                     frames,detail_frame_indices=temporal_details(path,temporal['decoded_frames'])
-                    detail_prompt+=' The second picture is a left-to-right strip of the SAME region at the start, middle and end. Inspect every panel for stable fingers, wrist shape, anatomy and surface detail. Any deformation in any panel requires DEFECT.'
+                    detail_prompt+=' The fourth picture is a left-to-right strip of the SAME region at the start, middle and end. Inspect every panel for stable fingers, wrist shape, anatomy and surface detail. Any deformation in any panel requires DEFECT.'
                 closeups=detail_views(detail_image,temporal_frames=frames)
                 progress_path=path.with_suffix(path.suffix+'.visual-progress.json')
                 try:
@@ -411,7 +412,7 @@ def review(path, context, *, reference=None, moving=False,progress=None):
                         if not result['accepted']:break
                         continue
                     if progress:progress(f'Memeriksa detail grafis {len(detail_reports)+1}/18.')
-                    result=inspect(detail_prompt+json.dumps(dict(context=context,region=region)),[overview,picture,*anatomy_references],detail=True)
+                    result=inspect(detail_prompt+json.dumps(dict(context=context,region=region)),[*anatomy_references,overview,picture],detail=True)
                     item=dict(region=region,result=result)
                     if not result['accepted']:
                         larger=expanded_region(region)
@@ -419,7 +420,7 @@ def review(path, context, *, reference=None, moving=False,progress=None):
                         if progress:progress('Memverifikasi temuan dengan konteks anatomi yang lebih lengkap.')
                         result=inspect(detail_prompt+json.dumps(dict(context=context,region=larger,
                             inspection='Independently inspect this expanded field of view. A crop border alone is not an anatomy defect.')),
-                            [overview,expanded,*anatomy_references],detail=True)
+                            [*anatomy_references,overview,expanded],detail=True)
                         item.update(initial_result=item['result'],verification_region=larger,result=result)
                     detail_reports.append(item)
                     write_json(progress_path,dict(identity=identity,detail_reviews=detail_reports,publication_allowed=False))
