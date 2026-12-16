@@ -89,6 +89,17 @@ def film_plan():
     return film.assemble(source,raw)
 
 
+def test_character_master_reference_covers_the_visible_cast(tmp_path):
+    master=tmp_path/'bible.png'
+    Image.linear_gradient('L').resize((512,512)).convert('RGB').save(master)
+    shot=dict(characters=['CHAR_001'])
+    assert film.shot_identity_reference(tmp_path,shot,[],[],None) is None
+    reference=film.shot_identity_reference(tmp_path,shot,[],[],{'CHAR_001':master})
+    assert reference==tmp_path/'cast-CHAR_001.identity-reference.png'
+    with Image.open(reference) as image:
+        assert image.size==(1024,1024)
+
+
 def test_character_gender_is_validated_and_used_in_shot_prompt(film_plan):
     plan=deepcopy(film_plan)
     plan['production']['characters'][0]['gender']='female'
@@ -186,6 +197,7 @@ def test_review_samples_the_middle_of_every_shot():
 
 
 def test_failed_image_inspection_stops_before_camera_encode(film_plan,tmp_path,monkeypatch):
+    monkeypatch.setenv('FACEBOOK_2D_CHARACTER_MASTERS','0')
     shot={**film_plan['production']['scenes'][0]['shots'][0], 'shot_id':'SHOT_001','scene_id':'SCENE_001',
           'start_frame':0,'end_frame':30,'duration':1}
     monkeypatch.setattr(film,'timeline',lambda *a:[shot])
@@ -264,6 +276,7 @@ def test_image_evidence_tampering_cannot_keep_upload_eligibility(tmp_path,monkey
 
 
 def test_motion_requires_a_visible_subject_and_reaches_qc_and_encode(film_plan, tmp_path, monkeypatch):
+    monkeypatch.setenv('FACEBOOK_2D_CHARACTER_MASTERS','0')
     plan=film.directed_plan(film_plan)
     shot=plan['production']['scenes'][0]['shots'][0]
     shot['motion_2d']='blink'
@@ -325,6 +338,7 @@ def test_cinematic_captions_reserve_platform_controls_and_reject_overlap(tmp_pat
 
 
 def test_regenerated_artwork_invalidates_camera_video_cache(film_plan,tmp_path,monkeypatch):
+    monkeypatch.setenv('FACEBOOK_2D_CHARACTER_MASTERS','0')
     plan=film.directed_plan(film_plan)
     first=deepcopy(plan['production']['scenes'][0]['shots'][0])
     first.update(shot_id='SHOT_001',scene_id='SCENE_001',start_frame=0,end_frame=30,duration=1)

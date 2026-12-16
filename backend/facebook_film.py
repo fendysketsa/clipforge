@@ -29,6 +29,7 @@ import facebook_lip_contour as lips
 import facebook_shot_motion as shot_motion
 import facebook_visual_quality as visual_quality
 import cinematic_direction as direction
+import local_2d_assets as assets_2d
 
 VERSION = 2
 ENGINE = 'cinematic_illustrated_film'
@@ -1139,12 +1140,24 @@ def series_references(folder, editorial):
     return result
 
 
-def shot_identity_reference(directory, shot, assets, series):
+def character_reference(directory, shot, masters):
+    """Compose the Character Bible masters for exactly the visible cast."""
+    paths=[masters[actor] for actor in shot['characters'] if actor in masters]
+    if not paths:
+        return None
+    target=directory/f"cast-{'-'.join(sorted(shot['characters']))}.identity-reference.png"
+    if not target.is_file():
+        assets_2d.compose_reference(paths,target)
+    return dict(path=target,characters=set(shot['characters']))
+
+
+def shot_identity_reference(directory, shot, assets, series, masters=None):
     cast=set(shot['characters'])
     candidates=[dict(path=directory/asset['image'],characters=set(asset['characters'])) for asset in assets]
+    master=character_reference(directory,shot,masters or {})
     # Prefer a source covering the whole visible cast. Within this score keep
     # the first approved portrait or group shot, so small drift cannot accumulate.
-    matching=[item for item in [*series,*candidates] if cast & item['characters']]
+    matching=[item for item in ([master] if master else [])+[*series,*candidates] if cast & item['characters']]
     if not matching:
         return None
     anchor=max(matching,key=lambda item:(len(cast & item['characters']),-len(item['characters']-cast)))
@@ -1173,13 +1186,19 @@ def render_picture(plan, cues, length, folder, progress):
     shot_motion_source=sha(Path(shot_motion.__file__))
     seed = int(hashlib.sha256(plan['seed'].encode()).hexdigest()[:8],16) % 2147483647
     series=series_references(folder,plan.get('editorial') or {})
+    masters={}
+    if os.environ.get('FACEBOOK_2D_CHARACTER_MASTERS','1').strip().lower() not in ('0','false','no','off'):
+        try:
+            masters=assets_2d.bible_masters(plan['production']['characters'],directory/'character-masters',seed=seed)
+        except Exception:
+            masters={}  # Keep the existing shot/series identity path when the local generator is unavailable.
     assets, paths = [], []
     for index, shot in enumerate(shots):
         image = directory/f"{shot['shot_id']}.png"
         video = directory/f"{shot['shot_id']}.mp4"
         receipt = directory/f"{shot['shot_id']}.json"
         prompt = shot_prompt(plan['production'], shot, aspect,(plan.get('editorial') or {}).get('genre',''))
-        reference=shot_identity_reference(directory,shot,assets,series)
+        reference=shot_identity_reference(directory,shot,assets,series,masters)
         picture_key = identity(dict(prompt=prompt, seed=seed, aspect=aspect, endpoint=endpoint(),
                                     negative=NEGATIVE, size='576x1024' if aspect=='9:16' else '1024x576',
                                     reference_sha256=sha(reference) if reference else None))

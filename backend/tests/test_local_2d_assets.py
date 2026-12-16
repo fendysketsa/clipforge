@@ -98,6 +98,37 @@ def test_changed_character_asset_is_refused(tmp_path, monkeypatch):
         assets.verify_pack(tmp_path / 'character-rina.json')
 
 
+def test_bible_masters_are_reused_only_when_hash_and_prompt_match(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_generate(prompt, target, *, seed=0, aspect='9:16', reference=None, timeout=None):
+        calls.append((target, seed))
+        artwork().save(target)
+        record = dict(path=target.name, sha256=hashlib.sha256(Path(target).read_bytes()).hexdigest(),
+                      prompt=prompt, seed=seed)
+        Path(target).with_suffix('.json').write_text(json.dumps(record))
+        return record
+
+    monkeypatch.setattr(assets, 'generate', fake_generate)
+    bible = [dict(id='CHAR_001', name='Rina', gender='female', appearance='An eight-year-old girl with short black hair')]
+    first = assets.bible_masters(bible, tmp_path, seed=5)
+    second = assets.bible_masters(bible, tmp_path, seed=5)
+    assert len(calls) == 1 and first == second
+    (tmp_path / 'bible-char-001-rina.png').write_bytes(b'changed')
+    assets.bible_masters(bible, tmp_path, seed=5)
+    assert len(calls) == 2
+
+
+def test_reference_sheet_tiles_masters_without_text(tmp_path):
+    first, second = tmp_path / 'first.png', tmp_path / 'second.png'
+    artwork(color=20).save(first)
+    artwork(color=120).save(second)
+    target = assets.compose_reference([first, second], tmp_path / 'cast.png')
+    with Image.open(target) as image:
+        assert image.size == (1024, 1024)
+        assert len(set(image.convert('RGB').getdata())) > 100
+
+
 def test_prompts_are_2d_and_expression_must_be_supported():
     prompt = assets.character_prompt('Rina', 'an eight-year-old Indonesian girl')
     assert '2D anime cel-shaded' in prompt and 'eight-year-old Indonesian girl' in prompt

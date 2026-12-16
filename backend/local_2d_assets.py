@@ -216,6 +216,58 @@ def scene_asset(title: str, description: str, target: Path, *, seed: int = 0) ->
     return generate(scene_prompt(title, description), target, seed=seed, aspect='9:16')
 
 
+def bible_masters(characters: list[dict], directory: Path, *, seed: int = 0) -> dict[str, Path]:
+    """Generate or reuse one neutral master per Character Bible actor.
+
+    The sidecar hash is checked before reuse, so a changed character or an
+    edited file is regenerated instead of silently conditioning on stale art.
+    """
+    directory = Path(directory)
+    result = {}
+    for index, actor in enumerate(characters):
+        actor_id = str(actor.get('id') or '')
+        name = str(actor.get('name') or '').strip()
+        appearance = str(actor.get('appearance') or '').strip()
+        gender = str(actor.get('gender') or '').strip()
+        if not re.fullmatch(r'CHAR_\d{3}', actor_id) or not name or len(appearance) < 10:
+            raise ValueError('Character Bible 2D tidak lengkap.')
+        target = directory / f"bible-{slug(f'{actor_id}-{name}')}.png"
+        prompt = character_prompt(name, appearance + (f' Gender: {gender}.' if gender else ''))
+        sidecar = target.with_suffix('.json')
+        record = {}
+        if target.is_file() and sidecar.is_file():
+            try:
+                record = json.loads(sidecar.read_text())
+            except (OSError, ValueError):
+                record = {}
+        if (record.get('prompt') == prompt and record.get('seed') == seed + index
+                and record.get('sha256') == sha256(target)):
+            result[actor_id] = target
+            continue
+        generate(prompt, target, seed=seed + index, aspect='9:16')
+        result[actor_id] = target
+    return result
+
+
+def compose_reference(paths: list[Path], target: Path, *, size: int = 1024) -> Path:
+    """Tile approved masters into one identity reference; never a final frame."""
+    from PIL import Image, ImageOps
+    paths = [Path(path) for path in paths]
+    if not 1 <= len(paths) <= 4:
+        raise ValueError('Referensi identitas 2D memerlukan satu sampai empat gambar.')
+    tile = size // 2
+    canvas = Image.new('RGB', (size, size), '#b8afa0')
+    for index, path in enumerate(paths):
+        with Image.open(path) as image:
+            fitted = ImageOps.contain(image.convert('RGB'), (tile, tile), Image.Resampling.LANCZOS)
+        x, y = (index % 2) * tile, (index // 2) * tile
+        canvas.paste(fitted, (x + (tile - fitted.width) // 2, y + (tile - fitted.height) // 2))
+    target = Path(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(target, format='PNG')
+    return target
+
+
 def verify_pack(path: Path) -> dict:
     """Recompute every asset hash before a pack is reused in a production."""
     path = Path(path)
