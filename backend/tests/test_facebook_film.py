@@ -106,10 +106,15 @@ def test_provider_unavailable_stops_before_tts_or_vector(film_plan,tmp_path,monk
     assert not (tmp_path/'source-plan.json').exists()
 
 
-def test_legacy_3d_plan_is_rejected_before_voice(film_plan):
-    p=deepcopy(film_plan);p['production']['motion_kind']=film.LEGACY_3D_MOTION
+def test_legacy_3d_plan_resumes_as_2d_instead_of_being_discarded(film_plan):
+    p=deepcopy(film_plan);p['production'].update(motion_kind=film.LEGACY_3D_MOTION,motion_version=1)
     with pytest.raises(ValueError,match='3D sudah dihapus'):film.validate(p['production'],p)
-    assert film.legacy_motion(p) and not film.legacy_motion(film_plan)
+    migrated=film.migrate_legacy_plan(p)
+    assert migrated['production']['motion_kind']==film.MOTION_KIND
+    assert migrated['migrated_from_3d'] is True and 'motion_version' not in migrated['production']
+    film.validate(migrated['production'],migrated)
+    assert p['production']['motion_kind']==film.LEGACY_3D_MOTION
+    assert not film.legacy_motion(film_plan) and film.migrate_legacy_plan(film_plan)==film_plan
 
 
 def test_review_samples_the_middle_of_every_shot():

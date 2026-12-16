@@ -58,6 +58,19 @@ def legacy_motion(plan):
     return (plan.get('production') or {}).get('motion_kind')==LEGACY_3D_MOTION
 
 
+def migrate_legacy_plan(plan):
+    """Resume a persisted 3D plan as 2D camera instead of discarding its work."""
+    if not legacy_motion(plan):return plan
+    result=deepcopy(plan)
+    result['production']=deepcopy(result['production'])
+    result['production']['motion_kind']=MOTION_KIND
+    result['production'].pop('motion_version',None)
+    result.pop('motion_version',None)
+    result['migrated_from_3d']=True
+    result['plan_sha256']=identity({k:v for k,v in result.items() if k!='plan_sha256'})
+    return result
+
+
 def generative_limit():
     """Key shots that may use the local video model; the rest stay 2D camera."""
     try: value=int(os.environ.get('FACEBOOK_FILM_GENERATIVE_SHOTS','2'))
@@ -799,6 +812,7 @@ def review_timestamps(stamp,length):
 
 
 def render(plan, folder, progress):
+    plan=migrate_legacy_plan(plan)
     import facebook_originals as originals
     import facebook_strategy as strategy
     from deployment_runtime import write_json
