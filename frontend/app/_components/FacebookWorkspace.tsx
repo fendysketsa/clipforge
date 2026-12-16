@@ -81,7 +81,7 @@ export function FacebookWorkspace() {
       <strong>{target.label}</strong><span>{target.niche}</span><small>{target.verified&&target.enabled?'Terverifikasi':'Belum siap upload'}</small>
     </li>)}</ul></details>:null}
     <div className="fbBuildGrid"><div className="fbCreationColumn">
-      <FacebookAutopilotPanel data={automatic||null} styles={config?.story_styles||[]} onRefresh={refresh}/>
+      <FacebookAutopilotPanel data={automatic||null} styles={config?.story_styles||[]} targetSeconds={config?.target_seconds} shotSeconds={config?.shot_seconds} onRefresh={refresh}/>
       <details className="fbManual" id="facebook-manual"><summary><span className="fbManualIcon"><Upload size={18}/></span><span><strong>Gunakan video sendiri</strong><small>Potong rekaman menjadi Reel siap upload</small></span><ChevronRight size={17}/></summary>
       <form className="fbComposer" id="facebook-composer" onSubmit={create}>
         <header><Clapperboard size={19}/><h2>Produksi khusus Facebook</h2></header>
@@ -109,14 +109,15 @@ export function FacebookWorkspace() {
           {job.error ? <details className="fbFailureDetail"><summary>Lihat kendala produksi</summary><p className="fbError">{job.error}</p></details> : null}
           {job.clips.map(clip => {
             const key = facebookClipKey(job.id,clip.url);
-            const caption = results.find(result => result.clip_url === clip.url)?.caption || '';
+            const result = results.find(item => item.clip_url === clip.url);
+            const caption = result?.caption || '';
             const audit = audits[key];
             const post=uploadIndex.byClip.get(key)||(audit?.sha256?uploadIndex.byHash.get(audit.sha256):undefined);
             const automatic = !!job.request.facebook_autopilot_key;
             return <div className="fbResult" key={clip.url}>
               <div className="fbPreview">{expanded[key] ? <video controls playsInline preload="none" poster={clip.thumbnail_url ? mediaUrl(clip.thumbnail_url) : undefined} src={mediaUrl(clip.url)} aria-label={`Preview ${clip.title || clip.name}`}/> : null}<button className="uiButton" type="button" aria-expanded={!!expanded[key]} onClick={() => setExpanded(previous => ({...previous, [key]: !previous[key]}))}><Film size={16}/>{expanded[key] ? 'Tutup preview' : 'Tonton preview'}</button></div>
               <div className="fbResultDetail"><details className="fbCaptionDetails"><summary>Caption Facebook</summary><p className="fbCaption">{caption || 'Caption belum tersedia.'}</p></details>
-                <div className="fbActions"><button className="uiButton" disabled={!caption} type="button" onClick={() => void perform(`copy:${key}`, () => navigator.clipboard.writeText(caption).then(() => toast.success('Caption disalin.')))}><Copy size={14}/> Salin caption</button><a className="uiButton" href={mediaUrl(clip.url)} download><Download size={14}/> Unduh video</a></div>
+                <div className="fbActions"><button className="uiButton" disabled={!caption} type="button" onClick={() => void perform(`copy:${key}`, () => navigator.clipboard.writeText(caption).then(() => toast.success('Caption disalin.')))}><Copy size={14}/> Salin caption</button><a className="uiButton" href={mediaUrl(clip.url)} download><Download size={14}/> Unduh video</a>{result?.screenplay_url&&<a className="uiButton" href={mediaUrl(result.screenplay_url)} download><Download size={14}/> Naskah per shot</a>}</div>
                 {automatic ? null : <>
                 <label className="fbCheck"><input type="checkbox" checked={clip.is_correct} disabled={!!busy || !!post} onChange={event => {const checked = event.target.checked; setAudits(previous => {const next = {...previous}; delete next[key]; return next;}); void perform(`review:${key}`, () => updateJobClipStatus(job.id,clip.url,checked));}}/> Saya sudah menonton; konteks, subtitle, dan hasil sudah benar.</label>
                 <div className="fbActions"><button className="uiButton" type="button" disabled={!!busy} onClick={() => void perform(`qc:${key}`, async () => {const value = await facebookRequest<FacebookQC>('facebook/qc',{job_id:job.id,clip_url:clip.url}); setAudits(previous => ({...previous,[key]:value}));})}><ShieldCheck size={15}/> Periksa QC</button>

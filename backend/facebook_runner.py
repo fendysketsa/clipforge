@@ -76,12 +76,14 @@ class Runner:
         data=self.store()
         with data.lock:return policy.config(data.data.get('autopilot'))['enabled'] and not self.stop.is_set()
 
-    def request_original(self,request_id,topic=None,series=None,custom_topic=None,style=None,destination_id=None):
+    def request_original(self,request_id,topic=None,series=None,custom_topic=None,style=None,destination_id=None,shot_count=None):
         """Reserve one new source; repeated HTTP requests keep the same identity."""
         key='requested:'+request_id
         data=self.store()
         intent=dict(topic=topic,series=series,custom_topic=custom_topic,style=style)
         if destination_id is not None:intent['destination_id']=destination_id
+        if shot_count not in (None,*storytelling.SHOT_COUNTS):raise ValueError('Pilih enam atau tujuh shot.')
+        if shot_count is not None:intent['shot_count']=shot_count
         fingerprint=hashlib.sha256(json.dumps(intent,sort_keys=True).encode()).hexdigest()
         def existing():
             row=data.data.setdefault('autopilot_runs',{}).get(key)
@@ -140,11 +142,14 @@ class Runner:
                                                  if r['text']==custom_topic),None)
                     plan=stories.plan(seed,'reel',custom_topic,style=style)
                     plan['editorial']=picked['editorial'] if picked else fiction.for_topic(custom_topic,list(rows.values()))
-                    plan.update(self.story_settings('reel',plan['editorial']))
+                    plan.update(self.story_settings('reel',plan['editorial'],shot_count=shot_count or 6))
+                    if shot_count is not None and not plan.get('storytelling'):
+                        raise ValueError('Pilihan jumlah shot tersedia untuk Reel cerita ilustrasi.')
                     if not production.automatic_candidate(plan['custom_topic']):
                         raise ValueError('Topik memerlukan bukti sumber atau engine aksi lain.')
                     topic='story'
                 else:
+                    if shot_count is not None:raise ValueError('Pilihan jumlah shot tersedia untuk Reel cerita ilustrasi.')
                     if topic is not None and topic not in available:
                         raise ValueError('Topik animasi tidak tersedia.')
                     if topic is None:
@@ -278,12 +283,14 @@ class Runner:
         try:return fiction.choose(seed, history)
         except ValueError:return fiction.choose(seed, history, originals.director_config())
 
-    def story_settings(self, kind, editorial):
+    def story_settings(self, kind, editorial, *, shot_count=6):
         data=self.store()
         with data.lock:settings=policy.config(data.data.get('autopilot'))
         animated=settings['render_style']=='animated_2d'
+        # long_story_enabled was the opt-in to two-minute Reels. The minute
+        # profile is the default for new illustrated fiction Reels.
         return dict(production_version=production.VERSION if animated else production.CURRENT_VERSION,
-            storytelling=None if animated or not settings['long_story_enabled'] else storytelling.profile(kind,editorial))
+            storytelling=None if animated else storytelling.profile(kind,editorial,shot_count))
 
     def retire_unwanted(self):
         """Withdraw only unsubmitted plans; all remote identities remain intact."""

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from facebook_education import SERIES
 import facebook_stories as stories
+import facebook_storytelling as storytelling
 import hashlib
 import os
 import re
@@ -121,18 +122,22 @@ def bonus_plan(snapshot=None,uploads=(),current=None,*,destination_id='main'):
         if not start<=current<end:return {**result,'state':'outside_period'}
         required=bonus['required_reels'];minimum=bonus['minimum_duration_seconds']
         if type(required) is not int or not 1<=required<=10 or type(minimum) is not int or minimum<=0:return result
-        if minimum>130:return {**result,'state':'duration_not_supported'}
+        historical_max=storytelling.LEGACY_PROFILE['max_seconds']
+        if minimum>historical_max:return {**result,'state':'duration_not_supported'}
         confirmed=0
         for row in uploads:
             if row.get('destination_id','main')!=destination_id:continue
             length=row.get('duration_seconds')
             if (row.get('kind','reel')=='reel' and row.get('upload_confirmed') is True and row.get('video_url')
-                    and type(length) in (int,float) and minimum<=length<=130
+                    and type(length) in (int,float) and minimum<=length<=historical_max
                     and start<=datetime.fromisoformat(row['created_at'])<end):
                 confirmed+=1
         native=bonus.get('completed_reels')
         if type(native) is not int or native<0:return result
         remaining=max(0,required-max(native,confirmed))
+        if remaining and minimum>storytelling.PROFILE['target_seconds']:
+            return {**result,'locally_confirmed_reels':confirmed,'remaining_reels_to_publish':remaining,
+                    'state':'duration_not_supported'}
         return {**result,'locally_confirmed_reels':confirmed,'remaining_reels_to_publish':remaining,
                 'state':'produce_reels' if remaining else 'await_facebook_confirmation','priority':remaining>0}
     except (ValueError,TypeError,KeyError,OverflowError):return result

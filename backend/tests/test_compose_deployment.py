@@ -153,7 +153,7 @@ def backend_payloads(monkeypatch):
           'cleanup_prerequisite_hold':True,'cleanup_retry_deadline':True,
            'youtube_thumbnail_selected_class':True,'youtube_navigation_dialog_guard':True},
       '/api/runtime/cache?scan=false':{'version':1,'automatic_enabled':False,'worker_running':False},
-      '/api/facebook/config':{'version':1,'monetization_version':1,'autopilot_version':1,'activity_version':1,'bonus_priority_version':1,'creative_policy_version':2,'local_cleanup_version':1,'educational_motion_version':1,'originals_request_version':1,'original_renderer':{'engine':'motlab','version':1},'education_catalogue_version':1,'upload_retry_policy_version':1,'target_seconds':120,'max_seconds':130,'target_email':'fendysketsa@gmail.com'},
+      '/api/facebook/config':{'version':1,'monetization_version':1,'autopilot_version':1,'activity_version':1,'bonus_priority_version':1,'creative_policy_version':2,'local_cleanup_version':1,'educational_motion_version':1,'originals_request_version':1,'original_renderer':{'engine':'motlab','version':1},'education_catalogue_version':1,'upload_retry_policy_version':1,'target_seconds':60,'max_seconds':62,'target_email':'fendysketsa@gmail.com'},
       '/api/facebook/autopilot':{'version':1,'scheduler_running':True},
       '/api/youtube/community':{'version':1,'platform':'youtube',
           'catch_up_version':1,
@@ -191,10 +191,10 @@ def backend_payloads(monkeypatch):
     payloads['/api/facebook/config']['terminal_cleanup_version']=1
     payloads['/api/facebook/config']['production_engine']={
         'story_variety_version':1,'full_history_topic_guard':True,'retired_pak_rt':True,
-        'storytelling_version':1,'storytelling_target_seconds':120,
+        'storytelling_version':2,'storytelling_target_seconds':60,
         'version':2,'action_driven_animation':False,'motion_direction_version':1,'generated_raster_keyframes':True,
         'default_production_version':2,'default_story_engine':{'engine':'cinematic_illustrated_film',
-            'motion_kind':'camera_over_still_artwork',
+            'motion_kind':'layered_2d_keyframes','motion_2d_version':1,'screenplay_version':1,
             'visual_preflight_version':1,'graphics_finishing_version':2}}
     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
     payloads['/api/long-animate/horror']=dict(horror_capabilities(), motion='canvas_2d', lip_sync=True,

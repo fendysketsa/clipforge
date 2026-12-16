@@ -208,11 +208,12 @@ def test_provider_receives_images_and_audio_as_evidence(monkeypatch):
     assert result['decision'] == 'PASS_UPLOAD'
 
 
-@pytest.mark.parametrize('engine,expected',[
-    ('cinematic_illustrated_film','STILL ILLUSTRATIONS'),
-    ('motlab','actions and object interactions actually occur'),
+@pytest.mark.parametrize('engine,motion_kind,expected',[
+    ('cinematic_illustrated_film','camera_over_still_artwork','STILL ILLUSTRATIONS'),
+    ('cinematic_illustrated_film','layered_2d_keyframes','neutral, transition and peak frames'),
+    ('motlab',None,'actions and object interactions actually occur'),
 ])
-def test_production_review_uses_the_declared_visual_medium(monkeypatch,engine,expected):
+def test_production_review_uses_the_declared_visual_medium(monkeypatch,engine,motion_kind,expected):
     monkeypatch.setenv('CLIPFORGE_QC_AI_BASE_URL','http://test.invalid/v1')
     monkeypatch.setenv('CLIPFORGE_QC_AI_MODEL','multimodal-test')
     qc.PROVIDER_CONFIG_PATH.write_text(json.dumps({'media_export_authorized':True}))
@@ -222,7 +223,7 @@ def test_production_review_uses_the_declared_visual_medium(monkeypatch,engine,ex
         assert 'Every production_check must be true for PASS_UPLOAD' in prompt
         return io.BytesIO(json.dumps({'choices':[{'message':{'content':json.dumps(model_result())}}]}).encode())
     monkeypatch.setattr(qc.urllib.request,'urlopen',response)
-    qc.vision_review(dict(production_contract=dict(engine=engine)),[])
+    qc.vision_review(dict(production_contract=dict(engine=engine),film_motion_kind=motion_kind),[])
 
 
 def test_external_provider_requires_explicit_media_export_approval(monkeypatch):

@@ -271,14 +271,16 @@ def limited_frames(frames: list[dict]) -> list[dict]:
 
 
 def review_story_frame_batches(evidence,frames,config):
-    """Review every two-minute story illustration while respecting provider image limits."""
+    """Review every story illustration while respecting provider image limits."""
     import facebook_storytelling as storytelling
+    import facebook_screenplay as screenplay
+    from facebook_film import MOTION_KIND
     frames=list(frames)
     width=MAX_REVIEW_IMAGES-2
     moving=(evidence.get('production_contract') or {}).get('motion_kind')=='image_conditioned_3d_video'
     # One-frame overlap keeps an early/late shot pair together even when it
     # crosses a batch boundary. Global opening/ending anchors remain in each.
-    stride=width-1 if moving else width
+    stride=width-1 if moving or evidence.get('film_motion_kind')==MOTION_KIND else width
     groups=[frames[1:-1][i:i+width] for i in range(0,len(frames)-2,stride)]
     results=[]
     for index,group in enumerate(groups):
@@ -293,6 +295,8 @@ def review_story_frame_batches(evidence,frames,config):
     fields={'hard_gates':GATES,'ai_checks':CHECKS,
             'production_checks':('topic','meaning','character_consistency','motion','scene_continuity','audio_visual_sync','visual_quality')}
     if evidence.get('storytelling'):fields['storytelling_checks']=storytelling.QC_CHECKS
+    if screenplay.enabled(evidence.get('production_contract') or {}):
+        fields['screenplay_checks']=screenplay.QC_CHECKS
     for field,keys in fields.items():
         if any(not isinstance(r.get(field),dict) or any(type(r[field].get(k)) is not bool for k in keys) for r in results):
             raise ValueError('Pemeriksaan wajib hilang dari salah satu batch visual cerita.')
@@ -318,7 +322,9 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
     if urlparse(base).hostname not in {"localhost", "127.0.0.1", "::1", "host.docker.internal"} and not config["media_export_authorized"]:
         raise PermissionError("External media export requires explicit operator approval")
     moving=(evidence.get('production_contract') or {}).get('motion_kind')=='image_conditioned_3d_video'
-    if (evidence.get('storytelling') or moving) and len(frames)>MAX_REVIEW_IMAGES and not evidence.get('visual_review_batch'):
+    from facebook_film import MOTION_KIND
+    layered = evidence.get('film_motion_kind') == MOTION_KIND
+    if (evidence.get('storytelling') or moving or layered) and len(frames)>MAX_REVIEW_IMAGES and not evidence.get('visual_review_batch'):
         return review_story_frame_batches(evidence,frames,config)
     frames = limited_frames(frames)
     audio_samples = evidence.get("audio_samples", [])
@@ -398,9 +404,16 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
                 'No lip sync is claimed. A visual repair may change only visible_moment, framing and camera; '
                 'narration, cast, motion_prompt and scene states stay locked. ')
         elif illustrated:
-            prompt += ('The declared medium is cinematic narrated STILL ILLUSTRATIONS with camera movement; '
-                'it does not claim body animation or lip sync. Judge motion as smooth camera presentation '
-                'without jitter, and judge story action by the illustrated key moments and their order. '
+            if layered:
+                prompt += ('This is narrated cel-shaded 2D with local changes to eyes, mouth or hair in selected shots. '
+                    'Verify the declared visible changes against the provided neutral, transition and peak frames where covered. '
+                    'Require smooth, coherent details, including the edges of the change. Reject ghosting, jumps, or identity and background shifts. '
+                    'Camera movement alone cannot establish a declared expression change. Static shots may use the camera alone. '
+                    'The film claims no lip sync or full-body animation. ')
+            else:
+                prompt += ('This film uses narrated STILL ILLUSTRATIONS with smooth camera movement. Judge the story action '
+                    'by the illustrated moments and their order. Check for camera jitter. ')
+            prompt += (
                 'Require detailed cinematic artwork, readable composition, stable face/age/hair/clothes/props, '
                 'and illustrations faithful to the spoken story. Do not approve flat vector placeholders, '
                 'unrelated portraits, identity changes, misleading actions or a repeated image for every beat. '
@@ -420,17 +433,30 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
             'as a nonempty list of exact scene IDs from '+json.dumps(scene_ids)+'. '
             'When those bounds cannot fix the problem return DROP_SOURCE. No invented quality scores.')
     if evidence.get('storytelling'):
-        prompt+=('\nThis is a complete original horror or comedy story targeting two minutes. '
+        story_seconds=evidence['storytelling'].get('target_seconds',60)
+        prompt+=(f'\nThis is a complete original fictional story targeting {story_seconds} seconds. '
             'Return storytelling_checks booleans {hook_clarity,story_complete,earned_reveal,meaningful_payoff,'
             'rewatch_clue,genre_fit,natural_pacing}. Require a coherent conflict, character choice, earned reveal '
             'and meaningful complete ending. Check that an opening clue receives an understandable payoff; '
-            'reject empty filler, unearned twists, generic moral lectures or an ending cut off just to demand Part 2. '
-            'Horror may use atmospheric fictional ambiguity; do not require it to become comedy or factual evidence. '
+            'Check whether the opening immediately presents a visible event, the story advances at each beat, and '
+            'the ending is earned. Reject filler, moral lectures and cliffhangers that omit the resolution. '
+            'Follow the editorial genre. Horror may use atmospheric fictional ambiguity. '
             'Humor should arise from character and situation, without humiliating protected groups. '
             'Do not claim viewers will return or predict views. All checks must be true for PASS_UPLOAD. '
             'When visual_review_batch is present, judge visual quality and identity only at the supplied timestamps; '
             'every remaining illustration is reviewed in other batches, and approval is combined only if all batches pass. '
             'The complete narrative and audio context remain available in every batch.')
+    import facebook_screenplay as screenplay
+    if screenplay.enabled(evidence.get('production_contract') or {}):
+        prompt+=(' For this Reel also return screenplay_checks booleans '
+            '{cast_coverage,readable_blocking,dialogue_attribution}. Compare actual frames against '
+            'the declared cast and blocking at matching shot timestamps. In the establishing views, count '
+            'the visible characters and check that each declared action or listening reaction reads. '
+            'Check left-to-right continuity, eye lines, which character is visible during their own turn, '
+            'and whether their audible dialogue, visible speaking pose and name caption agree. '
+            'Judge the shots covered by this batch with the full narrative for context. '
+            'A missing or misidentified character, role-swapped dialogue, or incoherent framing cannot pass. '
+            'These are timed 2D speaking poses, so evaluate attribution and timing without demanding phoneme lip sync.')
     content = [{"type": "text", "text": prompt}]
     for frame in frames:
         content.extend([

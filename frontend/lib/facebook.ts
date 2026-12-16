@@ -7,12 +7,12 @@ export type FacebookSession = {
   professional_mode?: boolean | null;
 };
 export type FacebookConfig = {
-  version: number; target_email: string; target_seconds: number; max_seconds: number;
+  version: number; target_email: string; target_seconds: number; max_seconds: number; shot_seconds?: number;
   shared_browser: boolean; session: FacebookSession; login_note: string;
   niches: {key: string; label: string; brief: string; queries: string[]}[];
   story_styles?: FacebookStoryStyle[]; topic_bank?: FacebookTopicBankRow[];
 };
-export type FacebookProduction = {job: ClipJob; results: {clip_url: string; caption: string}[]};
+export type FacebookProduction = {job: ClipJob; results: {clip_url: string; caption: string; screenplay_url?: string}[]};
 export type FacebookUpload = {
   id: string; job_id: string; clip_url: string; clip_name: string;
   kind?: 'reel' | 'story';

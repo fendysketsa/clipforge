@@ -291,13 +291,16 @@ def backend_contract(base: str) -> dict:
             or (facebook.get('production_engine') or {}).get('story_variety_version') != 1
             or (facebook.get('production_engine') or {}).get('full_history_topic_guard') is not True
             or (facebook.get('production_engine') or {}).get('retired_pak_rt') is not True
-            or (facebook.get('production_engine') or {}).get('storytelling_version') != 1
-            or (facebook.get('production_engine') or {}).get('storytelling_target_seconds') != 120
+            or (facebook.get('production_engine') or {}).get('storytelling_version') != 3
+            or (facebook.get('production_engine') or {}).get('storytelling_target_seconds') != 60
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('engine') != 'cinematic_illustrated_film'
-            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_kind') != 'camera_over_still_artwork'
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_kind') != 'layered_2d_keyframes'
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_2d_version') != 1
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('screenplay_version') != 1
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('shot_motion_version') != 1
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('visual_preflight_version') != 1
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('graphics_finishing_version') != 2
-            or facebook.get('target_seconds') != 120 or facebook.get('max_seconds') != 130
+            or facebook.get('target_seconds') != 60 or facebook.get('max_seconds') != 70 or facebook.get('shot_seconds') != 10
             or facebook.get('target_email') != 'fendysketsa@gmail.com'):
         raise RuntimeError('Facebook workspace or duration policy is stale')
     facebook_worker=get_json(base + '/api/facebook/autopilot')

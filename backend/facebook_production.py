@@ -60,7 +60,7 @@ def capabilities():
     return dict(version=CURRENT_VERSION, engine='cinematic_illustrated_film', visual_style='anime_2d_cel_shaded',
                 automatic_topic_selection=True, semantic_storyboard=True,
                 story_variety_version=fiction.VERSION, full_history_topic_guard=True,
-                storytelling_version=storytelling.VERSION,storytelling_target_seconds=120,
+                storytelling_version=storytelling.VERSION,storytelling_target_seconds=storytelling.DEFAULT_PROFILE['target_seconds'],
                 storytelling_genres=list(storytelling.GENRES),
                 original_fiction=True, numbered_series=True, retired_pak_rt=True,
                 character_bible=True, action_driven_animation=False,

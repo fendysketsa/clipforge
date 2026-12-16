@@ -71,6 +71,7 @@ class FacebookOriginalInput(BaseModel):
     custom_topic: str | None = Field(default=None,max_length=140)
     style: str | None = Field(default=None,max_length=32)
     destination_id: str | None = Field(default=None,pattern=r'^[a-z][a-z0-9_-]{0,31}$')
+    shot_count: Literal[6,7] | None = None
 
 
 class FacebookDestinationInput(BaseModel):
@@ -277,7 +278,7 @@ def install(app, api):
                 job, clip, _ = api.find_job_clip(row['job_id'], row['clip_url'])
                 audit = qc(job, clip)
                 if row.get('kind')=='story' and (audit.get('encoded_duration_seconds') or 0)>55:
-                    raise RuntimeError('Facebook Story memakai cerita pendek; Reel dua menit tidak dipotong otomatis.')
+                    raise RuntimeError('Facebook Story menerima video hingga 55 detik. Pilih Reel untuk video ini.')
                 if audit['issues'] or audit.get('sha256') != row['sha256']:
                     raise RuntimeError('; '.join(audit['issues']) or 'File berubah sejak masuk antrean.')
                 data.update(identifier, status='running', started_at=now(), message='Memeriksa akun dan menyiapkan Reel.')
@@ -311,7 +312,9 @@ def install(app, api):
         with data.lock:
             status = dict(data.data.get('session') or {})
         return dict(version=strategy.VERSION,target_email=browser.TARGET_EMAIL,
-            target_seconds=120,max_seconds=130,shared_browser=api.social_browser_is_shared(),session=status,
+            target_seconds=storytelling.DEFAULT_PROFILE['target_seconds'],max_seconds=storytelling.MAX_REEL_SECONDS,
+            shot_seconds=storytelling.SHOT_SECONDS,
+            shared_browser=api.social_browser_is_shared(),session=status,
             niches=[{'key':key,**value} for key,value in strategy.NICHES.items()],
             story_styles=[dict(key=key,label=value['label'],description=value['concept'])
                           for key,value in stories.STYLES.items() if key!='horor_lucu'],
@@ -340,8 +343,9 @@ def install(app, api):
                                  for key,value in stories.STYLES.items() if key != 'horor_lucu'],
                 'topic_bank': fiction.catalogue(),
                 'target_email': browser.TARGET_EMAIL,
-                'target_seconds': 120, 'max_seconds': 130,
-                'original_storytelling': dict(storytelling.PROFILE,genres=list(storytelling.GENRES)),
+                'target_seconds': storytelling.DEFAULT_PROFILE['target_seconds'], 'max_seconds': storytelling.MAX_REEL_SECONDS,
+                'shot_seconds':storytelling.SHOT_SECONDS,
+                'original_storytelling': dict(storytelling.DEFAULT_PROFILE,genres=list(storytelling.GENRES),shot_counts=list(storytelling.SHOT_COUNTS)),
                 'manual_clip_max_seconds':55,'story_max_seconds':55,
                 'shared_browser': api.social_browser_is_shared(),
                 'session': status, 'niches': [{'key': key, **value} for key, value in strategy.NICHES.items()],
@@ -420,9 +424,17 @@ def install(app, api):
         result = []
         for job in sorted(rows, key=lambda row: row.created_at, reverse=True)[:40]:
             enriched = api.enrich_job_for_display(job)
-            result.append({'job': enriched, 'results': [
-                {'clip_url': clip.url, 'caption': str((api.clip_sidecar_payload(clip).get('facebook') or {}).get('caption') or '')}
-                for clip in enriched.clips]})
+            clips=[]
+            for clip in enriched.clips:
+                payload=api.clip_sidecar_payload(clip)
+                item=dict(clip_url=clip.url,caption=str((payload.get('facebook') or {}).get('caption') or ''))
+                if payload.get('screenplay_file')=='naskah-shot.txt':
+                    media=api.output_path_from_url(clip.url)
+                    script=media.with_name('naskah-shot.txt') if media else None
+                    if script and script.is_file() and script.resolve().parent == media.parent.resolve():
+                        item['screenplay_url']=api.clip_url(script)
+                clips.append(item)
+            result.append(dict(job=enriched,results=clips))
         return result
 
     @app.post('/api/facebook/jobs')
@@ -483,7 +495,7 @@ def install(app, api):
             except ValueError as exc:raise HTTPException(409,str(exc)) from exc
             audit = qc(job, clip)
             if kind=='story' and (audit.get('encoded_duration_seconds') or 0)>55:
-                raise HTTPException(409,'Reel dua menit tidak dikirim sebagai Story pendek; pilih Reel.')
+                raise HTTPException(409,'Facebook Story menerima video hingga 55 detik. Pilih Reel untuk video ini.')
             if audit['issues']:
                 raise HTTPException(409, '; '.join(audit['issues']))
             # Both exact source and hash are durable idempotency identities.
@@ -769,7 +781,8 @@ def install(app, api):
         try:
             row=runner.request_original(request.request_id,request.topic,request.series,
                 request.custom_topic,request.style,
-                **({'destination_id':request.destination_id} if request.destination_id is not None else {}))
+                **{key:value for key,value in dict(destination_id=request.destination_id,shot_count=request.shot_count).items()
+                   if value is not None})
         except ValueError as exc:raise HTTPException(409,str(exc)) from exc
         start_background(runner.process_requested,row['key'])
         return row

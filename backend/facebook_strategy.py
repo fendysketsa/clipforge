@@ -151,7 +151,7 @@ def media_issues(probe: dict, *, storytelling_plan=None) -> list[str]:
         profile=storytelling.settings(storytelling_plan or {})
     except ValueError:
         profile=None
-        issues.append('Profil cerita dua menit tidak valid.')
+        issues.append('Profil durasi Reel cerita tidak valid.')
     minimum,maximum=(profile['min_seconds'],profile['max_seconds']) if profile else (20,MAX_SECONDS)
     if not math.isfinite(duration) or not minimum <= duration <= maximum:
         issues.append(f'Durasi encoded harus {minimum}–{maximum} detik.')

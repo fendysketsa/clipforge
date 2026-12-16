@@ -1,4 +1,5 @@
 """Cinematic routing, measured edits, recovery evidence and publication holds."""
+from contextlib import nullcontext
 from copy import deepcopy
 import base64
 import io
@@ -45,8 +46,8 @@ def test_new_contract_does_not_migrate_existing_vectors(film_plan):
     legacy=stories.plan('old', 'reel', 'berbagi buku dengan teman di sekolah',style='moral_anak')
     stories.verify_plan(legacy)
     assert legacy['render_engine']=='motlab'
-    assert production.capabilities()['default_story_engine']['character_animation'] is False
-    assert film.capabilities()['motion_kind']=='camera_over_still_artwork'
+    assert production.capabilities()['default_story_engine']['character_animation'] is True
+    assert film.capabilities()['motion_kind']==film.MOTION_KIND
 
 
 @pytest.mark.parametrize('version',[1,2])
@@ -110,7 +111,7 @@ def test_legacy_3d_plan_resumes_as_2d_instead_of_being_discarded(film_plan):
     p=deepcopy(film_plan);p['production'].update(motion_kind=film.LEGACY_3D_MOTION,motion_version=1)
     with pytest.raises(ValueError,match='3D sudah dihapus'):film.validate(p['production'],p)
     migrated=film.migrate_legacy_plan(p)
-    assert migrated['production']['motion_kind']==film.MOTION_KIND
+    assert migrated['production']['motion_kind']==film.STILL_MOTION_KIND
     assert migrated['migrated_from_3d'] is True and 'motion_version' not in migrated['production']
     film.validate(migrated['production'],migrated)
     assert p['production']['motion_kind']==film.LEGACY_3D_MOTION
@@ -133,6 +134,16 @@ def test_failed_image_inspection_stops_before_camera_encode(film_plan,tmp_path,m
     monkeypatch.setattr(film.subprocess,'run',lambda *a,**k:pytest.fail('bad image entered the encoder'))
     with pytest.raises(ValueError,match='joint not clean'):
         film.render_picture(film_plan,[],1,tmp_path,lambda *a:None)
+
+
+def test_mouth_detection_converts_cropped_coordinates_back_to_shot(tmp_path,monkeypatch):
+    shot=tmp_path/'speaker.png'
+    Image.new('RGB',(576,1024),'#e9b780').save(shot)
+    monkeypatch.setattr('gpu_lease.generation_gpu',lambda **kwargs:nullcontext())
+    standardized={'visible':True,'confidence':.97,'box':[412,540,558,587]}
+    monkeypatch.setattr(film.visual_quality,'call',lambda *args,**kwargs:
+        {'message':{'content':json.dumps(standardized)}})
+    assert film.locate_mouth(shot)==[412,340,558,370]
 
 
 def test_image_response_cannot_redirect_or_become_a_blank_placeholder(tmp_path,monkeypatch):
@@ -184,12 +195,54 @@ def test_image_evidence_tampering_cannot_keep_upload_eligibility(tmp_path,monkey
         image.write_bytes(b'original raster');video.write_bytes(b'original camera encode')
         assets.append(dict(image=image.name,video=video.name,prompt='authored original scene',
                            image_sha256=film.sha(image),video_sha256=film.sha(video)))
-    stamp=dict(version=2,engine=film.ENGINE,motion_kind=film.MOTION_KIND,source_sha256=film.sha(film.__file__),assets=assets,
+    stamp=dict(version=2,engine=film.ENGINE,motion_kind=film.STILL_MOTION_KIND,source_sha256=film.PREVIOUS_STILL_SOURCE,assets=assets,
                caption_sha256=film.sha(directory/'captions.ass'),silent_sha256=film.sha(directory/'silent.mp4'))
     (directory/'manifest.json').write_text(json.dumps(stamp))
     film.verify_evidence(tmp_path,stamp)
     (directory/'0.png').write_bytes(b'replaced raster')
     with pytest.raises(ValueError,match='Aset bukti'):film.verify_evidence(tmp_path,stamp)
+
+
+def test_motion_requires_a_visible_subject_and_reaches_qc_and_encode(film_plan, tmp_path, monkeypatch):
+    plan=film.directed_plan(film_plan)
+    shot=plan['production']['scenes'][0]['shots'][0]
+    shot['motion_2d']='blink'
+    film.validate(plan['production'],plan)
+    shot['characters']=[]
+    with pytest.raises(ValueError,match='satu tokoh'):film.validate(plan['production'],plan)
+    shot['characters']=['CHAR_001']
+    timed=dict(shot,shot_id='SHOT_001',scene_id='SCENE_001',start_frame=0,end_frame=30,duration=1)
+    monkeypatch.setattr(film,'timeline',lambda *_:[timed])
+    seen=[]
+
+    def checked_image(path, prompt, seed, aspect, generator, **kwargs):
+        if kwargs.get('reference'):
+            seen.append(('qc', kwargs['reference'].name, seed))
+            generator(prompt,path,seed,aspect)
+        else:
+            Image.new('RGB',(108,192),'white').save(path)
+        return {'fixture':'visual gate called'}
+
+    def generate(prompt, target, seed, aspect, *, reference, change):
+        seen.append(('generate', reference.name, seed))
+        edited=Image.open(reference).convert('RGB')
+        edited.paste('teal',(21,38,60,64))
+        edited.save(target)
+
+    monkeypatch.setattr(film.visual_quality,'checked_image',checked_image)
+    monkeypatch.setattr(film,'generate_motion_variant',generate)
+    _,stamp=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
+    asset=stamp['assets'][0]
+    assert stamp['motion_kind']==film.MOTION_KIND and asset['variants'][0]['cel']=='eyes_closed'
+    assert seen==[('qc','SHOT_001.png',asset['seed']),('generate','SHOT_001.png',asset['seed'])]
+    assert {0,13/30,12/30} <= film.review_timestamps(stamp,1)
+    decoded=subprocess.check_output(['ffprobe','-v','error','-count_frames','-select_streams','v:0',
+        '-show_entries','stream=nb_read_frames','-of','csv=p=0',str(tmp_path/'film_project'/asset['video'])],text=True)
+    assert decoded.strip()=='30'
+    monkeypatch.setattr(film.visual_quality,'verify_image',lambda *args:None)
+    (tmp_path/'film_project'/asset['variants'][0]['image']).write_bytes(b'unapproved replacement')
+    with pytest.raises(ValueError,match='Aset bukti varian 2D berubah'):
+        film.verify_evidence(tmp_path,stamp)
 
 
 def test_captions_are_stable_and_cannot_inject_ass_commands(tmp_path):
@@ -232,14 +285,15 @@ def test_regenerated_artwork_invalidates_camera_video_cache(film_plan,tmp_path,m
     assert cached['assets'][0]['video_reused']
 
 
-def test_actual_camera_output_decodes_with_finite_smooth_travel(tmp_path):
+@pytest.mark.parametrize('reframe',[None,[.1,.1,.8,.8]])
+def test_actual_camera_output_decodes_with_finite_smooth_travel(tmp_path,reframe):
     import cv2
     import numpy as np
     image=Image.new('RGB',(384,216),'#cebe94')
     for x in range(0,384,24):image.paste('#39685d',(x,0,x+10,216))
     source=tmp_path/'frame.png';image.save(source)
     output=tmp_path/'shot.mp4'
-    subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-vf',film.camera_filter('pan_right',60,192,108),
+    subprocess.run(['ffmpeg','-v','error','-y','-i',str(source),'-vf',film.camera_filter('pan_right',60,192,108,reframe),
                     '-frames:v','60','-c:v','libx264','-pix_fmt','yuv420p',str(output)],check=True,capture_output=True)
     cap=cv2.VideoCapture(str(output));frames=[]
     while True:

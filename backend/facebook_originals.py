@@ -30,6 +30,7 @@ import facebook_education as education
 import facebook_stories as stories
 import facebook_production as production
 import facebook_film as film
+import facebook_screenplay as screenplay
 import facebook_storytelling as storytelling
 from audio_mix import normalize_narration
 import long_video_qc as qc
@@ -314,15 +315,48 @@ def audio_windows(length):
     return rows
 
 
+def fixed_shot_voice(stages,audio,rows,folder,seconds):
+    """Place each measured turn in its shot, retaining natural pauses and exact PCM duration."""
+    import wave
+    combined=folder/'narration.wav'
+    samples=round(48000*seconds)
+    with wave.open(str(combined),'wb') as output:
+        output.setparams((1,2,48000,0,'NONE','not compressed'))
+        for index,(stage,path) in enumerate(zip(stages,audio,strict=True)):
+            start=stage['start']
+            length=stage['end']-start
+            tempo=length/(seconds-.08) if length>seconds-.08 else 1.
+            if tempo>1.12:
+                raise ValueError(f'Dialog shot {index+1} terlalu panjang untuk {seconds:g} detik.')
+            if tempo>1:
+                fitted=folder/f'voice_{index}.fitted.wav'
+                subprocess.run(['ffmpeg','-v','error','-y','-i',str(path),'-af',f'atempo={tempo:.8f}',
+                    '-c:a','pcm_s16le',str(fitted)],check=True,capture_output=True,timeout=30)
+                path=fitted
+            with wave.open(str(path),'rb') as source:
+                if source.getnframes()>samples:
+                    raise ValueError(f'Audio shot {index+1} masih melampaui durasi gambar.')
+                output.writeframes(source.readframes(samples))
+                output.writeframes(bytes(2*(samples-source.getnframes())))
+            offset=index*seconds
+            for cue in rows:
+                if cue.turn_index==index:
+                    cue.start=offset+(cue.start-start)/tempo
+                    cue.end=min(offset+seconds,offset+(cue.end-start)/tempo)
+            stage.update(start=offset,end=offset+seconds)
+    return combined,rows,len(stages)*seconds
+
+
 def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
-          min_seconds=26,max_seconds=55,target_seconds=None):
+          min_seconds=26,max_seconds=55,target_seconds=None,shot_seconds=None):
     from deployment_runtime import write_json
     rows=[];audio=[];cursor=0.0
     for i,stage in enumerate(stages):
         path=folder/f'voice_{i}.mp3';subtitle=folder/f'voice_{i}.srt'
         decoded=folder/f'voice_{i}.wav'
         receipt=folder/f'voice_{i}.json'
-        identity=dict(text=stage['text'],voice=voice_name,rate=rate,provider='edge_tts')
+        speaker_voice=stage.get('voice',voice_name)
+        identity=dict(text=stage['text'],voice=speaker_voice,rate=rate,provider='edge_tts')
         reuse=False
         try:
             cached=json.loads(receipt.read_text())
@@ -334,7 +368,7 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
             progress(12+i*28/len(stages),'voice',f'Membuat narasi asli {i+1}/{len(stages)}')
             for _attempt in range(3):
                 try:
-                    subprocess.run([sys.executable,'-m','edge_tts','--voice',voice_name,'--rate='+rate,
+                    subprocess.run([sys.executable,'-m','edge_tts','--voice',speaker_voice,'--rate='+rate,
                         '--text',stage['text'],'--write-media',str(path),'--write-subtitles',str(subtitle)],
                         check=True,capture_output=True,timeout=150)
                     break
@@ -351,10 +385,17 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
             write_json(receipt,dict(identity=identity,audio_sha256=qc.sha256(decoded),
                                     subtitles_sha256=qc.sha256(subtitle)))
         for cue in cues:
-            cue.start+=cursor;cue.end=min(cursor+length,cue.end+cursor);rows.append(cue)
+            cue.start+=cursor;cue.end=min(cursor+length,cue.end+cursor)
+            if 'voice' in stage or shot_seconds is not None:
+                cue.turn_index=i
+            rows.append(cue)
         stage.update(start=cursor,end=cursor+length)
         cursor+=length;audio.append(decoded)
-    tempo=(storytelling.measured_tempo(cursor) if target_seconds==120 else
+    if shot_seconds is not None:
+        if not min_seconds<=len(stages)*shot_seconds<=max_seconds:
+            raise ValueError('Jumlah giliran suara tidak cocok dengan jumlah shot berdurasi tetap.')
+        return fixed_shot_voice(stages,audio,rows,folder,shot_seconds)
+    tempo=(storytelling.measured_tempo(cursor,target_seconds) if target_seconds is not None else
            max(.85,cursor/28) if cursor<26 else 1.0)
     if not min_seconds<=cursor/tempo<=max_seconds:
         raise ValueError(f'Narasi {cursor:.1f} detik di luar {min_seconds}–{max_seconds} detik; tidak dipotong paksa.')
@@ -362,7 +403,12 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
     listing.write_text(''.join(f"file '{p.name}'\n" for p in audio))
     combined=folder/'narration.wav'
     command=['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(listing)]
-    if tempo!=1:command+=['-af',f'atempo={tempo:.8f}']
+    filters=[f'atempo={tempo:.8f}'] if tempo!=1 else []
+    if target_seconds==storytelling.PROFILE['target_seconds']:
+        # Atempo can finish a fraction of a second early. Fill the tail so the
+        # nominal minute is not reported under 60 seconds by Facebook.
+        filters.append(f'apad=whole_dur={target_seconds}')
+    if filters:command+=['-af',','.join(filters)]
     subprocess.run([*command,
         '-ar','48000','-ac','1','-c:a','pcm_s16le',str(combined)],check=True,timeout=60)
     if tempo!=1:
@@ -372,7 +418,7 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
     if not min_seconds<=measured<=max_seconds:raise ValueError('Durasi narasi encoded belum memenuhi profil Facebook.')
     if target_seconds is not None:
         # atempo can differ by a few samples from its arithmetic duration.
-        # The final scene and captions must close on decoded audio, not 120.0.
+        # Close the final scene and captions at the decoded audio boundary.
         stages[-1]['end']=measured
         for cue in rows:cue.end=min(cue.end,measured)
     return combined,rows,measured
@@ -723,7 +769,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         if plan.get('render_engine')==motlab.ENGINE:
             motlab.verify_evidence(media.parent,sidecar.get('renderer'))
         elif plan.get('render_engine') == film.ENGINE:
-            film.verify_evidence(media.parent,sidecar.get('renderer'))
+            film.verify_evidence(media.parent,sidecar.get('renderer'),plan)
         gates['rights']=plan.get('third_party_footage') is False and plan.get('third_party_music') is False
         probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(media)],timeout=30))
         if strategy.media_issues(probe,storytelling_plan=plan):raise ValueError('Format atau durasi FB tidak valid.')
@@ -792,6 +838,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             output=subprocess.check_output(['ffmpeg','-v','error','-threads','1','-ss',str(t),'-i',str(media),
                 '-t',str(span),'-vn','-ar','16000','-ac','1','-c:a','pcm_s16le','-f','wav','-'],timeout=30)
             samples.append(dict(start_seconds=t,duration_seconds=span,data=base64.b64encode(output).decode()))
+        film_motion_kind = (sidecar.get('renderer') or {}).get('motion_kind') if plan.get('render_engine') == film.ENGINE else None
         evidence=dict(target_platform='facebook',original_demo=True,job=context,plan=plan,
             production_contract=plan.get('production'),
             media={'duration_seconds':length},output_subtitles=subtitles,audio_samples=samples,
@@ -799,11 +846,16 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             sound_design=design,
             education=plan.get('education'),
             story=plan.get('story'),
+            film_motion_kind=film_motion_kind,
             originality_scope='Original stylized 3D artwork with local image-conditioned character/object animation and synthetic narration.' if film.legacy_motion(plan) else
+                'Original cel-shaded 2D artwork with local raster keyframe edits, camera motion and synthetic narration.' if film_motion_kind == film.MOTION_KIND else
                 'Original cinematic illustrated story, generated raster artwork and synthetic narration; camera motion over still images, no character animation.' if plan.get('render_engine') == film.ENGINE else
                 'Original character-led cartoon story, vector cast and synthetic narration.' if plan.get('story') else
                 'Original educational cartoon, vector characters and synthetic narration.' if plan.get('education') else
                 'Original script and animated demonstration; labelled simulation with synthetic narration.')
+        if screenplay.enabled(plan.get('production') or {}):
+            evidence['shot_timing']=[{key:asset[key] for key in ('scene_id','shot_id','speaker','dialogue_turn',
+                'start_frame','end_frame','angle','blocking')} for asset in sidecar['renderer']['assets']]
         phase='provider'
         config=provider_config()
         if config['audio_review_mode']=='local_whisper' and reviewer is None:
@@ -823,13 +875,21 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
                     or not all(s in {scene['scene_id'] for scene in plan['production']['scenes']} for s in scene_repairs)):
                 raise ValueError('QC perbaikan belum menunjuk adegan yang valid.')
             production_evidence=dict(production_checks=checks,scene_repairs=scene_repairs)
-            if film.legacy_motion(plan):production_evidence['visual_review_batches']=result.get('visual_review_batches')
+            if screenplay.enabled(plan['production']):
+                dialogue_qc=result.get('screenplay_checks')
+                if not isinstance(dialogue_qc,dict) or any(type(dialogue_qc.get(key)) is not bool for key in screenplay.QC_CHECKS):
+                    raise ValueError('QC belum memeriksa keterbacaan tokoh dan giliran dialog.')
+                if result.get('decision')=='PASS_UPLOAD' and not all(dialogue_qc[key] for key in screenplay.QC_CHECKS):
+                    raise ValueError('Posisi tokoh atau atribusi dialog belum lolos QC.')
+                production_evidence['screenplay_checks']=dialogue_qc
+            if film.legacy_motion(plan) or film_motion_kind == film.MOTION_KIND:
+                production_evidence['visual_review_batches']=result.get('visual_review_batches')
             if profile:
                 narrative=result.get('storytelling_checks')
                 if not isinstance(narrative,dict) or any(type(narrative.get(k)) is not bool for k in storytelling.QC_CHECKS):
                     raise ValueError('QC belum memeriksa alur, pengungkapan, makna dan petunjuk tonton ulang.')
                 if result.get('decision')=='PASS_UPLOAD' and not all(narrative.values()):
-                    raise ValueError('Cerita dua menit belum lolos pemeriksaan naratif.')
+                    raise ValueError('Reel cerita belum lolos pemeriksaan naratif.')
                 production_evidence.update(storytelling_checks=narrative,visual_review_batches=result.get('visual_review_batches'))
         decision=qc.validate_ai_result(result,context,gates,['Full media decode and generated source identity verified.'])
         if decision['decision']=='PASS_UPLOAD' and decision['confidence']<AUTO_CONFIDENCE_MIN:
@@ -883,24 +943,28 @@ def automatic_pass(media: Path,job_id: str,clip_url: str) -> bool:
             if film.legacy_motion(plan):return False  # Removed 3D renderer cannot auto-pass.
             production.validate(plan['production'],plan)
             if any((saved.get('production_checks') or {}).get(k) is not True for k in production.QC_CHECKS):return False
+            if screenplay.enabled(plan['production']) and any(
+                    (saved.get('screenplay_checks') or {}).get(k) is not True for k in screenplay.QC_CHECKS):return False
             if storytelling.settings(plan):
                 if any((saved.get('storytelling_checks') or {}).get(k) is not True for k in storytelling.QC_CHECKS):return False
-            if storytelling.settings(plan) or film.legacy_motion(plan):
-                batches=saved.get('visual_review_batches')
-                if not isinstance(batches,list) or not batches or any(
-                        b.get('decision')!='PASS_UPLOAD' or type(b.get('confidence')) not in (int,float)
-                        or not AUTO_CONFIDENCE_MIN<=b['confidence']<=1
-                        or not isinstance(b.get('timestamps'),list) or not b['timestamps']
-                        or len(b['timestamps'])>qc.MAX_REVIEW_IMAGES for b in batches):return False
-                seen={round(t,3) for b in batches for t in b['timestamps']}
-                assets=(sidecar.get('renderer') or {}).get('assets') or []
+            renderer = sidecar.get('renderer') or {}
+            layered = plan.get('render_engine') == film.ENGINE and renderer.get('motion_kind') == film.MOTION_KIND
+            if storytelling.settings(plan) or film.legacy_motion(plan) or layered:
                 length=float(sidecar['output_duration_seconds'])
-                expected={round(t,3) for t in film.review_timestamps(sidecar['renderer'],length)}
-                if not assets or seen!=expected or seen!={round(t,3) for t in saved.get('frame_timestamps_seconds',[])}:return False
+                expected={round(t,3) for t in film.review_timestamps(renderer,length)}
+                if not renderer.get('assets') or expected!={round(t,3) for t in saved.get('frame_timestamps_seconds',[])}:return False
+                if storytelling.settings(plan) or film.legacy_motion(plan) or len(expected) > qc.MAX_REVIEW_IMAGES:
+                    batches=saved.get('visual_review_batches')
+                    if not isinstance(batches,list) or not batches or any(
+                            b.get('decision')!='PASS_UPLOAD' or type(b.get('confidence')) not in (int,float)
+                            or not AUTO_CONFIDENCE_MIN<=b['confidence']<=1
+                            or not isinstance(b.get('timestamps'),list) or not b['timestamps']
+                            or len(b['timestamps'])>qc.MAX_REVIEW_IMAGES for b in batches):return False
+                    if {round(t,3) for b in batches for t in b['timestamps']}!=expected:return False
         if (sidecar.get('original_demo') or {}).get('render_engine')==motlab.ENGINE:
             motlab.verify_evidence(media.parent,sidecar.get('renderer'))
         elif plan.get('render_engine') == film.ENGINE:
-            film.verify_evidence(media.parent,sidecar.get('renderer'))
+            film.verify_evidence(media.parent,sidecar.get('renderer'),plan)
         return bool(saved.get('fingerprint')==audit_fingerprint(media,context,provider=provider)
             and saved.get('media_sha256')==qc.sha256(media) and audit.get('source_job_id')==job_id
             and sidecar.get('render_source_sha256')==qc.sha256(media.parent/'source-plan.json')

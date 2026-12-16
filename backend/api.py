@@ -648,10 +648,18 @@ class ClipJobRequest(BaseModel):
     @model_validator(mode="after")
     def _apply_channel_recovery_profile(self) -> "ClipJobRequest":
         if self.target_platform == "facebook":
+            import facebook_storytelling as facebook_story
             self.clip_mode = "short"
-            narrative=bool(self.facebook_autopilot_key and self.max_duration>55)
-            self.min_duration = 110 if narrative else 25
-            self.max_duration = min(130 if narrative else 55, max(26, self.max_duration))
+            if self.facebook_autopilot_key and self.max_duration>55:
+                profiles={item['target_seconds']:item for item in facebook_story.FIXED_PROFILES.values()}
+                prior=(facebook_story.PROFILE if self.max_duration<facebook_story.LEGACY_PROFILE['min_seconds']
+                       else facebook_story.LEGACY_PROFILE)
+                profile=profiles.get(self.max_duration,prior)
+                self.min_duration=profile['min_seconds']
+                self.max_duration=min(profile['max_seconds'],max(self.min_duration,self.max_duration))
+            else:
+                self.min_duration=25
+                self.max_duration=min(55,max(26,self.max_duration))
             self.top = min(3, self.top or 1)
             self.auto_upload_youtube = False
             self.slow_motion_no_voice = False

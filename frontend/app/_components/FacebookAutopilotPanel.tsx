@@ -5,15 +5,17 @@ import toast from 'react-hot-toast';
 import { FacebookRequestError, facebookRequest, type FacebookAutopilot, type FacebookStoryStyle } from '../../lib/facebook';
 
 const STORAGE='clipforge.facebook.pending-build';
-type PendingBuild={request_id:string;series:string;custom_topic:string|null;style:string|null;destination_id?:string};
+type PendingBuild={request_id:string;series:string;custom_topic:string|null;style:string|null;destination_id?:string;shot_count?:6|7};
 const remember=(value:PendingBuild|null)=>{try{if(value)sessionStorage.setItem(STORAGE,JSON.stringify(value));else sessionStorage.removeItem(STORAGE);}catch{/* The server ledger remains authoritative. */}};
 
-export function FacebookAutopilotPanel({data,styles,onRefresh}:{data:FacebookAutopilot|null;styles:FacebookStoryStyle[];onRefresh:()=>Promise<void>}) {
+export function FacebookAutopilotPanel({data,styles,targetSeconds,shotSeconds,onRefresh}:{data:FacebookAutopilot|null;styles:FacebookStoryStyle[];targetSeconds?:number;shotSeconds?:number;onRefresh:()=>Promise<void>}) {
   const [topic,setTopic]=useState('');
   const [style,setStyle]=useState('');
   const [destination,setDestination]=useState('auto');
+  const [shotCount,setShotCount]=useState<6|7>(6);
   const [busy,setBusy]=useState(false);
   const [pending,setPending]=useState<PendingBuild|null>(null);
+  const minuteStory=targetSeconds===60&&data?.config.render_style==='cinematic_3d'&&((pending?.series||data.config.series||'topik')==='topik'||!!topic.trim());
   const locked=useRef(false);
   const intent=useRef<PendingBuild|null>(null);
   useEffect(()=>{try{
@@ -21,6 +23,7 @@ export function FacebookAutopilotPanel({data,styles,onRefresh}:{data:FacebookAut
     if(saved&&/^[a-f0-9]{32}$/.test(saved.request_id)){
       intent.current=saved;setPending(saved);setTopic(saved.custom_topic||'');setStyle(saved.style||'');
       setDestination(saved.destination_id||'auto');
+      setShotCount(saved.shot_count||6);
     }
   }catch{remember(null);}},[]);
   useEffect(()=>{
@@ -35,6 +38,7 @@ export function FacebookAutopilotPanel({data,styles,onRefresh}:{data:FacebookAut
     const value=intent.current||{request_id:crypto.randomUUID().replaceAll('-',''),
       series:topic.trim()?'topik':data.config.series||'topik',custom_topic:topic.trim()||null,style:style||null};
     if(!intent.current&&destination!=='auto')value.destination_id=destination;
+    if(!intent.current&&minuteStory&&shotSeconds===10&&shotCount===7)value.shot_count=shotCount;
     intent.current=value;setPending(value);remember(value);
     try{
       await facebookRequest('facebook/originals',value);
@@ -49,7 +53,7 @@ export function FacebookAutopilotPanel({data,styles,onRefresh}:{data:FacebookAut
     }finally{locked.current=false;setBusy(false);}
   };
   return <section className="fbAutopilot" aria-label="Buat video Facebook">
-    <header className="fbBuildHeading"><span className="fbBuildIcon"><Clapperboard size={20}/></span><div><h2>Buat video</h2><p>Mulai dari ide sendiri atau ikuti tren terbaru.</p></div></header>
+    <header className="fbBuildHeading"><span className="fbBuildIcon"><Clapperboard size={20}/></span><div><h2>{minuteStory?`Buat Reel cerita ${shotSeconds===10?shotCount*shotSeconds:targetSeconds} detik`:'Buat video'}</h2><p>Mulai dari ide sendiri atau ikuti tren terbaru.</p></div></header>
     <form className="fbBuildForm" onSubmit={event=>void create(event)}>
       <label>Topik video <span className="fbOptional">opsional</span>
         <textarea aria-label="Topik video" value={topic} maxLength={140} rows={4} disabled={busy||!!pending}
@@ -57,6 +61,9 @@ export function FacebookAutopilotPanel({data,styles,onRefresh}:{data:FacebookAut
           onChange={event=>setTopic(event.target.value)}/>
       </label>
       <p className="fbHint">Kosongkan topik untuk memilih cerita otomatis.</p>
+      {minuteStory&&shotSeconds===10?<label>Jumlah shot<select value={shotCount} disabled={busy||!!pending} onChange={event=>setShotCount(event.target.value==='7'?7:6)}>
+        <option value={6}>6 shot × 10 detik (60 detik)</option><option value={7}>7 shot × 10 detik (70 detik)</option>
+      </select></label>:null}
       <details className="fbBuildOptions"><summary>Gaya cerita dan tujuan</summary>
         {(data?.destinations?.targets.length||0)>1?<label>Tujuan video<select aria-label="Tujuan video" value={destination} disabled={busy||!!pending} onChange={event=>setDestination(event.target.value)}>
           <option value="auto">Otomatis mengikuti giliran</option>{data?.destinations?.targets.map(target=><option key={target.id} value={target.id} disabled={!target.enabled||!target.verified}>{target.label}</option>)}
