@@ -476,10 +476,11 @@ def generate_image(prompt, target, seed, aspect, *, reference=None):
     if reference is not None:
         from cinematic_identity import edit_request
         body, content_type = edit_request(prompt, reference, seed, aspect, NEGATIVE)
-        request = Request(endpoint() + '/images/edits', data=body, headers={'Content-Type':content_type})
+        request = Request(endpoint() + '/images/edits', data=body,
+                          headers={'Content-Type':content_type,'X-Clipforge-Upscaler':'anime'})
     else:
         request = Request(endpoint() + '/images/generations', data=json.dumps(payload).encode(),
-                          headers={'Content-Type':'application/json'})
+                          headers={'Content-Type':'application/json','X-Clipforge-Upscaler':'anime'})
     try:
         with urlopen(request, timeout=600) as response:
             data = json.loads(response.read(48 * 1024 * 1024))
@@ -546,10 +547,12 @@ def camera_filter(move, frames, width, height, reframe=None):
     if reframe is not None:
         x,y,w,h = reframe
         crop = f'crop=w=trunc(iw*{w}/2)*2:h=trunc(ih*{h}/2)*2:x=trunc(iw*{x}/2)*2:y=trunc(ih*{y}/2)*2,'
+    # A 3x working canvas keeps zoompan's integer pixel steps sub-pixel at
+    # output without the memory cost of a larger frame on a small laptop.
     return (crop + f'scale={width*3}:{height*3}:force_original_aspect_ratio=increase:flags=lanczos,'
             f'crop={width*3}:{height*3},format=yuv444p,'
             f"zoompan=z='{zoom}':x='{x}':y='(ih-ih/zoom)/2':d={frames}:s={width}x{height}:fps={FPS},"
-            f'setsar=1,unsharp=5:5:0.3:5:5:0')
+            f'setsar=1,cas=0.5')
 
 
 def write_captions(cues, target, width, height):
@@ -643,7 +646,7 @@ def render_picture(plan, cues, length, folder, progress):
         if not reused:
             subprocess.run(['ffmpeg','-v','error','-y','-filter_threads','2','-i',str(image),'-vf',camera_filter(shot['camera'], frames, width, height, shot.get('reframe')),
                 '-frames:v',str(frames),'-an',
-                *video_crf_encode_args('16','fast',threads=2,extra_args=['-movflags','+faststart']),
+                *video_crf_encode_args('16','fast',threads=2,tune='animation',extra_args=['-movflags','+faststart']),
                 str(video)], check=True, capture_output=True, timeout=300)
         asset = dict(shot_id=shot['shot_id'],scene_id=shot['scene_id'],image=image.name,video=video.name,
                      image_sha256=image_hash,video_sha256=sha(video),picture_key=picture_key,render_key=key,
@@ -755,7 +758,7 @@ def render(plan, folder, progress):
     graph = f"[0:v]ass=filename=captions.ass,{watermark}[v]"
     subprocess.run(['ffmpeg','-v','error','-y','-filter_complex_threads','2','-i','silent.mp4','-i',str(audio_source.resolve()),
         '-filter_complex',graph,'-af','loudnorm=I=-16:TP=-1.5:LRA=9','-map','[v]','-map','1:a',
-        *video_crf_encode_args('17','fast',threads=2,extra_args=['-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart']),
+        *video_crf_encode_args('17','fast',threads=2,tune='animation',extra_args=['-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart']),
         str(media.resolve())],
         cwd=folder/'film_project',check=True,capture_output=True,timeout=300)
     from facebook_motlab import inspect_directed_media
@@ -843,6 +846,6 @@ def verify_installation():
     from cinematic_audio_mix import mix  # noqa: F401
     visual_quality.signature_assets()
     result = subprocess.run(['ffmpeg','-hide_banner','-filters'],capture_output=True,text=True,check=True,timeout=20)
-    if not all(name in result.stdout for name in (' ass ', ' zoompan ', ' loudnorm ', ' hqdn3d ', ' unsharp ')):
-        raise RuntimeError('Film renderer requires FFmpeg ASS, zoompan, loudnorm, hqdn3d and unsharp filters.')
+    if not all(name in result.stdout for name in (' ass ', ' zoompan ', ' loudnorm ', ' hqdn3d ', ' unsharp ', ' cas ')):
+        raise RuntimeError('Film renderer requires FFmpeg ASS, zoompan, loudnorm, hqdn3d, unsharp and cas filters.')
     return capabilities()

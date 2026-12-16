@@ -110,3 +110,21 @@ def test_unsupported_mask_edit_cannot_crash_native_generator(monkeypatch):
         AssertionError('unsupported mask reached native generator')))
     handler._forward()
     assert errors[0][0]==422 and 'gambar asli tidak diubah' in errors[0][1]
+
+
+def test_anime_upscaler_model_is_selectable(monkeypatch,tmp_path):
+    import base64,io
+    from PIL import Image
+    buffer=io.BytesIO();Image.new('RGB',(64,64),'white').save(buffer,format='PNG')
+    payload=json.dumps({'data':[{'b64_json':base64.b64encode(buffer.getvalue()).decode()}]}).encode()
+    calls=[]
+    def run(args,**kwargs):
+        calls.append(args)
+        Path(args[args.index('-o')+1]).write_bytes(b'upscaled')
+        return type('Result',(),{'returncode':0,'stdout':'','stderr':''})()
+    monkeypatch.setattr(gateway.subprocess,'run',run)
+    monkeypatch.setattr(gateway.GatewayHandler,'_upscale_preserves_layout',staticmethod(lambda *a:(True,1.0)))
+    monkeypatch.setattr(gateway.GatewayHandler,'upscaler_binary','/bin/true',raising=False)
+    monkeypatch.setattr(gateway.GatewayHandler,'upscaler_model_dir',str(tmp_path),raising=False)
+    gateway.GatewayHandler._enhance_generation_payload(payload,model='realesrgan-x4plus-anime')
+    assert calls[0][calls[0].index('-n')+1]=='realesrgan-x4plus-anime'

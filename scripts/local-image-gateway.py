@@ -77,6 +77,7 @@ class GatewayHandler(BaseHTTPRequestHandler):
     upscaler_scale = 4
     upscaler_tile_size = 128
     upscaler_gpu_id = 0
+    upscaler_model = "realesrgan-x4plus"
 
     @staticmethod
     def _upscale_preserves_layout(input_path: Path, output_path: Path, scale: int) -> tuple[bool, float]:
@@ -209,7 +210,7 @@ class GatewayHandler(BaseHTTPRequestHandler):
         self._forward()
 
     @classmethod
-    def _enhance_generation_payload(cls, payload: bytes) -> bytes:
+    def _enhance_generation_payload(cls, payload: bytes, *, model: str | None = None) -> bytes:
         if not cls.upscaler_binary or not cls.upscaler_model_dir:
             return payload
         try:
@@ -236,7 +237,7 @@ class GatewayHandler(BaseHTTPRequestHandler):
                             "-m",
                             cls.upscaler_model_dir,
                             "-n",
-                            "realesrgan-x4plus",
+                            model or cls.upscaler_model,
                             "-s",
                             str(cls.upscaler_scale),
                             "-t",
@@ -292,10 +293,12 @@ class GatewayHandler(BaseHTTPRequestHandler):
             return
         if strengthen_request:
             body = self._strengthen_generation_request(body)
+        upscaler_model = (self.upscaler_model if self.headers.get("X-Clipforge-Upscaler", "").strip().casefold() != "anime"
+                          else "realesrgan-x4plus-anime")
         headers = {
             name: value
             for name, value in self.headers.items()
-            if name.casefold() not in HOP_HEADERS and name.casefold() != "host"
+            if name.casefold() not in HOP_HEADERS and name.casefold() not in {"host", "x-clipforge-upscaler"}
         }
         if body is not None:
             headers["Content-Length"] = str(len(body))
@@ -305,7 +308,7 @@ class GatewayHandler(BaseHTTPRequestHandler):
             response = connection.getresponse()
             payload = response.read()
             if enhance_images and 200 <= response.status < 300:
-                payload = self._enhance_generation_payload(payload)
+                payload = self._enhance_generation_payload(payload, model=upscaler_model)
             self.send_response(response.status, response.reason)
             for name, value in response.getheaders():
                 if name.casefold() not in HOP_HEADERS and name.casefold() != "content-length":
@@ -339,6 +342,7 @@ def main() -> None:
     parser.add_argument("--upscaler-scale", type=int, default=4)
     parser.add_argument("--upscaler-tile-size", type=int, default=128)
     parser.add_argument("--upscaler-gpu-id", type=int, default=0)
+    parser.add_argument("--upscaler-model", default="realesrgan-x4plus")
     args = parser.parse_args()
     GatewayHandler.upstream_port = args.upstream_port
     GatewayHandler.upscaler_binary = args.upscaler_binary
@@ -354,6 +358,7 @@ def main() -> None:
         )
     GatewayHandler.upscaler_tile_size = max(32, args.upscaler_tile_size)
     GatewayHandler.upscaler_gpu_id = max(0, args.upscaler_gpu_id)
+    GatewayHandler.upscaler_model = args.upscaler_model
     server = ThreadingHTTPServer(("127.0.0.1", args.listen_port), GatewayHandler)
     print(
         f"[local-image-gateway] listening on 127.0.0.1:{args.listen_port}, "

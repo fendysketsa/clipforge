@@ -70,6 +70,7 @@ python3 "$script_dir/local-image-supervisor.py" \
     --diffusion-fa \
     --offload-to-cpu \
     --max-vram "${LOCAL_IMAGE_MAX_VRAM_GIB:--1}" \
+    --threads "${LOCAL_IMAGE_THREADS:-4}" \
     --stream-layers \
     --mmap \
     --vae-tiling \
@@ -98,6 +99,7 @@ if [[ "${LOCAL_IMAGE_UPSCALER_ENABLED:-true}" == "true" ]]; then
     --upscaler-scale "${LOCAL_IMAGE_UPSCALER_SCALE:-4}"
     --upscaler-tile-size "${LOCAL_IMAGE_UPSCALER_TILE_SIZE:-128}"
     --upscaler-gpu-id "${LOCAL_IMAGE_UPSCALER_GPU_ID:-0}"
+    --upscaler-model "${LOCAL_IMAGE_UPSCALER_MODEL:-realesrgan-x4plus}"
   )
 fi
 

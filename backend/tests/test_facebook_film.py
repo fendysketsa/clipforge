@@ -148,13 +148,15 @@ def test_native_image_controls_preserve_authored_framing_and_seed(tmp_path,monke
     stream=io.BytesIO();image.save(stream,format='PNG')
     calls=[]
     def response(request,**kwargs):
-        calls.append(json.loads(request.data))
+        calls.append((json.loads(request.data),dict(request.header_items())))
         return io.BytesIO(json.dumps({'data':[{'b64_json':base64.b64encode(stream.getvalue()).decode()}]}).encode())
     monkeypatch.setattr(film,'urlopen',response)
     film.generate_image('A wide view of the original school.',tmp_path/'wide.png',123,'16:9')
-    native=json.loads(calls[0]['prompt'].split('<sd_cpp_extra_args>')[1].split('</sd_cpp_extra_args>')[0])
+    body,headers=calls[0]
+    native=json.loads(body['prompt'].split('<sd_cpp_extra_args>')[1].split('</sd_cpp_extra_args>')[0])
     assert native['seed']==123 and native['prompt']=='A wide view of the original school.'
-    assert native['negative_prompt']==film.NEGATIVE and calls[0]['size']=='1024x576'
+    assert native['negative_prompt']==film.NEGATIVE and body['size']=='1024x576'
+    assert headers['X-clipforge-upscaler']=='anime'
 
 
 def test_recurring_character_is_conditioned_with_pixels_and_never_falls_back_to_text(tmp_path,monkeypatch):
