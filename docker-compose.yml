@@ -637,9 +637,9 @@ services:
         condition: service_healthy
       deployment-cache-cleanup:
         condition: service_completed_successfully
-    # Complete startup verification even with `up -d` (Compose >= 2.30).
-    post_start:
-      - command: ["python", "/app/deployment_runtime.py", "wait-ready"]
+    # Readiness is verified by the healthcheck below. A post_start hook used to
+    # repeat the same check, but when that hook was killed (exit 137) Compose
+    # aborted the whole `up` even though the bot container was fine.
     healthcheck:
       test: ["CMD", "python", "/app/deployment_runtime.py", "health"]
       interval: 15s
