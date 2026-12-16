@@ -421,6 +421,8 @@ def author(source_plan, previous, config,progress=None):
         'yang hadir di shot, benda, keadaan, komposisi serta cahaya. Tetapkan karakter rinci dengan '
         'usia, ciri wajah, rambut, warna pakaian tetap. Tidak semua tokoh harus hadir di setiap shot. '
         'Jangan minta kolase, panel, teks, logo atau UI. Gunakan latar kaya detail, bukan kotak kosong. '
+        'Tulis pose tangan yang wajar (lima jari terpisah, ibu jari terlihat) dan jangan memilih '
+        'framing yang menonjolkan tangan bila aksi bisa dibaca dari wajah atau tubuh. '
         'State awal tiap babak sesudah pertama sama persis dengan state akhir sebelumnya. '
         'Tanpa fakta eksternal, klaim kesehatan, agama, sejarah, statistik, janji hasil atau ajakan berlebihan. '
         'Kisah rekaan tidak diklaim sebagai berita nyata. Balas JSON sesuai schema; tidak ada kode.')),
@@ -457,6 +459,8 @@ def shot_prompt(contract, shot, aspect,genre=''):
             f"Setting: {contract['location_bible']}. Art direction: {contract['art_bible']}. "
             + (f'Locked scene lighting: {lighting}. ' if lighting else '') +
             'Keep the specified ages, hair and clothing consistent within this single camera view. '
+            'Hands: five separated fingers with a visible thumb, natural knuckles and palm volume, '
+            'resting or holding the prop naturally; never frame a close-up of hands or wrists. '
             'Allow space below the action for captions added later.')
 
 

@@ -296,4 +296,8 @@ def title_and_caption(plan):
             plan['title'] = prefix + plan['title'][:80-len(prefix)]
     # The premise is reviewed Indonesian data. A model's English caption or
     # generic engagement copy must not leak into the public story description.
-    plan['caption'] = 'Cerita fiksi orisinal. ' + str(e['premise'])[:198]
+    # A plain invitation, never an @mention: handles are rejected by the
+    # caption validator and "@sorotan"/"@pengikut" are not real accounts.
+    invitation = ' Ikuti untuk cerita berikutnya.'
+    head = ('Cerita fiksi orisinal. ' + str(e['premise']))[:220-len(invitation)].rstrip()
+    plan['caption'] = head + invitation
