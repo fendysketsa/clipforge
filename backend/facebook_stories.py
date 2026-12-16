@@ -48,7 +48,7 @@ ICONS = ('clock', 'chat', 'spark', 'alert', 'check', 'lightbulb', 'list', 'hand'
 
 STYLES = {
     'cerita_orisinal': dict(
-        label='Cerita Orisinal', layout='compare', title_prefix='Cerita Orisinal',
+        label='Cerita Orisinal', layout='compare', title_prefix='',
         concept='Cerita fiksi dengan tokoh, konflik, perubahan dan akhir yang utuh; genre berganti mengikuti riwayat.',
         hashtags=('#CeritaOrisinal', '#CeritaPendek'), accent='#168F85', accent_soft='#E4EFE5',
         panels=(dict(label='Kejadian', caption='Satu kejadian memulai cerita.', icon='people'),
@@ -396,11 +396,14 @@ def choose_topic(seed: str, recent=(), recent_styles=()) -> dict:
 
 
 def _safe_title(prefix: str, topic: str) -> str:
-    title = f'{prefix}: {topic}'
+    # A style may run without a title prefix: the topic alone reads better than
+    # a label such as "Cerita Orisinal" repeated on every post.
+    head = f'{prefix}: ' if prefix else ''
+    title = head + topic
     if len(title) > 80:
-        room = max(12, 80 - len(prefix) - 2)
-        title = f'{prefix}: {topic[:room].rsplit(" ", 1)[0].rstrip(" ,;:")}…'
-    return strategy.public_caption(title) or prefix
+        room = max(12, 80 - len(head))
+        title = head + topic[:room].rsplit(' ', 1)[0].rstrip(' ,;:') + '…'
+    return strategy.public_caption(title) or prefix or topic
 
 
 def _fallback_narration(style: str, topic: str) -> list[str]:
