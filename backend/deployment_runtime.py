@@ -284,7 +284,7 @@ def backend_contract(base: str) -> dict:
             or facebook.get('autonomous_recovery_version') != 1
             or facebook.get('education_catalogue_version') != 1
             or (facebook.get('production_engine') or {}).get('version') != 2
-            or (facebook.get('production_engine') or {}).get('action_driven_animation') is not True
+            or (facebook.get('production_engine') or {}).get('action_driven_animation') is not False
             or (facebook.get('production_engine') or {}).get('motion_direction_version') != 1
             or (facebook.get('production_engine') or {}).get('generated_raster_keyframes') is not True
             or (facebook.get('production_engine') or {}).get('default_production_version') != 2
@@ -294,8 +294,7 @@ def backend_contract(base: str) -> dict:
             or (facebook.get('production_engine') or {}).get('storytelling_version') != 1
             or (facebook.get('production_engine') or {}).get('storytelling_target_seconds') != 120
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('engine') != 'cinematic_illustrated_film'
-            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_kind') != 'image_conditioned_3d_video'
-            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_version') != 1
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('motion_kind') != 'camera_over_still_artwork'
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('visual_preflight_version') != 1
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('graphics_finishing_version') != 2
             or facebook.get('target_seconds') != 120 or facebook.get('max_seconds') != 130

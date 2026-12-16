@@ -194,9 +194,9 @@ def backend_payloads(monkeypatch):
     payloads['/api/facebook/config']['production_engine']={
         'story_variety_version':1,'full_history_topic_guard':True,'retired_pak_rt':True,
         'storytelling_version':1,'storytelling_target_seconds':120,
-        'version':2,'action_driven_animation':True,'motion_direction_version':1,'generated_raster_keyframes':True,
+        'version':2,'action_driven_animation':False,'motion_direction_version':1,'generated_raster_keyframes':True,
         'default_production_version':2,'default_story_engine':{'engine':'cinematic_illustrated_film',
-            'motion_kind':'image_conditioned_3d_video','motion_version':1,
+            'motion_kind':'camera_over_still_artwork',
             'visual_preflight_version':1,'graphics_finishing_version':2}}
     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
     payloads['/api/long-animate/horror']=dict(horror_capabilities(), motion='canvas_2d', lip_sync=True,

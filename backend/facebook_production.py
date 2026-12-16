@@ -57,13 +57,13 @@ def classify(topic):
 
 def capabilities():
     from facebook_film import capabilities as film_capabilities
-    return dict(version=CURRENT_VERSION, engine='cinematic_illustrated_film', visual_style='cinematic_illustrated_realism',
+    return dict(version=CURRENT_VERSION, engine='cinematic_illustrated_film', visual_style='anime_2d_cel_shaded',
                 automatic_topic_selection=True, semantic_storyboard=True,
                 story_variety_version=fiction.VERSION, full_history_topic_guard=True,
                 storytelling_version=storytelling.VERSION,storytelling_target_seconds=120,
                 storytelling_genres=list(storytelling.GENRES),
                 original_fiction=True, numbered_series=True, retired_pak_rt=True,
-                character_bible=True, action_driven_animation=True,
+                character_bible=True, action_driven_animation=False,
                 measured_narration_timing=True, independent_render_qc=True,
                 motion_direction_version=DIRECTION_VERSION, parallax_layers=False,
                 scene_cache=True, max_scene_repairs=1, categories=list(CATEGORIES),

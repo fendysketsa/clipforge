@@ -92,8 +92,8 @@ def test_cinematic_readiness_is_checked_before_authoring(runner,monkeypatch):
     worker,store,key,queued=runner
     store.data['autopilot_runs'][key]['production_version']=originals.production.CURRENT_VERSION
     def unavailable():
-        raise ValueError('Generator gerak 3D lokal belum siap.')
-    monkeypatch.setattr(originals.film.motion3d,'require_provider',unavailable)
+        raise ValueError('Generator gambar lokal belum siap.')
+    monkeypatch.setattr(originals.film,'require_provider',unavailable)
     monkeypatch.setattr(originals,'author',lambda *a,**k:pytest.fail('Authoring started before renderer readiness'))
     worker.process(key)
     assert store.data['autopilot_runs'][key]['status']=='failed'

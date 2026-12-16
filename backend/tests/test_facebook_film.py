@@ -45,8 +45,8 @@ def test_new_contract_does_not_migrate_existing_vectors(film_plan):
     legacy=stories.plan('old', 'reel', 'berbagi buku dengan teman di sekolah',style='moral_anak')
     stories.verify_plan(legacy)
     assert legacy['render_engine']=='motlab'
-    assert production.capabilities()['default_story_engine']['character_animation'] is True
-    assert film.capabilities(moving=False)['character_animation'] is False
+    assert production.capabilities()['default_story_engine']['character_animation'] is False
+    assert film.capabilities()['motion_kind']=='camera_over_still_artwork'
 
 
 @pytest.mark.parametrize('version',[1,2])
@@ -106,36 +106,26 @@ def test_provider_unavailable_stops_before_tts_or_vector(film_plan,tmp_path,monk
     assert not (tmp_path/'source-plan.json').exists()
 
 
-def test_new_motion_plan_waits_before_voice_and_keeps_legacy_plan(film_plan,tmp_path,monkeypatch):
-    p=deepcopy(film_plan)
-    for scene in p['production']['scenes']:
-        for shot in scene['shots']:
-            shot['motion_prompt']='The same 3D boy gently moves the book and looks toward his friend, fixed camera.'
-    moving=film.animated_plan(p)
-    assert film_plan['production']['motion_kind']=='camera_over_still_artwork'
-    monkeypatch.setattr(film,'require_provider',lambda:None)
-    def held():raise ValueError('motion not ready')
-    monkeypatch.setattr(film.motion3d,'require_provider',held)
-    monkeypatch.setattr(originals,'voice',lambda *a,**k:pytest.fail('TTS must wait for video readiness'))
-    with pytest.raises(ValueError,match='motion not ready'):film.render(moving,tmp_path,lambda *a:None)
+def test_legacy_3d_plan_is_rejected_before_voice(film_plan):
+    p=deepcopy(film_plan);p['production']['motion_kind']=film.LEGACY_3D_MOTION
+    with pytest.raises(ValueError,match='3D sudah dihapus'):film.validate(p['production'],p)
+    assert film.legacy_motion(p) and not film.legacy_motion(film_plan)
 
 
-def test_motion_review_samples_two_positions_of_every_shot():
-    stamp=dict(motion_kind=film.motion3d.MOTION,assets=[
-        dict(start_frame=i*150,end_frame=(i+1)*150,
-             neural_motion=dict(segments=[dict(frames=75),dict(frames=75)])) for i in range(24)])
+def test_review_samples_the_middle_of_every_shot():
+    stamp=dict(motion_kind=film.MOTION_KIND,assets=[
+        dict(start_frame=i*150,end_frame=(i+1)*150) for i in range(24)])
     stamps=film.review_timestamps(stamp,120)
-    assert len(stamps)<=98
-    assert all((i*5+offset) in stamps for i in range(24) for offset in (.25,2.25,2.75,4.75))
+    assert all((i*150+75)/30 in stamps for i in range(24))
 
 
-def test_failed_image_inspection_stops_before_character_animation(film_plan,tmp_path,monkeypatch):
+def test_failed_image_inspection_stops_before_camera_encode(film_plan,tmp_path,monkeypatch):
     shot={**film_plan['production']['scenes'][0]['shots'][0], 'shot_id':'SHOT_001','scene_id':'SCENE_001',
-          'start_frame':0,'end_frame':30,'duration':1,'motion_prompt':'The same 3D character gently nods.'}
+          'start_frame':0,'end_frame':30,'duration':1}
     monkeypatch.setattr(film,'timeline',lambda *a:[shot])
     def reject(*a,**k):raise ValueError('joint not clean')
     monkeypatch.setattr(film.visual_quality,'checked_image',reject)
-    monkeypatch.setattr(film.motion3d,'render_shot',lambda *a:pytest.fail('bad image entered animation'))
+    monkeypatch.setattr(film.subprocess,'run',lambda *a,**k:pytest.fail('bad image entered the encoder'))
     with pytest.raises(ValueError,match='joint not clean'):
         film.render_picture(film_plan,[],1,tmp_path,lambda *a:None)
 
@@ -187,7 +177,7 @@ def test_image_evidence_tampering_cannot_keep_upload_eligibility(tmp_path,monkey
         image.write_bytes(b'original raster');video.write_bytes(b'original camera encode')
         assets.append(dict(image=image.name,video=video.name,prompt='authored original scene',
                            image_sha256=film.sha(image),video_sha256=film.sha(video)))
-    stamp=dict(version=2,engine=film.ENGINE,source_sha256=film.sha(film.__file__),assets=assets,
+    stamp=dict(version=2,engine=film.ENGINE,motion_kind=film.MOTION_KIND,source_sha256=film.sha(film.__file__),assets=assets,
                caption_sha256=film.sha(directory/'captions.ass'),silent_sha256=film.sha(directory/'silent.mp4'))
     (directory/'manifest.json').write_text(json.dumps(stamp))
     film.verify_evidence(tmp_path,stamp)
@@ -214,38 +204,23 @@ def test_cinematic_captions_reserve_platform_controls_and_reject_overlap(tmp_pat
         film.write_captions([(0,2,'Pertama.'),(1,3,'Bertabrakan.')],path,1080,1920)
 
 
-def test_regenerated_neural_clip_invalidates_final_video_cache(film_plan,tmp_path,monkeypatch):
-    import shutil
-    import cv2
-    for scene in film_plan['production']['scenes']:
-        for shot in scene['shots']:shot['motion_prompt']='The same boy gently moves the book.'
-    plan=film.animated_plan(film_plan)
+def test_regenerated_artwork_invalidates_camera_video_cache(film_plan,tmp_path,monkeypatch):
+    plan=film.directed_plan(film_plan)
     first=deepcopy(plan['production']['scenes'][0]['shots'][0])
     first.update(shot_id='SHOT_001',scene_id='SCENE_001',start_frame=0,end_frame=30,duration=1)
     monkeypatch.setattr(film,'timeline',lambda *a:[first])
-    sources=[]
-    for color in ('green','blue'):
-        path=tmp_path/f'{color}.mp4'
-        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',f'color={color}:size=108x192:rate=30:duration=1',
-            '-c:v','libx264','-threads','1','-pix_fmt','yuv420p',str(path)],capture_output=True,check=True)
-        sources.append(path)
-    current=[0]
-    def checked_image(path,*args,reuse_existing=False,**kwargs):
-        if not reuse_existing:Image.new('RGB',(108,192),'teal').save(path)
+    # The camera encode is verified separately; keep this test on cache keys.
+    monkeypatch.setattr(film,'camera_filter',lambda *a:'scale=192:108')
+    current=['green']
+    def checked_image(path,*args,**kwargs):
+        Image.new('RGB',(108,192),current[0]).save(path)
         return {'fixture':'image gate tested separately'}
-    def neural(image,output,*args,**kwargs):
-        shutil.copyfile(sources[current[0]],output)
-        return dict(output_sha256=film.sha(output),frames=30)
     monkeypatch.setattr(film.visual_quality,'checked_image',checked_image)
-    monkeypatch.setattr(film.motion3d,'render_shot',neural)
     _,original=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
-    current[0]=1
+    current[0]='blue'
     _,updated=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
     assert not updated['assets'][0]['video_reused']
     assert original['assets'][0]['video_sha256']!=updated['assets'][0]['video_sha256']
-    capture=cv2.VideoCapture(str(tmp_path/'film_project/SHOT_001.mp4'))
-    ok,frame=capture.read();capture.release()
-    assert ok and frame[:,:,0].mean()>200 and frame[:,:,1].mean()<10
     _,cached=film.render_picture(plan,[],1,tmp_path,lambda *a:None)
     assert cached['assets'][0]['video_reused']
 
@@ -306,3 +281,70 @@ def test_bounded_visual_repair_rejects_narration_changes(film_plan,monkeypatch):
     changed['narration']='Naskah yang telah diganti.'
     with pytest.raises(ValueError,match='naskah'):production.repair(film_plan,['SCENE_002'],[],dict(base_url='http://local',model='test'))
     with pytest.raises(ValueError,match='satu perbaikan'):production.repair(result,['SCENE_002'],[],{})
+
+
+def test_generative_key_shots_are_capped_to_the_laptop_budget(film_plan):
+    p=deepcopy(film_plan)
+    shots=[shot for scene in p['production']['scenes'] for shot in scene['shots']]
+    for shot in shots[:3]:
+        shot.update(generative_motion=True,
+            motion_prompt='The same anime character turns toward the camera, fixed camera.')
+    plan=film.directed_plan(p)
+    flags=[shot.get('generative_motion') for scene in plan['production']['scenes'] for shot in scene['shots']]
+    assert sum(bool(flag) for flag in flags)==film.generative_limit()
+    assert len(film.generative_shots(plan))==film.generative_limit()
+
+
+def test_generative_key_plan_waits_before_voice(film_plan,tmp_path,monkeypatch):
+    p=deepcopy(film_plan)
+    shot=p['production']['scenes'][1]['shots'][0]
+    shot.update(generative_motion=True,
+        motion_prompt='The same anime girl turns her head toward the lamp, fixed camera.')
+    plan=film.directed_plan(p)
+    monkeypatch.setattr(film,'require_provider',lambda:None)
+    def held():raise ValueError('motion not ready')
+    monkeypatch.setattr(film.motion3d,'require_provider',held)
+    monkeypatch.setattr(originals,'voice',lambda *a,**k:pytest.fail('TTS must wait for the key-motion provider'))
+    with pytest.raises(ValueError,match='motion not ready'):film.render(plan,tmp_path,lambda *a:None)
+
+
+def test_generative_review_samples_each_segment_while_2d_keeps_midpoint():
+    stamp=dict(assets=[dict(start_frame=0,end_frame=60),
+        dict(start_frame=60,end_frame=210,generative_motion=True,
+             neural_motion=dict(segments=[dict(frames=75),dict(frames=75)]))])
+    samples=film.review_timestamps(stamp,7)
+    assert 1.0 in samples
+    assert {2.25,4.25,4.75,6.75} <= samples
+
+
+def test_generative_shot_uses_neural_clip_while_other_shots_stay_2d(film_plan,tmp_path,monkeypatch):
+    import shutil
+    p=deepcopy(film_plan)
+    p['production']['scenes'][1]['shots'][0].update(generative_motion=True,
+        motion_prompt='The same anime girl turns her head toward the lamp, fixed camera.')
+    plan=film.directed_plan(p)
+    shots=[dict(shot_id='SHOT_001',scene_id='SCENE_001',start_frame=0,end_frame=30,duration=1,
+                characters=['CHAR_001'],camera='push_in',framing='close',weight=1,
+                visible_moment='The girl turns toward the lamp.',generative_motion=True,
+                motion_prompt='The same anime girl turns her head toward the lamp, fixed camera.'),
+           dict(shot_id='SHOT_002',scene_id='SCENE_002',start_frame=30,end_frame=60,duration=1,
+                characters=['CHAR_001'],camera='pan_right',framing='wide',weight=1,
+                visible_moment='The lamp glows in the wide room.')]
+    monkeypatch.setattr(film,'timeline',lambda *a:shots)
+    def checked_image(path,*a,**k):
+        Image.new('RGB',(108,192),'teal').save(path);return {}
+    monkeypatch.setattr(film.visual_quality,'checked_image',checked_image)
+    native=tmp_path/'native.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=green:size=108x192:rate=30:duration=1',
+        '-c:v','libx264','-threads','1','-pix_fmt','yuv420p',str(native)],capture_output=True,check=True)
+    calls=[]
+    def neural(image,output,*a,**k):
+        shutil.copyfile(native,output);calls.append(output.name)
+        return dict(output_sha256=film.sha(output),frames=30,segments=[dict(frames=30)])
+    monkeypatch.setattr(film.motion3d,'render_shot',neural)
+    monkeypatch.setattr(film,'camera_filter',lambda *a:'scale=1080:1920')
+    _,stamp=film.render_picture(plan,[],2,tmp_path,lambda *a:None)
+    assert calls==['SHOT_001.neural.mp4']
+    assert stamp['assets'][0]['generative_motion'] and stamp['assets'][0]['neural_motion']
+    assert not stamp['assets'][1].get('generative_motion')
+    assert 'motion_source_sha256' in stamp and 'character_lock_sha256' in stamp

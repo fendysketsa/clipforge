@@ -354,7 +354,7 @@ class Runner:
                 if row.get('production_version')==production.VERSION:
                     originals.motlab.require_motlab_runtime()
                 elif row.get('production_version')==production.CURRENT_VERSION:
-                    originals.film.motion3d.require_provider()
+                    originals.film.require_provider()
                 source_plan=row.get('authored_plan')
                 if not source_plan:
                     with data.lock:previous=[r['script_sha256'] for r in data.data['autopilot_runs'].values() if r.get('script_sha256')]

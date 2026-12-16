@@ -113,7 +113,7 @@ def test_two_minute_author_locks_narrative_before_two_small_visual_batches(long_
     assert len(calls)==3 and len(result['production']['scenes'])==8
     assert all(len(json.loads(call[1][1]['content'])['scenes'])==4 for call in calls[1:])
     film.validate(result['production'],result)
-    assert film.motion3d.active(result)
+    assert result['production']['motion_kind']=='camera_over_still_artwork'
 
 
 @pytest.mark.parametrize('seconds',[30,80,150,300,float('nan')])
@@ -211,7 +211,7 @@ def test_motion_review_keeps_temporal_pairs_under_image_limit(monkeypatch):
         return io.BytesIO(json.dumps(dict(choices=[dict(message=dict(content=json.dumps(review)))])).encode())
     monkeypatch.setattr(qc.urllib.request,'urlopen',response)
     result=qc.vision_review(dict(target_platform='facebook',original_demo=True,
-        production_contract=dict(engine=film.ENGINE,motion_kind=film.motion3d.MOTION,scenes=[])),frames,config=config)
+        production_contract=dict(engine=film.ENGINE,motion_kind=film.LEGACY_3D_MOTION,scenes=[])),frames,config=config)
     assert result['production_checks']['motion'] is True
     assert set().union(*batches)=={f['data_url'] for f in frames}
     assert all(any({frames[i]['data_url'],frames[i+1]['data_url']}<=batch for batch in batches)

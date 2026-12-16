@@ -799,7 +799,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             sound_design=design,
             education=plan.get('education'),
             story=plan.get('story'),
-            originality_scope='Original stylized 3D artwork with local image-conditioned character/object animation and synthetic narration.' if film.motion3d.active(plan) else
+            originality_scope='Original stylized 3D artwork with local image-conditioned character/object animation and synthetic narration.' if film.legacy_motion(plan) else
                 'Original cinematic illustrated story, generated raster artwork and synthetic narration; camera motion over still images, no character animation.' if plan.get('render_engine') == film.ENGINE else
                 'Original character-led cartoon story, vector cast and synthetic narration.' if plan.get('story') else
                 'Original educational cartoon, vector characters and synthetic narration.' if plan.get('education') else
@@ -823,7 +823,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
                     or not all(s in {scene['scene_id'] for scene in plan['production']['scenes']} for s in scene_repairs)):
                 raise ValueError('QC perbaikan belum menunjuk adegan yang valid.')
             production_evidence=dict(production_checks=checks,scene_repairs=scene_repairs)
-            if film.motion3d.active(plan):production_evidence['visual_review_batches']=result.get('visual_review_batches')
+            if film.legacy_motion(plan):production_evidence['visual_review_batches']=result.get('visual_review_batches')
             if profile:
                 narrative=result.get('storytelling_checks')
                 if not isinstance(narrative,dict) or any(type(narrative.get(k)) is not bool for k in storytelling.QC_CHECKS):
@@ -880,11 +880,12 @@ def automatic_pass(media: Path,job_id: str,clip_url: str) -> bool:
         sidecar=json.loads(media.with_suffix('.json').read_text())
         plan=sidecar.get('original_demo') or {}
         if plan.get('production'):
+            if film.legacy_motion(plan):return False  # Removed 3D renderer cannot auto-pass.
             production.validate(plan['production'],plan)
             if any((saved.get('production_checks') or {}).get(k) is not True for k in production.QC_CHECKS):return False
             if storytelling.settings(plan):
                 if any((saved.get('storytelling_checks') or {}).get(k) is not True for k in storytelling.QC_CHECKS):return False
-            if storytelling.settings(plan) or film.motion3d.active(plan):
+            if storytelling.settings(plan) or film.legacy_motion(plan):
                 batches=saved.get('visual_review_batches')
                 if not isinstance(batches,list) or not batches or any(
                         b.get('decision')!='PASS_UPLOAD' or type(b.get('confidence')) not in (int,float)
