@@ -32,7 +32,7 @@ def test_horror_is_explicit_and_request_scoped_without_changing_existing_routes(
     assert horror.selected(horror.mark('### ADEGAN 1\nNARASI: Cerita.'))
     with pytest.raises(RuntimeError):
         with horror.context():
-            assert long._video_provider()=='wan_local'
+            assert long._video_provider()=='off'
             raise RuntimeError('interrupt')
     assert not horror.active() and long._video_provider()=='off'
 
@@ -75,10 +75,12 @@ def test_ten_minute_horror_shots_cover_exactly_18000_frames_without_long_still_t
         board=horror.direct(storyboard())
         shots=long.plan_storyboard_shots(board)
         transition=long._transition_seconds()
-    assert all(1<=shot.duration<=8.05 for shot in shots)
+    # The 2D camera path has no 8-second neural request limit; shots are
+    # bounded by the authored scene prompts instead of the removed provider.
+    assert all(1<=shot.duration<=13.05 for shot in shots)
     assert all(shot.duration*30==pytest.approx(round(shot.duration*30)) for shot in shots)
     assert sum(round(shot.duration*30) for shot in shots)-round(transition*30)*(len(shots)-1)==18000
-    assert all('3D' in shot.visual_prompt for shot in shots)
+    assert all('2D' in shot.visual_prompt for shot in shots)
 
 
 def test_short_narration_never_stretches_to_ten_minutes():
@@ -108,7 +110,7 @@ def test_horror_normalization_is_widescreen_ten_minutes_and_keeps_review_hold(mo
     assert normalized.publication_review_required and not normalized.auto_upload_youtube
     environment=api.clipper_worker_environment(normalized)
     assert environment['LONG_ANIMATE_VIDEO_PROVIDER'] in {'local_free','off'}
-    assert api.clipper_worker_environment(api.ClipJobRequest(clip_mode='long_animate'))['LONG_ANIMATE_VIDEO_PROVIDER']!='wan_local'
+    assert api.clipper_worker_environment(api.ClipJobRequest(clip_mode='long_animate'))['LONG_ANIMATE_VIDEO_PROVIDER'] in {'local_free','off'}
 
 
 def test_horror_renderer_context_survives_directed_script_and_restores_geometry(monkeypatch,tmp_path):
@@ -120,21 +122,15 @@ def test_horror_renderer_context_survives_directed_script_and_restores_geometry(
     with long.output_aspect_ratio('9:16'):
         long.render_long_animate(horror.mark('### ADEGAN 1\nNARASI: Fiksi.'),tmp_path,AIConfig(enabled=False))
         assert long._output_geometry()[0]=='9:16'
-    assert captured[0][0]=='wan_local' and captured[0][1]==('16:9',1920,1080)
+    assert captured[0][0]=='off' and captured[0][1]==('16:9',1920,1080)
     assert not horror.active()
 
 
-def test_approved_keyframe_cannot_bypass_subject_animation(tmp_path,monkeypatch):
-    import facebook_3d_motion as motion
+def test_horror_uses_the_2d_camera_path_not_neural_motion(tmp_path):
     image=tmp_path/'approved.png';image.write_bytes(b'approved raster')
     shot=long.plan_storyboard_shots(storyboard())[0]
-    calls=[]
-    def render(source,output,prompt,frames,seed,**kwargs):
-        calls.append((source,frames));Path(output).write_bytes(b'neural');return {'frames':frames}
-    monkeypatch.setattr(motion,'render_shot',render)
     with horror.context():result=long.generate_motion_video(shot,image,tmp_path)
-    assert calls==[(image,round(shot.duration*30))]
-    assert result.is_file() and shot.motion_provider=='local_wan_vace_horror_3d'
+    assert result is None and shot.motion_provider=='local_z_image_cinematic'
 
 
 def test_cached_image_is_not_overwritten_by_approved_source_on_resume(tmp_path,monkeypatch):
@@ -234,7 +230,7 @@ def test_horror_preview_keeps_local_route_and_can_be_restored_after_editing(monk
     request=api.StoryboardPreviewRequest(story_text='/horor\nPintu Ketujuh',ai_base_url='http://127.0.0.1:11434/v1',
         ai_model='local-writer',story_aspect_ratio='9:16',target_duration_seconds=300,procedural_story=False)
     result=api.build_storyboard_preview(request)
-    assert result.animation_mode=='local_wan_vace_horror_3d' and result.story_aspect_ratio=='16:9'
+    assert result.animation_mode=='local_horror_2d_cinema' and result.story_aspect_ratio=='16:9'
     assert result.image_provider.provider=='local_z_image_turbo'
     assert horror.selected(result.production_script)
     assert (tmp_path/'storyboards'/result.storyboard_id/'horror-profile.json').is_file()

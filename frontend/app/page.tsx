@@ -144,7 +144,7 @@ const serializeStoryboard = (storyboard: StoryboardPreview) => {
   const procedural = isProceduralStoryPreview(storyboard.animation_mode);
   const blocks = [
     ...(storyboard.animation_mode === "local_procedural_2d_article" ? ["/film-artikel"] : []),
-    ...(["local_procedural_2d_horror", "local_wan_vace_horror_3d"].includes(storyboard.animation_mode) ? ["PROFIL PRODUKSI: horor_sinematik_lokal_v1"] : []),
+    ...(["local_procedural_2d_horror", "local_horror_2d_cinema"].includes(storyboard.animation_mode) ? ["PROFIL PRODUKSI: horor_sinematik_lokal_v1"] : []),
     `JUDUL: ${compactStoryboardField(storyboard.title, 100)}`,
     `GAYA VISUAL: ${compactStoryboardField(storyboard.art_bible, 600)}`,
     `KARAKTER KONSISTEN: ${compactStoryboardField(storyboard.character_bible, 900)}`,

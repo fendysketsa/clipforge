@@ -30611,7 +30611,7 @@ def build_storyboard_preview(
                 ready=image_ready, provider=image_label, model=image_model, message=image_message,
             ),
             animation_mode=(STORY_FILM_MODE + ('_horror' if horror_story else '_article' if factual_script(story) else '') if procedural else
-                            'local_wan_vace_horror_3d' if horror_mode else 'approved_keyframe_scene_cinema'),
+                            'local_horror_2d_cinema' if horror_mode else 'approved_keyframe_scene_cinema'),
         )
 
     if procedural:

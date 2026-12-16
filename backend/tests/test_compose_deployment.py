@@ -101,12 +101,10 @@ def test_prepare_preserves_cron_session_and_upload_checkpoints(project,tmp_path,
     for name,value in files.items():(state/name).write_text(value)
     monkeypatch.setattr(deploy,'ROOT',project)
     monkeypatch.setattr(deploy,'verify_dependencies',lambda:None)
-    monkeypatch.setattr('local_video_gateway_runtime.synchronize',lambda:dict(state='current',motion_ready=False))
     monkeypatch.setenv('CLIPFORGE_DEPLOYMENT_REPORT_DIR',str(state/'deployment'))
     monkeypatch.setenv('CLIPFORGE_VERIFY_SOURCE_DIR',str(project))
     record=deploy.prepare('backend',['python','-m','uvicorn','api:app'])
     assert record['verified'] and record['source_verified']
-    assert record['local_video_gateway']['motion_ready'] is False
     assert all((state/name).read_text()==value for name,value in files.items())
 
 

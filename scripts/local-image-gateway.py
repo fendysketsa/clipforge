@@ -186,12 +186,6 @@ class GatewayHandler(BaseHTTPRequestHandler):
             self.send_response(200);self.send_header('Content-Type','application/json')
             self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
             return
-        if self.path.rstrip('/')=='/clipforge/video':
-            from facebook_3d_motion import gateway_readiness
-            payload=json.dumps(gateway_readiness()).encode()
-            self.send_response(200);self.send_header('Content-Type','application/json')
-            self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
-            return
         if self.path=='/clipforge/gpu-lease':
             payload=json.dumps(dict(version=1,shared_generation_gpu=True)).encode()
             self.send_response(200);self.send_header('Content-Type','application/json')
@@ -201,9 +195,6 @@ class GatewayHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         request_path = self.path.rstrip("/")
-        if request_path=='/clipforge/video':
-            self._video()
-            return
         if request_path.endswith(("/images/generations", "/images/edits")):
             try:
                 with IMAGE_LOCK, generation_gpu(timeout=2400):
@@ -216,46 +207,6 @@ class GatewayHandler(BaseHTTPRequestHandler):
                 self._json_error(503, f"Gagal menyiapkan VRAM GPU: {exc}")
             return
         self._forward()
-
-    def _video(self):
-        from facebook_3d_motion import native_animate, VERSION
-        from PIL import Image
-        try:
-            length=int(self.headers.get('Content-Length','0'))
-            if not 0<length<=8*1024*1024:
-                self.close_connection=True
-                self._json_error(413,'Permintaan video terlalu besar atau kosong.')
-                return
-            body=json.loads(self.rfile.read(length))
-            if (body.get('version')!=VERSION or type(body.get('pilot')) is not bool
-                    or not isinstance(body.get('prompt'),str) or not 20<=len(body['prompt'])<=1600
-                    or any(c in body['prompt'] for c in '\x00\r\n')):
-                raise ValueError('Kontrak video lokal tidak valid.')
-            image=base64.b64decode(body['image_b64'],validate=True)
-            with tempfile.TemporaryDirectory(prefix='clipforge-3d-') as folder:
-                folder=Path(folder);source=folder/'source.png';output=folder/'motion.mp4'
-                source.write_bytes(image)
-                with Image.open(source) as frame:
-                    if min(frame.size)<128 or max(frame.size)>1024:
-                        raise ValueError('Ukuran gambar referensi video tidak valid.')
-                    frame.verify()
-                try:
-                    receipt=native_animate(source,output,body['prompt'],body['seconds'],body['seed'],
-                        pilot=body['pilot'],release_ollama=release_ollama)
-                finally:
-                    log=output.with_suffix('.render.log')
-                    if log.is_file():
-                        from facebook_3d_motion import model_dir
-                        (model_dir().parent/'last-render.log').write_text(log.read_text(errors='replace')[-256000:])
-                receipt.pop('resources',None)
-                payload=json.dumps(dict(receipt=receipt,
-                    video_b64=base64.b64encode(output.read_bytes()).decode())).encode()
-            self.send_response(200);self.send_header('Content-Type','application/json')
-            self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
-        except (ValueError,KeyError,TypeError) as exc:
-            self._json_error(400,str(exc))
-        except Exception as exc:
-            self._json_error(503,'Generator video lokal menahan pekerjaan: '+str(exc))
 
     @classmethod
     def _enhance_generation_payload(cls, payload: bytes) -> bytes:

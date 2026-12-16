@@ -21,7 +21,6 @@ from urllib.request import Request, urlopen
 
 from PIL import Image, ImageStat
 import facebook_storytelling as storytelling
-import facebook_3d_motion as motion3d
 import facebook_visual_quality as visual_quality
 import cinematic_direction as direction
 
@@ -71,18 +70,6 @@ def migrate_legacy_plan(plan):
     return result
 
 
-def generative_limit():
-    """Key shots that may use the local video model; the rest stay 2D camera."""
-    try: value=int(os.environ.get('FACEBOOK_FILM_GENERATIVE_SHOTS','2'))
-    except (TypeError, ValueError): value=2
-    return max(0,min(4,value))
-
-
-def generative_shots(plan):
-    return [shot for scene in (plan.get('production') or {}).get('scenes') or []
-            for shot in scene.get('shots') or [] if shot.get('generative_motion') is True]
-
-
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -97,9 +84,7 @@ def capabilities():
                 generated_raster_keyframes=True, motion_kind=MOTION_KIND,
                 character_animation=False, lip_sync=False, vector_fallback=False,
                 measured_narration_timing=True, independent_render_qc=True,
-                activation='verified_still_camera_with_optional_key_motion',
-                generative_key_motion=True, generative_key_motion_kind=motion3d.MOTION,
-                max_generative_shots=generative_limit(),
+                activation='verified_still_camera',
                 visual_preflight_version=visual_quality.VERSION,graphics_finishing_version=graphics_version,
                 local_visual_model=visual_quality.MODEL,
                 scene_cache=True, max_scene_repairs=1, aspect_ratios=['9:16', '16:9'],
@@ -200,8 +185,6 @@ def validate(contract, plan):
             weight = shot.get('weight', 1)
             if type(weight) not in (int, float) or not math.isfinite(weight) or not .1 <= weight <= 10:
                 raise ValueError('Bobot shot tidak valid.')
-            if 'generative_motion' in shot and type(shot['generative_motion']) is not bool:
-                raise ValueError('Penanda shot generatif harus boolean.')
             if 'reuse_shot' in shot:
                 if shot['reuse_shot'] not in previous_shots:
                     raise ValueError('Reframe harus memakai artwork shot sebelumnya, bukan path atau shot mendatang.')
@@ -215,17 +198,6 @@ def validate(contract, plan):
                 raise ValueError('Reframe memerlukan sumber artwork yang eksplisit.')
             total_shots += 1
             previous_shots.add(f'SHOT_{total_shots:03}')
-    generative=generative_shots(plan)
-    if len(generative)>generative_limit():
-        raise ValueError(f'Maksimal {generative_limit()} shot kunci boleh memakai video generatif lokal.')
-    for shot in generative:
-        if 'reframe' in shot or 'reuse_shot' in shot:
-            raise ValueError('Shot generatif harus memakai gambar utuh, bukan reframe shot lain.')
-        if plan.get('output_aspect','9:16')!='9:16':
-            raise ValueError('Video generatif lokal saat ini memerlukan format Reel 9:16.')
-        try: direction.motion_prompt(shot)
-        except KeyError as exc:
-            raise ValueError('Shot generatif memerlukan arahan performance atau motion_prompt.') from exc
     low,high=(profile['min_shots'],profile['max_shots']) if profile else (6,10)
     if not low <= total_shots <= high:
         raise ValueError(f'Film memerlukan {low}-{high} shot bermotivasi.')
@@ -271,16 +243,6 @@ def assemble(source_plan, raw, previous=()):
 def directed_plan(plan):
     result=deepcopy(plan)
     result['production']['motion_kind']=MOTION_KIND
-    # The director may mark more key shots than the laptop budget allows.
-    # Keep the first ones in story order; every other shot stays 2D camera.
-    kept=0
-    for scene in result['production'].get('scenes') or []:
-        for shot in scene.get('shots') or []:
-            if shot.get('generative_motion') is not True:continue
-            if (kept<generative_limit() and result.get('output_aspect','9:16')=='9:16'
-                    and 'reframe' not in shot and 'reuse_shot' not in shot):
-                kept+=1
-            else:shot['generative_motion']=False
     validate(result['production'],result)
     result['plan_sha256']=identity({k:v for k,v in result.items() if k!='plan_sha256'})
     return result
@@ -350,8 +312,8 @@ def author_story(source_plan,previous,config,progress=None):
         if progress:progress(8+start,'storyboard',f'Menyusun shot cerita babak {start+1}–{start+4}/8.')
         selected=raw['production']['scenes'][start:start+4]
         schema=dict(scenes=[dict(scene_id=s['scene_id'],shots=[dict(visible_moment='English one concrete visible moment',
-            generative_motion=False,characters=['CHAR_001'],framing='wide|medium|close|insert',camera='push_in|pull_out|pan_left|pan_right|hold',weight=1),
-            dict(visible_moment='English a different meaningful moment',generative_motion=False,characters=['CHAR_001'],framing='close',camera='hold',weight=1)]) for s in selected])
+            characters=['CHAR_001'],framing='wide|medium|close|insert',camera='push_in|pull_out|pan_left|pan_right|hold',weight=1),
+            dict(visible_moment='English a different meaningful moment',characters=['CHAR_001'],framing='close',camera='hold',weight=1)]) for s in selected])
         for scene in schema['scenes']:
             for shot in scene['shots']:
                 shot['performance'] = direction.schema()
@@ -361,8 +323,6 @@ def author_story(source_plan,previous,config,progress=None):
             'jangan ulang satu potret. Pertahankan gaya anime 2D cel-shaded yang detail dengan garis bersih. '
             'Pilih kamera push_in, pull_out, pan_left, pan_right atau hold sesuai momen; gambar diam digerakkan kamera, '
             'jadi komposisi harus menonjolkan subjek yang layak di-zoom atau di-pan. '
-            'Tandai generative_motion true hanya untuk SATU atau DUA shot kunci yang paling butuh gerak tubuh nyata; '
-            'sisanya false karena video generatif lokal berat di laptop. Shot generatif harus 9:16, bukan reframe. '
             'Sebut identitas dan busana yang tetap '
             'serta latar dan pencahayaan yang konsisten. '
             'performance wajib berisi semua field schema dengan English singkat; satu aksi dan pose awal/akhir '
@@ -410,7 +370,7 @@ def author(source_plan, previous, config,progress=None):
             scenes=[dict(scene_id=f'SCENE_{i+1:03}', narration='Narasi Indonesia',
                 initial_state='Keadaan yang diteruskan dari babak sebelumnya', end_state='Keadaan akhir',
                 shots=[dict(visible_moment='English: one concrete illustrated moment grounded in narration',
-                            generative_motion=False, characters=['CHAR_001'], framing=framing, camera='push_in', weight=1)
+                            characters=['CHAR_001'], framing=framing, camera='push_in', weight=1)
                        for framing in (('wide','close') if profile else ('close',) if i==0 else ('wide','medium') if i<3 else ('close',))]) for i in range(count)]))
     for scene in schema['production']['scenes']:
         for shot in scene['shots']:
@@ -450,8 +410,6 @@ def author(source_plan, previous, config,progress=None):
         'Medium: anime 2D cel-shaded detail, garis bersih, warna flat dengan shading cel, desain karakter konsisten. '
         'Gerak video berasal dari kamera atas gambar diam: pilih push_in, pull_out, pan_left, pan_right atau hold '
         'sesuai momen, dan susun komposisi yang layak di-zoom atau di-pan. '
-        'Tandai generative_motion true hanya untuk satu atau dua shot kunci yang paling butuh gerak tubuh nyata; '
-        'sisanya false karena video generatif lokal berat. '
         'Wajib performance sesuai schema: tujuan, emosi, satu aksi, pose awal/akhir, kontak benda, '
         'gerak lingkungan, cahaya tetap dan SFX singkat: none, fabric rustle, sewing machine, footsteps, wind, rain atau water. '
         'Salin lighting persis untuk semua shot dalam scene yang sama. transition hanya cut atau match_cut. '
@@ -645,22 +603,16 @@ def render_picture(plan, cues, length, folder, progress):
     directory = folder/'film_project'; directory.mkdir(exist_ok=True)
     source = sha(Path(__file__))
     seed = int(hashlib.sha256(plan['seed'].encode()).hexdigest()[:8],16) % 2147483647
-    generative_total=len(generative_shots(plan))
-    from cinematic_identity import CharacterLock
-    lock = CharacterLock(directory, plan['production']['characters'],
-                         plan['production']['art_bible'], plan['production']['location_bible']) if generative_total else None
     assets, paths = [], []
     for index, shot in enumerate(shots):
         image = directory/f"{shot['shot_id']}.png"
         video = directory/f"{shot['shot_id']}.mp4"
         receipt = directory/f"{shot['shot_id']}.json"
         prompt = shot_prompt(plan['production'], shot, aspect,(plan.get('editorial') or {}).get('genre',''))
-        generative = shot.get('generative_motion') is True
-        # A generative key shot uses the persistent character master; camera
-        # shots use the newest approved artwork so the face does not drift.
-        conditioning = lock.conditioning(shot['characters'], shot['shot_id']) if generative else None
+        # The newest approved artwork keeps the character closest to the
+        # current scene; the first shot can drift after many scenes.
         anchor=next((a for a in reversed(assets) if set(shot['characters']) & set(a.get('characters',[]))),None)
-        reference = conditioning if generative else (directory/anchor['image'] if anchor else None)
+        reference = directory/anchor['image'] if anchor else None
         picture_key = identity(dict(prompt=prompt, seed=seed, aspect=aspect, endpoint=endpoint(),
                                     negative=NEGATIVE, size='576x1024' if aspect=='9:16' else '1024x576',
                                     reference_sha256=sha(reference) if reference else None))
@@ -671,8 +623,7 @@ def render_picture(plan, cues, length, folder, progress):
         try: cached = json.loads(receipt.read_text())
         except (OSError, ValueError): pass
         image_reused = image.is_file() and cached.get('picture_key') == picture_key and cached.get('image_sha256') == sha(image)
-        progress(40+round(35*index/len(shots)), 'render',
-                 f'{"Video generatif lokal" if generative else "Ilustrasi anime 2D"} {index+1}/{len(shots)} · {shot["framing"]}')
+        progress(40+round(35*index/len(shots)), 'render', f'Ilustrasi anime 2D {index+1}/{len(shots)} · {shot["framing"]}')
         if not image_reused:
             if origin:
                 # Reuse the original raster byte-for-byte. The video camera
@@ -682,31 +633,14 @@ def render_picture(plan, cues, length, folder, progress):
         image_quality=visual_quality.checked_image(image,prompt,seed,aspect,generate_image,
             reuse_existing=bool(image_reused or origin),progress=visual_progress,
             reference=reference)
-        if generative:
-            lock.establish(shot['characters'], image)
         frames = shot['end_frame']-shot['start_frame']
         image_hash = sha(image)
         # Save expensive artwork before encoding. A crashed encoder must not
         # force image generation again, or change the actor on recovery.
         write_json(receipt, {**cached, 'picture_key':picture_key, 'image_sha256':image_hash})
-        key = identity(dict(source=source, motion_source=sha(motion3d.__file__) if generative else None,
-                            image=image_hash, shot=shot, width=width, height=height))
+        key = identity(dict(source=source, image=image_hash, shot=shot, width=width, height=height))
         reused = image_reused and video.is_file() and cached.get('render_key') == key and cached.get('video_sha256') == sha(video)
-        neural={}
-        if generative:
-            # Only the capped key shots pay the local video-model cost.
-            native=directory/f"{shot['shot_id']}.neural.mp4"
-            neural=motion3d.render_shot(image,native,direction.motion_prompt(shot),frames,seed,progress=visual_progress)
-            key = identity(dict(render_key=key, neural_sha256=neural['output_sha256']))
-            reused = image_reused and video.is_file() and cached.get('render_key') == key and cached.get('video_sha256') == sha(video)
-            if not reused:
-                subprocess.run(['ffmpeg','-v','error','-y','-i',str(native),'-vf',
-                    f'scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,crop={width}:{height},'
-                    f'setsar=1,unsharp=5:5:0.3:5:5:0',
-                    '-frames:v',str(frames),'-an',
-                    *video_crf_encode_args('16','fast',threads=2,extra_args=['-movflags','+faststart']),
-                    str(video)],check=True,capture_output=True,timeout=300)
-        elif not reused:
+        if not reused:
             subprocess.run(['ffmpeg','-v','error','-y','-filter_threads','2','-i',str(image),'-vf',camera_filter(shot['camera'], frames, width, height, shot.get('reframe')),
                 '-frames:v',str(frames),'-an',
                 *video_crf_encode_args('16','fast',threads=2,extra_args=['-movflags','+faststart']),
@@ -718,7 +652,6 @@ def render_picture(plan, cues, length, folder, progress):
                      visual_quality=image_quality,characters=shot['characters'],
                      visual_reference_image=reference.name if reference else None,
                      identity_reference_sha256=sha(reference) if reference else None)
-        if generative:asset.update(generative_motion=True,neural_motion=neural)
         if origin:
             asset.update(reuse_shot=shot['reuse_shot'],reframe=shot['reframe'],
                          source_image_sha256=origin['image_sha256'])
@@ -734,13 +667,8 @@ def render_picture(plan, cues, length, folder, progress):
     stamp = dict(**capabilities(), source_sha256=source, width=width,height=height,fps=FPS,
                  storytelling=plan.get('storytelling'),
                  frame_count=round(length*FPS),assets=assets,caption_sha256=sha(directory/'captions.ass'),
-                 silent_sha256=sha(silent),character_identity_method=(
-                     'persistent_master_reference_image_conditioning' if generative_total
-                     else 'immutable_text_bible_and_shared_seed'),
+                 silent_sha256=sha(silent),character_identity_method='immutable_text_bible_and_shared_seed',
                  identity_visually_verified=False,independent_qc_required=True)
-    if generative_total:
-        stamp['motion_source_sha256']=sha(motion3d.__file__)
-        stamp['character_lock_sha256']=sha(lock.path)
     write_json(directory/'manifest.json',stamp)
     write_json(folder/'storyboard.json',dict(**plan['production'],timeline=dict(
         timebase='measured_tts_seconds',fps=FPS,shots=shots,
@@ -772,18 +700,8 @@ def verify_evidence(folder, stamp):
         visual_quality.verify_image(directory/asset['image'],asset.get('visual_quality') or {},asset['prompt'],
                                     directory/reference if reference else None)
         approved_images.add(asset['image'])
-        if asset.get('generative_motion'):
-            if (asset.get('neural_motion') or {}).get('source_sha256')!=asset['image_sha256']:
-                raise ValueError('Gambar referensi gerak berubah.')
-            if (asset.get('neural_motion') or {}).get('frames')!=asset['end_frame']-asset['start_frame']:
-                raise ValueError('Durasi segmen animasi berubah.')
-            motion3d.verify_shot(directory/f"{asset['shot_id']}.neural.mp4",asset.get('neural_motion'),directory/asset['image'])
     if stamp.get('motion_kind')!=MOTION_KIND:
         raise ValueError('Bukti film bukan animasi 2D kamera atas gambar diam.')
-    if stamp.get('motion_source_sha256') and stamp['motion_source_sha256']!=sha(motion3d.__file__):
-        raise ValueError('Sumber gerak generatif berubah; bukti memerlukan render ulang.')
-    if stamp.get('character_lock_sha256') and stamp['character_lock_sha256']!=sha(directory/'character-lock.json'):
-        raise ValueError('Bukti character identity lock berubah.')
     profile=stamp.get('storytelling')
     if profile is not None and profile!=storytelling.PROFILE:raise ValueError('Profil bukti film berubah.')
     low,high=(profile['min_shots'],profile['max_shots']) if profile else (6,10)
@@ -794,20 +712,7 @@ def verify_evidence(folder, stamp):
 def review_timestamps(stamp,length):
     samples={.5,length-.8}
     for asset in stamp['assets']:
-        if not asset.get('generative_motion'):
-            samples.add((asset['start_frame']+asset['end_frame'])/(2*FPS))
-            continue
-        start=asset['start_frame']
-        clips=(asset.get('neural_motion') or {}).get('segments')
-        if not clips:raise ValueError('Bukti gerak setiap segmen belum lengkap.')
-        for clip in clips:
-            frames=clip['frames']
-            if type(frames) is not int or not 15<=frames<=90:
-                raise ValueError('Durasi bukti gerak segmen tidak valid.')
-            samples.update((start+frames*q)/FPS for q in (.1,.9))
-            start+=frames
-        if start!=asset['end_frame']:
-            raise ValueError('Segmen gerak belum mencakup seluruh shot.')
+        samples.add((asset['start_frame']+asset['end_frame'])/(2*FPS))
     return samples
 
 
@@ -820,7 +725,6 @@ def render(plan, folder, progress):
     from clipper import video_crf_encode_args
     validate(plan['production'], plan)
     require_provider()  # Before synthesis, including cache recovery.
-    if generative_shots(plan):motion3d.require_provider()
     try:visual_quality.ensure_model()
     except (OSError,ValueError) as error:
         raise visual_quality.VisualInspectionUnavailable('Model vision lokal belum siap; checkpoint produksi tetap disimpan.') from error

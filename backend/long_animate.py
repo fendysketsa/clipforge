@@ -3109,12 +3109,12 @@ def plan_storyboard_shots(storyboard: AnimateStoryboard) -> list[AnimateShot]:
             else scene.shot_prompts or _visible_shot_moments(scene.narration)
         )
         direct_text_video = _video_provider() == "hypit"
-        bounded_video = direct_text_video or _video_provider() in {'free_hybrid','wan_local'}
+        bounded_video = direct_text_video or _video_provider() == 'free_hybrid'
         if bounded_video:
             # A scene is an editorial unit, not one model request. Include the
             # outgoing handle when sizing requests so a long scene cannot turn
             # into a short generated performance followed by a frozen tail.
-            request_limit = (_hypit_max_request_seconds() if direct_text_video else 8. if _video_provider()=='wan_local' else 5.) - _transition_seconds()
+            request_limit = (_hypit_max_request_seconds() if direct_text_video else 5.) - _transition_seconds()
             request_count = max(1, math.ceil(scene.duration / max(1.0, request_limit)))
             raw_prompts = raw_prompts[:request_count]
             while len(raw_prompts) < request_count:
@@ -5267,7 +5267,8 @@ def concatenate_voice_track(paths: list[Path], scene_dir: Path, target_duration:
 
 
 def _video_provider() -> str:
-    if horror_cinema.active():return 'wan_local'
+    # Horror cinema is a 2D canvas product; no neural 3D motion provider.
+    if horror_cinema.active():return 'off'
     provider = os.environ.get("LONG_ANIMATE_VIDEO_PROVIDER", "local_free").strip().casefold()
     aliases = {
         "": "local_free",
@@ -5290,7 +5291,7 @@ def _video_provider() -> str:
 def require_motion_video_provider() -> None:
     """Validate the explicitly selected motion path."""
     provider = _video_provider()
-    if provider not in {"off", "local_free", "hypit", "free_hybrid", "wan_local"}:
+    if provider not in {"off", "local_free", "hypit", "free_hybrid"}:
         raise LongAnimateVideoError(
             f"LONG_ANIMATE_VIDEO_PROVIDER={provider!r} tidak diizinkan. "
             "Gunakan 'hypit' untuk text-to-video langsung yang dikonfigurasi pengguna, 'local_free' untuk "
@@ -5306,10 +5307,6 @@ def require_motion_video_provider() -> None:
         ready = capabilities()
         if not ready['neural_ready']:
             raise LongAnimateVideoError(ready.get('reason', 'Local free neural animation is not ready'))
-    if provider=='wan_local':
-        from facebook_3d_motion import require_provider
-        from facebook_visual_quality import ensure_model
-        require_provider();ensure_model()
     if provider == "hypit":
         _require_hypit_runtime_profile()
 
@@ -5726,10 +5723,6 @@ def _wikimedia_motion_video(
 def generate_motion_video(shot: AnimateShot, image_path: Path | None, scene_dir: Path, *, progress=None) -> Path | None:
     """Generate direct video or use the explicitly selected compatibility path."""
     provider = _video_provider()
-    if provider=='wan_local':
-        if image_path is None or not image_path.is_file():
-            raise LongAnimateVideoError('Animasi horor lokal memerlukan gambar utuh yang sudah diperiksa.')
-        return horror_cinema.render_motion(shot,image_path,scene_dir,progress=progress)
     if provider == 'free_hybrid':
         from free_animation import run
         if image_path is None or not image_path.is_file():
@@ -6795,9 +6788,8 @@ def _render_long_animate(
         direct_video_shot_count = sum(
             shot.motion_provider.startswith("hypit:") for shot in shots
         )
-        local_neural_shot_count = sum(shot.motion_provider in {
-            'local_wan_vace_horror_3d', 'local_free_sdxl_controlnet_wan_vace_opencv',
-        } for shot in shots)
+        local_neural_shot_count = sum(
+            shot.motion_provider == 'local_free_sdxl_controlnet_wan_vace_opencv' for shot in shots)
         has_subject_motion = free_stock_shot_count > 0 or direct_video_shot_count > 0 or bool(shots and local_neural_shot_count==len(shots))
         if camera_only_shot_count:
             timing_weaknesses.append(

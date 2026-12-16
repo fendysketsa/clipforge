@@ -369,8 +369,6 @@ def prepare(role: str, command: list[str]) -> dict:
     manifest = verify_manifest(ROOT, Path(source) if source else None)
     if role == 'backend':
         verify_dependencies()
-        from local_video_gateway_runtime import synchronize
-        gateway = synchronize()
     elif role == 'telegram-bot':
         if not os.environ.get('TELEGRAM_BOT_TOKEN', '').strip() or not os.environ.get('TELEGRAM_OWNER_ID', '').strip().isdigit():
             raise RuntimeError('Telegram token or numeric owner ID is not configured')
@@ -379,8 +377,6 @@ def prepare(role: str, command: list[str]) -> dict:
     record = dict(schema=1, verified=True, role=role, release_id=manifest['release_id'],
                   source_verified=bool(source), hostname=socket.gethostname(),
                   app_pid=os.getppid(), prepared_at=time.time(), command=command)
-    if role == 'backend':
-        record['local_video_gateway'] = gateway
     if role == 'telegram-bot':
         record['backend'] = backend_contract(os.environ.get('BACKEND_API_BASE', 'http://127.0.0.1:8010').rstrip('/'))
         backend = json.loads(report_path('backend').read_text())

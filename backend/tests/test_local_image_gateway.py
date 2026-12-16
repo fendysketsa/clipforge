@@ -110,33 +110,3 @@ def test_unsupported_mask_edit_cannot_crash_native_generator(monkeypatch):
         AssertionError('unsupported mask reached native generator')))
     handler._forward()
     assert errors[0][0]==422 and 'gambar asli tidak diubah' in errors[0][1]
-
-
-def test_local_video_bridge_preserves_source_and_motion_receipt(monkeypatch,tmp_path):
-    import base64,hashlib,io
-    from PIL import Image
-    import facebook_3d_motion as motion
-    source=tmp_path/'source.png';Image.new('RGB',(256,448),'blue').save(source)
-    prompt='The same 3D child gently nods with clean connected elbows.'
-    video=b'encoded video fixture'
-    def native(image,output,text,seconds,seed,**kwargs):
-        output.write_bytes(video)
-        return dict(version=1,motion_kind=motion.MOTION,prompt=text,seconds=seconds,seed=seed,
-            pilot_only=False,source_sha256=motion.digest(image),output_sha256=hashlib.sha256(video).hexdigest(),
-            finishing=dict(version=__import__('facebook_graphics').VERSION),width=1080,height=1920)
-    monkeypatch.setattr(motion,'native_animate',native)
-    def local_request(request,**kwargs):
-        handler=object.__new__(gateway.GatewayHandler)
-        handler.headers={'Content-Length':str(len(request.data))}
-        handler.rfile=io.BytesIO(request.data);handler.wfile=io.BytesIO()
-        status=[];handler.send_response=lambda code:status.append(code)
-        handler.send_header=lambda *a:None;handler.end_headers=lambda:None
-        handler._video()
-        assert status==[200]
-        return io.BytesIO(handler.wfile.getvalue())
-    monkeypatch.setattr(motion,'urlopen',local_request)
-    output=tmp_path/'motion.mp4'
-    receipt=motion.animate(source,output,prompt,1,42)
-    assert output.read_bytes()==video
-    assert receipt['original_image_sha256']==motion.digest(source)
-    assert receipt['prompt']==prompt and receipt['seed']==42

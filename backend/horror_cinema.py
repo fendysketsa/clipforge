@@ -12,7 +12,7 @@ VERSION = 1
 MARKER = 'PROFIL PRODUKSI: horor_sinematik_lokal_v1'
 COMMAND = re.compile(r'^\s*/horor(?:\s|$)', re.I)
 _ACTIVE = ContextVar('horror_cinema_active', default=False)
-STYLE = ('Original mature stylized 3D horror animated film, grounded proportions and expressive acting; '
+STYLE = ('Original mature 2D anime horror illustration, cel-shaded line art and grounded proportions; '
          'cinematic widescreen composition, motivated practical lighting, deep teal moonlit shadows, '
          'restrained warm tungsten highlights, readable faces and silhouette detail, tactile weathered '
          'surfaces, coherent connected geometry, subtle volumetric haze. No comic panels, collage, '
@@ -29,7 +29,7 @@ DEFAULT_PREMISE = ('Pintu Ketujuh. Seorang teknisi radio dewasa bernama Saka men
 DIRECTION = ('Build dread through spatially coherent blocking and offscreen threat, negative space, '
              'slow motivated push-ins, over-shoulder reaction/reverse shots and inserts of story props. '
              'Reveal the threat in stages; preserve geography, light direction and screen direction. '
-             'Use concrete small bodily actions that the local image-conditioned model can perform. '
+             'Favor compositions that read well under slow camera push-ins and pans. '
              'Keep the horror sincere and dramatic; no random comedy, constant jump scares or filler.')
 BEATS = (
     (0, 30, 'cold_open', 'An impossible event and an immediate personal risk.'),
@@ -64,8 +64,8 @@ def context(enabled=True):
 
 def capabilities():
     return dict(version=VERSION,command='/horor',target_seconds=600,aspect='16:9',
-        output_width=1920,output_height=1080,visual_style='stylized_3d_horror',
-        motion='local_image_conditioned_subject_motion',paid_fallback=False,still_fallback=False,
+        output_width=1920,output_height=1080,visual_style='illustrated_2d_horror',
+        motion='canvas_2d',paid_fallback=False,still_fallback=False,
         checkpointed_segments=True,local_visual_preflight=True,publication_review_required=True,
         reference_assets_reused=False,lip_sync=False)
 
@@ -198,22 +198,6 @@ def save_voice(scene,scene_dir,path,seconds):
     write_json(stamp,dict(identity=key,file=Path(path).name,sha256=digest(path),seconds=seconds,performance=performance))
 
 
-def render_motion(shot,image_path,scene_dir,progress=None):
-    from long_animate import _focused_video_generation_prompt
-    from facebook_3d_motion import render_shot
-    output=Path(scene_dir)/f'horror-{shot.index:03}.mp4'
-    prompt=_focused_video_generation_prompt(shot)
-    # Put the action before continuity prose so the bounded native request
-    # retains the performance. The source image supplies the original design.
-    prompt=(f'{shot.animation_direction} {prompt} '+DIRECTION)[:1480]
-    seed=int(hashlib.sha256((shot.visual_prompt+str(shot.index)).encode()).hexdigest()[:8],16)%2147483647
-    receipt=render_shot(image_path,output,prompt,round(shot.duration*30),seed,progress=progress)
-    from deployment_runtime import write_json
-    write_json(output.with_suffix('.neural.json'),receipt)
-    shot.motion_provider='local_wan_vace_horror_3d'
-    return output
-
-
 def checked_image(shot,path,art_bible,reference=None,approved_source=None,progress=None,variant=''):
     import shutil
     from facebook_film import generate_image
@@ -234,7 +218,7 @@ def checked_image(shot,path,art_bible,reference=None,approved_source=None,progre
         contract=dict(aspect='16:9',approved_source_sha256=checksum))
     write_json(Path(path).with_suffix('.horror-visual.json'),dict(prompt=prompt,reference=str(reference) if reference else None,report=report))
     shot.qa_score=report['result']['confidence'];shot.qa_attempts=1
-    return 'local_z_image_horror_3d'
+    return 'local_z_image_horror_2d'
 
 
 def soundscape(storyboard,shots,scene_dir,duration,transition):

@@ -11,8 +11,17 @@ VERSION = 1
 ZONE = ZoneInfo('Asia/Jakarta')
 STORY_INTERVAL_HOURS = 3
 STORIES_PER_DAY = 8
-DEFAULTS = dict(enabled=True, weekly_posts=13, weekly_stories=56,
-                timezone='Asia/Jakarta', reel_times=['11:30', '18:30'],
+MIN_REEL_GAP_MINUTES = 180
+
+
+def _reel_times():
+    raw=os.environ.get('FACEBOOK_REEL_TIMES','10:00,14:30,19:00')
+    return sorted(item.strip() for item in raw.split(',') if item.strip())
+
+
+REEL_TIMES = _reel_times()
+DEFAULTS = dict(enabled=True, weekly_posts=7*len(REEL_TIMES), weekly_stories=56,
+                timezone='Asia/Jakarta', reel_times=REEL_TIMES,
                 story_time='15:00', extra_story_enabled=True, extra_story_time='21:30')
 ACTIVE = {'reserved', 'rendering', 'qc', 'qc_wait', 'ready', 'queued', 'running', 'needs_review'}
 CLOCK = re.compile(r'^([01]?\d|2[0-3]):[0-5]\d$')
@@ -48,6 +57,13 @@ def config(saved=None):
     series=stories.SERIES_KEY if trends_enabled else saved.get('series',stories.SERIES_KEY)
     if not isinstance(series,str) or series not in set(SERIES)|{stories.SERIES_KEY}:
         raise ValueError('Seri otomasi Facebook tidak valid; publikasi ditahan.')
+    reel_times=DEFAULTS['reel_times']
+    if (not 3<=len(reel_times)<=5 or len(set(reel_times))!=len(reel_times)
+            or any(not CLOCK.fullmatch(item) for item in reel_times)):
+        raise ValueError('Jadwal Reel Facebook harus 3-5 jam unik yang valid; publikasi ditahan.')
+    if any(_minutes(later)-_minutes(earlier)<MIN_REEL_GAP_MINUTES
+           for earlier,later in zip(reel_times,reel_times[1:])):
+        raise ValueError('Jeda antar Reel Facebook minimal tiga jam; publikasi ditahan.')
     story_time=_clock(saved.get('story_time',DEFAULTS['story_time']),'Cerita')
     default_enabled=os.environ.get('FACEBOOK_EXTRA_DAILY_STORY_ENABLED','true').strip().casefold() in {'1','true','yes','on'}
     extra_enabled=saved.get('extra_story_enabled',default_enabled)
@@ -63,7 +79,8 @@ def config(saved=None):
             'trends_enabled':trends_enabled,'render_style':render_style,
             'long_story_enabled':long_story_enabled,
             'story_time':story_time, 'extra_story_enabled':extra_enabled,
-            'extra_story_time':extra_time,
+            'extra_story_time':extra_time, 'reel_times':reel_times,
+            'weekly_posts':7*len(reel_times),
             'weekly_stories':STORIES_PER_DAY*7}
 
 
@@ -136,10 +153,11 @@ def slots(current=None, settings=None, *, bonus_priority=False):
     day = current.date()
     start, end = week(current)
     rows = []
-    # Two Reels per weekday plus one on Sunday = 13. Stories publish one real
-    # update every three hours so the story lane stays continuously fed between
-    # Reel drops. Bonus Reels suppress the story lane as well.
-    for kind,times in [('reel', settings['reel_times'][:1] if day.weekday()==6 and not bonus_priority else settings['reel_times']),
+    # Operator policy: three to five Reels per day (FACEBOOK_REEL_TIMES),
+    # spaced at least three hours apart. Stories publish one real update every
+    # three hours so the story lane stays continuously fed between Reel drops.
+    # Bonus Reels suppress the story lane as well.
+    for kind,times in [('reel', settings['reel_times']),
                        ('story', story_clocks(settings,bonus_priority=bonus_priority))]:
         for position,clock in enumerate(times):
             hour,minute = map(int,clock.split(':'))

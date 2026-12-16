@@ -21,12 +21,12 @@ from facebook_runner import Runner
 def moment(value='2026-11-16T20:00:00+07:00'):return datetime.fromisoformat(value)
 
 
-def test_thirteen_reels_eight_stories_per_day_without_catchup_burst():
+def test_three_reels_eight_stories_per_day_without_catchup_burst():
     monday=moment()
     rows=[slot for day in range(7) for slot in policy.slots(monday+timedelta(days=day))]
-    assert sum(row['kind']=='reel' for row in rows)==13
+    assert sum(row['kind']=='reel' for row in rows)==21
     assert sum(row['kind']=='story' for row in rows)==56
-    assert len({row['key'] for row in rows})==69
+    assert len({row['key'] for row in rows})==77
     stories=[row for row in rows if row['kind']=='story']
     assert len({row['content_seed'] for row in stories})==56
     assert {row['key'].rsplit(':',1)[-1] for row in stories}=={str(index) for index in range(8)}
@@ -44,7 +44,7 @@ def test_story_lane_runs_eight_times_per_day_independently_of_reels(tmp_path,mon
     assert len([row for row in policy.slots(current) if row['kind']=='story'])==8
     off=policy.config({'extra_story_enabled':False})
     assert off['weekly_stories']==56
-    assert sum(row['kind']=='reel' for row in policy.slots(current,off))==2
+    assert sum(row['kind']=='reel' for row in policy.slots(current,off))==3
     client=TestClient(api.app)
     saved=client.post('/api/facebook/autopilot',json={'enabled':True,'extra_story_enabled':False}).json()
     assert saved['config']['extra_story_enabled'] is False and saved['config']['weekly_stories']==56
@@ -456,14 +456,15 @@ def bonus_snapshot(current):
 
 
 def test_bonus_reels_precede_story_without_a_same_day_posting_burst():
-    current=moment('2026-11-15T17:00:00+07:00')
+    current=moment('2026-11-15T12:00:00+07:00')
     native=bonus_snapshot(current)
     rows=policy.slots(current,bonus_priority=True)
-    assert len(rows)==2 and all(row['kind']=='reel' for row in rows)
+    assert len(rows)==3 and sum(row['kind']=='reel' for row in rows)==3
+    assert rows[0]['kind']=='reel'
     runs={rows[0]['key']:{**rows[0],'status':'completed'}}
-    # The Story at 15:00 is deferred, and the second Reel is not due until 18:30.
+    # The next Reel is not due until 14:30, so the 15:00 Story stays deferred.
     assert policy.eligible(current,{},runs,[],monetization=native) is None
-    later=current+timedelta(hours=2)
+    later=current+timedelta(hours=3)
     assert policy.eligible(later,{},runs,[],monetization=native)['kind']=='reel'
 
 
