@@ -265,6 +265,13 @@ def verify_details(report):
             raise ValueError('Detail anatomi awal, tengah dan akhir belum diperiksa.')
 
 
+def detail_cache_key(model_digest, policy_sha256, prompt, context, region, picture):
+    """Content identity of one detail verdict: identical inputs cannot disagree."""
+    payload = (model_digest + policy_sha256 + prompt +
+               json.dumps(dict(context=context, region=region), sort_keys=True)).encode()
+    return hashlib.sha256(payload + picture.encode()).hexdigest()
+
+
 def review(path, context, *, reference=None, moving=False,progress=None):
     path = Path(path); signatures=signature_assets()
     if not moving:
@@ -406,13 +413,26 @@ def review(path, context, *, reference=None, moving=False,progress=None):
                 except (OSError,ValueError,KeyError,TypeError):
                     detail_reports=[]
                 from deployment_runtime import write_json
+                cache_path=path.with_suffix(path.suffix+'.visual-detail-cache.json')
+                try: detail_cache=json.loads(cache_path.read_text())
+                except (OSError,ValueError,TypeError): detail_cache={}
                 for index,(region,picture) in enumerate(closeups):
                     if index<len(detail_reports):
                         result=validate_result(detail_reports[index]['result'],moving=False)
                         if not result['accepted']:break
                         continue
-                    if progress:progress(f'Memeriksa detail grafis {len(detail_reports)+1}/18.')
-                    result=inspect(detail_prompt+json.dumps(dict(context=context,region=region)),[*anatomy_references,overview,picture],detail=True)
+                    detail_text=detail_prompt+json.dumps(dict(context=context,region=region))
+                    cache_key=detail_cache_key(model_digest,identity['policy_sha256'],detail_prompt,context,region,picture)
+                    if cache_key in detail_cache:
+                        # A repaired film keeps the verdicts of untouched crops.
+                        if progress:progress(f'Memeriksa detail grafis {len(detail_reports)+1}/18 (tersimpan).')
+                        result=validate_result(detail_cache[cache_key],moving=False)
+                    else:
+                        if progress:progress(f'Memeriksa detail grafis {len(detail_reports)+1}/18.')
+                        result=inspect(detail_text,[*anatomy_references,overview,picture],detail=True)
+                        if result['accepted']:
+                            detail_cache[cache_key]=result
+                            write_json(cache_path,detail_cache)
                     item=dict(region=region,result=result)
                     if not result['accepted']:
                         larger=expanded_region(region)
