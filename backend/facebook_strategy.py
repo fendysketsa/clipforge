@@ -47,6 +47,29 @@ NICHES = {
 }
 
 
+ENGAGEMENT = re.compile(r'\b(?:like|share|subscribe|follow|fyp|viral|tag teman|komen|komentar|bagikan|ikuti)\b', re.I)
+
+
+def without_engagement(line: str) -> str:
+    """Remove an engagement clause but keep the story text before it.
+
+    A generated caption may append "Ikuti untuk cerita berikutnya." to the
+    same line as its final sentence. Dropping the whole line would erase an
+    otherwise valid caption and block upload, so only the invitation is cut.
+    A line whose remainder is too short to be meaningful is dropped entirely.
+    """
+    kept = []
+    for part in re.split(r'(?<=[.!?])\s+', line):
+        match = ENGAGEMENT.search(part)
+        if not match:
+            kept.append(part)
+            continue
+        head = part[:match.start()].rstrip(' ,;:-\t')
+        if len(head.split()) >= 3:
+            kept.append(head)
+    return ' '.join(kept).strip()
+
+
 def public_caption(value: str) -> str:
     """Keep public copy compact; provenance stays in private job metadata."""
     lines = []
@@ -55,9 +78,7 @@ def public_caption(value: str) -> str:
             continue
         if re.search(r'\b(?:sumber|source|credit|credits|kredit|diambil dari|cuplikan dari|courtesy)\s*[:：-]?', line, re.I):
             continue
-        if re.search(r'\b(?:like|share|subscribe|follow|fyp|viral|tag teman|komen|komentar|bagikan|ikuti)\b', line, re.I):
-            continue
-        cleaned = re.sub(r'#\w+', '', line).strip(' \t"')
+        cleaned = re.sub(r'#\w+', '', without_engagement(line)).strip(' \t"')
         if cleaned:
             lines.append(cleaned)
     text = re.sub(r'\s+', ' ', ' '.join(lines)).strip()

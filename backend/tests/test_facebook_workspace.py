@@ -82,6 +82,18 @@ def test_caption_omits_public_source_and_engagement():
     assert caption=='Rapikan notifikasi HP.\n\n#TipsHP #TeknologiSehariHari'
 
 
+def test_caption_keeps_story_before_inline_invitation():
+    # A generated story appended its CTA without a separating line or period.
+    caption=('Cerita fiksi orisinal. Rina salah kirim foto. Bos kirim stiker kucing. '
+             'Akhir: foto untuk saudara Ikuti untuk cerita berikutnya.')
+    assert strategy.public_caption(caption)==(
+        'Cerita fiksi orisinal. Rina salah kirim foto. Bos kirim stiker kucing. Akhir: foto untuk saudara')
+    # A standalone CTA still disappears instead of becoming a public caption.
+    assert strategy.public_caption('Ikuti untuk cerita berikutnya.')==''
+    # An invitation after a complete sentence only removes that sentence.
+    assert strategy.public_caption('Cerita singkat. Like share follow')=='Cerita singkat.'
+
+
 def test_captions_are_stable_phrases_and_do_not_overlap(tmp_path,monkeypatch):
     segments=[clipper.TranscriptSegment(start=0,end=6,text='Buka pengaturan HP lalu pilih aplikasi dan atur notifikasi sesuai kebutuhan.'),
               clipper.TranscriptSegment(start=5.8,end=9,text='Sekarang notifikasi lebih mudah diperiksa.')]
