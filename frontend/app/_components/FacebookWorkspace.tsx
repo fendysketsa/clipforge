@@ -27,7 +27,6 @@ export function FacebookWorkspace() {
   const busyRef=useRef(false);
   const [audits, setAudits] = useState<Record<string,FacebookQC>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [remoteUrls, setRemoteUrls] = useState<Record<string,string>>({});
   const perform = async (key: string, action: () => Promise<unknown>) => {
     if(busyRef.current)return;busyRef.current=true;setBusy(key);
     try {await action(); await refresh();}
@@ -59,10 +58,9 @@ export function FacebookWorkspace() {
   const enabled=automatic?.config.enabled;
   const toggle=()=>void perform('toggle',()=>facebookRequest('facebook/autopilot',{enabled:!enabled}));
   const accountCheck=(login=false)=>void perform('session',()=>facebookRequest(login?'social/login':'facebook/session/check',{}));
-  const uploadStatus=(post:FacebookUpload)=><div className="fbPost" role="status"><strong>{post.destination_label?`${post.destination_label} · `:''}{confirmedFacebookUpload(post)?`${post.kind==='story'?'Cerita':'Reel'} terkonfirmasi`:post.recovery_status==='skipped'?'Dilewati; hasil belum terverifikasi':statusLabel[post.status]}</strong><p>{post.message}</p>
+  const uploadStatus=(post:FacebookUpload)=><div className="fbPost" role="status"><strong>{post.destination_label?`${post.destination_label} · `:''}{confirmedFacebookUpload(post)?`${post.kind==='story'?'Cerita':'Reel'} terkirim`:statusLabel[post.status]}</strong><p>{post.message}</p>
     {post.video_url&&post.upload_confirmed?<a href={post.video_url} target="_blank" rel="noreferrer">Lihat {post.kind==='story'?'Cerita':'Reel'} ↗</a>:null}
-    {post.can_retry===true?<button type="button" className="uiButton" disabled={!!busy} onClick={()=>void perform(`retry:${post.id}`,()=>facebookRequest(`facebook/uploads/${post.id}/retry`,{}))}>Ulangi proses sebelum Post</button>:post.status==='failed'?<p className="fbHint">{post.retry_block_reason||'Perbarui status upload sebelum mencoba lagi.'}</p>:null}
-    {post.status==='needs_review'?<div className="fbReconcile"><label>Permalink {post.kind==='story'?'Cerita':'Reel'} yang sudah diposting<input type="url" value={remoteUrls[post.id]||''} placeholder={post.kind==='story'?'https://www.facebook.com/stories/…/':'https://www.facebook.com/reel/…/'} onChange={event=>setRemoteUrls(previous=>({...previous,[post.id]:event.target.value}))}/></label><button type="button" className="uiButton" disabled={!!busy||!remoteUrls[post.id]} onClick={()=>void perform(`verify:${post.id}`,()=>facebookRequest(`facebook/uploads/${post.id}/verify-remote`,{video_url:remoteUrls[post.id]}))}>Cocokkan hasil posting</button></div>:null}
+    {post.can_retry===true?<button type="button" className="uiButton" disabled={!!busy} onClick={()=>void perform(`retry:${post.id}`,()=>facebookRequest(`facebook/uploads/${post.id}/retry`,{}))}>Ulangi proses sebelum Post</button>:null}
   </div>;
   return <div className="fbWorkspace">
     <div className="fbIntro"><div><span className="fbEyebrow"><Facebook size={15}/> FACEBOOK STUDIO</span>

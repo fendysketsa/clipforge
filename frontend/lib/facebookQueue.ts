@@ -1,7 +1,7 @@
 import type { FacebookProduction, FacebookUpload } from './facebook.ts';
 
 export const facebookClipKey = (job: string, clip: string) => JSON.stringify([job,clip]);
-export const confirmedFacebookUpload = (row: FacebookUpload) => row.upload_confirmed === true && !!row.video_url;
+export const confirmedFacebookUpload = (row: FacebookUpload) => row.upload_confirmed === true;
 const strength = (row: FacebookUpload) => confirmedFacebookUpload(row) ? 5
   : row.submission_started || row.video_url ? 4 : row.status === 'running' ? 3 : row.status === 'queued' ? 2 : 1;
 

@@ -432,21 +432,17 @@ def test_manual_checkbox_cannot_bypass_generated_content_independent_qc(runner,m
     assert any('QC independen' in issue for issue in result.json()['issues'])
 
 
-def test_ambiguous_post_is_reconciled_read_only_without_retrying_post(runner,monkeypatch):
+def test_ambiguous_post_is_discarded_without_blocking_the_lane(runner,monkeypatch):
     worker,store,key,queued=runner
     store.data['autopilot_runs'][key].update(upload_id='u',status='needs_review')
     url='https://www.facebook.com/reel/123/'
     store.data['uploads']['u']=dict(id='u',status='needs_review',submission_started=True,
         upload_confirmed=False,candidate_video_urls=[url],created_at=moment().isoformat())
-    calls=[]
-    def reconcile(identifier,candidate):
-        calls.append((identifier,candidate))
-        store.data['uploads'][identifier].update(status='completed',upload_confirmed=True,video_url=candidate)
-    worker.reconcile=reconcile
+    worker.reconcile=lambda *args:pytest.fail('No remote matching')
     worker.retry=lambda _:pytest.fail('Ambiguous Post must never be retried')
     worker.tick();worker.synchronize()
-    assert calls==[('u',url)] and not queued
-    assert store.data['autopilot_runs'][key]['status']=='completed'
+    assert 'u' not in store.data['uploads'] and not queued
+    assert store.data['autopilot_runs'][key]['status']=='dropped'
 
 
 def bonus_snapshot(current):

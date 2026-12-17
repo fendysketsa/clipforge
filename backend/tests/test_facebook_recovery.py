@@ -77,15 +77,14 @@ def test_synchronize_keeps_locally_closed_story_dropped(runner):
     assert store.data['autopilot_runs'][key]['status']=='dropped'
 
 
-def test_stale_unresolved_story_is_closed_without_browser_or_replay(runner,monkeypatch):
+def test_stale_unresolved_story_is_discarded_without_browser_or_replay(runner,monkeypatch):
     worker,store,key,queued=runner
     row=unresolved_story(autopilot_key=key)
     store.data['uploads'][row['id']]=row
     store.data['autopilot_runs'][key].update(status='needs_review',upload_id=row['id'])
     monkeypatch.setattr(facebook_runner.browser,'connection',lambda *_:pytest.fail('No browser for stale story closure'))
-    assert worker.recover_uploads() is True
-    saved=store.data['uploads'][row['id']]
-    assert saved['recovery_action']=='UNRESOLVED_STORY_CLOSED' and saved['recovery_status']=='skipped'
+    assert worker.recover_uploads() is False
+    assert row['id'] not in store.data['uploads']
     assert store.data['autopilot_runs'][key]['status']=='dropped'
     assert not queued
 
@@ -167,65 +166,46 @@ def test_retry_budget_unknown_errors_and_possible_posts_never_get_transfer_retry
     assert recovery.upload_plan(row,NOW)=='verify_remote'
 
 
-def test_all_uploads_are_examined_without_autopilot_run_and_preserve_remote_identity(runner):
+def test_failed_upload_is_discarded_without_blocking_the_queue(runner):
     worker,store,key,queued=runner
     row=story();row['created_at']='2020-01-01T00:00:00+00:00'
     store.data['uploads'][row['id']]=dict(row)
     worker.recover_uploads()
-    saved=store.data['uploads'][row['id']]
-    assert saved['recovery_status']=='skipped' and saved['recovery_action']=='skip_expired_story'
-    assert all(saved[k]==v for k,v in row.items())
-    assert saved['attempts']==3 and not queued
+    assert row['id'] not in store.data['uploads']
+    assert not queued
     assert worker.recover_uploads() is False
 
 
-def test_manual_ambiguous_post_uses_exact_remote_candidate_and_keeps_retry_budget(runner):
+def test_manual_ambiguous_post_is_discarded_without_reconcile_or_replay(runner):
     worker,store,key,_=runner
     row=story();row.update(status='needs_review',submission_started=True,
         remote_story_url='https://www.facebook.com/stories/123/456/')
     store.data['uploads'][row['id']]=dict(row)
-    verified=[]
-    worker.reconcile=lambda identifier,url:verified.append((identifier,url))
+    worker.reconcile=lambda *args:pytest.fail('No remote matching')
     worker.retry=lambda *args:pytest.fail('Never replay an uncertain Post')
-    assert worker.recover_uploads() is True
-    assert verified==[(row['id'],row['remote_story_url'])]
-    assert store.data['uploads'][row['id']]['attempts']==3
     assert worker.recover_uploads() is False
+    assert row['id'] not in store.data['uploads']
 
 
-def test_submitted_story_without_remote_id_is_reconciled_from_active_stories(runner,monkeypatch):
+def test_submitted_story_without_remote_id_is_discarded_without_browser(runner,monkeypatch):
     worker,store,_,_=runner
     row=story()
     row.update(status='needs_review',submission_started=True,attempts=1,
         finished_at=NOW.isoformat(),profile_id='1234')
     store.data['uploads'][row['id']]=dict(row)
-    seen=[]
-    worker.reconcile=lambda identifier,url:seen.append((identifier,url))
-    class Context:
-        def __enter__(self):return object()
-        def __exit__(self,*_args):return False
-    monkeypatch.setattr(facebook_runner.browser,'connection',lambda:Context())
-    monkeypatch.setattr(facebook_runner.browser,'recent_story_urls',
-        lambda _context,_profile:['https://www.facebook.com/stories/123/999/'])
-    monkeypatch.setattr(worker.api,'social_upload_turn',lambda:nullcontext())
-
-    assert worker.recover_uploads() is True
-    assert seen and seen[0][1].endswith('/999/')
-    saved=store.data['uploads'][row['id']]
-    assert saved['candidate_video_urls'][0].endswith('/999/')
-    assert saved['attempts']==1
+    monkeypatch.setattr(facebook_runner.browser,'connection',
+        lambda *_:pytest.fail('No browser for discarded story'))
+    assert worker.recover_uploads() is False
+    assert row['id'] not in store.data['uploads']
 
 
-def test_failed_retry_dispatch_has_its_own_durable_cooldown(runner):
+def test_failed_upload_never_waits_for_retry_dispatch(runner):
     worker,store,key,_=runner
     row=story();row.update(attempts=1,message='network timed out',finished_at='2020-01-01T00:00:00+00:00')
     store.data['uploads'][row['id']]=dict(row)
-    calls=[]
-    def unavailable(identifier):calls.append(identifier);raise ConnectionError('session check unavailable')
-    worker.retry=unavailable
-    with pytest.raises(ConnectionError):worker.recover_uploads()
-    assert worker.recover_uploads() is False and calls==[row['id']]
-    assert store.data['uploads'][row['id']]['attempts']==1
+    worker.retry=lambda *args:pytest.fail('Failed uploads are deleted, not retried')
+    assert worker.recover_uploads() is False
+    assert row['id'] not in store.data['uploads']
 
 
 def test_autonomous_recovery_never_runs_while_paused(runner,monkeypatch):

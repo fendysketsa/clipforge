@@ -171,10 +171,8 @@ def test_legacy_duplicate_with_remote_evidence_never_opens_uploader(client,rende
     persisted.save()
     target(*args)
     final=json.loads(ledger.read_text())['uploads']
-    assert final[row['id']]['status']=='needs_review'
-    assert final[row['id']]['duplicate_of']=='prior'
-    assert not final[row['id']]['submission_started']
-    assert len(final)==2
+    assert row['id'] not in final
+    assert 'prior' in final and len(final)==1
 
 
 def test_create_validates_rights_before_queuing(client,monkeypatch):

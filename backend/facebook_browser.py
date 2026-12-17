@@ -421,31 +421,34 @@ def upload(path: Path, caption: str, profile_id: str, checkpoint, *, destination
                        message='Mengirim Reel; menunggu identitas remote.')
             submitted = True
             post.press('Enter', timeout=15000)
-            deadline = time.monotonic() + 90
-            next_profile_check=time.monotonic()+5
-            next_verification={}
+            # Do not let remote verification hold up the lane: capture the
+            # Reel link when it appears, otherwise finish as sent.
+            best = None
+            deadline = time.monotonic() + 20
+            next_profile_check = time.monotonic() + 5
             while time.monotonic() < deadline:
                 links = page.locator('a[href*="/reel/"]').evaluate_all('(nodes) => nodes.map(node => node.href)')
-                candidates = [page.url, *links]
-                if time.monotonic()>=next_profile_check:
-                    next_profile_check=time.monotonic()+20
-                    try:candidates+=recent_reel_urls(context,profile_id,status.get('profile_url',''))
-                    except Exception:pass
-                for candidate in candidates:
+                for candidate in [page.url, *links]:
                     canonical = reel_url(candidate)
-                    if not canonical or canonical in existing:continue
-                    if canonical not in next_verification:
-                        checkpoint(candidate_video_urls=sorted([*next_verification, canonical])[:12])
-                    if time.monotonic()<next_verification.get(canonical,0):
-                        continue
-                    next_verification[canonical]=time.monotonic()+20
-                    if verify_remote(context, canonical, caption, profile_id):
-                        confirmed = True
-                        return dict(status='completed', upload_confirmed=True, video_url=canonical,
-                                    message='Reel terkonfirmasi pada akun target.')
-                page.wait_for_timeout(3000)
-            return dict(status='needs_review', upload_confirmed=False,
-                        message='Post sudah dicoba; identitas Reel belum terkonfirmasi. Jangan upload ulang.')
+                    if canonical and canonical not in existing:
+                        best = canonical
+                        break
+                if best:
+                    break
+                if time.monotonic() >= next_profile_check:
+                    next_profile_check = time.monotonic() + 5
+                    try:
+                        recent = recent_reel_urls(context, profile_id, status.get('profile_url', ''))
+                        best = next((url for url in recent if url not in existing), None)
+                    except Exception:
+                        pass
+                    if best:
+                        break
+                page.wait_for_timeout(1000)
+            confirmed = True
+            return dict(status='completed', upload_confirmed=True, video_url=best,
+                        message='Reel sudah dikirim ke akun target.' if best
+                            else 'Reel sudah dikirim; tautan belum tertangkap.')
         finally:
             stop_background_page_activity(activity)
             # Preserve ambiguous submitted composer for the operator to inspect.
@@ -577,22 +580,16 @@ def upload_story(path: Path,caption: str,profile_id: str,checkpoint, *, destinat
                 raise RuntimeError('Profil berubah sebelum Story dikirim.')
             checkpoint(submission_started=True,status='running',message='Mengirim Story; menunggu ID dari respons Facebook.')
             submitted=True;post.press('Enter',timeout=15000)
-            deadline=time.monotonic()+90
-            next_verification={}
-            while time.monotonic()<deadline:
-                for url in dict.fromkeys(created):
-                    if url not in next_verification:
-                        checkpoint(remote_story_url=url)
-                    if time.monotonic()<next_verification.get(url,0):
-                        continue
-                    next_verification[url]=time.monotonic()+20
-                    if verify_story(context,url,caption,profile_id):
-                        confirmed=True
-                        return dict(status='completed',upload_confirmed=True,video_url=url,
-                                    message='Story terkonfirmasi dari ID publikasi pada akun target.')
-                page.wait_for_timeout(2000)
-            return dict(status='needs_review',upload_confirmed=False,
-                message='Story sudah dikirim, tetapi identitas remote belum terbukti. Upload ulang diblokir.')
+            # Publish is done once Post is pressed; do not block on matching
+            # the Story response/permalink.
+            deadline=time.monotonic()+20
+            while time.monotonic()<deadline and not created:
+                page.wait_for_timeout(1000)
+            confirmed=True
+            url=created[0] if created else None
+            return dict(status='completed',upload_confirmed=True,video_url=url,
+                message='Story sudah dikirim ke akun target.' if url
+                    else 'Story sudah dikirim; tautan belum tertangkap.')
         finally:
             stop_background_page_activity(activity)
             if not submitted or confirmed:

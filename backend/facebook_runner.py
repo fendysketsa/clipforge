@@ -32,12 +32,13 @@ def age(value):
 
 
 class Runner:
-    def __init__(self,api,store,session_check,enqueue,retry,reconcile=None,cleanup=None,refresh_monetization=None):
+    def __init__(self,api,store,session_check,enqueue,retry,reconcile=None,cleanup=None,refresh_monetization=None,discard=None):
         self.api,self.store,self.session_check=api,store,session_check
         self.enqueue,self.retry=enqueue,retry
         self.reconcile=reconcile
         self.cleanup=cleanup
         self.refresh_monetization=refresh_monetization
+        self.discard=discard
         self.stop=threading.Event();self.lock=threading.Lock();self.activity_lock=threading.Lock();self.thread=None
         self.start_lock=threading.Lock()
         self.wakeup=threading.Event()
@@ -505,10 +506,34 @@ class Runner:
             return verified is True
         except Exception:return False
 
+    def drop_upload(self,identifier,reason=''):
+        if self.discard:
+            return self.discard(identifier,reason)
+        data=self.store()
+        with data.lock:
+            row=data.data['uploads'].pop(identifier,None)
+            if not row:return None
+            for run in data.data.get('autopilot_runs',{}).values():
+                if (run.get('upload_id')==identifier or
+                        (row.get('autopilot_key') and run.get('key')==row.get('autopilot_key'))):
+                    if run.get('status') not in {'completed','dropped','cancelled'}:
+                        run.update(status='dropped',updated_at=now(),
+                            message=reason or 'Upload gagal atau tidak terverifikasi; entri dihapus.')
+            data.save()
+        return row
+
     def recover_uploads(self):
         """Include uploads without an autopilot run; preserve retry and Post identity."""
         data=self.store()
         with data.lock:uploads=[dict(row) for row in data.data['uploads'].values()]
+        # Failed or unconfirmed uploads are deleted instead of blocking the
+        # queue forever; skipped tombstones remain as harmless history.
+        blocked=[row for row in uploads if row.get('status') in {'failed','needs_review'}
+            and row.get('upload_confirmed') is not True and row.get('recovery_status')!='skipped']
+        for row in blocked:
+            self.drop_upload(row['id'],row.get('message') or 'Upload gagal atau tidak terverifikasi; entri dihapus.')
+        if blocked:
+            uploads=[row for row in uploads if row not in blocked]
         for row in uploads:
             closure=recovery.close_unresolved_story(row)
             if closure:

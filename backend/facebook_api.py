@@ -182,6 +182,43 @@ def install(app, api):
             return dict(cleaned_uploads=0,removed_files=0,freed_bytes=0,deferred=1,
                         errors=[dict(error=type(exc).__name__)])
 
+    def retire_upload_clip(row):
+        """Autopilot productions whose upload was discarded leave no stuck card."""
+        if not row.get('autopilot_key'):
+            return
+        with api.jobs_lock:
+            job = api.jobs.get(row.get('job_id'))
+            if not job:
+                return
+            remaining = [clip for clip in job.clips if clip.url != row.get('clip_url')]
+            if len(remaining) == len(job.clips):
+                return
+            if remaining:
+                api.jobs[job.id] = job.model_copy(update=dict(clips=remaining, updated_at=now()))
+            else:
+                api.jobs.pop(job.id, None)
+            try:
+                api.save_jobs_unlocked()
+            except Exception:
+                api.jobs[job.id] = job
+
+    def discard_upload(identifier, reason=''):
+        """Delete a failed/unconfirmed upload so it never blocks the lane."""
+        data = store()
+        with data.lock:
+            row = data.data['uploads'].pop(identifier, None)
+            if not row:
+                return None
+            for run in data.data.get('autopilot_runs', {}).values():
+                if (run.get('upload_id') == identifier or
+                        (row.get('autopilot_key') and run.get('key') == row.get('autopilot_key'))):
+                    if run.get('status') not in {'completed', 'dropped', 'cancelled'}:
+                        run.update(status='dropped', updated_at=now(),
+                            message=reason or 'Upload gagal atau tidak terverifikasi; entri dihapus.')
+            data.save()
+        retire_upload_clip(row)
+        return row
+
     def destination_browser(row):
         data=store()
         with data.lock:
@@ -271,10 +308,9 @@ def install(app, api):
                     duplicate=next((other for key,other in data.data['uploads'].items()
                         if key!=identifier and row.get('sha256') and other.get('sha256')==row['sha256']
                         and (other.get('upload_confirmed') or other.get('submission_started') or other.get('video_url'))),None)
-                    if duplicate:
-                        data.update(identifier,status='needs_review',duplicate_of=duplicate['id'],
-                            message='Video yang sama sudah atau mungkin telah dikirim. Upload duplikat ditahan; cocokkan posting yang tersimpan.',finished_at=now())
-                        return
+                if duplicate:
+                    discard_upload(identifier, 'Video yang sama sudah dikirim; duplikat dihapus.')
+                    return
                 job, clip, _ = api.find_job_clip(row['job_id'], row['clip_url'])
                 audit = qc(job, clip)
                 if row.get('kind')=='story' and (audit.get('encoded_duration_seconds') or 0)>55:
@@ -298,14 +334,13 @@ def install(app, api):
                     result = upload_function(api.output_path_from_url(clip.url), row['caption'], row['profile_id'],
                         lambda **changes: data.update(identifier, **changes),
                         **({'destination':page_target} if page_target else {}))
-                data.update(identifier, **result, finished_at=now())
                 if result.get('upload_confirmed') is True:
+                    data.update(identifier, **result, finished_at=now())
                     cleanup_local()
+                else:
+                    discard_upload(identifier, result.get('message') or 'Upload tidak terkonfirmasi; entri dihapus.')
             except Exception as exc:
-                with data.lock:
-                    attempted = data.data['uploads'][identifier].get('submission_started')
-                data.update(identifier, status='needs_review' if attempted else 'failed',
-                            message=str(exc)[:500], finished_at=now())
+                discard_upload(identifier, str(exc)[:500])
 
     def workspace_config():
         data = store()
@@ -591,7 +626,8 @@ def install(app, api):
 
     runner = facebook_runner.Runner(api,store,session_check,enqueue_media,retry,
         lambda identifier,url:reconcile(identifier,FacebookVerifyInput(video_url=url)),
-        cleanup=cleanup_local,refresh_monetization=run_monetization_check)
+        cleanup=cleanup_local,refresh_monetization=run_monetization_check,
+        discard=discard_upload)
 
     def office_snapshot():
         data=store()
