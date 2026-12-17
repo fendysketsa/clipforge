@@ -714,11 +714,11 @@ def locate_mouth(image):
     from gpu_lease import generation_gpu
     from llm import extract_json
 
-    instructions=('Where is the mouth in this single visible anime face? Closed lips are a visible mouth. '
-        'Return a tight box around the whole upper and lower lips as [left, top, right, bottom], each integer '
-        'normalized to this image from 0 to 1000. Include the visible lip corners in the current perspective. '
-        'Exclude nose, chin and face outline. Confidence must be 0 to 1. '
-        'Return the three JSON fields.')
+    instructions=('Find the mouth in this single visible anime face. Both closed lips and an open mouth count as '
+        'a visible mouth. Return a tight box around the whole mouth and lips as [left, top, right, bottom], each '
+        'integer normalized to this image from 0 to 1000. Include the visible lip corners in the current '
+        'perspective. Exclude nose, chin and face outline. Set visible to true when a mouth is present. '
+        'Confidence must be 0 to 1. Return the three JSON fields.')
     schema=dict(type='object',required=['visible','confidence','box'],properties=dict(
         visible=dict(type='boolean'),confidence=dict(type='number'),box=dict(type='array',items=dict(type='integer'))))
     try:
