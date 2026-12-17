@@ -282,6 +282,91 @@ def recent_reel_urls(context,profile_id: str,profile_url: str='') -> list[str]:
     finally:stop_background_page_activity(activity);page.close()
 
 
+_PUBLIC_VALUE = r'(?:Public|Publik|Siapa saja|Anyone|Semua orang)'
+_AUDIENCE_WORD = r'(?:Audiens|Audience|Siapa yang dapat melihat|Who can see)'
+_PUBLIC_AUDIENCE = re.compile(rf'^{_PUBLIC_VALUE}$', re.I)
+_AUDIENCE_PUBLIC = re.compile(rf'{_AUDIENCE_WORD}[\s\S]*{_PUBLIC_VALUE}', re.I)
+_AUDIENCE_CONTROL = re.compile(_AUDIENCE_WORD, re.I)
+
+
+def _single_visible(locator) -> bool:
+    try:
+        return locator.count() == 1 and locator.first.is_visible()
+    except Exception:
+        return False
+
+
+def _checked(locator) -> bool:
+    try:
+        if locator.is_checked():
+            return True
+    except Exception:
+        pass
+    try:
+        return locator.get_attribute('aria-checked') == 'true'
+    except Exception:
+        return False
+
+
+def _audience_control(page):
+    """The composer's audience selector, when this account renders one."""
+    for role in ('button', 'combobox'):
+        control = page.get_by_role(role, name=_AUDIENCE_CONTROL)
+        if _single_visible(control):
+            return control.first
+    return None
+
+
+def _audience_shows_public(page) -> bool:
+    for role in ('button', 'combobox'):
+        if _single_visible(page.get_by_role(role, name=_AUDIENCE_PUBLIC)):
+            return True
+    return False
+
+
+def reel_public_audience(page, *, page_destination: bool = False) -> bool:
+    """Prove a Reel is public without relying on the account-wide default.
+
+    Facebook only renders an audience selector for some accounts. Reels
+    published by a Page are public by design, so a Page composer without the
+    control is accepted. A personal profile must show positive Public proof;
+    when a selector exists we open it and choose Public explicitly.
+    """
+    if _audience_shows_public(page):
+        return True
+    control = _audience_control(page)
+    if control is None:
+        return page_destination
+    try:
+        control.click(timeout=15000)
+    except Exception:
+        return False
+    verified = False
+    try:
+        for scope in (page.get_by_role('dialog'), page.get_by_role('menu'), page.get_by_role('listbox')):
+            option = scope.get_by_role('radio', name=_PUBLIC_AUDIENCE)
+            if not _single_visible(option):
+                option = scope.get_by_role('menuitemradio', name=_PUBLIC_AUDIENCE)
+            if not _single_visible(option):
+                option = scope.get_by_text(_PUBLIC_AUDIENCE)
+            if not _single_visible(option):
+                continue
+            try:
+                option.first.check(timeout=5000)
+            except Exception:
+                try:
+                    option.first.click(timeout=5000)
+                except Exception:
+                    break
+            verified = _checked(option.first)
+            break
+    finally:
+        with suppress(Exception):
+            page.keyboard.press('Escape')
+    # The dialog can close immediately after a selection; re-read the composer.
+    return verified or _audience_shows_public(page)
+
+
 def upload(path: Path, caption: str, profile_id: str, checkpoint, *, destination=None) -> dict:
     """One attempt only. Save the submission boundary before the Post click."""
     from playwright.sync_api import expect
@@ -319,12 +404,11 @@ def upload(path: Path, caption: str, profile_id: str, checkpoint, *, destination
                 next_button.first.press('Enter')
                 page.wait_for_timeout(1500)
             # Be explicit about audience; never change account-wide defaults.
-            public = page.get_by_role('radio', name=re.compile(r'^(Public|Publik)$', re.I))
+            public = page.get_by_role('radio', name=_PUBLIC_AUDIENCE)
             if public.count() and public.first.is_visible():
-                public.first.check()
-            audience = page.get_by_role('button', name=re.compile(
-                r'(?:Audiens postingan|Post audience)[\s\S]*(?:Publik|Public)', re.I))
-            if audience.count() != 1 or not audience.first.is_visible():
+                with suppress(Exception):
+                    public.first.check()
+            if not reel_public_audience(page, page_destination=bool(destination)):
                 raise RuntimeError('Audiens publik Reel belum terbukti; upload ditahan sebelum Post.')
             if active_user(context) != profile_id or destination and logged_user(context)!=destination['owner_id']:
                 raise RuntimeError('Akun Facebook berubah sebelum Post.')
