@@ -123,3 +123,19 @@ Eksekutor deformasi regional 2D pada satu ilustrasi:
 
 GPU 4 GB VRAM. Model segmentasi/depth/pose kecil (CPU/RAM) masih realistis;
 image-to-video 14B tidak. Karena itu engine chain selalu berakhir di `layer`.
+
+## 6. Disimpan untuk perangkat lain (tidak dipaksakan di sini)
+
+Jalur i2v tetap ada di kode dan otomatis aktif kalau backend tersedia. Untuk
+menyalakannya nanti di mesin dengan GPU lebih besar:
+
+- `plan_motion(..., availability={"i2v": True})` atau
+  `engine_chain({"i2v": True}, complex_characters=n)` akan menaruh `i2v` di depan
+  rantai, dengan `deform` dan `layer` tetap sebagai fallback.
+- Backend video lokal yang kompatibel: ComfyUI + Wan/LTX (butuh VRAM besar),
+  diaktifkan lewat konfigurasi provider yang sudah ada.
+- Tidak ada unduhan model, instalasi, atau biaya yang dilakukan di mesin ini.
+
+Semua bagian lain (planner, vision, AI planner, executor deformasi, QA) berjalan
+penuh tanpa GPU.
+
