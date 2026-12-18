@@ -5743,6 +5743,21 @@ def generate_motion_video(shot: AnimateShot, image_path: Path | None, scene_dir:
         raise LongAnimateVideoError(
             f"Provider video {provider!r} tidak didukung dalam mode gratis."
         )
+    if _env_bool("LONG_ANIMATE_MOTION_DIRECTOR_VIDEO", False) and image_path is not None and image_path.is_file():
+        try:
+            import scene_motion_executor as motion_executor
+            receipt = motion_executor.direct_scene(
+                image_path,
+                scene_dir / f"motion-{shot.index:03d}",
+                narration=shot.narration,
+                duration=max(1.0, shot.duration),
+                fps=30,
+                use_ai=_env_bool("LONG_ANIMATE_MOTION_DIRECTOR_AI", False),
+            )
+            shot.motion_provider = "local_motion_director"
+            return Path(receipt["video"])
+        except Exception as exc:  # deformasi opsional tidak boleh menggagalkan render
+            _logger.warning("Motion director video shot %s gagal; fallback kamera: %s", shot.index, exc)
     if not _env_bool("LONG_ANIMATE_FREE_STOCK_ENABLED", True):
         shot.motion_provider = "local_z_image_cinematic"
         return None
@@ -6230,6 +6245,29 @@ def _synthesize_and_trim_scene(
     return scene, trimmed, voice_duration
 
 
+def _write_motion_director_plans(storyboard: AnimateStoryboard, scene_dir: Path, logger) -> None:
+    """Tulis rencana gerak Intelligent Scene & Motion Director (opt-in, tidak mengubah render)."""
+    import scene_motion_director as motion_director
+    folder = scene_dir / "motion_director"
+    folder.mkdir(parents=True, exist_ok=True)
+    written = 0
+    for scene in storyboard.scenes:
+        try:
+            analysis = motion_director.analyze_scene(
+                narration=scene.narration, scene_id=f"scene_{scene.index:02}")
+            duration = max(1.0, float(scene.duration or scene.duration_hint or 5.0))
+            plan = motion_director.plan_motion(analysis, duration=duration)
+            errors = motion_director.validate_plan(plan)
+            if errors:
+                logger.warning("Motion plan scene %s dilewati: %s", scene.index, "; ".join(errors[:3]))
+                continue
+            (folder / f"scene_{scene.index:02}.motion.json").write_text(plan.to_json(), encoding="utf-8")
+            written += 1
+        except Exception as exc:  # planning tidak boleh menggagalkan render
+            logger.warning("Motion director scene %s gagal: %s", scene.index, exc)
+    logger.info("Motion director: %s rencana gerak ditulis ke %s", written, folder)
+
+
 def render_long_animate(
     script: str, output_root: Path, ai_config: AIConfig, *, video_quality: str = 'high',
     required_hashtags: list[str] | None = None, burn_subtitles: bool = True,
@@ -6311,6 +6349,8 @@ def _render_long_animate(
             work_dir / "story.hypit.svml",
         )
         write_story_article(storyboard, work_dir / "story.article.md")
+        if _env_bool("LONG_ANIMATE_MOTION_DIRECTOR", False):
+            _write_motion_director_plans(storyboard, scene_dir, logger)
         metrics.storyboard_time = time.time() - sb_start
         logger.info(f"✓ Direct video plan ready: {len(storyboard.scenes)} scenes in {metrics.storyboard_time:.1f}s")
 
@@ -6790,7 +6830,11 @@ def _render_long_animate(
         )
         local_neural_shot_count = sum(
             shot.motion_provider == 'local_free_sdxl_controlnet_wan_vace_opencv' for shot in shots)
-        has_subject_motion = free_stock_shot_count > 0 or direct_video_shot_count > 0 or bool(shots and local_neural_shot_count==len(shots))
+        local_motion_director_count = sum(
+            shot.motion_provider == 'local_motion_director' for shot in shots)
+        has_subject_motion = (free_stock_shot_count > 0 or direct_video_shot_count > 0
+                              or local_motion_director_count > 0
+                              or bool(shots and local_neural_shot_count==len(shots)))
         if camera_only_shot_count:
             timing_weaknesses.append(
                 f"{camera_only_shot_count}/{len(shots)} shot memakai gambar diam dengan gerak kamera pan/zoom; "
