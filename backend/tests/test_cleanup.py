@@ -1183,6 +1183,48 @@ def test_runtime_autoclean_removes_only_expired_disposable_files(monkeypatch, tm
     assert all(path.exists() for path in recent_files)
 
 
+def test_browser_cache_cleanup_removes_only_regenerable_cache(tmp_path):
+    import api
+    import os
+
+    profile = tmp_path / "data" / "social-chrome-profile"
+    old_cache = profile / "Default" / "Cache" / "old.bin"
+    fresh_cache = profile / "Default" / "Code Cache" / "fresh.bin"
+    worker_cache = profile / "Default" / "Service Worker" / "CacheStorage" / "old-cache.bin"
+    preserved = [
+        profile / "Default" / "Cookies",
+        profile / "Default" / "Login Data",
+        profile / "Default" / "Local Storage" / "leveldb" / "data.ldb",
+        profile / "Default" / "IndexedDB" / "site" / "data.ldb",
+    ]
+    for path in (old_cache, fresh_cache, worker_cache, *preserved):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x" * 8)
+    now = time.time()
+    for path in (old_cache, worker_cache):
+        os.utime(path, (now - 3 * 86_400, now - 3 * 86_400))
+
+    result = api.cleanup_browser_profile_caches(now=now, profiles=[profile])
+
+    assert result["files"] == 2
+    assert not old_cache.exists() and not worker_cache.exists()
+    assert fresh_cache.exists()
+    assert all(path.exists() for path in preserved)
+
+
+def test_browser_profile_discovery_ignores_paths_outside_data(monkeypatch, tmp_path):
+    import api
+
+    monkeypatch.setattr(api, "BASE_DIR", tmp_path)
+    outside = tmp_path / "outside-profile"
+    outside.mkdir()
+    monkeypatch.setattr(api, "YOUTUBE_LOGIN_PROFILE_DIR", str(outside))
+    monkeypatch.setattr(api, "YOUTUBE_CHROMIUM_USER_DATA_DIR", "")
+    monkeypatch.setattr(api, "TIKTOK_CHROMIUM_USER_DATA_DIR", "")
+
+    assert api.browser_profile_dirs() == []
+
+
 def test_runtime_autoclean_caps_each_debug_dir_oldest_first(monkeypatch, tmp_path):
     import api
     import os
@@ -1251,6 +1293,7 @@ def test_runtime_cache_api_preview_cleanup_and_defer_active_upload(monkeypatch, 
     monkeypatch.setattr(api, "TIKTOK_UPLOAD_DEBUG_DIR", tmp_path / "tiktok_debug")
     monkeypatch.setattr(api, "YOUTUBE_CDP_STAGING_DIR", staging)
     monkeypatch.setattr(api, "REPORT_CACHE_DIR", cache)
+    monkeypatch.setattr(api, "BASE_DIR", tmp_path)
     monkeypatch.setattr(api, "runtime_data_cleanup_last_run", None)
     monkeypatch.setenv("DATA_AUTOCLEAN_ENABLED", "false")
     monkeypatch.setenv("DATA_DEBUG_RETENTION_DAYS", "2")

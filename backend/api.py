@@ -4688,6 +4688,74 @@ def cleanup_orphan_output_roots(*, min_age_seconds: int | None = None) -> int:
     return removed
 
 
+# Chrome keeps regenerable cache next to the login database. Only these exact
+# cache directories are ever swept; cookies, Local Storage, IndexedDB, Login
+# Data and the profile itself are never candidates.
+BROWSER_PROFILE_CACHE_PATHS = (
+    "Cache", "Code Cache", "GPUCache", "ShaderCache", "GrShaderCache",
+    "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "Media Cache",
+)
+BROWSER_SERVICE_WORKER_CACHE_PATHS = ("CacheStorage", "ScriptCache")
+
+
+def browser_profile_dirs() -> list[Path]:
+    data = (BASE_DIR / "data").resolve()
+    candidates = {data / name for name in (
+        "social-chrome-profile", "tiktok-chrome-profile", "youtube-chrome-profile",
+        "youtube-playwright-profile", "youtube-backend-profile",
+    )}
+    for value in (YOUTUBE_LOGIN_PROFILE_DIR, YOUTUBE_CHROMIUM_USER_DATA_DIR, TIKTOK_CHROMIUM_USER_DATA_DIR):
+        text = str(value or "").strip()
+        if not text:
+            continue
+        if text == "/app/data" or text.startswith("/app/data/"):
+            text = str(data) + text[len("/app/data"):]
+        path = Path(text).expanduser()
+        try:
+            path.resolve().relative_to(data)
+        except (OSError, ValueError):
+            continue
+        candidates.add(path)
+    return sorted({path.resolve() for path in candidates if path.is_dir()})
+
+
+def browser_cache_dirs(profiles: list[Path] | None = None) -> list[Path]:
+    found: set[Path] = set()
+    for profile in (browser_profile_dirs() if profiles is None else profiles):
+        try:
+            bases = [profile, *(child for child in profile.iterdir() if child.is_dir())]
+        except OSError:
+            continue
+        for base in bases:
+            for name in BROWSER_PROFILE_CACHE_PATHS:
+                if (base / name).is_dir():
+                    found.add(base / name)
+            for name in BROWSER_SERVICE_WORKER_CACHE_PATHS:
+                if (base / "Service Worker" / name).is_dir():
+                    found.add(base / "Service Worker" / name)
+    return sorted(found)
+
+
+def cleanup_browser_profile_caches(
+    *, now: float | None = None, retention_seconds: int | None = None,
+    preview: bool = False, profiles: list[Path] | None = None,
+) -> dict:
+    current_time = time.time() if now is None else now
+    retention = max(
+        86_400,
+        retention_seconds
+        if retention_seconds is not None
+        else env_int("DATA_BROWSER_CACHE_RETENTION_DAYS", 1) * 86_400,
+    )
+    rows = [
+        runtime_cache.sweep(path, now=current_time, retention=retention, preview=preview)
+        for path in browser_cache_dirs(profiles)
+    ]
+    result = {key: sum(row[key] for row in rows) for key in ("files", "directories", "bytes", "errors")}
+    result["roots"] = len(rows)
+    return result
+
+
 def cleanup_stale_runtime_artifacts(
     *,
     now: float | None = None,
@@ -4751,6 +4819,10 @@ def run_runtime_data_cleanup(*, manual: bool = False, preview: bool = False) -> 
         raise HTTPException(status_code=409, detail="Pembersihan cache sedang berjalan. Coba sebentar lagi.")
     try:
         result = cleanup_stale_runtime_artifacts(manual=manual, preview=preview)
+        browser = cleanup_browser_profile_caches(preview=preview)
+        result["categories"]["browser_cache"] = browser
+        for key in ("files", "directories", "bytes", "errors"):
+            result[key] += browser[key]
         if not preview:
             runtime_data_cleanup_last_run = {
                 "at": now_iso(), "trigger": "manual" if manual else "automatic", **result,
