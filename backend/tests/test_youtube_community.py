@@ -291,6 +291,29 @@ def test_twelve_topics_rotate_without_invented_attribution_or_repeat():
         rows.append(dict(topic_key=planned['key']))
 
 
+def test_whole_library_is_used_before_any_topic_returns_with_a_new_variant():
+    rows, hashes = [], set()
+    for _ in range(len(content.TOPICS) + 40):
+        planned = content.plan(rows)
+        content.validate(planned)
+        assert planned['content_hash'] not in hashes
+        hashes.add(planned['content_hash'])
+        rows.append(dict(topic_key=planned['key']))
+    keys = [row['topic_key'] for row in rows]
+    assert len(set(keys[:len(content.TOPICS)])) == len(content.TOPICS)
+    repeated = content.plan(rows)
+    assert repeated['variant'] > 0
+    assert repeated['caption'] != content.caption_for(
+        next(topic for topic in content.TOPICS if topic['key'] == repeated['key']))
+
+
+def test_legacy_caption_without_variant_still_validates():
+    topic = content.TOPICS[0]
+    caption = content.caption_for(topic)
+    content.validate({**topic, 'caption': caption,
+                      'content_hash': hashlib.sha256(caption.encode()).hexdigest()})
+
+
 def test_edited_religious_copy_is_refused_even_if_hash_is_recomputed():
     planned = content.plan()
     planned['caption'] += '\nUcapan sahabat yang tidak bersumber.'

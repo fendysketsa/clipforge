@@ -36,7 +36,7 @@ def test_each_checked_topic_has_its_own_grounded_comment():
         assert comment.startswith(topic['line']) and comment.endswith('?')
         assert 40 < len(comment) < 500 and 'like' not in comment.lower()
         comments.add(comment)
-    assert len(comments) == 12
+    assert len(comments) == len(content.TOPICS)
 
 
 def test_actions_only_follow_confirmed_publication_and_finish_once(runner):

@@ -104,29 +104,172 @@ TOPICS = (
          'Hubungi keluarga, bantu tetangga, atau selesaikan amanah kecil. '
          'Kebaikan dimulai dari tindakan yang sungguh dikerjakan.',
          'Terinspirasi Sahih al-Bukhari 6021', 'https://sunnah.com/bukhari:6021', 'sunrise'),
+    item('beban-tidak-melebihi', 'quran', 'Tidak lebih berat dari kemampuan.',
+         'Kerjakan semampumu, dan minta bantuan saat perlu.',
+         'QS. Al-Baqarah 2:286 mengingatkan bahwa Allah tidak membebani seseorang '
+         'melebihi kesanggupannya. Saat terasa penuh, kita boleh berhenti sebentar, '
+         'memilah satu tugas, dan meminta bantuan. Berusaha dengan batas yang jujur '
+         'juga bagian dari tanggung jawab.',
+         'QS. Al-Baqarah 2:286', 'https://quran.com/2/286', 'arch'),
+    item('perkataan-lebih-baik', 'quran', 'Ucapan baik lebih berharga.',
+         'Pilih kata yang menenangkan sebelum memberi nasihat.',
+         'QS. Al-Baqarah 2:263 mengingatkan bahwa perkataan yang baik dan memaafkan '
+         'lebih berharga daripada pemberian yang disertai luka. Hari ini, kita bisa '
+         'berlatih memberi nasihat tanpa merendahkan, atau memilih diam daripada '
+         'berkata kasar.',
+         'QS. Al-Baqarah 2:263', 'https://quran.com/2/263', 'lantern'),
+    item('waktu-yang-berharga', 'quran', 'Waktu yang kita punya.',
+         'Gunakan satu bagian hari ini untuk hal yang benar-benar penting.',
+         'QS. Al-‘Asr 103:1–3 mengingatkan bahwa manusia bisa merugi, kecuali mereka '
+         'yang beriman, beramal saleh, saling menasihati dalam kebenaran dan '
+         'kesabaran. Waktu bukan untuk diisi sebanyak mungkin, tetapi untuk dipakai '
+         'dengan sadar.',
+         'QS. Al-‘Asr 103:1–3', 'https://quran.com/103/1-3', 'sunrise'),
+    item('kepedulian-pada-miskin', 'quran', 'Agama itu peduli.',
+         'Perhatikan yang paling dekat dan paling membutuhkan.',
+         'QS. Al-Ma’un 107:1–3 menghubungkan ibadah dengan kepedulian: mendustakan '
+         'agama tampak pada sikap menghardik anak yatim dan tidak mendorong memberi '
+         'makan orang miskin. Renungan kita: ibadah yang baik seharusnya membuat kita '
+         'lebih peka, bukan lebih jauh dari orang yang lemah.',
+         'QS. Al-Ma’un 107:1–3', 'https://quran.com/107/1-3', 'plant'),
+    item('berbakti-orang-tua', 'quran', 'Mulai dari orang tua.',
+         'Satu sapaan atau bantuan kecil untuk mereka hari ini.',
+         'QS. Al-Isra 17:23–24 mengajarkan untuk berbakti kepada orang tua: berkata '
+         'lembut, tidak membentak, dan mendoakan mereka. Kebaikan yang besar sering '
+         'dimulai dari percakapan sederhana yang kita lakukan di rumah.',
+         'QS. Al-Isra 17:23–24', 'https://quran.com/17/23-24', 'arch'),
+    item('sekecil-apapun', 'quran', 'Sekecil apa pun tetap tercatat.',
+         'Tidak ada kebaikan yang terlalu kecil untuk dilakukan.',
+         'QS. Az-Zalzalah 99:7–8 mengingatkan bahwa kebaikan dan keburukan sekecil '
+         'zarah pun akan dilihat hasilnya. Kita tidak perlu menunggu kesempatan besar: '
+         'menyapa, merapikan, atau menahan ucapan yang menyakiti sudah berarti.',
+         'QS. Az-Zalzalah 99:7–8', 'https://quran.com/99/7-8', 'sunrise'),
+    item('silaturahim', 'quran', 'Jaga yang tersambung.',
+         'Hubungi satu orang yang sudah lama tidak kita kabari.',
+         'QS. Ar-Ra’d 13:21 menyebut orang yang menyambung hubungan yang diperintahkan '
+         'Allah untuk disambungkan. Silaturahim tidak harus menunggu acara besar; '
+         'pesan singkat yang tulus atau kunjungan kecil bisa menguatkan ikatan keluarga.',
+         'QS. Ar-Ra’d 13:21', 'https://quran.com/13/21', 'plant'),
+    item('jangan-putus-asa', 'quran', 'Jangan berhenti berharap.',
+         'Ada jalan yang belum kita lihat.',
+         'QS. Yusuf 12:87 mengajak untuk tidak berputus asa dari rahmat Allah. '
+         'Keadaan yang berat tidak berarti akhir cerita. Tetap berusaha, berdoa, dan '
+         'menjaga hubungan dengan orang yang bisa membantu adalah cara yang lebih '
+         'jujur daripada menyerah diam-diam.',
+         'QS. Yusuf 12:87', 'https://quran.com/12/87', 'sunrise'),
+    item('adil-tanpa-kebencian', 'quran', 'Adil, meski tidak suka.',
+         'Perlakukan orang lain dengan adil, bukan dengan perasaan saja.',
+         'QS. Al-Ma’idah 5:8 memerintahkan untuk menegakkan keadilan dan melarang '
+         'kebencian membuat kita berlaku tidak adil. Di percakapan atau media sosial, '
+         'kita bisa menahan diri dari menilai buruk orang yang tidak kita sukai.',
+         'QS. Al-Ma’idah 5:8', 'https://quran.com/5/8', 'arch'),
+    item('berbuat-baik-seimbang', 'quran', 'Berbuat baik, jangan merusak.',
+         'Kebaikan dan tanggung jawab berjalan bersama.',
+         'QS. Al-Qasas 28:77 mengajak berbuat baik sebagaimana Allah telah berbuat baik '
+         'kepada kita, tanpa berbuat kerusakan. Kebaikan bisa berarti memakai waktu, '
+         'tenaga, atau uang secara bertanggung jawab dan tidak merugikan orang lain.',
+         'QS. Al-Qasas 28:77', 'https://quran.com/28/77', 'plant'),
+    item('jangan-gunjing', 'quran', 'Jaga nama orang lain.',
+         'Sebelum membicarakan seseorang, tanya: perlu atau tidak?',
+         'QS. Al-Hujurat 49:12 melarang prasangka buruk, mencari-cari kesalahan, dan '
+         'menggunjing. Ghibah terasa ringan padahal melukai. Hari ini kita bisa memilih '
+         'berhenti dari satu topik obrolan yang merendahkan orang yang tidak hadir.',
+         'QS. Al-Hujurat 49:12', 'https://quran.com/49/12', 'lantern'),
+    item('syukur-hal-kecil', 'renungan', 'Syukur yang menumbuhkan.',
+         'Hitung satu nikmat kecil sebelum mengeluh.',
+         'QS. Ibrahim 14:7 mengingatkan janji Allah: jika kita bersyukur, nikmat akan '
+         'ditambah. Syukur bukan berarti tidak punya masalah, tetapi tidak melupakan '
+         'hal baik di tengah masalah. Mari mencatat satu hal yang patut disyukuri hari ini.',
+         'Terinspirasi QS. Ibrahim 14:7', 'https://quran.com/14/7', 'plant'),
+    item('niat-amal', 'sahabat', 'Niat menentukan arah.',
+         'Periksa untuk siapa kita melakukan sesuatu.',
+         'Dalam Sahih al-Bukhari 1, Nabi mengingatkan bahwa amal bergantung pada niat. '
+         'Perbuatan yang tampak sama bisa berbeda nilainya karena tujuan di hati. '
+         'Sebelum memulai pekerjaan atau bantuan hari ini, kita bisa meluruskan niat '
+         'agar bukan untuk pujian.',
+         'Sahih al-Bukhari 1', 'https://sunnah.com/bukhari:1', 'lantern'),
+    item('cinta-untuk-saudara', 'sahabat', 'Mau baik juga untuk orang lain.',
+         'Ukur kebaikan dengan apa yang kita inginkan untuk diri sendiri.',
+         'Sahih al-Bukhari 13 mengingatkan bahwa iman seseorang belum sempurna sampai '
+         'ia mencintai untuk saudaranya apa yang ia cintai untuk dirinya sendiri. '
+         'Ini bisa dimulai dari hal sederhana: berbagi kesempatan, mendengarkan, atau '
+         'tidak menyakiti.',
+         'Sahih al-Bukhari 13', 'https://sunnah.com/bukhari:13', 'arch'),
 )
 
 
-def caption_for(topic: dict) -> str:
+LEGACY_PROMPT = 'Kebaikan sederhana apa yang ingin kita lakukan hari ini?'
+HASHTAGS = '#PengingatKebaikan #RenunganIslami #RYUUNDY'
+
+# A topic may return after the whole checked library has been used. Every
+# return gets a different reflection angle, closing prompt and image subtitle,
+# so consecutive weeks never publish the same Community post again. The two
+# pools have coprime lengths (8 and 7): one topic needs 56 returns before the
+# exact same combination appears.
+FOCUS = (
+    'Coba lihat satu situasi di sekitar kita hari ini: siapa yang bisa dibantu dengan tenaga atau perhatian kita?',
+    'Kadang kebaikan dimulai dari mendengarkan. Luangkan waktu untuk benar-benar mendengar seseorang hari ini.',
+    'Pilih satu amanah kecil yang sering ditunda, lalu selesaikan dengan sungguh-sungguh.',
+    'Jaga lisan hari ini: satu kalimat yang menenangkan bisa lebih berharga daripada nasihat yang panjang.',
+    'Ingat orang tua, keluarga, atau tetangga yang mungkin sedang membutuhkan kehadiran kita.',
+    'Saat lelah, berhenti sebentar lalu lanjutkan satu langkah kecil. Konsisten lebih baik daripada berhenti.',
+    'Periksa niat sebelum bertindak: apakah kita melakukannya untuk pujian atau untuk kebaikan itu sendiri?',
+    'Sisihkan waktu tanpa layar untuk membaca, berdoa, atau membantu seseorang hari ini.',
+)
+PROMPTS = (
+    'Satu langkah kecil apa yang bisa kita mulai hari ini?',
+    'Siapa yang bisa kita bantu hari ini?',
+    'Apa satu hal baik yang mau kita jaga konsisten minggu ini?',
+    'Bagaimana kita bisa lebih sabar dalam satu percakapan hari ini?',
+    'Apa yang ingin kita syukuri sebelum hari ini berakhir?',
+    'Kebaikan apa yang bisa kita ulangi tanpa menunggu balasan?',
+    'Di mana kita bisa hadir lebih baik untuk orang lain hari ini?',
+)
+VARIANT_LINES = (
+    'Mulai dari langkah yang bisa kita lakukan.',
+    'Pilih satu kebaikan, lalu kerjakan.',
+    'Pelankan langkah, perhatikan sekitar.',
+    'Konsisten lebih baik daripada sempurna.',
+    'Jaga niat, jaga ucapan, jaga amanah.',
+    'Bantu dengan cara yang menjaga martabat.',
+    'Luangkan waktu untuk yang benar-benar penting.',
+    'Belajar, memperbaiki, lalu lanjutkan.',
+)
+
+
+def caption_for(topic: dict, variant: int = 0) -> str:
     note = ('Renungan redaksi, bukan kutipan ayat, hadis, atau ucapan sahabat.'
             if topic['category'] == 'renungan' else 'Ringkasan makna dan renungan, bukan kutipan harfiah.')
-    return (f"{topic['title']}\n\n{topic['body']}\n\n{note}\n"
+    head = f"{topic['title']}\n\n{topic['body']}"
+    if variant:
+        head += f"\n\n{FOCUS[variant % len(FOCUS)]}"
+        prompt = PROMPTS[variant % len(PROMPTS)]
+    else:
+        prompt = LEGACY_PROMPT
+    return (f"{head}\n\n{note}\n"
                f"Rujukan: {topic['reference']}\n{topic['source_url']}\n\n"
-               'Kebaikan sederhana apa yang ingin kita lakukan hari ini?\n\n'
-               '#PengingatKebaikan #RenunganIslami #RYUUNDY')
+               f"{prompt}\n\n{HASHTAGS}")
 
 
 def plan(published=(), *, excluded=()) -> dict:
     history = list(published)
-    category = CATEGORIES[len(history) % len(CATEGORIES)]
     seen = [row.get('topic_key') for row in history]
     available = [row for row in TOPICS if row['key'] not in excluded]
     if not available:
         raise ValueError('Topik Community menunggu pencocokan posting sebelumnya.')
-    candidates = [row for row in available if row['category'] == category] or available
-    topic = min(candidates, key=lambda row: seen.count(row['key']))
+    # Rotate over every topic before any topic is repeated. The preferred
+    # category still alternates, but it never forces an earlier repeat while a
+    # different category still has an unused topic.
+    least = min(seen.count(row['key']) for row in available)
+    candidates = [row for row in available if seen.count(row['key']) == least]
+    preferred = [row for row in candidates
+                 if row['category'] == CATEGORIES[len(history) % len(CATEGORIES)]]
+    pool = preferred or candidates
+    topic = pool[len(history) % len(pool)]
+    variant = seen.count(topic['key'])
     result = deepcopy(topic)
-    caption = caption_for(topic)
+    result['variant'] = variant
+    caption = caption_for(topic, variant)
     result.update(label=LABELS[topic['category']], caption=caption,
                   content_hash=hashlib.sha256(caption.encode()).hexdigest())
     return result
@@ -136,7 +279,10 @@ def validate(content: dict) -> None:
     original = next((row for row in TOPICS if row['key'] == content.get('key')), None)
     if not original or any(content.get(key) != value for key, value in original.items()):
         raise ValueError('Materi berbeda dari rujukan yang diperiksa; publikasi ditahan.')
-    if content.get('caption') != caption_for(original) or hashlib.sha256(content['caption'].encode()).hexdigest() != content.get('content_hash'):
+    variant = content.get('variant', 0)
+    if type(variant) is not int or variant < 0:
+        raise ValueError('Varian materi Community tidak valid.')
+    if content.get('caption') != caption_for(original, variant) or hashlib.sha256(content['caption'].encode()).hexdigest() != content.get('content_hash'):
         raise ValueError('Integritas caption Community tidak valid.')
 
 
@@ -210,9 +356,11 @@ def render(content: dict, destination: Path) -> dict:
         for line in lines:
             centered(line, y, face)
             y += step
+        variant = content.get('variant', 0)
+        subtitle_text = VARIANT_LINES[variant % len(VARIANT_LINES)] if variant else content['line']
         for pixels in range(35, 25, -1):
             subtitle_font = font(pixels, 'Italic')
-            subtitle = wrap(content['line'], subtitle_font, 980)
+            subtitle = wrap(subtitle_text, subtitle_font, 980)
             if len(subtitle) <= 2:
                 break
         if len(subtitle) > 2:

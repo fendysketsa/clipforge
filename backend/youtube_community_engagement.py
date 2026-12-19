@@ -22,6 +22,20 @@ QUESTIONS = {
     'baik-tanpa-penonton': 'Kebaikan kecil apa yang bisa kita lakukan tanpa menunggu pujian?',
     'ruang-untuk-tumbuh': 'Bagaimana kita bisa memberi orang lain kesempatan untuk memperbaiki diri?',
     'langkah-baik': 'Amanah kecil apa yang ingin kita selesaikan hari ini?',
+    'beban-tidak-melebihi': 'Langkah kecil apa yang paling masuk akal untuk kita kerjakan dulu saat merasa kewalahan?',
+    'perkataan-lebih-baik': 'Bagaimana cara menasihati tanpa membuat orang merasa direndahkan?',
+    'waktu-yang-berharga': 'Satu hal penting apa yang ingin kita beri waktu hari ini?',
+    'kepedulian-pada-miskin': 'Kepedulian kecil apa yang bisa kita tunjukkan kepada yang membutuhkan?',
+    'berbakti-orang-tua': 'Apa satu hal sederhana yang bisa kita lakukan untuk orang tua hari ini?',
+    'sekecil-apapun': 'Kebaikan kecil apa yang sering kita anggap sepele padahal bisa membantu?',
+    'silaturahim': 'Siapa yang bisa kita hubungi hari ini untuk menguatkan hubungan?',
+    'jangan-putus-asa': 'Apa yang bisa kita lakukan saat harapan terasa menipis?',
+    'adil-tanpa-kebencian': 'Bagaimana kita tetap adil ketika sedang tidak menyukai pendapat orang lain?',
+    'berbuat-baik-seimbang': 'Kebaikan apa yang bisa kita lakukan tanpa merugikan orang lain?',
+    'jangan-gunjing': 'Apa yang perlu kita tanyakan sebelum membicarakan orang yang tidak hadir?',
+    'syukur-hal-kecil': 'Apa satu nikmat kecil yang ingin kita syukuri hari ini?',
+    'niat-amal': 'Untuk siapa kita melakukan hal baik hari ini?',
+    'cinta-untuk-saudara': 'Apa yang kita inginkan untuk diri sendiri yang juga bisa kita berikan untuk orang lain?',
 }
 
 
