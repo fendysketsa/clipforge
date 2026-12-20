@@ -27,6 +27,10 @@ sudo docker-compose --env-file .env up -d --build --force-recreate backend front
   Kualitas: gerak nyata, tetapi identitas tokoh bergeser/morphing makin kuat di jendela akhir.
   Perbaikan berikutnya: kurangi jumlah jendela, pakai ulang panel asli sebagai referensi
   tetap, atau crossfade antar jendela independen.
+- Versi perbaikan tanpa chaining: `/tmp/opencode/comic-demo/ltx-panels-final.mp4`
+  (29,3 detik, 416x768, narasi + musik). Tiap panel dianimasikan dari gambarnya sendiri
+  lalu di-ping-pong, jadi drift tidak menumpuk. Strip: `ltx-panels-strip.png`.
+  Belum ada caption yang dibakar ke video.
 - ComfyUI + model LTX/T5: `/tmp/opencode/comfyui` (hilang saat reboot).
 - Referensi repo animasi hasil clone: `/tmp/opencode/references` (hilang saat reboot).
 
