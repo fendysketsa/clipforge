@@ -138,7 +138,7 @@ class EyeBlink:
             raise ValueError('Pupil terbuka belum tampak jelas pada area mata.')
         return labels == min(choices)[1]
 
-    def patch(self, amount):
+    def patch(self, amount, *, gaze=(0., 0.)):
         upper = self.upper + (self.seam - self.upper) * amount
         lower = self.lower + (self.seam - self.lower) * amount
         y = self.y[:, self.columns]
@@ -151,6 +151,11 @@ class EyeBlink:
             region += (self.ink - region) * (line * self.mask[:, self.columns])[..., None]
         else:
             x = self.x[:, self.columns]
+            if gaze != (0., 0.):
+                # The corners anchor the original eyelid as the iris shifts.
+                weight = self.corners * (1. - amount)
+                x = (x - gaze[0] * weight).astype(np.float32)
+                iris = np.clip(iris - gaze[1] * weight, self.upper, self.lower)
             moved = cv2.remap(self.source, x, iris.astype(np.float32), cv2.INTER_LINEAR).astype(np.float32)
             alpha = cv2.remap(self.eye_mask, x, iris.astype(np.float32), cv2.INTER_LINEAR)
             alpha *= np.clip(np.minimum(y - upper, lower - y) + .75, 0, 1) * self.mask[:, self.columns]

@@ -200,6 +200,8 @@ def backend_payloads(monkeypatch):
     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
     payloads['/api/long-animate/horror']=dict(horror_capabilities(), motion='canvas_2d', lip_sync=True,
         visual_style='illustrated_2d_horror',local_visual_preflight=False)
+    payloads['/api/image-motion/capabilities']={'version':1,'engine':'local_cutout_2d','fps':30,
+        'face_model':True,'publication_allowed':False}
     return payloads
 
 
@@ -328,7 +330,7 @@ fs.writeFileSync('.next/BUILD_ID','build-a');
 const js='jobDirectorRecovery history-four-columns jobPlatformQueue /reconcile dijadwalkan ulang otomatis pengaturan privasi tertunda jobAutomaticHandling Percepat pemeriksaan Terjadwal otomatis cronActivityHeading Detail pemeriksaan cronDailyLanes studioSidebar studioQueueRow connectionCard studioThemeToggle fbWorkspace facebook/uploads fbBuildGrid fbScheduleBar facebook/workspace fbAutopilot facebook/autopilot Antrean produksi & upload Buat dan upload video. Buat video Tonton preview clipforge.facebook.pending-build overviewMetrics overviewRecentRow Semua produksi, satu tempat. Buka navigasi Penanganan otomatis aktif /api/uploads/attention Sedang dipulihkan Rincian percobaan sebelumnya Klip yang ditolak dibersihkan otomatis officeHQ /api/ai-office officeFloorRooms officeIncidentBoard officeWorkBoard officeWorkTools AI Office 3D office3dFloor officeWalker officeDioramaStage officePersonLabel officeSpeech Antrean langsung RYUUNDY / CREATIVE STUDIO officeTodoBoard officeTodoList officeTodoMood To-do kantor data-urgency worldX worldZ Aktifkan gerak';
 const css='.outputWorkspacePane .jobList{grid-template-columns:repeat(4,minmax(0,1fr))}.clipGrid{grid-template-columns:repeat(3,minmax(0,1fr))}:root[data-theme=light]{color-scheme:light}';
 const shell='studioSidebar overviewMetrics Buka navigasi';
-const panels=js+' cacheMaintenancePanel /api/runtime/cache/cleanup felix_siauw_short Ust. Felix Siauw · Shorts jobTikTokPostReview Verifikasi posting ini Jeda susulan Pemulihan RYUUNDY Antrean publikasi Short YouTube';
+const panels=js+' cacheMaintenancePanel /api/runtime/cache/cleanup felix_siauw_short Ust. Felix Siauw · Shorts jobTikTokPostReview Verifikasi posting ini Jeda susulan Pemulihan RYUUNDY Antrean publikasi Short YouTube /image-motion Peta adegan Pakai di storyboard';
 fs.writeFileSync('.next/static/app.js',shell);fs.writeFileSync('.next/static/panels.js',panels);fs.writeFileSync('.next/static/app.css',css);
 const deploy=require('./scripts/deployment-health.cjs');
 deploy.build();deploy.prepare();

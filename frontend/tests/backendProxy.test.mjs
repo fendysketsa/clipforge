@@ -66,3 +66,31 @@ test('healthy discovery is reused while each mutation is forwarded exactly once'
   await proxy(incoming('POST','{}'),'/api/jobs/job/youtube-uploads/reconcile');
   assert.equal(probes,1);assert.equal(mutations,2);
 });
+
+test('image motion selects an API with its capability and preserves range and download headers', async () => {
+  const proxy = createBackendProxy({
+    backendBases: ['http://old', 'http://current'],
+    browserApiBase: 'http://localhost:8010',
+    healthPath: '/api/image-motion/capabilities',
+    fetcher: async (url, options = {}) => {
+      if (url.pathname.endsWith('/capabilities')) {
+        return new Response(null, {status: url.hostname === 'current' ? 204 : 404});
+      }
+      assert.equal(url.hostname, 'current');
+      assert.equal(options.headers.get('range'), 'bytes=0-3');
+      return new Response(new Uint8Array([0, 0, 0, 32]), { status: 206, headers: {
+        'content-type': 'video/mp4',
+        'content-range': 'bytes 0-3/2048',
+        'accept-ranges': 'bytes',
+        'content-disposition': 'attachment; filename=animation.mp4',
+      } });
+    },
+  });
+  const path = '/api/image-motion/projects/abc/renders/def/video';
+  const incoming = new Request(`http://localhost:3000${path}`, {headers: {range: 'bytes=0-3'}});
+  const result = await proxy(incoming, path);
+  assert.equal(result.status, 206);
+  assert.equal(result.headers.get('content-range'), 'bytes 0-3/2048');
+  assert.equal(result.headers.get('content-disposition'), 'attachment; filename=animation.mp4');
+  assert.deepEqual(new Uint8Array(await result.arrayBuffer()), new Uint8Array([0, 0, 0, 32]));
+});

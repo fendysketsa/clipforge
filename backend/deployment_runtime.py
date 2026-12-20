@@ -35,6 +35,7 @@ def source_files(root: Path) -> list[Path]:
     files.extend((root / 'assets' / 'branding').rglob('*'))
     files.extend((root / 'assets' / 'youtube-community').rglob('*'))
     files.extend((root / 'assets' / 'visual-quality').rglob('*'))
+    files.append(root / 'models' / 'face_detection_yunet_2023mar.onnx')
     for name in ('package.json', 'package-lock.json', 'render.mjs', 'scene.mjs', 'facebook-scene.mjs',
                  'education-scene.mjs', 'story-scene.mjs', 'film-stage.mjs', 'film-illustration.mjs'):
         files.append(root / 'motlab' / name)
@@ -114,6 +115,10 @@ def verify_dependencies() -> None:
         raise RuntimeError('Playwright lacks safe CDP no_defaults support')
     if not all(hasattr(cv2, name) for name in ('VideoCapture', 'CascadeClassifier', 'HOGDescriptor')):
         raise RuntimeError('OpenCV runtime is incomplete')
+    from scene_understanding import FACE_MODEL
+    if not FACE_MODEL.is_file():
+        raise RuntimeError('Image to Video face model is missing')
+    cv2.FaceDetectorYN.create(str(FACE_MODEL), '', (320, 320))
     decoders = subprocess.check_output(['ffmpeg', '-hide_banner', '-decoders'], stderr=subprocess.STDOUT, text=True, timeout=15)
     if 'librsvg' not in decoders:
         raise RuntimeError('FFmpeg SVG decoder required by the director is missing')
@@ -333,6 +338,11 @@ def backend_contract(base: str) -> dict:
                 'performance_direction':True, 'regional_dialogue_text':True,
                 'simulation_fps':60, 'output_fps':[30,60], 'temporal_scene_qc':True}):
         raise RuntimeError('Generated-video Motlab rendering policy is stale')
+    image_motion = get_json(base + '/api/image-motion/capabilities')
+    if (image_motion.get('version') != 1 or image_motion.get('engine') != 'local_cutout_2d'
+            or image_motion.get('fps') != 30 or image_motion.get('face_model') is not True
+            or image_motion.get('publication_allowed') is not False):
+        raise RuntimeError('Image to Video runtime is not ready')
     editorial = get_json(base + '/api/automation/viral-cc/editorial-policy')
     if (editorial.get('version') != 1 or editorial.get('scope') != 'cron_only'
             or editorial.get('all_channel_search') is not True
@@ -362,7 +372,7 @@ def backend_contract(base: str) -> dict:
             'long_strategy_version': 2, 'long_compilation_fallback_version': 1, 'long_theme_count': len(themes),
             'motlab_version':'0.3.0', 'generated_video_engine':rendering.get('default_engine'),
             'story_film_renderer':rendering['story_film']['renderer'],
-            'horror_cinema_version':horror['version']}
+            'horror_cinema_version':horror['version'], 'image_motion_version':image_motion['version']}
 
 
 def report_path(role: str) -> Path:

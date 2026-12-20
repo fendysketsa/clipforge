@@ -18,7 +18,13 @@ const proxy = createBackendProxy({
   backendBases: BACKEND_API_BASES,
   browserApiBase: process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8010",
 });
-const proxyRequest = (request: NextRequest, path: string[]) => proxy(request, `/api/${path.join("/")}`);
+const imageMotionProxy = createBackendProxy({
+  backendBases: BACKEND_API_BASES,
+  browserApiBase: process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8010",
+  healthPath: "/api/image-motion/capabilities",
+});
+const proxyRequest = (request: NextRequest, path: string[]) =>
+  (path[0] === "image-motion" ? imageMotionProxy : proxy)(request, `/api/${path.join("/")}`);
 
 export const GET = (request: NextRequest, context: { params: Promise<{ path: string[] }> }) =>
   context.params.then(({ path }) => proxyRequest(request, path));

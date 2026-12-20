@@ -790,6 +790,37 @@ def _resolve_storyboard_keyframe(value: str) -> Path | None:
     return candidate if candidate.is_file() else None
 
 
+def _render_storyboard_character_motion(shot: AnimateShot, image_path: Path, scene_dir: Path) -> Path | None:
+    from image_motion_scene import Scene, open_image, storyboard_rig_path
+    root = Path(__file__).resolve().parent / "data" / "image-motion"
+    binding = storyboard_rig_path(root, _safe_keyframe_file(shot.keyframe_file))
+    if not binding.is_file():
+        return None
+    from hashlib import sha256
+    from image_motion_render import render
+    from image_motion_timeline import FPS, Timeline, compile_timeline, for_storyboard
+    try:
+        settings = json.loads(binding.read_text(encoding="utf-8"))
+        art = image_path.read_bytes()
+        if settings["version"] != 1 or settings["image_sha256"] != sha256(art).hexdigest():
+            shot.qa_reasons.append("Rig karakter berasal dari keyframe lama. Perbarui preview di editor.")
+            return None
+        scene = Scene.model_validate(settings["scene"])
+        duration = max(1, round(shot.duration * FPS)) / FPS
+        override = for_storyboard(Timeline.model_validate(settings["timeline"]), settings["source_seconds"], duration)
+        timeline = compile_timeline(scene, duration, override, settings["seed"])
+        output = scene_dir / f"character-motion_{shot.index:02}.mp4"
+        qc = render(open_image(art), scene, timeline, output, duration=duration, size=_output_geometry()[1:],
+                    intensity=settings["intensity"], seed=settings["seed"], video_only=True)
+        if not qc["passed"] or not qc["rendered_layers"]:
+            raise ValueError("Pemeriksaan teknis gerak karakter gagal.")
+    except (OSError, KeyError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        raise LongAnimateVideoError(f"Animasi karakter adegan {shot.scene_index} gagal: {exc}") from exc
+    shot.motion_provider = "local_character_cutout"
+    shot.qa_reasons.extend(qc["notes"])
+    return output
+
+
 def _directed_paragraph_sections(script: str) -> list[dict[str, object]]:
     """Parse prose prompts that explicitly separate narrator copy from visuals."""
     paragraphs = [item.strip() for item in re.split(r"\n\s*\n+", script) if item.strip()]
@@ -6513,7 +6544,7 @@ def _render_long_animate(
                 logger.info(f"✓ Shot {shot_index}/{len(shots)}: {elapsed:.1f}s ({retries_used} retries, {shot.image_provider})")
                 if approved_keyframe is not None and not horror_cinema.active():
                     shot.motion_provider = "approved_keyframe_scene_cinema"
-                    motion_source = None
+                    motion_source = _render_storyboard_character_motion(shot, image_path, scene_dir)
                 else:
                     motion_source = generate_motion_video(shot, image_path, scene_dir,
                         **(dict(progress=lambda message:progress(32+round((shot_index-1)/len(shots)*48),'visual_qc',message))

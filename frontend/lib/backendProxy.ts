@@ -2,17 +2,18 @@ type ProxyOptions = {
   backendBases: string[];
   browserApiBase: string;
   fetcher?: typeof fetch;
+  healthPath?: string;
 };
 
 /** A failed discovery never submitted the caller's mutation. */
-export function createBackendProxy({ backendBases, browserApiBase, fetcher = fetch }: ProxyOptions) {
+export function createBackendProxy({ backendBases, browserApiBase, fetcher = fetch, healthPath = "/api/health" }: ProxyOptions) {
   let selection: Promise<string> | null = null;
   let selectedAt = 0;
   const select = () => {
     if (!selection || Date.now() - selectedAt > 30_000) {
       selectedAt = Date.now();
       selection = Promise.any(backendBases.map(async base => {
-        const response = await fetcher(new URL("/api/health", base), {
+        const response = await fetcher(new URL(healthPath, base), {
           cache: "no-store", signal: AbortSignal.timeout(2_500),
         });
         if (!response.ok) throw new Error(`Backend health returned ${response.status}`);
@@ -54,15 +55,23 @@ export function createBackendProxy({ backendBases, browserApiBase, fetcher = fet
     try {
       const bodyless = request.method === "GET" || request.method === "HEAD";
       const body = bodyless ? undefined : await request.arrayBuffer();
+      const headers = new Headers({ "content-type": request.headers.get("content-type") ?? "application/json" });
+      for (const name of ["range", "if-range"]) {
+        const value = request.headers.get(name);
+        if (bodyless && value) headers.set(name, value);
+      }
       const response = await fetcher(targetAt(base), {
         method: request.method,
-        headers: { "content-type": request.headers.get("content-type") ?? "application/json" },
+        headers,
         body, cache: "no-store",
         ...(bodyless ? { signal: AbortSignal.timeout(15_000) } : {}),
       });
-      return new Response(response.body, { status: response.status, headers: {
-        "content-type": response.headers.get("content-type") ?? "application/json",
-      } });
+      const responseHeaders = new Headers();
+      for (const name of ["content-type", "accept-ranges", "content-range", "content-disposition", "etag", "last-modified"]) {
+        const value = response.headers.get(name);
+        if (value) responseHeaders.set(name, value);
+      }
+      return new Response(response.body, { status: response.status, headers: responseHeaders });
     } catch {
       selection = null;
       // Once forwarding started, never redirect/replay a POST. The upload

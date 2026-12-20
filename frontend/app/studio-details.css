@@ -176,3 +176,14 @@ html[data-theme] .studioApp .cronActivityProgress > span { background: var(--pri
   .studioApp .outputWorkspacePane.active { animation: none; }
   .studioApp :is(.clipCard,.studioThemeToggle):hover { transform: none; }
 }
+
+.motionStudioLink {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  width: fit-content;
+  margin: .4rem 0;
+  color: inherit;
+  font-size: .85rem;
+  text-underline-offset: .22em;
+}

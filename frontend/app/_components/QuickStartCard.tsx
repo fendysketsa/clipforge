@@ -318,6 +318,7 @@ export function QuickStartCard({
           <span><WandSparkles size={16} /> {isWorking ? "Sedang meracik video" : isPresenter ? "Mulai dari artikel" : isStory ? "Mulai dari jalan cerita" : "Mulai dari link video"}</span>
           <b>{isStory ? `${isPresenter || isHypitPrompt ? "9:16" : storyAspectRatio} · AI VIDEO` : isLong ? "16:9 · 5–10 menit" : "9:16 · 25–45 dtk"}</b>
         </div>
+        {isStory && <a className="motionStudioLink" href="/image-motion"><Film size={16} /> Animasi Karakter dari Gambar <ArrowRight size={15} /></a>}
 
         <div className="formatChoice" role="group" aria-label="Pilih jenis hasil video">
           <button className={!isLong ? "active" : ""} type="button" disabled={isSubmitting || isGeneratingStoryboard} onClick={() => onClipModeChange("short")}>
@@ -501,6 +502,10 @@ export function QuickStartCard({
                           </div>
                         </section>
                         <div className="storyboardSceneMeta">
+                          {scene.keyframe_file && !proceduralPreview &&
+                            <a className="motionStudioLink" target="_blank" rel="noreferrer" href={`/image-motion?keyframe=${encodeURIComponent(scene.keyframe_file)}&aspect=${landscapeStoryboard ? "16:9" : "9:16"}`}>
+                              <Film size={15} /> Animasi karakter
+                            </a>}
                           <label><span>Gerak kamera</span><select value={scene.camera_motion} onChange={(event) => updateScene(position, { camera_motion: event.target.value })}><option value="push_in">Push in</option><option value="pull_out">Pull out</option><option value="pan_left">Pan kiri</option><option value="pan_right">Pan kanan</option><option value="drift_up">Drift naik</option><option value="tilt_down">Tilt turun</option><option value="static">Statis</option></select></label>
                           {!proceduralPreview ? <><label><span>Teks layar</span><input value={scene.on_screen_text} maxLength={64} placeholder="Opsional" onChange={(event) => updateScene(position, { on_screen_text: event.target.value })} /></label>
                             <span><b>{scene.shot_plan.length || scene.shots.length}</b> shot</span></> : null}

@@ -3043,6 +3043,8 @@ TIKTOK_PLAYWRIGHT_STATE.parent.mkdir(parents=True, exist_ok=True)
 app.mount("/outputs", StaticFiles(directory=OUTPUTS_DIR), name="outputs")
 from free_animation_api import create_router as create_free_animation_router
 app.include_router(create_free_animation_router(OUTPUTS_DIR, UPLOADS_DIR))
+from image_motion_api import create_router as create_image_motion_router
+app.include_router(create_image_motion_router(BASE_DIR / "data" / "image-motion", OUTPUTS_DIR))
 
 
 def resolve_upload_path(token: str) -> Path | None:
