@@ -122,7 +122,13 @@ def keyframes(action: str, frames: int, *, speech=None) -> tuple[tuple[int, int]
                 marks.append((min(start+8,stop),0))
         return tuple(sorted(dict(((0,0),*marks,(frames-1,0))).items()))
     if action == 'blink':
-        marks = ((middle-3, 0), (middle-2, 1), (middle+1, 1), (middle+2, 0))
+        # A ten-second shot with a single blink reads as a frozen picture.
+        # Blink roughly every three seconds; a 30-frame shot keeps exactly the
+        # original single blink so short shots stay unchanged.
+        marks = ()
+        for index in range(max(1, frames // 90)):
+            center = round(frames * (index + 1) / (max(1, frames // 90) + 1))
+            marks += ((center-3, 0), (center-2, 1), (center+1, 1), (center+2, 0))
     elif action == 'speak':
         marks = ((middle-9, 1), (middle-6, 2), (middle-3, 1), (middle, 0),
                  (middle+3, 1), (middle+6, 2), (middle+9, 1), (middle+12, 0))

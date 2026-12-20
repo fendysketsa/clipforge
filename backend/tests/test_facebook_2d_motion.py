@@ -195,3 +195,25 @@ def test_write_frames_creates_numbered_pngs(tmp_path):
     paths = motion.write_frames(frames, tmp_path / 'out')
     assert [p.name for p in paths] == ['frame-0000.png', 'frame-0001.png', 'frame-0002.png']
     assert all(p.is_file() for p in paths)
+
+
+def test_long_shot_blinks_three_times_instead_of_freezing():
+    neutral = Image.new('RGB', (100, 100), '#e8bd99')
+    closed = motion.patch_variant(neutral, Image.new('RGB', neutral.size, '#453023'), [[200, 300, 800, 440]])
+    frames = list(motion.shot_frames(neutral, [closed], 'blink', 300))
+    assert len(frames) == 300
+    # Three blinks, each holding the closed eyelid for four frames.
+    assert sum(1 for frame in frames if frame.tobytes() == closed.tobytes()) == 12
+
+
+def test_cartoon_motion_modes_warp_without_neutral_frames():
+    import facebook_shot_motion as shot_motion
+
+    base = Image.new('RGB', (80, 80), 'white')
+    ImageDraw.Draw(base).ellipse((25, 25, 55, 55), fill='black')
+    regions = [{'subject': 'CHAR_001', 'box': [200, 200, 800, 800]}]
+    for mode in ('bounce', 'nod', 'gesture'):
+        tracks = [{'subject': 'CHAR_001', 'detail': 'the waving hand', 'mode': mode, 'direction': 'right'}]
+        warp = shot_motion.RasterMotion(base.size, tracks, regions)
+        assert warp.frame(base, .5).tobytes() != base.tobytes()
+        assert warp.frame(base, 1.0).tobytes() == base.tobytes()

@@ -1,0 +1,15 @@
+[Unit]
+Description=ClipForge stack boot recovery
+Documentation=file:///www/wwwroot/clipper/clipforge/README.md
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/www/wwwroot/clipper/clipforge/scripts/clipforge-boot-recovery.sh
+TimeoutStartSec=900
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

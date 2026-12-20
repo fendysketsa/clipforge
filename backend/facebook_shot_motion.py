@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 VERSION = 1
-MODES = ('sway', 'lean', 'lift', 'drift', 'flutter')
+MODES = ('sway', 'lean', 'lift', 'drift', 'flutter', 'bounce', 'nod', 'gesture')
 DIRECTIONS = {'left':(-1,0),'right':(1,0),'up':(0,-1),'down':(0,1)}
 PROP = 'PROP'
 
@@ -116,17 +116,27 @@ class RasterMotion:
         self.layers=[(track,weight/common,amplitude) for track,weight,amplitude in self.layers]
 
     def frame(self,image,fraction):
-        if fraction<=0:
+        if fraction<=0 or fraction>=1:
             return image
+        # Settle envelope: the motion swells in the middle and returns exactly
+        # to the neutral artwork at the end, so a cut never pops.
+        envelope=math.sin(math.pi*fraction)
         x=self.x.copy()
         y=self.y.copy()
         for index,(track,weight,amplitude) in enumerate(self.layers):
             angle=2*math.pi*fraction
             phase=index*.8
             mode=track['mode']
-            speed={'sway':1.4,'lean':.77,'lift':.67,'drift':.5,'flutter':2.8}[mode]
-            movement=math.sin(angle*speed+phase)-math.sin(phase)
-            breathing=.24*(math.sin(angle*2.3+phase)-math.sin(phase))
+            speed={'sway':1.4,'lean':.77,'lift':.67,'drift':.5,'flutter':2.8,
+                   'bounce':1.9,'nod':2.4,'gesture':1.1}[mode]
+            wave=math.sin(angle*speed+phase)
+            # Bounce keeps a positive arc (like a hop), the other modes swing
+            # around the neutral pose.
+            movement=(abs(wave)-abs(math.sin(phase))) if mode=='bounce' else (wave-math.sin(phase))
+            breath_speed=1.1 if mode=='nod' else 2.3
+            breathing=.24*(math.sin(angle*breath_speed+phase)-math.sin(phase))
+            movement*=envelope
+            breathing*=envelope
             dx,dy=DIRECTIONS[track['direction']]
             x-=weight*amplitude*(dx*movement+dy*breathing)
             y-=weight*amplitude*(dy*movement-dx*breathing)
