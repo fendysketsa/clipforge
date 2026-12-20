@@ -37,9 +37,17 @@ def validate_tracks(shot):
 def verify_regions(tracks, regions):
     if not isinstance(regions,list) or not tracks or len(regions)!=len(tracks):
         raise ValueError('Area gerak pada gambar belum lengkap.')
-    for track,region in zip(tracks,regions):
-        if not isinstance(region,dict) or region.get('subject')!=track['subject']:
+    by_subject={}
+    for region in regions:
+        if not isinstance(region,dict) or region.get('subject') in by_subject:
             raise ValueError('Urutan area gerak gambar berbeda dari storyboard.')
+        by_subject[region['subject']]=region
+    # The vision model does not always keep the requested order. Match by
+    # subject id; the order of the returned list is not part of the contract.
+    if set(by_subject)!={track['subject'] for track in tracks}:
+        raise ValueError('Urutan area gerak gambar berbeda dari storyboard.')
+    for track in tracks:
+        region=by_subject[track['subject']]
         box=region.get('box')
         if not isinstance(box,list) or len(box)!=4 or any(type(value) is not int for value in box):
             raise ValueError('Koordinat area gerak tidak valid.')
@@ -75,17 +83,28 @@ def locate_regions(image, shot):
         'as integer coordinates normalized to 0–1000 across the full image. Use tight boxes for the specified '
         'feature. If it is not visible, return visible=false and an empty box. '
         f'{placement} Requested features: {descriptions}')
-    try:
-        with Image.open(image) as base:
-            picture=qc.encoded(base,maximum=896)
-        with generation_gpu(timeout=120):
-            response=qc.call('/api/chat',dict(model=qc.MODEL,stream=False,format=schema,keep_alive='2m',
-                messages=[dict(role='user',content=prompt,images=[picture])],options=dict(
-                    temperature=0,seed=42,num_ctx=4096,num_predict=300,num_thread=3)),timeout=180)
-        raw=extract_json(response['message']['content'])['regions']
-        regions=[dict(subject=region['subject'],box=region['box']) for region in raw if region.get('visible') is True]
-    except (OSError,KeyError,TypeError,ValueError,AttributeError) as error:
-        raise qc.VisualInspectionUnavailable('Model vision belum dapat memeriksa area gerak shot.') from error
+    wanted={track['subject'] for track in tracks}
+    regions=[]
+    for _attempt in range(2):
+        try:
+            with Image.open(image) as base:
+                picture=qc.encoded(base,maximum=896)
+            with generation_gpu(timeout=120):
+                response=qc.call('/api/chat',dict(model=qc.MODEL,stream=False,format=schema,keep_alive='2m',
+                    messages=[dict(role='user',content=prompt,images=[picture])],options=dict(
+                        temperature=0,seed=42,num_ctx=4096,num_predict=300,num_thread=3)),timeout=180)
+            raw=extract_json(response['message']['content'])['regions']
+        except (OSError,KeyError,TypeError,ValueError,AttributeError) as error:
+            raise qc.VisualInspectionUnavailable('Model vision belum dapat memeriksa area gerak shot.') from error
+        found={}
+        for region in raw:
+            subject=region.get('subject')
+            if region.get('visible') is True and subject in wanted and subject not in found:
+                found[subject]=region.get('box')
+        regions=[dict(subject=track['subject'],box=found[track['subject']])
+                 for track in tracks if track['subject'] in found]
+        if len(regions)==len(tracks):
+            break
     return verify_regions(tracks,regions)
 
 

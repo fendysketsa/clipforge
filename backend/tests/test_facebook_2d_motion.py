@@ -206,6 +206,20 @@ def test_long_shot_blinks_three_times_instead_of_freezing():
     assert sum(1 for frame in frames if frame.tobytes() == closed.tobytes()) == 12
 
 
+def test_motion_regions_match_by_subject_not_model_order():
+    import pytest
+    import facebook_shot_motion as shot_motion
+
+    tracks = [{'subject': 'CHAR_001'}, {'subject': 'PROP'}]
+    regions = [{'subject': 'PROP', 'box': [100, 100, 400, 400]},
+               {'subject': 'CHAR_001', 'box': [200, 200, 800, 800]}]
+    assert shot_motion.verify_regions(tracks, regions) == regions
+    with pytest.raises(ValueError, match='belum lengkap'):
+        shot_motion.verify_regions(tracks, regions[:1])
+    with pytest.raises(ValueError):
+        shot_motion.verify_regions(tracks, [regions[0], {**regions[1], 'subject': 'PROP'}])
+
+
 def test_cartoon_motion_modes_warp_without_neutral_frames():
     import facebook_shot_motion as shot_motion
 
