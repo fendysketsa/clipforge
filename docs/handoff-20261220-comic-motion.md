@@ -19,12 +19,14 @@ sudo docker-compose --env-file .env up -d --build --force-recreate backend front
 - `backend/tests/test_comic_motion.py` - 8 tes, passed.
 - `scripts/animate-comic-panel.py` - CLI animasi panel + narasi TTS.
 
-## Masih berjalan / belum selesai
-- Render chain LTX-Video 2B ~10 detik: PID `468969`,
-  output `/tmp/opencode/comic-demo/ltx-chain-10s.mp4`,
-  log `/home/fcn88/.local/share/opencode/shell/a283e9fa669c62b7b898be417dce3b4752e0e872/sh_29272f6e30015x6U0nbxXUmxt7.out`.
-  Proses ini bisa berhenti kalau sesi ditutup.
-- Hasil LTX satu jendela: `/tmp/opencode/comic-demo/ltx-proof.mp4` dan `ltx-strip.png`.
+## Hasil LTX
+- Satu jendela: `/tmp/opencode/comic-demo/ltx-proof.mp4` dan `ltx-strip.png`.
+- Chain 7 jendela selesai: `/tmp/opencode/comic-demo/ltx-chain-10s.mp4`
+  (9,4 detik, 416x768, 24 fps, 225 frame, dengan narasi + musik).
+  Strip: `/tmp/opencode/comic-demo/ltx-chain-strip.png`.
+  Kualitas: gerak nyata, tetapi identitas tokoh bergeser/morphing makin kuat di jendela akhir.
+  Perbaikan berikutnya: kurangi jumlah jendela, pakai ulang panel asli sebagai referensi
+  tetap, atau crossfade antar jendela independen.
 - ComfyUI + model LTX/T5: `/tmp/opencode/comfyui` (hilang saat reboot).
 - Referensi repo animasi hasil clone: `/tmp/opencode/references` (hilang saat reboot).
 
