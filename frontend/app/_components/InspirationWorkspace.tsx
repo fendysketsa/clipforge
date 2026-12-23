@@ -16,7 +16,7 @@ import {
 import { API_BASE } from "../../lib/apiClient";
 import styles from "./InspirationWorkspace.module.css";
 
-type StageKey = "ingest" | "dissect" | "treatment" | "script" | "originality" | "accuracy";
+type StageKey = string;
 type StageState = { status: string; attempts: number; updated_at?: string; error?: string; label?: string };
 type Project = {
   id: string;
@@ -25,6 +25,7 @@ type Project = {
   options: { niche?: string; duration_seconds?: number; style?: string; language?: string; mode?: string; islamic?: boolean };
   created_at?: string;
   updated_at?: string;
+  progress?: { completed: number; total: number; percent: number; current_stage?: string };
   stages: Record<StageKey, StageState>;
 };
 type Capabilities = {
@@ -274,6 +275,18 @@ export function InspirationWorkspace() {
             </div>
           </div>
           <p className={styles.projectUrl}>{project.source_url}</p>
+          {project.progress ? (
+            <div className={styles.progressWrap} aria-label="Progres tahap">
+              <div className={styles.progressLabel}>
+                <span>Progres {project.progress.completed}/{project.progress.total} tahap</span>
+                <strong>{project.progress.percent}%</strong>
+              </div>
+              <div className={styles.progressBar} role="progressbar" aria-valuenow={project.progress.percent}
+                aria-valuemin={0} aria-valuemax={100}>
+                <span className={styles.progressFill} style={{ width: `${project.progress.percent}%` }} />
+              </div>
+            </div>
+          ) : null}
           <ol className={styles.stageList}>
             {(capabilities?.stages || []).map(({ key, label }) => {
               const state = project.stages[key];

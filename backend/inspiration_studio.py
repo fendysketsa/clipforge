@@ -19,7 +19,10 @@ from typing import Any, Callable
 import uuid
 
 VERSION = 1
-STAGES = ("ingest", "dissect", "treatment", "script", "originality", "accuracy")
+STAGES = (
+    "ingest", "dissect", "treatment", "script", "originality", "accuracy",
+    "story_bible", "storyboard", "production_2d", "qc", "packaging", "upload_queue",
+)
 STAGE_LABELS = {
     "ingest": "Baca sumber",
     "dissect": "Bedah cerita",
@@ -27,7 +30,15 @@ STAGE_LABELS = {
     "script": "Naskah baru",
     "originality": "Pemeriksaan orisinalitas",
     "accuracy": "Gate akurasi keagamaan",
+    "story_bible": "Story Bible",
+    "storyboard": "Storyboard & shot plan",
+    "production_2d": "Produksi video 2D",
+    "qc": "Quality control",
+    "packaging": "Packaging & subtitle",
+    "upload_queue": "Antrean upload Private",
 }
+# Stages that can only run after the accuracy gate has settled.
+PRODUCTION_STAGES = STAGES[STAGES.index("story_bible"):]
 PROJECT_ID = re.compile(r"[a-f0-9]{32}")
 TERMINAL_STATUSES = {"completed", "blocked", "failed", "cancelled"}
 
@@ -88,6 +99,28 @@ def data_root() -> Path:
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _with_all_stages(project: dict[str, Any]) -> dict[str, Any]:
+    """Backfill stages added after a project was first written.
+
+    Older projects keep their existing checkpoints; only missing stage entries
+    are created as pending, so nothing already completed is discarded.
+    """
+    stages = project.get("stages")
+    if not isinstance(stages, dict):
+        stages = {}
+        project = {**project, "stages": stages}
+    for stage in STAGES:
+        if stage not in stages:
+            stages[stage] = {
+                "status": "pending",
+                "attempts": 0,
+                "updated_at": project.get("updated_at") or _now(),
+                "error": "",
+                "checkpoint": f"stages/{stage}.json",
+            }
+    return project
 
 
 class ProjectStore:
@@ -153,12 +186,16 @@ class ProjectStore:
             self._write(self._project_dir(project_id) / "project.json", project)
             return project
 
+    def project_dir(self, project_id: str) -> Path:
+        """Public location of a project's checkpoints and rendered assets."""
+        return self._project_dir(project_id)
+
     def load(self, project_id: str) -> dict[str, Any]:
         path = self._project_dir(project_id) / "project.json"
         project = self._read(path)
         if not isinstance(project, dict):
             raise ProjectNotFound("Project inspirasi tidak ditemukan.")
-        return project
+        return _with_all_stages(project)
 
     def save(self, project: dict[str, Any]) -> dict[str, Any]:
         with self._locked():
@@ -278,6 +315,33 @@ def _runner_for(stage: str) -> Callable[[dict[str, Any], dict[str, Any]], dict[s
             inspiration_treatment.script_text(context["script"]),
             strict=settings()["islamic_review_strict"],
         )
+    if stage in PRODUCTION_STAGES:
+        import inspiration_production
+
+        if stage == "story_bible":
+            return lambda project, context: inspiration_production.build_story_bible(
+                context["script"], context["treatment"], project.get("options") or {},
+            )
+        if stage == "storyboard":
+            return lambda project, context: inspiration_production.build_storyboard(
+                context["script"], context["story_bible"], project.get("options") or {},
+            )
+        if stage == "production_2d":
+            return lambda project, context: inspiration_production.render_2d(
+                project, context, project_dir=Path(context["project_dir"]),
+            )
+        if stage == "qc":
+            return lambda project, context: inspiration_production.run_qc(
+                project, context, project_dir=Path(context["project_dir"]),
+            )
+        if stage == "packaging":
+            return lambda project, context: inspiration_production.package_project(
+                project, context, project_dir=Path(context["project_dir"]),
+            )
+        if stage == "upload_queue":
+            return lambda project, context: inspiration_production.enqueue_upload(
+                project, context, project_dir=Path(context["project_dir"]),
+            )
     raise StageError(f"Tahap '{stage}' tidak dikenal.")
 
 
@@ -310,6 +374,7 @@ def run_project(
             checkpoint = store.stage_checkpoint(project_id, stage)
             if checkpoint is not None:
                 context[stage] = checkpoint
+    context["project_dir"] = str(store.project_dir(project_id))
 
     for stage in selected:
         state = project["stages"][stage]
@@ -360,6 +425,11 @@ def _completion_status(context: dict[str, Any]) -> str:
             return "blocked"
         if accuracy.get("review_required") and not accuracy.get("human_review_approved"):
             return "review"
+    upload = context.get("upload_queue")
+    if isinstance(upload, dict) and upload.get("state") == "awaiting_human_review":
+        return "review"
+    if isinstance(upload, dict) and upload.get("state") == "blocked":
+        return "blocked"
     return "completed"
 
 
@@ -369,8 +439,9 @@ def stages_for_mode(mode: str) -> tuple[str, ...]:
         return (STAGES[0],)
     if normalized == "full_auto":
         return STAGES
-    # REVIEW stops at the accuracy gate, which is the last automated stage.
-    return STAGES
+    # REVIEW stops after the accuracy gate so a human can inspect the script
+    # before any production or upload work starts.
+    return STAGES[: STAGES.index("accuracy") + 1]
 
 
 def cron_status(store: ProjectStore, *, now: datetime | None = None) -> dict[str, Any]:

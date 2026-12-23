@@ -1,6 +1,9 @@
 # Studio Inspirasi - Long Video Orisinal dari Referensi
 
-Status: spesifikasi (belum diimplementasikan).
+Status: inti pipeline diimplementasikan; tahap produksi setelah accuracy gate
+(story bible, storyboard, produksi 2D, QC, packaging, antrean upload Private)
+ada di `backend/inspiration_production.py` dan `backend/inspiration_publication.py`.
+Fitur tetap mati secara default (`INSPIRATION_ENABLED=false`).
 Tujuan: mengubah satu link referensi dari niche apa pun yang cocok dengan RYUUNDY
 menjadi video 2D panjang yang **orisinal**, aman hak cipta, akurat untuk konten
 Islami, dan bisa dijalankan manual maupun lewat cron.

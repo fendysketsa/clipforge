@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 import inspiration_studio
+from inspiration_publication import PublicationError, UploadQueue
 from inspiration_studio import (
     ProjectNotFound,
     ProjectStore,
@@ -50,9 +51,31 @@ class RunRequest(BaseModel):
     mode: Literal["full_auto", "review", "manual"] | None = None
 
 
+class QueueApprovalRequest(BaseModel):
+    operator: str = Field(min_length=1, max_length=120)
+    evidence: str = Field(min_length=1, max_length=1000)
+
+
 def _require_enabled(config: dict[str, Any]) -> None:
     if not config["enabled"]:
         raise HTTPException(503, "Studio Inspirasi nonaktif. Set INSPIRATION_ENABLED=true untuk memakai fitur ini.")
+
+
+def _project_progress(project: dict[str, Any]) -> dict[str, Any]:
+    stages = project.get("stages") or {}
+    states = [stages.get(stage, {}).get("status", "pending") for stage in STAGES]
+    completed = sum(1 for status in states if status == "completed")
+    running = next((stage for stage in STAGES if stages.get(stage, {}).get("status") == "running"), "")
+    failed = next((stage for stage in STAGES if stages.get(stage, {}).get("status") == "failed"), "")
+    current = running or failed or next(
+        (stage for stage in STAGES if stages.get(stage, {}).get("status") != "completed"), "",
+    )
+    return {
+        "completed": completed,
+        "total": len(STAGES),
+        "percent": round(100 * completed / len(STAGES)) if STAGES else 0,
+        "current_stage": current,
+    }
 
 
 def _project_summary(project: dict[str, Any]) -> dict[str, Any]:
@@ -63,6 +86,7 @@ def _project_summary(project: dict[str, Any]) -> dict[str, Any]:
         "options": project.get("options", {}),
         "created_at": project.get("created_at"),
         "updated_at": project.get("updated_at"),
+        "progress": _project_progress(project),
         "stages": {
             stage: {
                 "status": state.get("status"),
@@ -196,6 +220,28 @@ def create_router(root: Path, *, start_cron: bool = True) -> APIRouter:
         _require_enabled(settings())
         project_or_404(project_id)
         return {"project": _project_summary(store.queue(project_id))}
+
+    @router.get("/projects/{project_id}/upload-queue")
+    def get_upload_queue(project_id: str) -> dict[str, Any]:
+        _require_enabled(settings())
+        project_or_404(project_id)
+        try:
+            items = UploadQueue(store.project_dir(project_id)).items()
+        except PublicationError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {"project_id": project_id, "publication_allowed": False, "items": items}
+
+    @router.post("/projects/{project_id}/upload-queue/{item_id}/approve")
+    def approve_upload(project_id: str, item_id: str, request: QueueApprovalRequest) -> dict[str, Any]:
+        _require_enabled(settings())
+        project_or_404(project_id)
+        try:
+            item = UploadQueue(store.project_dir(project_id)).approve(
+                item_id, operator=request.operator, evidence=request.evidence,
+            )
+        except PublicationError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return {"project_id": project_id, "item": item, "publication_allowed": False}
 
     @router.get("/cron/status")
     def get_cron_status() -> dict[str, Any]:
