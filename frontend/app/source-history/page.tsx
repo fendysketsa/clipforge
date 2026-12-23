@@ -259,7 +259,6 @@ export default function SourceHistoryPage() {
           <h2>Arsip sumber</h2>
           <p>Temukan sumber yang pernah diolah, hasil video, dan riwayat penggunaannya.</p>
         </div>
-
       </section>
 
       <section className="sourceArchiveStats" aria-label="Ringkasan arsip sumber">
@@ -298,7 +297,7 @@ export default function SourceHistoryPage() {
             <div className="archiveCurrentFolder"><FolderOpen size={18} /><span><small>Lokasi aktif</small><strong>{currentFolderLabel}</strong></span></div>
             <label className="sourceLogSearch">
               <Search size={16} />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari judul, channel, ID video, job, atau output…" />
+              <input aria-label="Cari arsip sumber" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari judul, channel, ID video, job, atau output…" />
               {query ? <button type="button" onClick={() => setQuery("")}>Hapus</button> : null}
             </label>
             <div className="sourceLogFilters" role="group" aria-label="Filter format hasil">
@@ -370,7 +369,7 @@ export default function SourceHistoryPage() {
                 <button type="button" disabled={currentPage === totalPages} onClick={() => changePage(currentPage + 1)} aria-label="Halaman berikutnya"><ChevronRight size={14} /></button>
                 <button type="button" disabled={currentPage === totalPages} onClick={() => changePage(totalPages)} aria-label="Halaman terakhir"><ChevronsRight size={14} /></button>
               </div>
-              <span>PAGE {currentPage} / {totalPages}</span>
+              <span>Halaman {currentPage} / {totalPages}</span>
             </nav>
           ) : null}
         </div>

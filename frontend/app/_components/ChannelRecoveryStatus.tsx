@@ -13,9 +13,15 @@ type RecoveryStatus = {
   upload_hold?: { reason?: string; review_on?: string; automatic_resume?: boolean };
   resume_blocked_reason?: string | null;
   emergency_stop?: boolean;
+  enforced_visibility?: string;
+  public_pause_until?: string | null;
   recovery_plan?: { daily_targets: { private_short: number } };
   scheduled_demotion?: { pending: number; failed?: number; sweeper_running: boolean; scope?: string };
 };
+
+const jakartaDate = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta",
+});
 
 export function ChannelRecoveryStatus() {
   const [status, setStatus] = useState<RecoveryStatus | null>(null);
@@ -41,6 +47,7 @@ export function ChannelRecoveryStatus() {
     };
   }, []);
 
+  const publicPause = status?.public_pause_until ? Date.parse(status.public_pause_until) : NaN;
   return (
     <section className="connectionCard" aria-label="Pemulihan RYUUNDY">
       <header>
@@ -49,11 +56,16 @@ export function ChannelRecoveryStatus() {
       </header>
       <p>{!status ? "Status belum tersedia." : status.emergency_stop ? "Pengiriman YouTube dihentikan."
         : status.state === "awaiting_studio_verification" ? "Perlindungan aktif sambil menunggu verifikasi di Studio."
-        : status.active ? "Perlindungan aktif. Upload baru masuk Private."
+        : status.active ? status.enforced_visibility === "private" ? "Perlindungan aktif. Upload baru masuk Private."
+          : "Perlindungan sumber aktif. Periksa aturan visibilitas upload."
         : status.risk === "exposed" ? "Teguran masih tercatat tanpa perlindungan: upload YouTube ditolak sampai guard diaktifkan."
         : status.upload_paused ? "Perlindungan pemulihan tidak aktif, tetapi upload YouTube dijeda operator."
         : "Perlindungan pemulihan tidak aktif."}</p>
       {status ? <p>Teguran tercatat {status.strike_count} · verifikasi melalui Studio</p> : null}
+      {publicPause > Date.now() ? <p>
+        Jeda publikasi publik sampai {jakartaDate.format(publicPause)} WIB.
+        {status?.active ? " Guard tetap aktif sampai operator memverifikasi status di Studio." : ""}
+      </p> : null}
       {status?.upload_paused ? <p>
         Upload YouTube dijeda sampai {status.upload_hold?.review_on || "pemeriksaan berikutnya"}
         {status.upload_hold?.automatic_resume ? "; resume otomatis menyala." : "; resume otomatis mati."}

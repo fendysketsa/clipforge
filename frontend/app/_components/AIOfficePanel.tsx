@@ -73,12 +73,12 @@ export function AIOfficePanel() {
   const todos = officeTodos(snapshot, department);
   const observed = snapshot?.control_version === 2 && snapshot.incident_observation_available;
   return <section className="officeHQ" aria-labelledby="ai-office-title">
-    <header className="officeHQHeading"><div><span className="studioEyebrow">RYUUNDY / OPERATIONS</span><h1 id="ai-office-title">Kantor AI</h1></div>
+    <header className="officeHQHeading"><div><h1 id="ai-office-title">Kantor AI</h1><p>Pantau pekerjaan tim, progres render, dan kendala yang perlu ditangani.</p></div>
       <button className="officeCommand" type="button" disabled={requesting || !snapshot?.enabled} onClick={() => void check()}>{requesting ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}{requesting ? "Memeriksa…" : "Periksa sistem"}</button></header>
     <div className={`officeHQStatus${!status.fresh ? " is-stale" : ""}`} role="status">{status.fresh ? <Radio size={14} /> : <Clock3 size={14} />}<strong>{status.fresh ? `${totals.running} bekerja · ${totals.queued} mengantre` : snapshot?.activity ? "Menunggu pembaruan aktivitas" : "Membaca antrean sistem…"}</strong><span>{status.observedAt ? `Diperbarui ${officeTime(status.observedAt)}` : ""}</span></div>
     {decisions.length > 0 && <section className="officeWorkBoard" aria-labelledby="office-youtube-decisions">
-      <header className="officeSectionHead"><h3 id="office-youtube-decisions">Keputusan upload YouTube</h3></header>
-      <ol className="officeWorkList">{decisions.map(row => <li key={row.id}>
+      <header className="officeSectionHead"><h2 id="office-youtube-decisions">Keputusan upload YouTube</h2></header>
+      <ol className="officeWorkList">{decisions.map(row => <li className="officeDecisionRow" key={row.id}>
         <span className="officeWorkState"><Clock3 size={14} />{row.review.decision === "PASS_UPLOAD" ? "Siap diputuskan" : row.review.decision ? "Ditahan AI" : "Diperiksa AI"}</span>
         <div>
           <a href={API_BASE + row.clip_url} target="_blank" rel="noreferrer">{row.title}<ArrowUpRight size={12} /></a>
@@ -94,9 +94,13 @@ export function AIOfficePanel() {
         </span>
       </li>)}</ol>
     </section>}
-    {snapshot?.departments.length ? <><OfficeLiveDesk snapshot={snapshot} now={now} refreshFailed={refreshFailed} selected={department} onSelect={setDepartment} /><OfficeStudioFloor snapshot={snapshot} now={now} refreshFailed={refreshFailed} selected={department} onSelect={setDepartment} /></> : <div className="officeFloor officeFloorLoading"><Loader2 size={22} /><h3>{refreshFailed ? "Kantor belum dapat dihubungi" : "Menyiapkan kantor…"}</h3></div>}
-    <nav className="officeWorkTools" aria-label="Alat kerja studio"><a href="/#quick-start-title">Buat video <ArrowUpRight size={13} /></a><a href="/#results">Hasil video <ArrowUpRight size={13} /></a><a href="/#history">Riwayat produksi <ArrowUpRight size={13} /></a><a href="/#facebook">Facebook Studio <ArrowUpRight size={13} /></a><a href="/#settings">Koneksi platform <ArrowUpRight size={13} /></a></nav>
-    <section className="officeWorkBoard" aria-labelledby="office-work-title"><header className="officeSectionHead"><h3 id="office-work-title">Antrean & pekerjaan{department !== "all" ? ` · ${names.get(department) || department}` : ""}</h3>{department !== "all" ? <button className="officeQuietButton" type="button" onClick={() => setDepartment("all")}>Semua bagian</button> : <span className="officeTotal">{status.fresh ? `${work.length} terlihat` : "Data belum mutakhir"}</span>}</header>
+    {snapshot?.departments.length ? <div className="officeWorkspaceGrid">
+      <OfficeStudioFloor snapshot={snapshot} now={now} refreshFailed={refreshFailed} selected={department} onSelect={setDepartment} />
+      <OfficeLiveDesk snapshot={snapshot} now={now} refreshFailed={refreshFailed} selected={department} onSelect={setDepartment} />
+    </div> : <div className="officeFloor officeFloorLoading" role="status">{!refreshFailed && <Loader2 size={22} className="spin" />}<h3>{refreshFailed ? "Kantor belum dapat dihubungi" : "Menyiapkan kantor…"}</h3></div>}
+    <nav className="officeWorkTools" aria-label="Alat kerja studio"><a href="/#create">Buat video <ArrowUpRight size={13} /></a><a href="/#results">Hasil video <ArrowUpRight size={13} /></a><a href="/#history">Riwayat produksi <ArrowUpRight size={13} /></a><a href="/#automation">Jadwal & antrean <ArrowUpRight size={13} /></a><a href="/#facebook">Facebook Studio <ArrowUpRight size={13} /></a><a href="/#settings">Koneksi platform <ArrowUpRight size={13} /></a></nav>
+    <div className="officeWorkspaceDetails">
+    <section className="officeWorkBoard" aria-labelledby="office-work-title"><header className="officeSectionHead"><h2 id="office-work-title">Antrean & pekerjaan{department !== "all" ? ` · ${names.get(department) || department}` : ""}</h2>{department !== "all" ? <button className="officeQuietButton" type="button" onClick={() => setDepartment("all")}>Semua bagian</button> : <span className="officeTotal">{status.fresh ? `${work.length} terlihat` : "Data belum mutakhir"}</span>}</header>
       {!status.fresh ? <p className="officeWorkEmpty">Status pekerjaan menunggu data antrean terbaru dari server.</p> : !work.length ? <p className="officeWorkEmpty"><CheckCheck size={16} />Tidak ada pekerjaan aktif pada pilihan ini.</p> : <ol className="officeWorkList">{work.slice(0,12).map(item => <li className={`is-${item.state}`} key={`${item.department}:${item.id}`} data-work-id={item.id} data-stage={item.stage_key || undefined}>
         <span className="officeWorkState">{item.state === "running" ? <Radio size={13} /> : item.state === "queued" ? <Clock3 size={13} /> : <TriangleAlert size={13} />}{officeWorkLabel[item.state]}</span>
         <div><a href={`/#${item.destination}`}>{item.title}<ArrowUpRight size={12} /></a><p>{names.get(item.department)}{item.platform ? ` · ${item.platform}` : ""} · {item.stage}</p>{item.job_id ? <small>Job {item.job_id.slice(0,8)}</small> : null}{item.state === "running" && item.progress_percent != null ? <span className="officeWorkMeter"><i style={{ width: `${Math.round(item.progress_percent)}%` }} /></span> : null}</div>
@@ -105,7 +109,7 @@ export function AIOfficePanel() {
       {work.length > 12 ? <a className="officeWorkMore" href="/#history">Lihat pekerjaan lainnya <ArrowUpRight size={13} /></a> : null}
     </section>
     <section className="officeTodoBoard" aria-labelledby="office-todo-title" data-todo-count={todos.length}>
-      <header className="officeSectionHead"><h3 id="office-todo-title">To-do kantor{department !== "all" ? ` · ${names.get(department) || department}` : ""}</h3><span className="officeTotal">{todos.length} tercatat · {todos.filter(row => row.urgency === "urgent").length} mendesak</span></header>
+      <header className="officeSectionHead"><h2 id="office-todo-title">To-do kantor{department !== "all" ? ` · ${names.get(department) || department}` : ""}</h2><span className="officeTotal">{todos.length} tercatat · {todos.filter(row => row.urgency === "urgent").length} mendesak</span></header>
       {!todos.length ? <p className="officeWorkEmpty"><CheckCheck size={16} />Belum ada to-do terbuka pada pilihan ini.</p> : <ol className="officeTodoList">{todos.slice(0,16).map(row => <li key={`${row.source}:${row.id}`} className={`is-${row.urgency}`} data-todo-source={row.source} data-urgency={row.urgency} data-mood={row.mood}>
         <span className="officeTodoMood" title={officeMoodLabel[row.mood]}>{officeEmoticon[row.mood]}</span>
         <div><h4>{row.title}</h4><p>{names.get(row.department) || row.department}{row.detail ? ` · ${row.detail}` : ""}</p></div>
@@ -113,5 +117,6 @@ export function AIOfficePanel() {
       </li>)}</ol>}
     </section>
     {incidents.length || !observed && snapshot ? <details className="officeIncidentBoard"><summary><TriangleAlert size={14} />{observed ? `${incidents.length} kendala${incidents.some(row=>row.state==="needs_operator") ? " · perlu diperiksa" : ""}${snapshot?.director?.active_repair ? " · pimpinan memperbaiki" : ""}` : "Status kendala belum tersedia"}</summary><ol className="officeIncidentList">{incidents.map(item => <li key={item.id}><div><div className="officeIncidentMeta">{names.get(item.department)} · {item.state === "needs_operator" ? "Perlu keputusan Anda" : "Menunggu pemulihan"}</div><h4>{item.title}</h4><p>{item.reason}</p><a href={`/#${item.destination}`}>{item.destination === "settings" ? "Kelola koneksi" : "Lihat pekerjaan"}<ArrowUpRight size={12} /></a>{item.job_id && ["review_quality", "defer_manual_review"].includes(item.action) ? <span className="officeReviewActions"><button type="button" disabled={Boolean(reviewBusy)} onClick={() => void actOnReview(item.job_id!, "retry")}><RotateCcw size={12} />Ulangi beda pendekatan</button><button type="button" disabled={Boolean(reviewBusy)} onClick={() => void actOnReview(item.job_id!, "delete")}><Trash2 size={12} />Hapus dari antrean</button></span> : null}</div></li>)}</ol></details> : null}
+    </div>
   </section>;
 }

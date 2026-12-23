@@ -45,9 +45,12 @@ body.studioApp {
    2. Shell, topbar, sidebar
    -------------------------------------------------------------------------- */
 .studioApp .shell {
+  --studio-sidebar-width: 216px;
+  --studio-gutter: clamp(20px, 2.3vw, 40px);
+  width: min(calc(100% - var(--studio-sidebar-width)), 1680px);
   max-width: none;
-  margin: 0 0 0 216px;
-  padding: 96px 40px 64px;
+  margin: 0 auto 0 max(var(--studio-sidebar-width), calc((100% + var(--studio-sidebar-width) - 1680px) / 2));
+  padding: 96px var(--studio-gutter) 64px;
 }
 .studioApp .studioTopbar {
   height: 64px;
@@ -349,7 +352,7 @@ body.studioApp {
 /* --------------------------------------------------------------------------
    5. Shared surfaces: panels become editorial sections
    -------------------------------------------------------------------------- */
-.studioApp :is(.panel, .clipStatus, .shortPolish, .studioQueue, .connectionCard, .officeHQ, .cronActivity,
+.studioApp :is(.panel, .clipStatus, .shortPolish, .studioQueue, .connectionCard, .cronActivity,
   .overviewRecent, .overviewGuide, .overviewLaunch, .overviewMetric, .clipCard, .emptyState, .studioPanelLoading) {
   border-radius: 0;
   box-shadow: none;
@@ -552,9 +555,12 @@ body.studioApp {
 /* --------------------------------------------------------------------------
    7. Create workspace: hero, source composer, settings
    -------------------------------------------------------------------------- */
-.studioApp .studioCreateColumns { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 0 var(--space-7); }
+.studioApp .studioCreateColumns {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 26%);
+  gap: var(--space-5) var(--space-6);
+}
 .studioApp .studioCreateFlow { margin-bottom: 24px; }
-.studioApp .studioCreateAside { gap: 0; }
+.studioApp .studioCreateAside { gap: var(--space-4); }
 .studioApp .clipperHero {
   align-items: start;
   margin-bottom: 0;
@@ -626,14 +632,12 @@ body.studioApp {
   justify-content: flex-start;
   gap: 10px;
   padding: 16px 20px;
-  border: 0;
-  border-radius: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   color: var(--text-secondary);
   background: transparent;
   box-shadow: none;
 }
-.studioApp .formatChoice > button:first-child { padding-left: 0; }
-.studioApp .formatChoice > button:last-child { padding-right: 0; }
 .studioApp .formatChoice > button:hover { background: var(--bg-soft); transform: none; box-shadow: none; }
 .studioApp .formatChoice > button.active {
   color: var(--text-primary);
@@ -1213,15 +1217,6 @@ body.studioApp {
    9. Automation: cron + upload queue
    -------------------------------------------------------------------------- */
 .studioApp .studioAutomation { gap: var(--space-5); }
-.studioApp .officeSystemDetails { border-top: 1px solid var(--border); }
-.studioApp .officeSystemDetails > summary {
-  padding: 15px 0;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
 .studioApp .cronActivity {
   --cron-accent: var(--text-secondary);
   gap: 24px;
@@ -1327,7 +1322,7 @@ body.studioApp {
 /* --------------------------------------------------------------------------
    10. Connections / settings
    -------------------------------------------------------------------------- */
-.studioApp .connectionGrid { gap: 0 32px; }
+.studioApp .connectionGrid { gap: var(--space-5); }
 .studioApp .connectionCard {
   padding: 24px 0;
   border: 0;
@@ -1335,7 +1330,7 @@ body.studioApp {
   background: transparent;
 }
 .studioApp .connectionCard h2 { color: var(--text-primary); font-family: var(--font-display); font-size: 22px; font-weight: 400; letter-spacing: -.01em; }
-.studioApp .connectionCard header p { color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; }
+.studioApp .connectionCard header p { color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; overflow-wrap: anywhere; }
 .studioApp .connectionCard > p { color: var(--text-secondary); font-size: 12.5px; }
 .studioApp .connectionLogo { border: 0; border-radius: 50%; color: var(--text-secondary); background: transparent; }
 .studioApp .connectionState { border-radius: 999px; color: var(--text-muted); background: var(--bg-soft); font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
@@ -1343,60 +1338,8 @@ body.studioApp {
 .studioApp .connectionAdvanced { border-top: 0; }
 
 /* --------------------------------------------------------------------------
-   11. Office, Facebook and archive inherit the quiet treatment
+   11. Facebook and source archive
    -------------------------------------------------------------------------- */
-.studioApp .officeHQ {
-  padding: 24px 0;
-  border: 0;
-  border-top: 1px solid var(--border);
-  background: transparent;
-}
-.studioApp .officeHQHeading h2,
-.studioApp .officeSectionHead h2 { font-family: var(--font-display); font-weight: 400; letter-spacing: -.01em; }
-.studioApp .officeHQStatus { padding: 12px 0; border: 0; border-radius: 0; color: var(--text-secondary); background: transparent; font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; }
-.studioApp .officeHQStatus.is-stale { color: var(--text-secondary); }
-.studioApp .officeFloor,
-.studioApp .officeWorkBoard,
-.studioApp .officeIncidentBoard,
-.studioApp .officeTodoBoard {
-  padding: 20px 0;
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-}
-.studioApp .officeWorkBoard,
-.studioApp .officeTodoBoard { margin-bottom: 0; }
-.studioApp .officeFloor { margin-bottom: 0; }
-.studioApp .officeFloorLoading { padding: 48px 24px; }
-.studioApp .officeFloorLoading h3 { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
-.studioApp .officeHQHeading h1 { font-family: var(--font-display); font-size: 32px; font-weight: 400; letter-spacing: -.02em; }
-.studioApp .officeSectionHead h3 { font-family: var(--font-display); font-size: 17px; font-weight: 400; letter-spacing: -.01em; }
-.studioApp .officeTotal { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .03em; }
-.studioApp .officeCommand { border: 0; border-radius: var(--radius-sm); color: var(--text-primary); background: var(--bg-soft); font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
-.studioApp .officeQuietButton { border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 12px; }
-.studioApp .officeWorkTools { gap: 6px 20px; border-bottom: 0; padding-bottom: 8px; }
-.studioApp .officeWorkTools a { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
-.studioApp .officeWorkTools a:hover { color: var(--text-primary); }
-.studioApp .officeTodoMood,
-.studioApp .officeTodoUrgency { border: 0; border-radius: var(--radius-sm); color: var(--text-muted); background: var(--bg-soft); font-family: var(--font-mono); }
-.studioApp .officeTodoList > li.is-urgent .officeTodoMood { background: transparent; animation: none; }
-.studioApp .officeTodoList > li.is-urgent .officeTodoUrgency { color: var(--bg); background: var(--text-primary); }
-.studioApp .officeRoom { border-radius: 0; }
-.studioApp .officeRoom:hover,
-.studioApp .officeRoom[aria-pressed="true"] { border-color: var(--border); background: var(--bg-soft); }
-.studioApp .officeDiorama,
-.studioApp .office3dFloor,
-.studioApp .officeCanvas { filter: grayscale(1); }
-.studioApp .officeWorkState { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; }
-.studioApp .officeWorkMeter,
-.studioApp .officeWorkProgress { border-radius: 0; background: var(--panel-strong); }
-.studioApp .officeWorkMeter > i,
-.studioApp .officeWorkMeter > span,
-.studioApp .officeWorkProgress > span { border-radius: 0; background: var(--text-primary); }
-.studioApp .officeWorkProgress { font-family: var(--font-mono); font-size: 12px; }
-.studioApp .officeWorkBoard { border-top: 0; }
-.studioApp .officeWorkList > :is(article, div) { border-bottom: 0; padding-block: var(--space-3); }
 .studioApp .fbWorkspace { color: var(--text-primary); }
 .studioApp .fbIntro { border-bottom: 0; padding-bottom: var(--space-3); }
 .studioApp .fbEyebrow { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .18em; }
@@ -1423,12 +1366,12 @@ body.studioApp {
 .studioApp .fbHint { color: var(--text-muted); }
 .studioApp .fbPreview { border-radius: 0; background: var(--media); }
 
-.studioApp .sourceArchiveHero { margin-bottom: 28px; border-bottom: 1px solid var(--border); }
+.studioApp .sourceArchiveHero { margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
 .studioApp .sourceArchiveHero h2 { margin: 10px 0 8px; font-family: var(--font-display); font-size: clamp(28px, 3vw, 40px); font-weight: 400; letter-spacing: -.025em; line-height: 1.1; }
 .studioApp .sourceArchiveHero p { color: var(--text-secondary); font-size: 13px; }
 .studioApp .sourceLogEyebrow { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .18em; }
 .studioApp .sourceArchiveStats {
-  margin-bottom: 28px;
+  margin-bottom: var(--space-4);
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1437,21 +1380,23 @@ body.studioApp {
 .studioApp .sourceArchiveStats > article { padding: 24px; border-right: 0; }
 .studioApp .sourceArchiveStats article > span,
 .studioApp .sourceArchiveStats article > small { color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: .02em; }
-.studioApp .sourceArchiveStats article > strong { color: var(--text-primary); font-family: var(--font-display); font-size: 32px; font-weight: 400; }
+.studioApp .sourceArchiveStats article > strong { align-self: flex-start; color: var(--text-primary); font-family: var(--font-display); font-variant-numeric: tabular-nums; font-weight: 400; }
 .studioApp .sourceArchiveShell { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.studioApp .archiveContent { --archive-gutter: clamp(12px, 1.5vw, 24px); }
 .studioApp .archiveSidebar { border-right: 0; background: transparent; }
 .studioApp .archiveSidebar button { border-radius: 0; }
 .studioApp .archiveSidebar button.active { color: var(--text-primary); background: var(--bg-soft); border-color: var(--border-strong); }
 .studioApp .archiveSidebar button b { color: var(--text-secondary); background: transparent; font-family: var(--font-mono); }
-.studioApp .sourceArchiveToolbar { padding: 16px 0; border: 0; border-radius: 0; background: transparent; }
+.studioApp .sourceArchiveToolbar { padding: var(--space-4) var(--archive-gutter); border: 0; border-radius: 0; background: transparent; }
 .studioApp .sourceArchiveToolbar :is(input, select) { border-radius: var(--radius-sm); background: transparent; }
 .studioApp .sourceArchiveToolbar .sourceLogSearch { background: transparent; }
 .studioApp .sourceLogFilters button { border-radius: 0; }
 .studioApp .sourceLogFilters button.active { color: var(--text-primary); background: var(--bg-soft); border-color: var(--border-strong); }
-.studioApp .archiveDataBar { padding: 12px 0; background: transparent; border: 0; }
-.studioApp .archiveResults { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.studioApp .archiveDataBar { padding: var(--space-2) var(--archive-gutter) var(--space-4); background: transparent; border: 0; }
+.studioApp .archiveResults { padding: 0 var(--archive-gutter) var(--space-4); border: 0; border-radius: 0; background: transparent; }
 .studioApp .archiveMonthGroup { border-radius: 0; background: transparent; }
-.studioApp .archiveMonthHeader { background: transparent; }
+.studioApp .archiveMonthHeader { gap: var(--space-3); background: transparent; }
+.studioApp .archiveMonthHeader > div { gap: var(--space-1); }
 .studioApp .sourceArchiveCard { padding: 14px var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; transition: background-color .15s ease; }
 .studioApp .sourceArchiveCard:hover { background: var(--glass-surface-soft); }
 .studioApp .sourceArchiveCardMeta span { border-radius: 0; background: transparent; }
@@ -1518,37 +1463,34 @@ body.studioApp {
 /* --------------------------------------------------------------------------
    13. Responsive
    -------------------------------------------------------------------------- */
-@media (min-width: 1920px) {
-  .studioApp .shell { margin-left: max(216px, calc((100vw - 1600px) / 2)); }
-}
 @media (max-width: 1279px) {
-  .studioApp .shell { padding: 92px 28px 48px; }
-  .studioApp .studioCreateColumns { grid-template-columns: minmax(0, 1fr) 300px; gap: 0 32px; }
+  .studioApp .shell { padding-block: 92px 48px; }
   .studioApp .overviewColumns { grid-template-columns: minmax(0, 1fr) 260px; gap: 32px; }
 }
 @media (max-width: 1080px) {
+  .studioApp .clipFlow { flex-wrap: wrap; overflow: visible; }
+  .studioApp .clipFlowStep { flex-basis: 150px; min-width: 0; padding-inline: var(--space-3); }
   .studioApp .studioCreateColumns { grid-template-columns: minmax(0, 1fr); }
-  .studioApp .studioCreateAside { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+  .studioApp .studioCreateAside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .studioApp .overviewColumns { grid-template-columns: minmax(0, 1fr); }
   .studioApp .overviewGuide { padding: 24px 0 0; border-left: 0; }
   .studioApp .overviewGuide ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .studioApp .connectionGrid { gap: 0 28px; }
 }
 @media (max-width: 900px) {
   .studioApp .overviewMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .studioApp .overviewFormats { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .studioApp .shell { margin: 0; padding: 84px 18px 40px; }
+  .studioApp .shell { --studio-sidebar-width: 0px; --studio-gutter: clamp(14px, 4.6vw, 20px); padding-block: 84px 40px; }
   .studioApp .studioTopbar { height: 58px; gap: 8px; padding: 0 14px; }
+  .studioApp .studioBrand { flex: 0 1 auto; min-width: 0; }
   .studioApp .studioSidebar { inset: 0 auto 0 0; width: min(290px, 85vw); padding: 20px 16px; background: var(--bg); }
   .studioApp .studioNavBackdrop { background: #000000a6; }
   .studioApp .studioCronToggle { width: 33px; padding: 0; }
   .studioApp .studioCronToggle > span { display: none; }
   .studioApp .studioPageHeading { align-items: flex-start; flex-direction: column; gap: 16px; margin-bottom: 26px; }
   .studioApp .studioPageHeading h1 { font-size: 30px; }
-  .studioApp .clipFlow { flex-wrap: nowrap; }
-  .studioApp .clipFlowStep { min-width: 130px; }
+  .studioApp .clipFlowStep { flex-basis: max(96px, 28%); gap: var(--space-2); }
   .studioApp .clipFlowCopy small { display: none; }
   .studioApp .overviewMetrics { grid-template-columns: minmax(0, 1fr); }
   .studioApp .overviewMetric { padding-right: 0; }
@@ -1556,7 +1498,6 @@ body.studioApp {
   .studioApp .overviewGuide ol { grid-template-columns: minmax(0, 1fr); }
   .studioApp .studioCreateAside { grid-template-columns: minmax(0, 1fr); }
   .studioApp .formatChoice { grid-template-columns: minmax(0, 1fr); }
-  .studioApp .formatChoice > button { padding-right: 0; }
   .studioApp .storyPromptExamples > div { grid-template-columns: minmax(0, 1fr); }
   .studioApp .shortPolishSummary { grid-template-columns: auto minmax(0, 1fr) auto; }
   .studioApp .shortPolishSnapshot { display: none; }
@@ -1786,12 +1727,6 @@ html[data-theme] .studioApp :is(
   .studioPlatformMark,
   .studioQueueCopy summary,
   .connectionState,
-  .officeHQStatus,
-  .officeTotal,
-  .officeCommand,
-  .officeQuietButton,
-  .officeWorkTools a,
-  .officeWorkState,
   .fbAccountState,
   .cronDailyPlanHeading span,
   .cronDailyLane small,
@@ -1952,7 +1887,6 @@ html[data-theme] .studioApp :is(
   .connectionCard,
   .aiOffice,
   .sourceArchiveShell,
-  .officeHQ,
   .studioPanelLoading,
   .uploadCleanupTooltip
 ) {
@@ -2178,8 +2112,7 @@ html[data-theme] .studioApp .uploadCleanupTooltip {
     .connectionCard,
     .aiOffice,
     .sourceArchiveShell,
-    .officeHQ,
-    .studioPanelLoading,
+      .studioPanelLoading,
     .uploadCleanupTooltip
   ) {
     background: var(--panel);
@@ -2235,7 +2168,6 @@ html[data-theme] .studioApp .archiveMonthHeader { padding-left: var(--space-4); 
 html[data-theme] .studioApp .clipStatus { padding-left: var(--space-4); padding-right: var(--space-4); }
 html[data-theme] .studioApp .shortPolish { padding-left: var(--space-4); padding-right: var(--space-4); }
 html[data-theme] .studioApp .cronActivity { padding-left: var(--space-4); padding-right: var(--space-4); }
-html[data-theme] .studioApp .officeHQ { padding-left: var(--space-4); padding-right: var(--space-4); }
 
 /* ---- Accent-ruled notices: 16px between the rule and the text ---------- */
 html[data-theme] .studioApp .sourceNotice.isSuccess,

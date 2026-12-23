@@ -10,16 +10,18 @@ PROP = dict(kind='none', id='', x=0., y=0., table_x=0., table_y=0., radius=0.,
 
 
 def actor(**overrides):
-    row = dict(id='CHAR_001', speaker=1, shirt='#c9d4ff', hair='curly',
+    row = dict(id='CHAR_001', speaker=1, shirt='#c9d4ff', portrait=3,
                from_x=400, to_x=400, motion='observe')
     row.update(overrides)
     return row
 
 
 def pose(*, at=.5, film_time=.5, motion='observe', speaker=1, expression='curious',
-         movement=.5):
-    return film_motion._pose(actor(motion=motion), 400, None, PROP, at, film_time,
-                             movement, (speaker, .4, 0., .2), expression, .5, {}, .31)
+         movement=.5, gesture='still', prop=None, partner=None, opening=.4, rounding=0.,
+         spread=.2, seed=.31, beat=.5):
+    return film_motion._pose(actor(motion=motion), 400, partner, prop or PROP, at, film_time,
+                             movement, (speaker, opening, rounding, spread), expression, beat, {},
+                             seed, gesture)
 
 
 def test_motion_channels_map_the_library_onto_renderer_channels():
@@ -76,6 +78,66 @@ def test_body_pose_reads_a_registered_library_clip():
         library.register(original, replace=True)
     baseline = pose(film_time=.5)
     assert changed['offset'] != pytest.approx(baseline['offset'])
+
+
+def arm_length(arm):
+    return ((arm['end'][0]-arm['root'][0])**2+(arm['end'][1]-arm['root'][1])**2)**.5
+
+
+def test_speaking_hand_follows_word_emphasis_instead_of_a_generic_sine():
+    quiet = pose(gesture='explain', opening=.05, spread=.05)
+    stressed = pose(gesture='explain', opening=.95, spread=.6)
+    quiet_arm = min(quiet['arms'], key=arm_length)
+    stressed_arm = min(stressed['arms'], key=arm_length)
+    assert stressed_arm['end'][1] < quiet_arm['end'][1] - 8
+    assert arm_length(stressed_arm) < film_motion.ARM + film_motion.FOREARM - 30
+
+
+def test_no_arm_hangs_passively_at_rest():
+    for gesture in ('still', 'explain', 'nod', 'indicate_prop'):
+        body = pose(gesture=gesture)
+        for arm in body['arms']:
+            # A hanging arm sits near GROUND-164; the rest pose keeps the palm
+            # at waist height with the elbow bent.
+            assert arm['end'][1] <= film_motion.GROUND - film_motion.REST_DROP + 22
+            assert arm_length(arm) < film_motion.ARM + film_motion.FOREARM - 20
+
+
+def test_speaking_and_listening_use_different_hand_gestures():
+    speaking = pose(speaker=1, gesture='explain', partner=700, opening=.9, spread=.5)
+    listening = pose(speaker=2, gesture='explain', partner=700, opening=.9, spread=.5)
+    assert speaking['speaking'] and not listening['speaking']
+    assert listening['reacting'] > 0
+    assert [tuple(arm['end']) for arm in speaking['arms']] != [tuple(arm['end']) for arm in listening['arms']]
+    # While listening the hands acknowledge the partner without swinging free.
+    for arm in listening['arms']:
+        assert abs(arm['end'][0]-400) <= film_motion.REST_SPREAD + 14
+
+
+def test_held_prop_pins_the_grip_hand_while_the_free_arm_gestures():
+    prop = dict(PROP, kind='book', id='PROP:school:arsip', x=520., y=544., radius=47.,
+                owner='CHAR_001', state='held',
+                contact=[dict(actor='CHAR_001', side=1, weight=1.)])
+    held = pose(prop=prop, gesture='explain', opening=.9, spread=.5)
+    grip = next(arm for arm in held['arms'] if arm['side'] == 1)
+    free = next(arm for arm in held['arms'] if arm['side'] == -1)
+    assert grip['attached'] and grip['target'] == pytest.approx(grip['end'])
+    assert grip['end'][1] < prop['y'] - 2  # the object rises with the stressed word
+    assert tuple(free['end']) != tuple(next(arm for arm in pose(gesture='still')['arms']
+                                           if arm['side'] == -1)['end'])
+
+
+def test_gesture_transition_is_smooth_and_deterministic():
+    previous = None
+    for step in range(51):
+        beat = step / 50
+        body = pose(gesture='explain', opening=.9, spread=.5, beat=beat, at=beat*.8)
+        assert body == pose(gesture='explain', opening=.9, spread=.5, beat=beat, at=beat*.8)
+        if previous:
+            for before, after in zip(previous['arms'], body['arms'], strict=True):
+                assert ((after['end'][0]-before['end'][0])**2
+                        + (after['end'][1]-before['end'][1])**2)**.5 < 22
+        previous = body
 
 
 def test_bake_scene_carries_the_library_micro_motion_into_frames():

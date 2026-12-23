@@ -729,7 +729,7 @@ def _extract_quoted_text(value: str, marker_pattern: str) -> str:
 
 def _clean_dialogue_turns(value: object) -> list[DialogueTurn]:
     """Normalize an ordered speaker script without inventing dialogue."""
-    from story_performance import DELIVERIES, REGISTERS, SHOTS, bounded_pause, optional_choice
+    from story_performance import DELIVERIES, GESTURES, REGISTERS, SHOTS, bounded_pause, optional_choice
     if isinstance(value, str):
         try:
             value = json.loads(value)
@@ -755,6 +755,8 @@ def _clean_dialogue_turns(value: object) -> list[DialogueTurn]:
             turn["delivery"] = delivery
         if shot := optional_choice(raw.get("shot"), SHOTS):
             turn["shot"] = shot
+        if gesture := optional_choice(raw.get("gesture"), GESTURES):
+            turn["gesture"] = gesture
         if phrasing := _clean_text(raw.get("spoken_text"), 900):
             turn["spoken_text"] = phrasing
         if (pause := bounded_pause(raw.get("pause_ms"))) is not None:
@@ -2348,7 +2350,7 @@ def expand_story_outline(
         from scripted_story_2d import DIRECTION
         story_direction = DIRECTION + script_correction + "\n"
         turn_schema = ('{"speaker":"NARATOR|nama karakter","gender":"male|female|neutral","text":"...",'
-                       '"register":"neutral","delivery":"natural","pause_ms":0,"shot":"auto"}')
+                       '"register":"neutral","delivery":"natural","pause_ms":0,"shot":"auto","gesture":"still"}')
     horror_direction = ""
     if horror:
         horror_direction = (

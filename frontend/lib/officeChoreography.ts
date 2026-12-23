@@ -1,6 +1,16 @@
 export type OfficePoint = { x: number; z: number; y?: number };
 export type OfficeActivity = "desk" | "walk" | "greet" | "patrol" | "meeting" | "briefing" | "observing" | "notice" | "chat" | "coffee" | "lounge" | "sofa" | "reading" | "write" | "call" | "copy" | "snack" | "cards";
 
+export const OFFICE_AREAS = [
+  { id: "meeting", label: "Ruang rapat", x: -8, z: 1.7 },
+  { id: "creative", label: "Produksi & QC", x: -8, z: -6.1 },
+  { id: "director", label: "Ruang pimpinan", x: .5, z: -5.9 },
+  { id: "media", label: "Distribusi & pemulihan", x: 8, z: -5.9 },
+  { id: "assets", label: "Studio sosial & aset", x: -8, z: -2.2 },
+  { id: "lounge", label: "Lounge", x: .3, z: 5.8 },
+  { id: "pantry", label: "Coffee bar", x: 8.3, z: 5.8 },
+] as const;
+
 // One floor only. Every working spot is in the open front area (z > -1.4),
 // so nobody ever has to cross the glass partition or a wall to do their job.
 export const OFFICE_PEOPLE = [

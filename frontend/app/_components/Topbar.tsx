@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUpRight, ChevronRight, Clock3, Facebook, Film, FolderArchive, LayoutDashboard, Loader2, Menu, Plus, Power, RefreshCw, Scissors, Settings2, X } from "lucide-react";
+import { Activity, ArrowUpRight, Building2, ChevronRight, Clock3, Facebook, Film, FolderArchive, LayoutDashboard, Loader2, Menu, Plus, Power, RefreshCw, Scissors, Settings2, Sparkles, X } from "lucide-react";
 import type { AutoViralScheduleStatus } from "../../types/clip.type";
 import type { StudioView } from "../../lib/workspaceNavigation";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -15,11 +15,12 @@ type TopbarProps = {
 
 const navigation = [
   { key: "overview", href: "/#overview", label: "Ringkasan", icon: LayoutDashboard, group: "Workspace" },
-  { key: "create", href: "/#quick-start-title", label: "Buat video", icon: Plus, group: "Workspace" },
+  { key: "create", href: "/#create", label: "Buat video", icon: Plus, group: "Workspace" },
   { key: "results", href: "/#results", label: "Hasil video", icon: Film, group: "Workspace" },
   { key: "history", href: "/#history", label: "Riwayat produksi", icon: Clock3, group: "Workspace" },
-  { key: "automation", href: "/#automation", label: "Kantor AI", icon: Activity, group: "Kelola" },
+  { key: "automation", href: "/#automation", label: "Jadwal & antrean", icon: Activity, group: "Kelola" },
   { key: "facebook", href: "/#facebook", label: "Facebook Studio", icon: Facebook, group: "Kelola" },
+  { key: "inspiration", href: "/#inspiration", label: "Inspirasi", icon: Sparkles, group: "Kelola" },
   { key: "source-log", href: "/source-history", label: "Arsip sumber", icon: FolderArchive, group: "Kelola" },
   { key: "settings", href: "/#settings", label: "Koneksi platform", icon: Settings2, group: "Kelola" },
 ];
@@ -27,6 +28,7 @@ const navigation = [
 export function Topbar({ isRefreshing = false, onRefresh, activePage = "workspace", activeView = "overview",
   cronSchedule, isTogglingCron = false, onToggleCron }: TopbarProps) {
   const selected = activePage === "source-log" ? "source-log" : activeView;
+  const cronLabel = !cronSchedule ? "Memuat cron" : `Cron ${cronSchedule.enabled ? "aktif" : "dijeda"}`;
   const [menuOpen, setMenuOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -76,9 +78,9 @@ export function Topbar({ isRefreshing = false, onRefresh, activePage = "workspac
       <div className="studioTopbarActions">
         {onToggleCron && selected !== "facebook" ? <button type="button" className={`studioCronToggle${cronSchedule?.enabled ? " isOn" : ""}`}
           onClick={onToggleCron} disabled={isTogglingCron || !cronSchedule}
-          aria-pressed={Boolean(cronSchedule?.enabled)} title={cronSchedule?.message || "Membaca status cron"}>
+          aria-label={cronLabel} aria-pressed={Boolean(cronSchedule?.enabled)} title={cronSchedule?.message || "Membaca status cron"}>
           {isTogglingCron ? <Loader2 size={14} className="spin" /> : <Power size={14} />}
-          <span>{!cronSchedule ? "Memuat cron" : `Cron ${cronSchedule.enabled ? "aktif" : "dijeda"}`}</span>
+          <span>{cronLabel}</span>
         </button> : null}
         {onRefresh ? <button className="studioSync" type="button" onClick={()=>{if(selected==='facebook')window.dispatchEvent(new Event('clipforge:facebook:refresh'));else onRefresh();}} disabled={selected!=='facebook'&&isRefreshing}
           aria-label="Sinkronkan data terbaru" title="Sinkronkan data terbaru">
@@ -98,6 +100,11 @@ export function Topbar({ isRefreshing = false, onRefresh, activePage = "workspac
             <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{selected === key ? <ChevronRight size={14} /> : null}
           </a>)}
         </div>)}
+        <div className="studioNavGroup studioOfficeNav">
+          <a href="/office" className="studioOfficeLink" onClick={() => setMenuOpen(false)}>
+            <Building2 size={18} strokeWidth={1.8} /><span>Kantor AI</span><ArrowUpRight size={14} />
+          </a>
+        </div>
       </nav>
       <div className="studioSidebarFooter">
         <span className="studioWorkspaceAvatar">CF</span><div><strong>ClipForge Studio</strong><span>Ruang kerja video Anda</span></div>

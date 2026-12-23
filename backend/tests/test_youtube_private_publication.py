@@ -67,6 +67,21 @@ def approve(queue, remote, *, previous=False):
     ))
 
 
+def test_recovery_pause_covers_the_entire_jakarta_review_date(setup, monkeypatch):
+    deadline = datetime(2027, 3, 21, tzinfo=publication.ZONE)
+    monkeypatch.setenv("CHANNEL_STRIKE_COUNT", "0")
+    monkeypatch.setenv("YOUTUBE_PUBLIC_PAUSE_UNTIL", deadline.isoformat())
+    monkeypatch.setattr(publication, "utcnow", lambda: deadline - timedelta(seconds=1))
+    assert "Jeda publikasi" in publication.gate_reason()
+    status = publication.channel_safety.guard_status()
+    assert status["public_pause_until"] == "2027-03-21T00:00:00+07:00"
+
+    monkeypatch.setattr(publication, "utcnow", lambda: deadline)
+    assert publication.gate_reason() == ""
+    monkeypatch.setenv("CHANNEL_STRIKE_GUARD", "true")
+    assert "verifikasi Studio" in publication.gate_reason()
+
+
 def test_100_shorts_use_50_distinct_jakarta_dates_and_keep_reserved_slots():
     import itertools
 

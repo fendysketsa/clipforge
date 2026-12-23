@@ -68,7 +68,8 @@ def gate_reason():
     if not enabled():
         return "Publikasi otomatis dijeda."
     pause_value = os.environ.get("YOUTUBE_PUBLIC_PAUSE_UNTIL", "").strip()
-    if pause_value and (parse(pause_value) is None or utcnow() < parse(pause_value)):
+    deadline = channel_safety.public_pause_until()
+    if pause_value and (deadline is None or utcnow() < deadline):
         return "Jeda publikasi YouTube masih berlaku atau waktunya perlu diperiksa."
     return ""
 

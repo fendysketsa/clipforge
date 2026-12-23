@@ -344,7 +344,6 @@ body.studioApp { margin: 0; min-height: 100vh; background: var(--bg); color: var
 .studioApp .archiveSidebar button { color: var(--text-secondary); border-color: transparent; background: none; font-size: 12px; }
 .studioApp .archiveSidebar button.active { color: var(--primary); border-color: var(--border-strong); background: var(--primary-soft); box-shadow: none; }
 .studioApp .archiveSidebar button b { font-family: var(--font-sans); color: var(--success); background: var(--success-soft); }
-.studioApp .archiveYearNode { max-width: 100%; }
 .studioApp .archiveSidebarTitle, .studioApp .archiveYearGroup > h3 { color: var(--text-secondary); font-size: 12px; }
 .studioApp .sourceArchiveToolbar input, .studioApp .sourceArchiveToolbar select { min-height: 39px; padding: 8px; color: var(--text-primary); background: var(--bg-soft); font-size: 12px; border-color: var(--border); }
 .studioApp .sourceArchiveToolbar { padding: 20px; gap: 15px; background: var(--bg-soft); border-color: var(--border); }
@@ -465,6 +464,7 @@ body.studioApp { margin: 0; min-height: 100vh; background: var(--bg); color: var
   .studioApp .archiveSidebar { flex-wrap: wrap; gap: 8px; padding: 12px; }
   .studioApp .archiveSidebarTitle { display: none; }
   .studioApp .archiveTree { flex-basis: 100%; overflow: visible; }
+  .studioApp .archiveYearNode { max-width: 100%; }
   .studioApp .archiveYearNode, .studioApp .archiveYearNode > div { flex-wrap: wrap; min-width: 0; }
   .studioApp .archiveYearNode > div { gap: 4px; padding: 0; }
   .studioApp .archiveYearNode > div button { min-width: 0; padding: 8px; font-size: 12px; }

@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import { StudioOverview } from "./_components/StudioOverview";
 const ConnectionsPanel = dynamic(() => import("./_components/ConnectionsPanel").then(module => module.ConnectionsPanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
-const AIOfficePanel = dynamic(() => import("./_components/AIOfficePanel").then(module => module.AIOfficePanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat Kantor AI…</div> });
 const FacebookWorkspace = dynamic(() => import("./_components/FacebookWorkspace").then(module => module.FacebookWorkspace), { loading: () => <div className="studioPanelLoading" role="status">Memuat Facebook Studio…</div> });
+const InspirationWorkspace = dynamic(() => import("./_components/InspirationWorkspace").then(module => module.InspirationWorkspace), { loading: () => <div className="studioPanelLoading" role="status">Memuat Studio Inspirasi…</div> });
 import { studioViewFromHash, type StudioView } from "../lib/workspaceNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -546,7 +546,7 @@ export default function HomePage() {
         onToggleCron={handleToggleCron}
       />
 
-      {studioView !== "facebook" && studioView !== "automation" ? <StudioPageHeading view={studioView} /> : null}
+      {studioView !== "facebook" ? <StudioPageHeading view={studioView} /> : null}
 
       {studioView === "overview" ? <StudioOverview jobs={jobs} youtube={youtubeUploads} tiktok={tiktokUploads}
         schedule={cronSchedule} ready={overviewReady} dataReady={dataReady} error={dataError}
@@ -554,7 +554,6 @@ export default function HomePage() {
         onCreate={mode => { handleClipModeChange(mode); window.location.hash = "quick-start-title"; }} /> : null}
 
       {studioView === "automation" ? <AutomationWorkspace
-        office={<AIOfficePanel />}
         schedule={cronSchedule}
         receivedAt={cronReceivedAt}
         refreshFailed={cronRefreshFailed}
@@ -563,6 +562,8 @@ export default function HomePage() {
       /> : null}
 
       {studioView === "facebook" ? <FacebookWorkspace /> : null}
+
+      {studioView === "inspiration" ? <InspirationWorkspace /> : null}
 
       {studioView === "settings" ? <ConnectionsPanel
         youtubeEnabled={Boolean(youtubeConfig?.enabled)} tiktokEnabled={Boolean(tiktokConfig?.enabled)}

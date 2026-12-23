@@ -140,25 +140,21 @@ def write_project(plan, cues, length, folder, state, *, local_only=False):
 
 
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def inspect_directed_media(media):
     """Measure encoded picture freezes/black frames and post-mix audio peaks."""
+    from cinematic_media_qc import MOTION_FILTER, directed_media_metrics
+
     result = subprocess.run(
         ['ffmpeg','-hide_banner','-nostats','-v','info','-threads','1','-i',str(media),
-         '-vf','scale=270:480,blackdetect=d=0.025:pix_th=0.08:pic_th=0.98,freezedetect=n=-55dB:d=1.5',
+         '-vf',MOTION_FILTER,
          '-af','volumedetect','-f','null','-'],
         check=True,capture_output=True,text=True,timeout=180,
     )
-    log = result.stderr
-    peaks = re.findall(r'max_volume:\s*(-?[\d.]+)\s*dB', log)
-    peak = float(peaks[-1]) if peaks else None
-    if 'black_start:' in log or 'freeze_start:' in log:
-        raise ValueError('QC menemukan frame gelap atau gambar membeku pada hasil Facebook.')
-    if peak is None or not -30 <= peak <= -.1:
-        raise ValueError('QC menemukan audio terlalu pelan atau mendekati clipping pada hasil Facebook.')
-    return dict(black_intervals=0, frozen_intervals=0, max_audio_dbfs=peak)
+    return directed_media_metrics(result.stderr)
 
 
 def render(plan, cues, length, folder, state, progress, *, local_only=False):

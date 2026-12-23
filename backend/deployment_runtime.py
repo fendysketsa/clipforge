@@ -37,7 +37,8 @@ def source_files(root: Path) -> list[Path]:
     files.extend((root / 'assets' / 'visual-quality').rglob('*'))
     files.append(root / 'models' / 'face_detection_yunet_2023mar.onnx')
     for name in ('package.json', 'package-lock.json', 'render.mjs', 'scene.mjs', 'facebook-scene.mjs',
-                 'education-scene.mjs', 'story-scene.mjs', 'film-stage.mjs', 'film-illustration.mjs'):
+                 'education-scene.mjs', 'story-scene.mjs', 'film-stage.mjs', 'film-illustration.mjs',
+                 'film-body.mjs', 'film-portraits.png', 'film-bodies.png'):
         files.append(root / 'motlab' / name)
     return sorted(path for path in files if path.is_file())
 
@@ -98,8 +99,7 @@ def verify_dependencies() -> None:
     verify_installation()
     from cinematic.audio import verify_local_voice
     verify_local_voice()
-    from scripted_story_2d import verify_story_runtime, verify_voice as verify_story_film_voice
-    verify_story_film_voice()
+    from scripted_story_2d import verify_story_runtime
     verify_story_runtime()
     from cinematic.production import verify_backend, verify_packaged_evidence
     verify_backend()
@@ -328,15 +328,13 @@ def backend_contract(base: str) -> dict:
     if publisher.get('version') != 1 or publisher.get('worker_running') is not True:
         raise RuntimeError('YouTube Private publication worker is not ready')
     rendering = get_json(base + '/api/generation/rendering')
+    from scripted_story_2d import settings as story_film_settings
+
     if (rendering.get('version') != 1 or rendering.get('motlab_version') != '0.3.0'
             or rendering.get('motlab_installed') is not True
             or rendering.get('caption_plane') != 'outside_picture_transitions'
             or rendering.get('motion_policy_version') != 1
-            or rendering.get('story_film') != {'version':4, 'engine':'local_procedural_2d',
-                'ordered_character_dialogue':True, 'measured_phoneme_animation':True,
-                'image_keyframes_required':False, 'renderer':'canvas_2d',
-                'performance_direction':True, 'regional_dialogue_text':True,
-                'simulation_fps':60, 'output_fps':[30,60], 'temporal_scene_qc':True}):
+            or rendering.get('story_film') != story_film_settings()):
         raise RuntimeError('Generated-video Motlab rendering policy is stale')
     image_motion = get_json(base + '/api/image-motion/capabilities')
     if (image_motion.get('version') != 1 or image_motion.get('engine') != 'local_cutout_2d'

@@ -8,6 +8,7 @@ import re
 
 import facebook_motion_library as motion_library
 import facebook_object_interaction as interaction
+import facebook_timeline as scene_tracks
 from local_character_motion import ANIMATION_FPS, ease, walking_pose
 from story_performance import REACTIONS
 try:
@@ -16,7 +17,7 @@ except Exception:  # pragma: no cover
     PropertyMetadata = None
 
 WIDTH, HEIGHT, GROUND = 1600, 900, 742
-TABLE_TOP = 607
+TABLE_TOP = 558
 # Bounds match the authored vector silhouettes, including the carried book's cover.
 PROP_BOUNDS = {
     'none': (0, 0), 'book': (47, 12), 'cards': (47, 12), 'phone': (29, 12),
@@ -24,10 +25,17 @@ PROP_BOUNDS = {
     'sign': (30, 33), 'lamp': (32, 29),
 }
 ACTOR_GAP = 169
-ARM, FOREARM = 78., 79.
+ARM, FOREARM = 66., 66.
 THIGH, SHIN = 82., 81.
-IDENTITY_FIELDS = ('id', 'speaker', 'shirt', 'hair')
+# The palm rests near the waist with a softly bent elbow. A hanging arm would
+# sit at roughly GROUND-164, so this height is the guard against a dead arm.
+REST_DROP = 212
+REST_SPREAD = 46
+IDENTITY_FIELDS = ('id', 'speaker', 'shirt', 'portrait')
 TENSION = {'worried': .86, 'focused': .45, 'curious': .18, 'calm': 0., 'relieved': -.49}
+# A delivery chooses a gesture when the screenplay does not name one. Calm
+# lines keep the small conversational beat instead of a full sweep.
+TURN_GESTURE = {'firm': 'explain', 'tense': 'explain', 'soft': 'explain', 'relieved': 'nod'}
 # Bounded micro-motion sourced from the shared motion library. Each gain maps a
 # library channel onto a channel the 2D renderer already understands, so the
 # performance gains life without touching the talking/lip-sync path.
@@ -256,7 +264,8 @@ def _blink(seed, at):
     return .10+.90*ease(abs(phase-pulse)/.105)
 
 
-def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, beat, memory, seed):
+def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, beat, memory, seed,
+          gesture='still'):
     speaker, opening, rounding, spread = speech
     talking = actor['speaker']==speaker
     hearing = speaker not in (0,actor['speaker'])
@@ -269,48 +278,83 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
     reaction = blend(memory.setdefault('react',0.), float(hearing), .076)
     memory.update(attention=attention,tension=tension,talk=speech_drive,react=reaction)
     breathing = sin(film_time*2.01+seed*2*pi)
-    body = breathing*1.55 + reaction*1.7
+    body = breathing*.9 + reaction*.8
     weight = direction*(reaction*-3.4 + speech_drive*2.6)
     tilt = direction*(reaction*2.0-speech_drive*1.21)+sin(film_time*1.39+seed*13)*.47
-    phase = sin(film_time*5.1+seed*8)
-    # A character alone has no partner to react to. Shift weight and glance at
-    # the current focus while the free hand settles at a different cadence.
-    solo_idle = actor['id']=='PRESENTER'
-    if solo_idle:
-        weight += sin(film_time*2.45+seed*4)*5
-        tilt += sin(film_time*2.02+seed*9)*1.7
+    torso_lean = direction*(speech_drive*4-reaction*2)
+    walking = actor['motion']=='walk' and actor['from_x']!=actor['to_x']
     # Add deterministic micro-motion from the motion library on top of the
     # authored performance. Feet and speech stay untouched.
-    micro = motion_channels(film_time, walking=actor['motion']=='walk' and actor['from_x']!=actor['to_x'],
-                            hearing=hearing)
+    micro = motion_channels(film_time, walking=walking, hearing=hearing)
     weight += micro['weight']
     tilt += micro['tilt']
     body += micro['offset']
-    emphasis = sin(pi*ease(beat))
-    active_hand = next((item['side'] for item in prop['contact'] if item['actor']==actor['id']), None)
-    speech_arm = -active_hand if active_hand else direction or 1
-    arc = speech_drive*emphasis*(.68+abs(tension)*.45)
+    # Gesture clock: prepare, hold and release inside every turn. The hand is
+    # driven by the measured mouth emphasis, so it follows the spoken line
+    # instead of a generic sine wave.
+    beat = max(0., min(1., beat))
+    envelope = interval(beat, .08, .30)*(1-interval(beat, .60, .92))
+    emphasis = min(1., opening*.95 + spread*.65 + rounding*.25)
+    if hearing:
+        accent = envelope*(.45+.55*emphasis)
+        body += 2.2*accent  # a listener nods on the speaker's stressed words
+    else:
+        accent = envelope*(.32+.68*emphasis) if talking else 0.
+    if talking and gesture=='nod':
+        body += 2.8*accent
+    contacts = {item['side']: item for item in prop['contact'] if item['actor']==actor['id']}
+    grip_side = max(contacts, key=lambda side: contacts[side]['weight']) if contacts else None
+    lead_arm = direction or (1 if seed>=.5 else -1)
+    gesture_arm = lead_arm if grip_side!=lead_arm else -lead_arm
+    if gesture_arm in contacts:
+        gesture_arm = None
+    point = None
+    if gesture=='indicate_prop' and prop['kind']!='none':
+        gesture_arm = -grip_side if grip_side else lead_arm
+        point = (prop['x'], prop['y']-28)
+    elif gesture=='indicate_prop' and partner is not None:
+        gesture_arm = lead_arm
+        point = (partner, GROUND+body-224)
+    action = gesture if talking else 'listen'
+    feet = walking_pose(actor['from_x'],actor['to_x'],movement) if walking else [[-25,0],[25,0]]
     arms, legs = [], []
-    for arm in (-1,1):
-        root = (x+arm*48+weight,GROUND+body-250)
-        hand_x = x+arm*(77+phase*2.5)+weight
-        hand_y = GROUND+body-114
-        if arm==speech_arm:
-            hand_x += arm*(23+phase*7.2)*arc
-            hand_y += (-69+phase*13-tension*16)*arc
-            if solo_idle:
-                hand_y += phase*4
-        hand = (hand_x,hand_y)
-        contact = next((item for item in prop['contact'] if item['actor']==actor['id'] and item['side']==arm), None)
+    for arm,(step_x,step_y) in zip((-1,1),feet,strict=True):
+        root = (x+arm*48+weight+torso_lean,GROUND+body-292)
+        # Rest pose: softly bent elbow, palm at waist height. Each character
+        # settles a little differently and a step counterbalances the foot
+        # without ever straightening the arm into a passive dangle.
+        hand_x = x+arm*REST_SPREAD+weight*.5+(seed-.5)*9-(step_x-arm*25)*.26
+        hand_y = GROUND+body-REST_DROP-step_y*.20+(seed-.5)*10
+        if arm==gesture_arm and accent:
+            if action=='explain':
+                hand_x += arm*(16+18*emphasis)*accent
+                hand_y -= (18+20*emphasis)*accent
+            elif action=='indicate_prop' and point is not None:
+                hand_x = blend(hand_x, point[0]-arm*8, accent)
+                hand_y = blend(hand_y, point[1], accent)
+            elif action=='nod':
+                hand_x += arm*4*accent
+                hand_y += 7*accent
+            elif action=='listen':
+                hand_x += direction*7*accent
+                hand_y -= 6*accent
+            else:
+                hand_x += arm*9*accent
+                hand_y -= 11*accent
+        contact = contacts.get(arm)
         touched = contact is not None and contact['weight']>=.999
         radius = -arm*prop['radius']*.80
-        grip = (prop['x']+radius*cos(prop['rotation']),prop['y']+radius*sin(prop['rotation'])-2.)
+        # A held object rises with the stressed word. follow_hand() then snaps
+        # the prop to this end effector, so palm and object move together.
+        lift = ((6. if talking else 2.)*accent*contact['weight']) if contact else 0.
+        grip = (prop['x']+radius*cos(prop['rotation']),
+                prop['y']+radius*sin(prop['rotation'])-2.-lift)
+        hand = (hand_x, hand_y)
         if contact:
             hand = tuple(blend(a,b,contact['weight']) for a,b in zip(hand,grip))
-        elbow, hand = _ik(root,hand,ARM,FOREARM,arm,.977)
+        elbow, hand = _ik(root,hand,ARM,FOREARM,-arm,.99)
         arms.append(dict(side=arm,root=root,joint=elbow,end=hand,attached=touched,
                          target=grip if touched else None))
-    feet = walking_pose(actor['from_x'],actor['to_x'],movement) if actor['motion']=='walk' else [[-25,0],[25,0]]
     for arm,(dx,dy) in zip((-1,1),feet,strict=True):
         # The plant is a world coordinate. IK never moves it to compensate for a hip shift.
         foot = (x+dx,GROUND-12-dy)
@@ -319,48 +363,154 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
         legs.append(dict(side=arm,root=hip,joint=knee,end=foot,planted=dy<=.05))
     return dict(feet=feet, arms=arms, legs=legs, mouth=[opening,rounding,spread] if talking else [0,0,0],
                 speaking=talking, jaw=opening if talking else 0, attention=attention, gaze=direction,
-                blink=_blink(seed,film_time), tension=tension, tilt=tilt, offset=body, weight=weight,
+                blink=_blink(seed,film_time), tension=tension, tilt=tilt, offset=body, weight=weight, torso_lean=torso_lean,
                 anticipation=ease(min(at*3.4,1.)), reacting=reaction, breathing=breathing)
 
 
-def bake_scene(stage, speech, timings, shots, *, index, time_offset=0.):
+def scene_timeline(stage, speech, timings, shots, *, index=1):
+    """Build the editable multi-track timeline for one baked scene.
+
+    The timeline is derived from the same authored stage, measured turns and
+    planned shots the frame solver consumes. Resolving it therefore reproduces
+    the existing performance exactly, while every layer (camera, dialogue,
+    each character, props, environment) stays independently editable in the
+    project manifest.
+    """
+    fps = ANIMATION_FPS
+    duration = max(0., len(speech)/fps)
+    actors = [actor['id'] for actor in stage['actors']]
+    prop = stage['object']
+    objects = [prop['id']] if prop.get('id') else []
+    plan = scene_tracks.create(fps=fps, duration=duration, actors=actors, objects=objects)
+    if duration <= 0:
+        return scene_tracks.validate(plan)
+
+    camera = scene_tracks.add_track(plan, 'camera')
+    for position, shot in enumerate(shots):
+        start = min(duration, max(0., shot['frame']/fps))
+        end = duration if position+1 >= len(shots) else min(duration, shots[position+1]['frame']/fps)
+        if end <= start:
+            continue
+        scene_tracks.add_event(
+            plan, camera['id'], start, end, shot.get('camera') or 'hold',
+            payload=dict(shot_id=position, lead=shot.get('lead'), start_frame=shot['frame'],
+                         end_frame=round(end*fps)))
+
+    dialogue = scene_tracks.add_track(plan, 'dialogue')
+    speakers = {actor['speaker']: actor['id'] for actor in stage['actors']}
+    turns = {}
+    for turn in timings:
+        turns[turn['start']] = turn
+    ordered = sorted(turns.values(), key=lambda turn: turn['start'])
+    if not ordered or ordered[0]['start'] > 0:
+        end = duration if not ordered else min(duration, ordered[0]['start']/fps)
+        if end > 0:
+            scene_tracks.add_event(
+                plan, dialogue['id'], 0, end, 'idle',
+                payload=dict(speaker=None, delivery='natural', gesture='still',
+                             turn_start=0, turn_end=0))
+    for position, turn in enumerate(ordered):
+        start = min(duration, max(0., turn['start']/fps))
+        end = duration if position+1 >= len(ordered) else min(
+            duration, ordered[position+1]['start']/fps)
+        if end <= start:
+            continue
+        delivery = turn['delivery']
+        speaker = speakers.get(turn['speaker'])
+        scene_tracks.add_event(
+            plan, dialogue['id'], start, end, 'speak' if speaker else 'narrate',
+            payload=dict(speaker=speaker, delivery=delivery,
+                         gesture=turn.get('gesture') or TURN_GESTURE.get(delivery, 'still'),
+                         turn_start=turn['start'], turn_end=turn['end']))
+
+    for actor in stage['actors']:
+        row = scene_tracks.add_track(plan, 'character', actor=actor['id'])
+        motion = actor.get('motion') or 'observe'
+        scene_tracks.add_event(
+            plan, row['id'], 0, duration, motion,
+            payload=dict(from_x=actor.get('from_x'), to_x=actor.get('to_x'), motion=motion))
+
+    if prop.get('kind') != 'none' or prop.get('id'):
+        row = scene_tracks.add_track(plan, 'props')
+        partner = stage.get('partner')
+        payload = dict(kind=prop.get('kind'), action=stage.get('action') or '',
+                       hand_side=stage.get('hand_side', 1), lead=stage.get('lead'),
+                       partner=partner['id'] if partner else None)
+        if prop.get('id'):
+            payload['object'] = prop['id']
+        scene_tracks.add_event(plan, row['id'], 0, duration, 'prop', payload=payload)
+
+    environment = scene_tracks.add_track(plan, 'environment')
+    scene_tracks.add_event(
+        plan, environment['id'], 0, duration, stage.get('setting') or 'stage',
+        payload=dict(setting=stage.get('setting'), time_of_day=stage.get('time_of_day')))
+    return scene_tracks.validate(plan)
+
+
+def bake_scene(stage, speech, timings, shots, *, index, time_offset=0., timeline=None):
     actors = stage['actors']
     speakers = {actor['speaker']:actor['id'] for actor in actors}
     memory = {actor['id']:{} for actor in actors}
     seeds = {actor['id']:int.from_bytes(hashlib.blake2s(actor['id'].encode(),digest_size=2).digest(),'little')/65535
              for actor in actors}
-    starts = {shot['frame']:i for i,shot in enumerate(shots)}
-    turns = {turn['start']:turn for turn in timings}
+    plan = timeline if timeline is not None else scene_timeline(stage, speech, timings, shots, index=index)
     shot_index=0
     duration = len(speech)/ANIMATION_FPS
-    delivery, speaker = 'natural', None
+    delivery, speaker, gesture = 'natural', None, 'still'
     turn_end, turn_start = 0, 0
     frames=[]
     for frame_index, row in enumerate(speech):
         at=frame_index/ANIMATION_FPS
-        if turn := turns.get(frame_index):
-            delivery,speaker=turn['delivery'],speakers.get(turn['speaker'])
-            turn_start,turn_end=turn['start'],turn['end']
+        state=scene_tracks.resolve(plan, at)
+        camera=state.get('camera') or {}
+        if camera.get('active'):
+            shot_index=int(camera['state'].get('shot_id', shot_index))
+        turn=state.get('dialogue') or {}
+        if turn.get('active'):
+            values=turn['state']
+            delivery=values.get('delivery') or 'natural'
+            speaker=values.get('speaker')
+            gesture=values.get('gesture') or TURN_GESTURE.get(delivery, 'still')
+            turn_start,turn_end=values.get('turn_start',0),values.get('turn_end',0)
         beat=min(1,(frame_index-turn_start)/max(1,turn_end-turn_start))
-        shot_index=starts.get(frame_index,shot_index)
         shot=shots[shot_index]
         shot_end=shots[shot_index+1]['frame'] if shot_index+1<len(shots) else len(speech)
-        phase=(frame_index-shot['frame'])/max(shot_end-shot['frame']-1,1)
+        shot_start=camera.get('state',{}).get('start_frame',shot['frame']) if camera.get('active') else shot['frame']
+        shot_stop=camera.get('state',{}).get('end_frame',shot_end) if camera.get('active') else shot_end
+        phase=(frame_index-shot_start)/max(shot_stop-shot_start-1,1)
         movement=interval(at, .27, max(.56,min(2.22,duration-.27)))
-        bodies={actor['id']:blend(actor['from_x'],actor['to_x'],movement) for actor in actors}
-        prop=_transfer(stage,bodies,at,duration)
-        draw=[]
+        resolved_actors=[]
         for actor in actors:
+            track_state=state.get(f'character:{actor["id"]}') or {}
+            values=track_state.get('state') if track_state.get('active') else None
+            resolved_actors.append(
+                dict(actor, **{key: values[key] for key in ('from_x','to_x','motion')
+                               if key in values}) if values else actor)
+        bodies={actor['id']:blend(actor['from_x'],actor['to_x'],movement) for actor in resolved_actors}
+        active_stage=stage
+        prop_track=state.get('props') or {}
+        if prop_track.get('active'):
+            values=prop_track['state']
+            active_stage=dict(
+                stage, action=values.get('action', stage.get('action') or ''),
+                hand_side=values.get('hand_side', stage.get('hand_side', 1)),
+                lead=values.get('lead', stage.get('lead')),
+                partner=next((actor for actor in actors if actor['id']==values.get('partner')), None))
+        prop=_transfer(active_stage,bodies,at,duration)
+        draw=[]
+        for actor in resolved_actors:
             identity=actor['id']
             friend=speaker if speaker and speaker!=identity else next((name for name in bodies if name!=identity),None)
             expression=REACTIONS.get(delivery,'curious') if speaker==identity else (
                 'worried' if row[0] and delivery in ('tense','whisper') else 'curious')
             performance=_pose(actor,bodies[identity],bodies.get(friend),prop,at,time_offset+at,movement,
-                              row,expression,beat,memory[identity],seeds[identity])
+                              row,expression,beat,memory[identity],seeds[identity],
+                              gesture if speaker==identity else 'still')
             draw.append(dict(actor,x=bodies[identity],body_pose=performance))
         prop=follow_hand(prop,draw)
-        direction=dict(lead=shot['lead'],speaker=speaker,camera=shot['camera'],move=stage['move'],
-                       shot_progress=phase,shot_id=shot_index)
+        direction=dict(lead=(camera.get('state',{}).get('lead') if camera.get('active') else None) or shot['lead'],
+                       speaker=speaker,camera=(camera.get('action') if camera.get('active') else None) or shot['camera'],
+                       move=stage['move'], shot_progress=phase,shot_id=shot_index)
         frames.append(dict(production_scene=dict(scene_id=f'SCENE_{index:03}',setting=stage['setting'],
              time_of_day=stage['time_of_day'],actors=draw,object=prop,direction_frame=direction)))
     return frames

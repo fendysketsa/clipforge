@@ -83,10 +83,26 @@ def test_master_stream_durations_cannot_hide_under_container_duration(tmp_path, 
         '-c:v', 'libx264', '-threads', '1', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_trc', 'bt709',
         '-color_primaries', 'bt709', '-c:a', 'aac', '-ac', str(channels),
         str(output)], capture_output=True, check=True)
-    result = inspect_master(output, expected_frames=60, size=(256, 144), film_delivery=True)
+    result = inspect_master(output, expected_frames=60, size=(256, 144), film_delivery=True, check_motion=True)
     assert result['passed'] is passed, result
     assert result['decoded_frames'] == 60
     assert result['audio_peak_dbfs'] < 0
+    assert -30 <= result['max_audio_dbfs'] <= -.1
     if not passed:
         assert result['av_difference_seconds'] > 1
         assert result['audio_seconds'] >= seconds  # Narration was never truncated.
+
+
+def test_combined_master_scan_rejects_frozen_video_and_missing_timeline_frames(tmp_path):
+    output = tmp_path / 'frozen.mp4'
+    subprocess.run([
+        'ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=256x144:r=60:d=2',
+        '-f', 'lavfi', '-i', 'sine=sample_rate=48000:duration=2',
+        '-c:v', 'libx264', '-threads', '1', '-c:a', 'aac', '-ac', '2', str(output),
+    ], capture_output=True, check=True)
+    result = inspect_master(output, expected_frames=121, expected_fps=60,
+                            size=(256, 144), check_motion=True)
+    assert result['decoded_frames'] == 120
+    assert not result['passed']
+    assert any('membeku' in issue for issue in result['issues'])
+    assert any('kehilangan frame' in issue for issue in result['issues'])

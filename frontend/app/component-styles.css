@@ -587,7 +587,7 @@ to { transform: translateX(250%); }
 @media (max-width: 700px) {
 .durationGrid { grid-template-columns: 1fr; }
 }
-.sourceArchivePage { display: grid; }
+.sourceArchivePage { display: grid; grid-template-columns: minmax(0, 1fr); }
 .sourceArchiveHero { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 28px; border: 1px solid rgba(94, 234, 212, 0.2); }
 .sourceArchiveHero::after { position: absolute; border: 1px solid rgba(94, 234, 212, 0.08); content: ""; transform: rotate(18deg); }
 .sourceArchiveHeroCopy { position: relative; z-index: 1; display: grid; max-width: 680px; }
@@ -656,13 +656,11 @@ to { transform: translateX(250%); }
 .sourceArchiveCard .sourceLogOutputs { padding-top: 7px; }
 @media (max-width: 1120px) {
 .sourceArchiveHero { align-items: flex-start; flex-direction: column; }
-.archiveCurrentFolder { grid-column: 1 / -1; }
 }
 @media (max-width: 820px) {
 .archiveSidebar { border-right: 0; border-bottom: 1px solid var(--archive-line); }
 .archiveTree { display: flex; overflow-x: auto; }
 .archiveYearNode { min-width: 160px; }
-.archiveCurrentFolder { grid-column: auto; }
 .sourceArchiveToolbar .sourceLogFilters { overflow-x: auto; }
 }
 @media (max-width: 600px) {
@@ -1088,9 +1086,8 @@ to { opacity: 1; transform: translateY(0); }
 .archiveSidebar button b { border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 .archiveTree { display: flex; min-width: 0; flex: 1; gap: 6px; overflow-x: auto; }
 .archiveYearNode { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; }
-.archiveYearNode > button { width: auto; min-width: 76px; }
+.archiveYearNode button { flex: 0 0 auto; width: max-content; }
 .archiveYearNode > div { display: flex; gap: 3px; margin-left: 0; padding-left: 5px; }
-.archiveYearNode > div button { width: auto; min-width: 86px; }
 .archiveContent { display: flex; min-width: 0; flex-direction: column; }
 .sourceArchiveToolbar { grid-template-columns: minmax(150px, 0.25fr) minmax(280px, 1fr) auto; gap: 10px; padding: 11px 13px; background: linear-gradient(90deg, rgba(83, 246, 220, 0.035), transparent 35%),
     rgba(5, 23, 24, 0.92); }
@@ -1100,6 +1097,7 @@ to { opacity: 1; transform: translateY(0); }
 .sourceArchiveToolbar .sourceLogFilters { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 .archiveCurrentFolder strong { color: #dcfaf4; font-size: 9px; }
 .sourceArchiveToolbar .sourceLogSearch { min-height: 38px; border-color: rgba(83, 246, 220, 0.16); border-radius: 7px; background: rgba(0, 9, 11, 0.82); }
+.sourceArchiveToolbar .sourceLogSearch input { flex: 1 1 0; min-width: 0; }
 .sourceArchiveToolbar .sourceLogFilters button { min-height: 34px; border-radius: 6px; font-size: 8px; text-transform: uppercase; }
 .archiveDataBar { display: flex; scroll-margin-top: 78px; min-height: 34px; align-items: center; gap: 14px; padding: 5px 13px; border-bottom: 1px solid rgba(83, 246, 220, 0.09); background: rgba(0, 9, 11, 0.78); color: #587b77; font: 750 7.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.05em; text-transform: uppercase; }
 .archiveQueryStatus,
@@ -1150,12 +1148,12 @@ to { opacity: 1; transform: translateY(0); }
 .sourceArchiveCardMeta span { padding: 3px 6px; border-radius: 5px; font-size: 7px; }
 .sourceArchiveCardActions a,
 .sourceArchiveCardActions button { min-height: 25px; border-radius: 5px; font-size: 7px; }
-.archivePagination { position: relative; display: grid; grid-template-columns: 1fr; align-items: center; gap: 14px; min-height: 52px; margin-top: 0; padding: 7px 170px; border-top: 1px solid rgba(83, 246, 220, 0.1); background: linear-gradient(90deg, rgba(83, 246, 220, 0.035), transparent 30%),
+.archivePagination { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; min-height: 52px; margin-top: 0; padding: var(--space-2) var(--archive-gutter); border-top: 1px solid rgba(83, 246, 220, 0.1); background: linear-gradient(90deg, rgba(83, 246, 220, 0.035), transparent 30%),
     rgba(1, 10, 12, 0.82); color: #587b77; font: 750 8px/1.3 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.03em; text-transform: uppercase; }
-.archivePagination > div:first-child { position: absolute; left: 14px; display: grid; gap: 1px; }
+.archivePagination > div:first-child { display: grid; gap: 1px; }
 .archivePagination > div:first-child strong { color: #b7ded7; font-size: 9px; }
-.archivePagination > span { position: absolute; right: 14px; }
-.archivePaginationButtons { display: flex; align-items: center; justify-content: center; justify-self: center; gap: 2px; padding: 3px; border: 1px solid rgba(83, 246, 220, 0.13); border-radius: 9px; background: rgba(0, 8, 10, 0.72); }
+.archivePagination > span { text-align: right; }
+.archivePaginationButtons { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; justify-self: center; gap: 2px; padding: 3px; border: 1px solid rgba(83, 246, 220, 0.13); border-radius: 9px; background: rgba(0, 8, 10, 0.72); }
 .archivePaginationButtons button { display: grid; width: 30px; height: 30px; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #769b96; cursor: pointer; font: 800 8px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 .archivePaginationButtons button:hover:not(:disabled),
 .archivePaginationButtons button.active { border-color: rgba(83, 246, 220, 0.42); background: rgba(83, 246, 220, 0.11); color: #53f6dc; box-shadow: inset 0 -1px 0 rgba(83, 246, 220, 0.5), 0 0 14px rgba(83, 246, 220, 0.08); }
@@ -1165,15 +1163,17 @@ to { opacity: 1; transform: translateY(0); }
 .sourceArchiveStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sourceArchiveStats article:nth-child(2) { border-right: 0; }
 .sourceArchiveStats article:nth-child(-n + 2) { border-bottom: 1px solid var(--archive-line); }
-.sourceArchiveToolbar { grid-template-columns: 1fr 1fr; }
+.sourceArchiveToolbar { grid-template-columns: auto minmax(0, 1fr); }
+.sourceArchiveToolbar .sourceLogFilters { grid-column: 1 / -1; flex-wrap: wrap; }
+.sourceArchiveCardBody { grid-template-columns: minmax(0, 1fr); }
+.sourceArchiveCardActions { grid-column: 1; justify-content: flex-start; }
 }
 @media (max-width: 820px) {
 .sourceArchiveShell { grid-template-columns: 1fr; }
-.sourceArchiveToolbar { grid-template-columns: 1fr; }
+.sourceArchiveToolbar { grid-template-columns: minmax(0, 1fr); }
 .archiveDataBar { flex-wrap: wrap; }
 .archiveRangeStatus { margin-left: 0; }
 .archivePageSize { margin-left: auto; }
-.archivePagination { grid-template-columns: 1fr; padding-inline: 120px; }
 }
 @media (max-width: 600px) {
 .sourceArchiveHero { padding: 14px; }
@@ -1187,17 +1187,11 @@ to { opacity: 1; transform: translateY(0); }
 .archiveSidebarTitle { min-width: 34px; padding-right: 8px; }
 .archiveSidebarTitle > span { display: none; }
 .archiveSidebar > button { min-width: 112px; }
-.sourceArchiveCardBody { grid-template-columns: 1fr; }
-.sourceArchiveCardTitle,
-.sourceArchiveCardMeta,
-.sourceArchiveCardActions,
-.sourceArchiveCard .sourceLogOutputs { grid-column: 1; }
-.sourceArchiveCardActions { justify-content: flex-start; }
 .archiveRangeStatus { order: 3; width: 100%; }
-.archivePagination { grid-template-columns: 1fr; justify-items: center; padding: 7px; }
+.archivePagination { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .archivePagination > div:first-child,
 .archivePagination > span { display: none; }
-.archivePaginationButtons { max-width: 100%; overflow-x: auto; }
+.archivePaginationButtons { max-width: 100%; }
 }
 .workflowMeter { overflow: visible; isolation: isolate; }
 .workflowBar--running .workflowMeter { box-shadow: 0 0 10px rgba(83, 246, 220, 0.15); }

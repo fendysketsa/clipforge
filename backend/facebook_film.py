@@ -26,6 +26,7 @@ import facebook_storytelling as storytelling
 import facebook_screenplay as screenplay
 import facebook_story_bible as story_bible
 import facebook_story_editor as story_editor
+import facebook_timeline as scene_tracks
 import facebook_dialogue_motion as facial
 import facebook_eye_blink as eyelids
 import facebook_lip_contour as lips
@@ -116,6 +117,7 @@ def capabilities():
                 local_visual_model=visual_quality.MODEL,
                 scene_cache=True, max_scene_repairs=1, aspect_ratios=['9:16', '16:9'],
                 direction_version=direction.VERSION, temporal_qc_version=1,
+                timeline_version=scene_tracks.VERSION, timeline_track_kinds=list(scene_tracks.TRACK_KINDS),
                 sfx_scope='local_synthetic_fabric_sewing_footsteps_environment', audio_mix_version=1)
 
 
@@ -994,6 +996,106 @@ def timeline(plan, length):
     return shots
 
 
+def shot_timeline(shots):
+    """Build the editable multi-track timeline for an ordered shot list.
+
+    Each shot contributes independent camera, dialogue/narration, lighting,
+    sound, transition, character and prop events. The tracks are derived from
+    the already validated storyboard, so resolving them reproduces the shot
+    exactly while an editor can still trim or move one layer alone.
+    """
+    rows = list(shots)
+    duration = rows[-1]['end_frame']/FPS if rows else 0.
+    actors, objects = [], []
+    for shot in rows:
+        for character in shot.get('characters') or []:
+            if isinstance(character, str) and character not in actors:
+                actors.append(character)
+        for key in ('speaker', 'addressee'):
+            value = shot.get(key)
+            if isinstance(value, str) and value and value != screenplay.NARRATOR and value not in actors:
+                actors.append(value)
+        for item in shot.get('objects') or shot.get('object_states') or []:
+            if isinstance(item, dict) and isinstance(item.get('id'), str) and item['id'] not in objects:
+                objects.append(item['id'])
+    plan = scene_tracks.create(fps=FPS, duration=duration, actors=actors, objects=objects)
+    if duration <= 0:
+        return scene_tracks.validate(plan)
+    camera = scene_tracks.add_track(plan, 'camera')
+    opened = {}
+    def ensure(kind, track_id=None, actor=None):
+        key = track_id or kind
+        if key not in opened:
+            opened[key] = scene_tracks.add_track(plan, kind, track_id=track_id, actor=actor)
+        return opened[key]
+    for shot in rows:
+        start, end = shot['start_frame']/FPS, shot['end_frame']/FPS
+        if end <= start:
+            continue
+        lead = shot.get('lead')
+        scene_tracks.add_event(
+            plan, camera['id'], start, end, shot.get('camera') or 'hold',
+            payload=dict(shot_id=shot.get('shot_id'), scene_id=shot.get('scene_id'),
+                         framing=shot.get('framing'), lead=lead if lead in actors else None))
+        speaker = shot.get('speaker')
+        if isinstance(speaker, str) and speaker:
+            kind = 'narration' if speaker == screenplay.NARRATOR else 'dialogue'
+            row = ensure(kind)
+            scene_tracks.add_event(
+                plan, row['id'], start, end, shot.get('delivery') or 'natural',
+                payload=dict(speaker=speaker, addressee=shot.get('addressee'),
+                             scene_place=shot.get('scene_place')))
+        performance = shot.get('performance') if isinstance(shot.get('performance'), dict) else {}
+        lighting = performance.get('lighting') or shot.get('lighting')
+        if isinstance(lighting, str) and lighting:
+            row = ensure('lighting')
+            scene_tracks.add_event(plan, row['id'], start, end, 'light',
+                                   payload=dict(description=lighting))
+        sound = performance.get('sfx') or shot.get('sfx')
+        if sound:
+            row = ensure('sfx')
+            values = sound if isinstance(sound, list) else [sound]
+            effects = [value for value in values if isinstance(value, str) and value]
+            if effects:
+                scene_tracks.add_event(plan, row['id'], start, end, 'sound',
+                                       payload=dict(effects=effects))
+        transition = shot.get('transition')
+        if isinstance(transition, str) and transition:
+            row = ensure('transition')
+            scene_tracks.add_event(plan, row['id'], start, end, transition,
+                                   payload=dict(shot_id=shot.get('shot_id')))
+        for character in shot.get('characters') or []:
+            row = ensure('character', f'character:{character}', character)
+            blocking = next((entry for entry in shot.get('blocking') or []
+                             if isinstance(entry, dict) and entry.get('character') == character), {})
+            scene_tracks.add_event(
+                plan, row['id'], start, end, 'appear',
+                payload=dict(position=blocking.get('position'), angle=shot.get('angle'),
+                             framing=shot.get('framing')))
+        object_ids = [item['id'] for item in (shot.get('objects') or shot.get('object_states') or [])
+                      if isinstance(item, dict) and isinstance(item.get('id'), str)]
+        if object_ids:
+            row = ensure('props')
+            scene_tracks.add_event(plan, row['id'], start, end, 'prop_state',
+                                   payload=dict(objects=object_ids))
+    return scene_tracks.validate(plan)
+
+
+def resolved_shot(shot_tracks, shot):
+    """Read one shot's camera and dialogue state back from the timeline."""
+    midpoint = (shot['start_frame']+shot['end_frame'])/(2*FPS)
+    state = scene_tracks.resolve(shot_tracks, midpoint)
+    camera = state.get('camera') or {}
+    if not camera.get('active') or camera['state'].get('shot_id') != shot.get('shot_id'):
+        raise ValueError('Timeline multi-track tidak sinkron dengan shot film.')
+    result = dict(shot, camera=camera['action'])
+    for kind in ('dialogue', 'narration'):
+        row = state.get(kind) or {}
+        if row.get('active') and row['state'].get('speaker') == shot.get('speaker'):
+            result.update(delivery=row['action'])
+    return result
+
+
 def camera_filter(move, frames, width, height, reframe=None, *, animated=False):
     # A larger working canvas avoids the one-pixel zoompan shimmer. Camera
     # expressions use frame index only; no random motion or per-frame recenter.
@@ -1213,6 +1315,7 @@ def shot_identity_reference(directory, shot, assets, series, masters=None):
 def render_picture(plan, cues, length, folder, progress):
     from deployment_runtime import write_json
     shots = timeline(plan, length)
+    shot_tracks = shot_timeline(shots)
     scenes = {scene['scene_id']: scene for scene in plan['production']['scenes']}
     continuity_records = continuity.sequence(
         shots, [scenes.get(shot['scene_id']) for shot in shots], plan['production'])
@@ -1237,6 +1340,7 @@ def render_picture(plan, cues, length, folder, progress):
             masters={}  # Keep the existing shot/series identity path when the local generator is unavailable.
     assets, paths = [], []
     for index, shot in enumerate(shots):
+        shot = resolved_shot(shot_tracks, shot)
         image = directory/f"{shot['shot_id']}.png"
         video = directory/f"{shot['shot_id']}.mp4"
         receipt = directory/f"{shot['shot_id']}.json"
@@ -1342,6 +1446,7 @@ def render_picture(plan, cues, length, folder, progress):
     write_captions(cues, directory/'captions.ass', width, height)
     stamp = dict(**capabilities(), source_sha256=source, width=width,height=height,fps=FPS,
                  storytelling=plan.get('storytelling'), continuity=continuity_manifest,
+                 timeline=scene_tracks.manifest(shot_tracks),
                  continuity_sha256=hashlib.sha256(json.dumps(
                      continuity_manifest, sort_keys=True, ensure_ascii=False).encode()).hexdigest(),
                  frame_count=round(length*FPS),assets=assets,caption_sha256=sha(directory/'captions.ass'),
@@ -1361,6 +1466,7 @@ def render_picture(plan, cues, length, folder, progress):
     write_json(directory/'manifest.json',stamp)
     write_json(folder/'storyboard.json',dict(**plan['production'],timeline=dict(
         timebase='measured_tts_seconds',fps=FPS,shots=shots,continuity=continuity_manifest,
+        multi_track=scene_tracks.manifest(shot_tracks),
         captions=[dict(start=a,end=b,text=t) for a,b,t in cues])))
     return silent, stamp
 
@@ -1407,6 +1513,8 @@ def verify_evidence(folder, stamp, plan=None):
                 raise ValueError('Bukti kesinambungan shot tidak cocok dengan storyboard.')
     if 'continuity' in stamp:
         continuity.restore(stamp['continuity'])
+    if 'timeline' in stamp:
+        scene_tracks.restore(stamp['timeline'])
     assets = stamp.get('assets',[])
     if layered != any('motion_2d' in asset or 'motion_regions' in asset for asset in assets):
         raise ValueError('Bukti varian gerak film 2D hilang atau tidak konsisten.')
@@ -1561,25 +1669,17 @@ def render(plan, folder, progress):
         *video_crf_encode_args('17','fast',threads=2,tune='animation',extra_args=['-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart']),
         str(media.resolve())],
         cwd=folder/'film_project',check=True,capture_output=True,timeout=300)
-    from facebook_motlab import inspect_directed_media
-    from cinematic_media_qc import inspect_master
-    master_qc=inspect_master(media,expected_frames=stamp['frame_count'],size=(stamp['width'],stamp['height']))
+    from cinematic_media_qc import MOTION_METRICS, inspect_master, probe
+    master_qc=inspect_master(media,expected_frames=stamp['frame_count'],
+                             size=(stamp['width'],stamp['height']),check_motion=True)
     write_json(folder/'master-qc.json', master_qc)
     if not master_qc['passed']:
-        raise ValueError('Master belum sinkron: ' + '; '.join(master_qc['issues']))
-    quality = inspect_directed_media(media)
-    subprocess.run(['ffmpeg','-v','error','-xerror','-threads','1','-i',str(media),'-f','null','-'],
-                   capture_output=True,check=True,timeout=180)
-    probe = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(media)]))
-    decoded = json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-count_frames',
-        '-show_entries','stream=width,height,avg_frame_rate,nb_read_frames','-of','json',str(media)],timeout=180))['streams'][0]
-    if (int(decoded.get('nb_read_frames',0)) != stamp['frame_count']
-            or (decoded.get('width'),decoded.get('height')) != (stamp['width'],stamp['height'])
-            or decoded.get('avg_frame_rate') != '30/1'):
-        raise ValueError('Decode film tidak cocok dengan jumlah frame, ukuran atau FPS timeline.')
-    quality['decoded_frames'] = int(decoded['nb_read_frames'])
-    if vertical and strategy.media_issues(probe,storytelling_plan=plan):
-        raise ValueError('; '.join(strategy.media_issues(probe,storytelling_plan=plan)))
+        raise ValueError('QC master gagal: ' + '; '.join(master_qc['issues']))
+    quality = {key: master_qc[key] for key in (*MOTION_METRICS, 'decoded_frames')}
+    media_info = probe(media)
+    issues = strategy.media_issues(media_info, storytelling_plan=plan) if vertical else []
+    if issues:
+        raise ValueError('; '.join(issues))
     save_series_references(folder,plan.get('editorial') or {},stamp)
     thumbnail = media.with_name(media.stem+'_thumb.jpg')
     subprocess.run(['ffmpeg','-v','error','-y','-ss','1','-i',str(media),'-frames:v','1',str(thumbnail)],check=True,capture_output=True)
@@ -1591,7 +1691,7 @@ def render(plan, folder, progress):
             master_timeline=master_qc,
             decoded_motion=quality,frame_timestamps_seconds=[s['start']+.5 for s in plan['stages']]),
         render_source_sha256=sha(folder/'source-plan.json'),media_sha256=sha(media),
-        output_duration_seconds=float(probe['format']['duration']),
+        output_duration_seconds=float(media_info['format']['duration']),
         source_provenance=dict(kind='authored_cinematic_illustrations',original_script_and_visuals=True,
             third_party_video=False,music=bool(audio_mix and audio_mix['original_music']),neural_narration=True),
         audio_mix=audio_mix,

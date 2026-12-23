@@ -138,6 +138,15 @@ def guard_expired(now: datetime | None = None) -> bool:
     return (now or _now()) >= expires
 
 
+def public_pause_until() -> datetime | None:
+    raw = os.environ.get("YOUTUBE_PUBLIC_PAUSE_UNTIL", "").strip()
+    try:
+        deadline = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    return deadline if deadline.tzinfo is not None else None
+
+
 def strike_guard_active(now: datetime | None = None) -> bool:
     """The date is an estimate. Only the verified operator decision clears the guard."""
     return strike_guard_configured()
@@ -238,6 +247,7 @@ def guard_status(now: datetime | None = None) -> dict[str, Any]:
         state = "active"
     hold = upload_hold()
     paused = bool(hold.get("paused"))
+    public_deadline = public_pause_until()
     if active:
         risk = "guarded"
     elif paused:
@@ -261,6 +271,7 @@ def guard_status(now: datetime | None = None) -> dict[str, Any]:
         "strike_date": strike_date(),
         "claimant": strike_claimant(),
         "expires_at": expires.isoformat() if expires else None,
+        "public_pause_until": public_deadline.isoformat() if public_deadline else None,
         "days_remaining": days_remaining(moment),
         "block_terms": list(guard_block_terms()),
         "enforced_visibility": "private" if active and strike_guard_private_first() else "configured",

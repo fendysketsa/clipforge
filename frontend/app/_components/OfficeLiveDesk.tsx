@@ -1,6 +1,6 @@
 "use client";
 import { Activity, AlertTriangle, Radio } from "lucide-react";
-import { officeActivityStatus, officeAgentWork, officeRepairAction, officeTaskLabel, officeTime, officeWorkLabel, type AIOfficeSnapshot } from "../../lib/aiOffice";
+import { officeActivityStatus, officeAgentWork, officeRepairAction, officeTaskLabel, officeWorkLabel, type AIOfficeSnapshot } from "../../lib/aiOffice";
 
 /** A live, data-only snapshot of each department's current worker task. */
 export function OfficeLiveDesk({ snapshot, now, refreshFailed, selected, onSelect }: {
@@ -14,8 +14,7 @@ export function OfficeLiveDesk({ snapshot, now, refreshFailed, selected, onSelec
     : blocker ? `${blocker.department}: ${officeRepairAction[blocker.action] || blocker.title}` : "";
   return <section className="officeLiveDesk" aria-labelledby="office-live-title">
     <header className="officeLiveHead">
-      <div className="officeLiveTitle"><Activity size={14} /><h3 id="office-live-title">Papan kerja langsung</h3></div>
-      <span className="officeLiveClock">{status.fresh ? `Diperbarui ${officeTime(status.observedAt)}` : "Menunggu data worker"}</span>
+      <div className="officeLiveTitle"><Activity size={17} /><h2 id="office-live-title">Papan kerja</h2></div>
     </header>
     <div className="officeLiveGrid">
       {snapshot.departments.map(department => {
@@ -30,12 +29,12 @@ export function OfficeLiveDesk({ snapshot, now, refreshFailed, selected, onSelec
           onClick={() => onSelect(selected === department.id ? "all" : department.id)}>
           <span className="officeLiveCardTop"><strong>{department.name}</strong><i>{officeWorkLabel[work.state]}</i></span>
           <span className="officeLiveStage">{primary?.stage || work.detail}</span>
-          <span className="officeLiveWork">{primary?.title || "Tidak ada pekerjaan aktif"}</span>
-          <span className="officeLiveMeter" data-kind={progress != null ? "running" : work.state}><i style={progress != null ? { width: `${progress}%` } : undefined} /></span>
-          <span className="officeLiveMeta">
+          {primary ? <span className="officeLiveWork">{primary.title}</span> : null}
+          {progress != null ? <span className="officeLiveMeter"><i style={{ width: `${progress}%` }} /></span> : null}
+          {work.running_count || work.queued_count || work.blocked_count ? <span className="officeLiveMeta">
             <em>{work.running_count} jalan</em><em>{work.queued_count} antre</em><em>{work.blocked_count} tertahan</em>
             {progress != null ? <b>{progress}%</b> : null}
-          </span>
+          </span> : null}
         </button>;
       })}
     </div>

@@ -24,10 +24,15 @@ SHOUT_STRENGTH = {'shout_open': 1.75, 'shout_wide': 2.2, 'shout_round': 1.65}
 APERTURE_SCALES = (1., .84)
 
 
-async def save_word_speech(text, voice, rate, audio, subtitle, delivery='neutral'):
+async def save_word_speech(text, voice, rate, audio, subtitle, delivery='neutral', *,
+                           pitch=None, volume=None):
     import edge_tts
 
     prosody = dict(pitch='+12Hz', volume='+15%') if delivery=='shout' else {}
+    if pitch is not None:
+        prosody['pitch'] = pitch
+    if volume is not None:
+        prosody['volume'] = volume
     talk=edge_tts.Communicate(text,voice,rate=rate,boundary='WordBoundary',**prosody)
     cues=edge_tts.SubMaker()
     with Path(audio).open('wb') as stream:

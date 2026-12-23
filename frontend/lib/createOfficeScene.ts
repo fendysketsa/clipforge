@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { OFFICE_PEOPLE, directorState, officeAvoidStep, officeDestination, officeMotionFromWork, officePath, officeStep, patrolIndex, type OfficePoint, type OfficeActivity, type OfficeWorkCue } from "./officeChoreography";
+import { OFFICE_AREAS, OFFICE_PEOPLE, directorState, officeAvoidStep, officeDestination, officeMotionFromWork, officePath, officeStep, patrolIndex, type OfficePoint, type OfficeActivity, type OfficeWorkCue } from "./officeChoreography";
 
 export class OfficeWebGLUnavailable extends Error {
   constructor(cause: unknown) {
@@ -9,14 +9,6 @@ export class OfficeWebGLUnavailable extends Error {
 }
 
 export type OfficeProjection = { id: string; x: number; y: number; worldX?: number; worldZ?: number; activity: OfficeActivity; chatWith?: string };
-export const OFFICE_AREAS = [
-  { id: "meeting", label: "Ruang rapat", x: -8, z: 1.7, y: 0 },
-  { id: "creative", label: "Produksi & QC", x: 0, z: -5.9, y: 0 },
-  { id: "media", label: "Distribusi & pemulihan", x: 8, z: -5.9, y: 0 },
-  { id: "assets", label: "Studio sosial & aset", x: -7.5, z: 5.8, y: 0 },
-  { id: "lounge", label: "Lounge", x: 0, z: 5.8, y: 0 },
-  { id: "pantry", label: "Coffee bar", x: 7.5, z: 5.8, y: 0 },
-];
 
 function buildRenderer() {
   // Some integrated/remote browsers cannot create a full-quality WebGL2
@@ -175,11 +167,11 @@ export function createOfficeScene(host: HTMLElement,
   // Distinct floor zones give each department its own room identity. They are
   // thin inlays on the slab: no new obstacle on any walking route.
   box(-8.05, .082, -4.25, 7.4, .02, 5.2, "#3c6a61");
-  box(-8.05, .094, -4.25, 7.1, .008, 4.9, "#47796f");
+  box(-8.05, .094, -4.25, 7.1, .008, 4.9, "#398577");
   box(.5, .082, -4.5, 4.6, .02, 4.8, "#756349");
-  box(.5, .094, -4.5, 4.3, .008, 4.5, "#8a7452");
+  box(.5, .094, -4.5, 4.3, .008, 4.5, "#b78d4e");
   box(8.1, .082, -4.25, 7.4, .02, 5.2, "#36586e");
-  box(8.1, .094, -4.25, 7.1, .008, 4.9, "#426a82");
+  box(8.1, .094, -4.25, 7.1, .008, 4.9, "#477ea5");
   box(0, 1.55, -7, 24.3, 3.1, .18, "#f0ecdf");
   // Left wall has a real opening at z=-1.6 so the staircase has an exit.
   box(-12, 1.55, -4.65, .18, 3.1, 4.7, "#e2ded0");
@@ -238,7 +230,7 @@ export function createOfficeScene(host: HTMLElement,
   signMaterials.push(board("DISTRIBUSI", 7.8, 2.62, -1.32, 2.4, "#234055", "#ecf4ff"));
   // Meeting room: a clearly marked open area in front-left of the ground floor.
   box(-8, .09, 2, 9, .1, 6, "#d8b98d");
-  box(-8, .16, 2, 8.4, .06, 5.4, "#8daba1");
+  box(-8, .16, 2, 8.4, .06, 5.4, "#9b8aae");
   box(-8, 1.12, 2, 5, .18, 3, "#c88754");
   box(-8, .62, 2, 3.6, .9, 2, "#7a8f84");
   box(-8, 1.23, 2, 4.2, .04, 2.2, "#f0d9b8");
@@ -257,8 +249,8 @@ export function createOfficeScene(host: HTMLElement,
   for (let i = 0; i < 6; i++) box(-11.79, 1.9 + (i % 2) * .5, .8 + Math.floor(i / 2) * .8, .03, .32, .45, ["#eacb79", "#91b6a2", "#d4a18f"][i % 3]);
   // The meeting room is now a defined zone with its own feature wall and light.
   box(-11.72, 2.1, 1.9, .05, 1.8, 3.2, "#2d5a4e");
-  box(-8, .105, .15, 8.2, .02, .08, "#79b6a5");
-  box(-8, .105, 3.85, 8.2, .02, .08, "#79b6a5");
+  box(-8, .105, .15, 8.2, .02, .08, "#b7a2cd");
+  box(-8, .105, 3.85, 8.2, .02, .08, "#b7a2cd");
   pendant(-8, 2, .3);
   signMaterials.push(board("RUANG RAPAT", -8, 3.15, 1.9, 4.6, "#2d5a4e", "#ffeccb"));
   signMaterials.push(board("RYUUNDY / RUANG PIMPINAN", 0.4, 2.95, -6.75, 6, "#4a3f2f", "#ffe6ad"));
@@ -320,7 +312,7 @@ export function createOfficeScene(host: HTMLElement,
   cylinder(-3.2, 1.2, 3.9, .14, 1.7, "#897456");
   for (let i = 0; i < 7; i++) sphere(-3.2 + Math.sin(i * 2.4) * .52, 2.15 + (i % 3) * .25, 3.9 + Math.cos(i * 2.4) * .45, .68, i % 2 ? "#799568" : "#8da577");
   // Coffee bar, slatted oak backing, espresso machine and stools.
-  box(8.3, .55, 5.65, 5, 1.1, 1.15, "#bc9870");
+  box(8.3, .55, 5.65, 5, 1.1, 1.15, "#bd795d");
   box(8.3, 1.17, 5.65, 5.2, .15, 1.35, "#efdfc0");
   for (let i = 0; i < 20; i++) box(5.9 + i * .25, .55, 6.24, .08, 1.1, .04, "#96734f");
   box(7, 1.57, 5.65, .85, .7, .65, "#3e4c47"); box(7, 1.6, 5.99, .63, .38, .03, "#a2b0a6");
@@ -664,7 +656,7 @@ export function createOfficeScene(host: HTMLElement,
       }
     }
     renderer.render(scene, camera);
-    project(projections, OFFICE_AREAS.map(area => ({ id: area.id, ...point(area.x, .25 + area.y, area.z), activity: "desk" })));
+    project(projections, OFFICE_AREAS.map(area => ({ id: area.id, ...point(area.x, .25, area.z), activity: "desk" })));
   }
   let dragging = false, dragX = 0, dragY = 0;
   const canvas = renderer.domElement;

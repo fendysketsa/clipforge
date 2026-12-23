@@ -15,7 +15,7 @@ export function StudioPageHeading({ view }: StudioPageHeadingProps) {
         <p>{description}</p>
       </div>
       {view !== "create" ? (
-        <a className="studioNewVideo" href="/#quick-start-title">
+        <a className="studioNewVideo" href="/#create">
           <Clapperboard size={16} /> Buat video <ArrowRight size={15} />
         </a>
       ) : null}

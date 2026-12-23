@@ -16,6 +16,9 @@ import subprocess
 
 VERSION = 1
 FPS = 30
+MOTION_FILTER = 'scale=270:480,blackdetect=d=0.025:pix_th=0.08:pic_th=0.98,freezedetect=n=-55dB:d=1.5'
+PEAK_FILTER = 'astats=measure_perchannel=none:measure_overall=Peak_level'
+MOTION_METRICS = ('black_intervals', 'frozen_intervals', 'max_audio_dbfs')
 
 
 def digest(path):
@@ -178,7 +181,18 @@ def verify_shot(path, report):
         raise ValueError('Bukti QC temporal berubah atau belum lolos.')
 
 
-def inspect_master(path, *, expected_frames, size=(1080, 1920), expected_fps=FPS, film_delivery=False):
+def directed_media_metrics(log):
+    peaks = re.findall(r'max_volume:\s*(-?[\d.]+)\s*dB', log)
+    peak = float(peaks[-1]) if peaks else None
+    if 'black_start:' in log or 'freeze_start:' in log:
+        raise ValueError('QC menemukan frame gelap atau gambar membeku pada hasil render.')
+    if peak is None or not -30 <= peak <= -.1:
+        raise ValueError('QC menemukan audio terlalu pelan atau mendekati clipping pada hasil render.')
+    return dict(black_intervals=0, frozen_intervals=0, max_audio_dbfs=peak)
+
+
+def inspect_master(path, *, expected_frames, size=(1080, 1920), expected_fps=FPS,
+                   film_delivery=False, check_motion=False):
     """Check real stream durations, not container duration or an encoder exit code."""
     info = probe(path)
     video = next((s for s in info['streams'] if s['codec_type'] == 'video'), None)
@@ -189,12 +203,6 @@ def inspect_master(path, *, expected_frames, size=(1080, 1920), expected_fps=FPS
     if ((video['width'], video['height']) != size or video['codec_name'] != 'h264'
             or Fraction(video['avg_frame_rate']) != expected_fps or Fraction(video['r_frame_rate']) != expected_fps):
         issues.append('Format video master tidak sesuai target.')
-    decoded = json.loads(subprocess.check_output([
-        'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames',
-        '-show_entries', 'stream=nb_read_frames', '-of', 'json', str(path)
-    ], timeout=300))['streams'][0]
-    if int(decoded.get('nb_read_frames', 0)) != expected_frames:
-        issues.append('Master kehilangan frame timeline.')
     visual_seconds, audio_seconds = _duration(video), _duration(audio)
     if abs(visual_seconds - expected_frames/expected_fps) > .001:
         issues.append('Durasi video berbeda dari timeline.')
@@ -204,22 +212,39 @@ def inspect_master(path, *, expected_frames, size=(1080, 1920), expected_fps=FPS
         issues.append('Durasi atau titik mulai audio dan visual tidak sinkron.')
     if int(audio.get('sample_rate', 0)) != 48000 or audio.get('channels') != 2:
         issues.append('Master audio harus 48 kHz stereo.')
-    subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-threads', '1', '-i', str(path),
-                    '-f', 'null', '-'], capture_output=True, check=True, timeout=300)
+    # Passthrough counts decoded frames without CFR inserting or dropping any.
+    # Run picture, audio and decode checks on the same decoded streams.
+    audio_filters = [PEAK_FILTER] if film_delivery else []
+    if check_motion:
+        audio_filters.append('volumedetect')
+    scan = subprocess.run([
+        'ffmpeg', '-hide_banner', '-nostats', '-v', 'info' if audio_filters else 'error',
+        '-xerror', '-threads', '1', '-filter_threads', '1', '-i', str(path),
+        '-map', f"0:{video['index']}", '-map', f"0:{audio['index']}",
+        *(['-vf', MOTION_FILTER] if check_motion else []),
+        *(['-af', ','.join(audio_filters)] if audio_filters else []),
+        '-fps_mode', 'passthrough', '-progress', 'pipe:1', '-f', 'null', '-',
+    ], capture_output=True, text=True, check=True, timeout=300)
+    counts = re.findall(r'^frame=\s*(\d+)$', scan.stdout, re.M)
+    decoded_frames = int(counts[-1]) if counts and scan.stdout.rstrip().endswith('progress=end') else 0
+    if decoded_frames != expected_frames:
+        issues.append('Master kehilangan frame timeline.')
     delivery = {}
     if film_delivery:
         if video.get('pix_fmt') != 'yuv420p' or any(video.get(field) != 'bt709' for field in (
                 'color_space', 'color_transfer', 'color_primaries')) or audio.get('codec_name') != 'aac':
             issues.append('Master film harus memakai YUV420P BT.709 dan audio AAC.')
-        stats = subprocess.run(['ffmpeg', '-v', 'info', '-xerror', '-i', str(path), '-map', '0:a:0',
-                                '-af', 'astats=measure_perchannel=none:measure_overall=Peak_level', '-f', 'null', '-'],
-                               capture_output=True, text=True, check=True, timeout=300)
-        peak = re.search(r'Peak level dB:\s*(-?inf|[+-]?\d+(?:\.\d+)?)', stats.stderr)
+        peak = re.search(r'Peak level dB:\s*(-?inf|[+-]?\d+(?:\.\d+)?)', scan.stderr)
         if peak is None or float(peak[1]) >= 0:
             issues.append('Puncak audio tidak terukur atau mencapai clipping.')
         delivery['audio_peak_dbfs'] = float(peak[1]) if peak and math.isfinite(float(peak[1])) else None
+    if check_motion:
+        try:
+            delivery.update(directed_media_metrics(scan.stderr))
+        except ValueError as exc:
+            issues.append(str(exc))
     return dict(version=VERSION, policy_sha256=digest(__file__), media_sha256=digest(path),
-                passed=not issues, issues=issues, decoded_frames=int(decoded.get('nb_read_frames', 0)),
+                passed=not issues, issues=issues, decoded_frames=decoded_frames,
                 video_seconds=visual_seconds, audio_seconds=audio_seconds,
                 av_difference_seconds=round(abs(audio_seconds-visual_seconds), 6),
                 audio_sample_rate=int(audio.get('sample_rate', 0)), audio_channels=audio.get('channels'),

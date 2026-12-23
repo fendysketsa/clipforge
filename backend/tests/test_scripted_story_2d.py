@@ -3,11 +3,13 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 import numpy as np
 
 from llm import AIConfig
+import film_motion
 from film_motion import inspect_world
 from scripted_story_2d import ANIMATION_FPS, FPS, prepare_script, scene_frames, scene_script, stage_scene, synthesize_scene
 
@@ -71,7 +73,11 @@ def test_pronunciation_and_pause_use_the_measured_voice_clock():
 
         def speak(self, text, speaker, *, profile, delivery):
             self.calls.append((text, delivery))
-            return np.full(self.sample_rate, .08), [(0, 'a'), (.3, 'i'), (.5, 'u')]
+            words = text.split()
+            return np.full(self.sample_rate, .08), [
+                SimpleNamespace(text=word, start=index/len(words), end=(index+1)/len(words))
+                for index, word in enumerate(words)
+            ]
 
     turns = [
         dict(turn('Rani', 'Lho, bukune di sini?', 'female'), spoken_text='Lo, buku ne di sini?',
@@ -86,6 +92,44 @@ def test_pronunciation_and_pause_use_the_measured_voice_clock():
     end, following = timeline[0]['end'], timeline[1]['start']
     assert following-end == round(.4*ANIMATION_FPS)
     assert all(row[0] == 0 for row in speech[end:following])
+
+
+def test_neural_film_speech_reuses_exact_voice_and_timing(tmp_path, monkeypatch):
+    import facebook_dialogue_motion
+    import film_neural_voice
+
+    requests = []
+
+    async def save(text, voice, rate, audio, timings, **prosody):
+        requests.append((voice, rate, prosody))
+        audio.write_bytes(b'decoded by test stub')
+        timings.write_text(f'1\n00:00:00,100 --> 00:00:00,900\n{text}\n')
+
+    monkeypatch.setattr(facebook_dialogue_motion, 'save_word_speech', save)
+    monkeypatch.setattr(film_neural_voice.subprocess, 'check_output',
+                        lambda *_args, **_kwargs: np.full(48000, .08, dtype='<f4').tobytes())
+    renderer = film_neural_voice.NeuralFilmSpeech(tmp_path)
+    profile = ('id-ID-GadisNeural', 0, 1)
+    pcm, words = renderer.speak('Bima.', 1, profile=profile)
+    cached_pcm, cached_words = renderer.speak('Bima.', 1, profile=profile)
+    assert len(requests) == 1
+    assert np.array_equal(cached_pcm, pcm)
+    assert cached_words == words
+    renderer.speak('Bima.', 1, profile=profile, delivery='soft')
+    assert len(requests) == 2
+
+
+def test_neural_film_speech_refuses_missing_voice_instead_of_falling_back(tmp_path, monkeypatch):
+    import facebook_dialogue_motion
+    from film_neural_voice import NeuralFilmSpeech
+
+    async def unavailable(*_args, **_kwargs):
+        raise ConnectionError('synthetic outage')
+
+    monkeypatch.setattr(facebook_dialogue_motion, 'save_word_speech', unavailable)
+    with pytest.raises(RuntimeError, match='Suara neural .* belum tersedia'):
+        NeuralFilmSpeech(tmp_path).speak('Bima.', 1)
+    assert not list((tmp_path/'neural-speech').glob('*.npz'))
 
 
 @pytest.mark.skipif(not find_library('espeak-ng'), reason='Installed in the backend image')
@@ -125,6 +169,29 @@ def test_default_horror_preview_uses_the_same_2d_renderer_without_image_generati
     assert preview.animation_mode == 'local_procedural_2d_horror'
     assert preview.image_provider.ready and preview.image_provider.model == 'canvas_2d'
     assert preview.story_aspect_ratio == '16:9'
+
+
+def test_scene_gestures_avoid_dead_arms_and_differ_between_talking_and_listening():
+    turns = [turn('Rani', 'Lihat buku ini.', 'female'), turn('Bima', 'Aku mendengarkan.', 'male')]
+    _, cast = scene_script([dict(dialogue_turns=turns)], factual=False)
+    section = dict(title='Buku', visual='Rani dan Bima di kelas.',
+                   property_direction='prop=book; prop_id=arsip;',
+                   director_direction='set=school; time=day;')
+    staging = stage_scene(section, turns, cast, None)
+    sample = [[1, .7, 0, .4]]*60 + [[2, .6, 0, .3]]*60 + [[0, 0, 0, 0]]*20
+    timings = [dict(start=0, end=60, speaker=1, delivery='firm', shot='auto'),
+               dict(start=60, end=120, speaker=2, delivery='soft', shot='auto')]
+    frames = scene_frames(staging, sample, timings, index=1)
+    assert frames == scene_frames(staging, sample, timings, index=1)
+    for frame in frames:
+        for draw in frame['production_scene']['actors']:
+            for arm in draw['body_pose']['arms']:
+                assert arm['end'][1] <= film_motion.GROUND - film_motion.REST_DROP + 22
+    speaking = frames[20]['production_scene']['actors'][0]['body_pose']
+    listening = frames[80]['production_scene']['actors'][0]['body_pose']
+    assert speaking['speaking'] and not listening['speaking']
+    assert [tuple(arm['end']) for arm in speaking['arms']] != [
+        tuple(arm['end']) for arm in listening['arms']]
 
 
 def test_object_contact_and_identity_survive_pickup_handoff_and_release():

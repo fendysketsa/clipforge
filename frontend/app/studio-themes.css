@@ -83,6 +83,7 @@
   --tracking-label: .16em;
 }
 
+:root[data-theme=light] { color-scheme: light; }
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f5f5f1;

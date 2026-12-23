@@ -1,0 +1,449 @@
+"""Checkpointed orchestration for Studio Inspirasi projects.
+
+Each stage writes an atomic checkpoint. A failed or interrupted run resumes at
+the first unfinished stage, and a stage can be reset and retried without losing
+earlier work. Cron admission is bounded: one project per tick, a daily target,
+and no stacking of missed slots.
+"""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import threading
+from typing import Any, Callable
+import uuid
+
+VERSION = 1
+STAGES = ("ingest", "dissect", "treatment", "script", "originality", "accuracy")
+STAGE_LABELS = {
+    "ingest": "Baca sumber",
+    "dissect": "Bedah cerita",
+    "treatment": "Treatment orisinal",
+    "script": "Naskah baru",
+    "originality": "Pemeriksaan orisinalitas",
+    "accuracy": "Gate akurasi keagamaan",
+}
+PROJECT_ID = re.compile(r"[a-f0-9]{32}")
+TERMINAL_STATUSES = {"completed", "blocked", "failed", "cancelled"}
+
+
+class StudioError(RuntimeError):
+    """Base error for the inspiration studio."""
+
+
+class ProjectNotFound(StudioError):
+    pass
+
+
+class StageError(StudioError):
+    pass
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name, "").strip().casefold()
+    if not raw:
+        return default
+    return raw in {"1", "true", "yes", "on"}
+
+
+def _env_int(name: str, default: int, *, minimum: int = 0, maximum: int | None = None) -> int:
+    try:
+        value = int(os.environ.get(name, "").strip())
+    except ValueError:
+        return default
+    value = max(minimum, value)
+    return min(value, maximum) if maximum is not None else value
+
+
+def _env_float(name: str, default: float, *, minimum: float = 0.0) -> float:
+    try:
+        value = float(os.environ.get(name, "").strip())
+    except ValueError:
+        return default
+    return max(minimum, value)
+
+
+def settings() -> dict[str, Any]:
+    return {
+        "enabled": _env_bool("INSPIRATION_ENABLED"),
+        "cron_enabled": _env_bool("INSPIRATION_CRON_ENABLED"),
+        "daily_target": _env_int("INSPIRATION_DAILY_TARGET", 1, minimum=0, maximum=24),
+        "cron_hour": _env_int("INSPIRATION_CRON_HOUR", 8, minimum=0, maximum=23),
+        "max_seconds": _env_int("INSPIRATION_MAX_SECONDS", 300, minimum=15, maximum=3600),
+        "similarity_max": _env_float("INSPIRATION_SIMILARITY_MAX", 0.18),
+        "require_human_review": _env_bool("INSPIRATION_REQUIRE_HUMAN_REVIEW", True),
+        "islamic_review_strict": _env_bool("INSPIRATION_ISLAMIC_REVIEW_STRICT", True),
+    }
+
+
+def data_root() -> Path:
+    configured = os.environ.get("INSPIRATION_DATA_DIR", "").strip()
+    return Path(configured) if configured else Path(__file__).resolve().parent / "data" / "inspiration"
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class ProjectStore:
+    """Durable project records and per-stage checkpoints."""
+
+    def __init__(self, root: Path | str) -> None:
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+        self._thread_lock = threading.RLock()
+
+    @contextmanager
+    def _locked(self):
+        with self._thread_lock:
+            with (self.root / ".lock").open("a") as handle:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+    def _project_dir(self, project_id: str) -> Path:
+        if not PROJECT_ID.fullmatch(str(project_id or "")):
+            raise ProjectNotFound("Project inspirasi tidak ditemukan.")
+        return self.root / "projects" / project_id
+
+    def _read(self, path: Path, default: Any = None) -> Any:
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return default
+        except (OSError, ValueError) as exc:
+            raise StudioError(f"Data project inspirasi tidak terbaca: {path.name}") from exc
+
+    def _write(self, path: Path, payload: Any) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(path.suffix + ".tmp")
+        temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        temporary.replace(path)
+
+    def create(self, source_url: str, options: dict[str, Any], *, status: str = "draft") -> dict[str, Any]:
+        with self._locked():
+            project_id = uuid.uuid4().hex
+            now = _now()
+            project = {
+                "version": VERSION,
+                "id": project_id,
+                "source_url": source_url,
+                "options": options,
+                "status": status,
+                "created_at": now,
+                "updated_at": now,
+                "stages": {
+                    stage: {
+                        "status": "pending",
+                        "attempts": 0,
+                        "updated_at": now,
+                        "error": "",
+                        "checkpoint": f"stages/{stage}.json",
+                    }
+                    for stage in STAGES
+                },
+            }
+            self._write(self._project_dir(project_id) / "project.json", project)
+            return project
+
+    def load(self, project_id: str) -> dict[str, Any]:
+        path = self._project_dir(project_id) / "project.json"
+        project = self._read(path)
+        if not isinstance(project, dict):
+            raise ProjectNotFound("Project inspirasi tidak ditemukan.")
+        return project
+
+    def save(self, project: dict[str, Any]) -> dict[str, Any]:
+        with self._locked():
+            return self._save_unlocked(project)
+
+    def _save_unlocked(self, project: dict[str, Any]) -> dict[str, Any]:
+        project = {**project, "updated_at": _now()}
+        self._write(self._project_dir(project["id"]) / "project.json", project)
+        return project
+
+    def list(self) -> list[dict[str, Any]]:
+        folder = self.root / "projects"
+        if not folder.is_dir():
+            return []
+        rows = []
+        for path in sorted(folder.iterdir(), reverse=True):
+            if not path.is_dir() or not PROJECT_ID.fullmatch(path.name):
+                continue
+            try:
+                rows.append(self.load(path.name))
+            except (ProjectNotFound, StudioError):
+                continue
+        return sorted(rows, key=lambda row: row.get("created_at") or "", reverse=True)
+
+    def stage_checkpoint(self, project_id: str, stage: str) -> dict[str, Any] | None:
+        if stage not in STAGES:
+            raise StageError(f"Tahap '{stage}' tidak dikenal.")
+        self.load(project_id)
+        payload = self._read(self._project_dir(project_id) / "stages" / f"{stage}.json")
+        return payload if isinstance(payload, dict) else None
+
+    def update_stage(
+        self,
+        project_id: str,
+        stage: str,
+        *,
+        status: str,
+        payload: dict[str, Any] | None = None,
+        error: str = "",
+        increment_attempt: bool = False,
+    ) -> dict[str, Any]:
+        if stage not in STAGES:
+            raise StageError(f"Tahap '{stage}' tidak dikenal.")
+        with self._locked():
+            project = self.load(project_id)
+            state = project["stages"][stage]
+            state["status"] = status
+            state["updated_at"] = _now()
+            state["error"] = error[:2000]
+            if increment_attempt:
+                state["attempts"] = int(state.get("attempts") or 0) + 1
+            if payload is not None:
+                self._write(self._project_dir(project_id) / "stages" / f"{stage}.json", payload)
+                state["checkpoint"] = f"stages/{stage}.json"
+            return self._save_unlocked(project)
+
+    def reset_from(self, project_id: str, stage: str) -> dict[str, Any]:
+        if stage not in STAGES:
+            raise StageError(f"Tahap '{stage}' tidak dikenal.")
+        with self._locked():
+            project = self.load(project_id)
+            start = STAGES.index(stage)
+            now = _now()
+            for name in STAGES[start:]:
+                project["stages"][name].update(status="pending", error="", updated_at=now)
+            project["status"] = "draft"
+            return self._save_unlocked(project)
+
+    def queue(self, project_id: str) -> dict[str, Any]:
+        with self._locked():
+            project = self.load(project_id)
+            project["status"] = "queued"
+            return self._save_unlocked(project)
+
+    def cron_state(self) -> dict[str, Any]:
+        payload = self._read(self.root / "cron_state.json", {})
+        return payload if isinstance(payload, dict) else {}
+
+    def save_cron_state(self, state: dict[str, Any]) -> None:
+        with self._locked():
+            self._write(self.root / "cron_state.json", state)
+
+
+def _runner_for(stage: str) -> Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]]:
+    import accuracy_gate
+    import inspiration_treatment
+    import originality_guard
+    import source_insight
+
+    if stage == "ingest":
+        return lambda project, context: source_insight.ingest_source(project["source_url"])
+    if stage == "dissect":
+        return lambda project, context: source_insight.dissect_insight(context["ingest"])
+    if stage == "treatment":
+        def treatment_runner(project: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
+            treatment = inspiration_treatment.build_treatment(context["dissect"])
+            leak = inspiration_treatment.expressive_leak_check(treatment, context["ingest"])
+            if not leak.get("passed"):
+                raise inspiration_treatment.TreatmentError(
+                    "Treatment membawa ekspresi/identitas sumber: "
+                    + " ".join(leak.get("reasons") or ["kemiripan terlalu tinggi"])
+                )
+            return treatment
+        return treatment_runner
+    if stage == "script":
+        return lambda project, context: inspiration_treatment.build_script(
+            context["treatment"], options=project.get("options") or {},
+        )
+    if stage == "originality":
+        return lambda project, context: originality_guard.guard_script(
+            inspiration_treatment.script_text(context["script"]),
+            str(context["ingest"].get("transcript") or ""),
+            max_similarity=settings()["similarity_max"],
+        )
+    if stage == "accuracy":
+        return lambda project, context: accuracy_gate.evaluate_claims(
+            inspiration_treatment.script_text(context["script"]),
+            strict=settings()["islamic_review_strict"],
+        )
+    raise StageError(f"Tahap '{stage}' tidak dikenal.")
+
+
+def run_project(
+    project_id: str,
+    store: ProjectStore,
+    *,
+    runners: dict[str, Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]]] | None = None,
+    from_stage: str | None = None,
+    stages: tuple[str, ...] | list[str] | None = None,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Run pending stages in order, resuming from saved checkpoints."""
+    project = store.load(project_id)
+    if from_stage:
+        project = store.reset_from(project_id, from_stage)
+    if from_stage:
+        selected = STAGES[STAGES.index(from_stage):]
+    elif stages:
+        selected = tuple(stages)
+    else:
+        selected = STAGES
+    for stage in selected:
+        if stage not in STAGES:
+            raise StageError(f"Tahap '{stage}' tidak dikenal.")
+
+    context: dict[str, Any] = {}
+    for stage in STAGES:
+        if project["stages"][stage]["status"] == "completed":
+            checkpoint = store.stage_checkpoint(project_id, stage)
+            if checkpoint is not None:
+                context[stage] = checkpoint
+
+    for stage in selected:
+        state = project["stages"][stage]
+        if state["status"] == "completed" and not force:
+            continue
+        project = store.update_stage(project_id, stage, status="running", increment_attempt=True)
+        project["status"] = "running"
+        project = store.save(project)
+        runner = (runners or {}).get(stage) or _runner_for(stage)
+        try:
+            payload = runner(project, context)
+            if not isinstance(payload, dict):
+                raise StageError(f"Tahap '{stage}' tidak menghasilkan checkpoint yang valid.")
+        except Exception as exc:
+            store.update_stage(project_id, stage, status="failed", error=str(exc))
+            failed = store.load(project_id)
+            failed["status"] = "failed"
+            store.save(failed)
+            raise
+        project = store.update_stage(project_id, stage, status="completed", payload=payload)
+        context[stage] = payload
+
+    project = store.load(project_id)
+    remaining = [stage for stage in STAGES if project["stages"][stage]["status"] != "completed"]
+    project["status"] = "draft" if remaining else _completion_status(_context_from(store, project_id))
+    return store.save(project)
+
+
+def _context_from(store: ProjectStore, project_id: str) -> dict[str, Any]:
+    project = store.load(project_id)
+    context = {}
+    for stage in STAGES:
+        if project["stages"][stage]["status"] != "completed":
+            continue
+        payload = store.stage_checkpoint(project_id, stage)
+        if payload is not None:
+            context[stage] = payload
+    return context
+
+
+def _completion_status(context: dict[str, Any]) -> str:
+    originality = context.get("originality")
+    if isinstance(originality, dict) and originality.get("passed") is False:
+        return "blocked"
+    accuracy = context.get("accuracy")
+    if isinstance(accuracy, dict):
+        if accuracy.get("blocked"):
+            return "blocked"
+        if accuracy.get("review_required") and not accuracy.get("human_review_approved"):
+            return "review"
+    return "completed"
+
+
+def stages_for_mode(mode: str) -> tuple[str, ...]:
+    normalized = (mode or "review").strip().lower()
+    if normalized == "manual":
+        return (STAGES[0],)
+    if normalized == "full_auto":
+        return STAGES
+    # REVIEW stops at the accuracy gate, which is the last automated stage.
+    return STAGES
+
+
+def cron_status(store: ProjectStore, *, now: datetime | None = None) -> dict[str, Any]:
+    config = settings()
+    moment = now or datetime.now(timezone.utc)
+    local = _local(moment)
+    state = store.cron_state()
+    runs = int(state.get("runs") or 0) if state.get("date") == local.date().isoformat() else 0
+    queued = [row for row in store.list() if row.get("status") == "queued"]
+    return {
+        **config,
+        "date": local.date().isoformat(),
+        "runs_today": runs,
+        "remaining_today": max(0, config["daily_target"] - runs),
+        "queued_projects": len(queued),
+        "slot_due": local.hour >= config["cron_hour"],
+        "last_run_at": state.get("last_run_at"),
+        "last_error": state.get("last_error"),
+    }
+
+
+def _local(moment: datetime) -> datetime:
+    try:
+        from zoneinfo import ZoneInfo
+        return moment.astimezone(ZoneInfo("Asia/Jakarta"))
+    except Exception:
+        return moment.astimezone(timezone.utc)
+
+
+def cron_tick(
+    store: ProjectStore,
+    *,
+    now: datetime | None = None,
+    runner: Callable[[str, ProjectStore], dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Admit at most one queued project per tick, never catching up missed slots."""
+    config = settings()
+    if not config["enabled"] or not config["cron_enabled"]:
+        return {"ran": False, "reason": "Cron Studio Inspirasi nonaktif."}
+    moment = now or datetime.now(timezone.utc)
+    local = _local(moment)
+    today = local.date().isoformat()
+    state = store.cron_state()
+    if state.get("date") != today:
+        state = {"date": today, "runs": 0, "last_run_at": state.get("last_run_at"), "last_error": ""}
+    runs = int(state.get("runs") or 0)
+    if local.hour < config["cron_hour"]:
+        return {"ran": False, "reason": "Jam jadwal belum tiba."}
+    if runs >= config["daily_target"]:
+        return {"ran": False, "reason": "Target harian sudah terpenuhi; slot terlewat tidak ditumpuk."}
+    queued = sorted(
+        (row for row in store.list() if row.get("status") == "queued"),
+        key=lambda row: row.get("created_at") or "",
+    )
+    if not queued:
+        return {"ran": False, "reason": "Tidak ada project dalam antrean."}
+    project = queued[0]
+    state.update(runs=runs + 1, last_run_at=moment.isoformat(), last_error="")
+    store.save_cron_state(state)
+    execute = runner or (lambda project_id, target: run_project(project_id, target))
+    try:
+        result = execute(project["id"], store)
+    except Exception as exc:
+        state["last_error"] = str(exc)[:1000]
+        store.save_cron_state(state)
+        return {"ran": True, "project_id": project["id"], "ok": False, "error": str(exc)}
+    return {"ran": True, "project_id": project["id"], "ok": True, "status": result.get("status")}
+
+
+def cron_loop(store: ProjectStore, stop_event: threading.Event, *, interval_seconds: float = 60.0) -> None:
+    while not stop_event.is_set():
+        try:
+            cron_tick(store)
+        except Exception:
+            pass
+        stop_event.wait(max(5.0, interval_seconds))

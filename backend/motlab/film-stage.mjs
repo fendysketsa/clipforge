@@ -6,6 +6,11 @@ const ctx = canvas.getContext('2d', {alpha:false});
 const response = await fetch('./film.json');
 if (!response.ok) throw new Error('Screenplay frame manifest is missing');
 const data = await response.json();
+const portraits = new Image();
+portraits.src = './film-portraits.png';
+const bodies = new Image();
+bodies.src = './film-bodies.png';
+await Promise.all([portraits.decode(), bodies.decode()]);
 const first = data.frames[0].production_scene;
 const backdrop = makeBackdrop(first.setting, first.time_of_day, data.suspense);
 const {width,height} = canvas;
@@ -105,15 +110,15 @@ function draw(second) {
   }
   ctx.drawImage(backdrop.canvas,0,0);
   drawTable(ctx,model.object);
-  for(const actor of visible) drawActor(ctx,actor);
+  for(const actor of visible) drawActor(ctx,actor,portraits,bodies);
   if(!model.object.owner || visible.some(actor=>actor.id===model.object.owner)) {
     drawProp(ctx,model.object);
-    for(const actor of visible) drawGrip(ctx,actor);
+    for(const actor of visible) drawGrip(ctx,actor,bodies);
   }
   dust(seconds);
   if(shoulder){
     const side=shoulder.x<x?-1:1;
-    drawForegroundShoulder(ctx,shoulder,x+side*width/(2*scale),side);
+    drawForegroundShoulder(ctx,shoulder,x+side*width/(2*scale),side,portraits,bodies);
   }
   ctx.restore();
   ctx.fillStyle=mask;ctx.fillRect(0,0,width,height);

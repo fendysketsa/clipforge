@@ -1,9 +1,16 @@
+import {figureFor, paintArm, paintLeg, paintTorso, torsoShift} from './film-body.mjs';
+
 // Original, layered 2D illustrations for ClipForge's screenplay renderer.
 export const WIDTH = 1600, HEIGHT = 900, GROUND = 742;
 const INK = '#252b40';
-const SKINS = ['#edb18a','#c98763','#efc098','#af6d50','#da9a6b','#c59371'];
-const SHADE = ['#cd785f','#925544','#d28e68','#884b43','#b6694d','#9d6454'];
-const HAIR = ['#343149','#37303e','#252c45','#47303e','#282640','#443434'];
+const PORTRAITS = [
+  {x: 294, base: 473, lips: [294, 328, 43], eyes: [[244, 229], [343, 226]], skin: '#db9569'},
+  {x: 264, base: 483, lips: [262, 320, 45], eyes: [[206, 219], [317, 218]], skin: '#d99068'},
+  {x: 271, base: 486, lips: [273, 354, 42], eyes: [[218, 249], [320, 248]], skin: '#df9b76'},
+  {x: 286, base: 484, lips: [286, 314, 52], eyes: [[231, 209], [333, 208]], skin: '#b97757'},
+  {x: 262, base: 486, lips: [262, 332, 46], eyes: [[208, 212], [313, 213]], skin: '#ca8c69'},
+  {x: 260, base: 485, lips: [261, 322, 49], eyes: [[206, 211], [312, 212]], skin: '#c1845f'},
+];
 const palettes = {
   day:   {wall:['#94a899','#526f73'],floor:['#8f7d75','#575670'],sky:['#89c5ce','#f2d5ad'],ridge:'#779ca7',light:'#ffe1ab',wood:'#927064'},
   dawn:  {wall:['#9795a5','#575e79'],floor:['#847587','#4f506d'],sky:['#9b97d1','#ffc191'],ridge:'#8b82a3',light:'#ffdbb1',wood:'#825f66'},
@@ -294,111 +301,94 @@ export function drawProp(ctx,prop) {
   });
 }
 
-function limb(ctx, root, elbow, end, top, skin, attached) {
-  const sleeve=[root[0]*.35+elbow[0]*.65,root[1]*.35+elbow[1]*.65];
-  line(ctx,[root,elbow,end],INK,26);
-  line(ctx,[root,elbow,end],skin,21);
-  line(ctx,[root,sleeve],top,26);
-  line(ctx,[sleeve,elbow],'#ebd0bf3d',3);
-  if(!attached) palm(ctx,end[0],end[1],skin,false);
+function portraitSlot(actor) {
+  return Number.isInteger(actor.portrait) ? actor.portrait : 4;
 }
 
-function palm(ctx,x,y,skin,holding) {
-  oval(ctx,x,y+1,holding?11:12,holding?9:13,skin,INK,1.7);
-  line(ctx,[[x-3,y+2],[x+5,y+3]],'#64415287',1.4);
+function paintPortrait(ctx, atlas, slot) {
+  const column=slot%3, row=Math.floor(slot/3), art=PORTRAITS[slot];
+  ctx.drawImage(atlas,column*512,row*512,512,512,-art.x,-art.base,512,512);
 }
 
-export function drawGrip(ctx,actor) {
-  const skin=SKINS[Math.max(0,actor.speaker-1)%SKINS.length];
-  for(const arm of actor.body_pose.arms){
-    if(arm.attached) palm(ctx,arm.end[0],arm.end[1],skin,true);
-  }
-}
-
-export function drawForegroundShoulder(ctx,actor,edge,side) {
-  const p=actor.body_pose;
-  const hair=HAIR[Math.max(0,actor.speaker-1)%HAIR.length];
+export function drawGrip(ctx,actor,bodies) {
+  const p=actor.body_pose, figure=figureFor(portraitSlot(actor));
   color(ctx,()=>{
-    ctx.translate(edge,p.offset+540);
-    ctx.scale(-side,1);
-    path(ctx,'M-96 48 Q-59 -12 -27 -12 Q43 -23 62 19 Q83 58 111 301 H-96Z',actor.shirt,INK,5);
-    path(ctx,'M-80 -88 Q-13 -131 23 -80 Q47 -57 37 -13 Q22 27 -14 23 L-84 14Z',hair,INK,5);
-    path(ctx,'M17 19 Q51 41 67 117 L110 302 H-84 V86 Q-12 110 17 19Z','#211c3e40');
+    ctx.translate(actor.x,GROUND);
+    const here=([x,y])=>[x-actor.x,y-GROUND];
+    p.arms.forEach((arm,index)=>{
+      if(arm.attached) paintArm(ctx,bodies,figure,arm,index,p,here,true);
+    });
   });
 }
 
-function face(ctx, actor, skin, shade, hair, side) {
+export function drawForegroundShoulder(ctx,actor,edge,side,portraits,bodies) {
+  const p=actor.body_pose, slot=portraitSlot(actor), figure=figureFor(slot);
+  color(ctx,()=>{
+    ctx.translate(edge,p.offset+540);
+    ctx.scale(-side*1.5,1.5);
+    ctx.translate(-19,-figure.neckline+15);
+    paintTorso(ctx,bodies,figure);
+    ctx.translate(0,figure.neckline);
+    ctx.scale(.214,.214);
+    paintPortrait(ctx,portraits,slot);
+  });
+}
+
+function face(ctx, actor, atlas, neckline) {
   const p=actor.body_pose, [open,round,spread]=p.mouth;
-  ctx.translate((side*.8+p.tilt*.42),-335);
-  ctx.rotate(p.tilt*.016+(p.speaking?-.013:0));
-  const profile=actor.hair==='curly';
-  path(ctx,'M-42 22 Q-60 6 -50 -16 Q-47 -51 -11 -61 Q21 -70 44 -43 Q58 -27 51 1 L45 31 L28 28 L-38 31Z',hair,INK);
-  oval(ctx,-42,2,13,18,skin,INK); oval(ctx,43,3,11,17,shade,INK);
-  path(ctx,`M-40 -8 Q-39 -47 -6 -49 Q33 -53 42 -24 Q48 -5 39 19 Q32 41 ${side*6} 49 Q-26 45 -36 21 Q-42 10 -40 -8Z`,grad(ctx,-50,49,skin,shade),INK);
-  path(ctx,`M-37 -19 Q-28 -42 -3 -41 Q21 -42 32 -26 Q30 -10 11 -4 L${side*3} 19 Q-19 12 -32 7Z`,skin);
-  oval(ctx,-27,15,10,6,'#c9727274');
-  oval(ctx,29,15,10,6,'#b664704e');
-  for(const eye of [-1,1]){
-    const x=eye*18+side*5, y=-5, height=Math.max(1.1,7.5*p.blink);
-    oval(ctx,x,y,10.8,height,'#fff0d9',INK,1.65);
-    const pupil=x+side*(2+p.attention*3);
-    if(p.blink>.23){
-      oval(ctx,pupil,y+.3,4.5,Math.max(1.4,height*.82),hair);
-      oval(ctx,pupil-1.1,y-1.4,1.45,1.5,'#fcebde');
+  const slot=portraitSlot(actor), art=PORTRAITS[slot];
+  ctx.translate(p.gaze*4,neckline);
+  ctx.rotate(p.tilt*.017);
+  ctx.scale(.214*(1-.10*Math.abs(p.gaze)),.214);
+  paintPortrait(ctx,atlas,slot);
+
+  // Eyes follow the pose clock. Closing only the lid preserves brows and frames.
+  if(p.blink < .61) {
+    for(const [eyeX,eyeY] of art.eyes) {
+      const x=eyeX-art.x,y=eyeY-art.base;
+      const closeness=1-p.blink/.61;
+      const lid=grad(ctx,y-15,y+11,art.skin,'#a56856');
+      oval(ctx,x,y,25,11*closeness,lid);
+      path(ctx,`M${x-24} ${y} Q${x} ${y+10*closeness} ${x+24} ${y}`,null,'#492f36',3);
     }
-    path(ctx,`M${x-10} ${y-13+eye*p.tension*2} Q${x-3} ${y-19+p.tension*4} ${x+9} ${y-13-eye*p.tension*3}`,null,hair,2.6);
   }
-  path(ctx,`M${side*6} -3 q${side*7} 10 ${side*10} 13 q${side*-2} 4 ${side*-8} 3`,null,'#905667',1.7);
-  const mouthX=side*7, mouthY=27, half=10+spread*5-round*3;
-  if(open>.08){
-    path(ctx,`M${mouthX-half} ${mouthY-1} Q${mouthX} ${mouthY-5-open*5} ${mouthX+half} ${mouthY-1} Q${mouthX} ${mouthY+4+p.jaw*13} ${mouthX-half} ${mouthY-1}Z`,'#582e49','#8d4559',1.8);
-    if(open>.32) line(ctx,[[mouthX-half+4,mouthY-1],[mouthX+half-4,mouthY-2]],'#f4caad',2.9);
-  }else{
-    path(ctx,`M${mouthX-half} ${mouthY-1} Q${mouthX} ${mouthY+3+p.tension*4} ${mouthX+half} ${mouthY-2}`,null,'#794456',2.3);
-  }
-  if(profile){
-    path(ctx,'M-49 -17 Q-62 -32 -45 -40 Q-46 -59 -26 -59 Q-18 -72 -3 -63 Q10 -76 23 -64 Q44 -63 40 -48 Q56 -44 50 -25 Q40 -18 31 -28 Q18 -25 12 -35 Q0 -21 -11 -32 Q-23 -22 -30 -34 L-40 -10Z',hair,INK);
-    path(ctx,'M-40 -43 Q-28 -55 -20 -46 M-10 -51 Q0 -60 9 -52 M18 -55 Q30 -59 36 -48',null,'#9d738b66',2.1);
-  }else{
-    path(ctx,'M-48 -12 Q-61 -40 -39 -54 Q-16 -73 18 -58 Q44 -57 51 -35 Q51 -27 43 -19 Q30 -35 15 -40 Q5 -16 -17 -19 Q-10 -27 -9 -33 Q-22 -20 -38 -21 L-41 0Z',hair,INK);
-    path(ctx,'M-38 -44 Q-16 -61 15 -51 Q28 -49 36 -40 M-32 -37 Q-13 -49 4 -47',null,'#aa7d9463',2);
+  if(!p.speaking || open < .09) return;
+  const [lipX,lipY,half]=art.lips;
+  const mx=lipX-art.x, my=lipY-art.base;
+  const spreadWidth=half*(.96+spread*.14-round*.32);
+  const lower=12+open*31, upper=7+open*7;
+  const lip=grad(ctx,my-upper,my+lower,'#a45c50','#c18069');
+  path(ctx,`M${mx-half-2} ${my-3} Q${mx-half*.56} ${my-upper} ${mx} ${my-upper*.8}
+    Q${mx+half*.61} ${my-upper} ${mx+half+2} ${my-3}
+    Q${mx+half*.6} ${my+lower*.91} ${mx} ${my+lower}
+    Q${mx-half*.62} ${my+lower*.88} ${mx-half-2} ${my-3}Z`,lip);
+  path(ctx,`M${mx-spreadWidth} ${my-2} Q${mx} ${my-upper*.84} ${mx+spreadWidth} ${my-2}
+    Q${mx} ${my+lower*1.55} ${mx-spreadWidth} ${my-2}Z`,'#4c2932');
+  if(open>.24 && round<.54) {
+    path(ctx,`M${mx-spreadWidth*.69} ${my-3} Q${mx} ${my-upper*.62} ${mx+spreadWidth*.69} ${my-3}
+      Q${mx} ${my+7} ${mx-spreadWidth*.69} ${my-3}Z`,'#f0deca');
   }
 }
 
-export function drawActor(ctx,actor) {
-  const p=actor.body_pose;
-  const index=Math.max(0,actor.speaker-1)%SKINS.length;
-  const skin=SKINS[index], shade=SHADE[index], hair=HAIR[index], shirt=actor.shirt;
-  const x=actor.x, side=p.gaze;
-  const here=([wx,wy])=>[wx-x,wy-GROUND];
+export function drawActor(ctx,actor,portraits,bodies) {
+  const p=actor.body_pose, figure=figureFor(portraitSlot(actor));
+  const here=([x,y])=>[x-actor.x,y-GROUND];
   color(ctx,()=>{
-    ctx.translate(x,GROUND);
-    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.translate(actor.x,GROUND);
     const shadow=ctx.createRadialGradient(1,0,5,1,0,63);
     shadow.addColorStop(0,'#22284262');
     shadow.addColorStop(1,'#22284200');
     oval(ctx,1,-1,63,13,shadow);
-    for(const leg of p.legs){
-      const hip=here(leg.root), knee=here(leg.joint), foot=here(leg.end);
-      const [footX,footY]=foot, sign=leg.side;
-      line(ctx,[hip,knee,foot],INK,41);
-      line(ctx,[hip,knee,foot],sign>0?'#424966':'#515c78',35);
-      line(ctx,[[knee[0]+sign*6,knee[1]-13],[footX+sign*7,footY-16]],'#a6a2bb60',3);
-      path(ctx,`M${footX-19} ${footY+4} q-4 -12 9 -17 l23 2 q16 3 13 16 q-21 9 -44 4z`,'#4b3d57',INK);
-      line(ctx,[[footX-16,footY+4],[footX+23,footY+4]],'#b18d8d',4);
-    }
-    const drawArm=arm=>limb(ctx,here(arm.root),here(arm.joint),here(arm.end),shirt,skin,arm.attached);
-    drawArm(p.arms[0]);
+    p.legs.forEach((leg,index)=>paintLeg(ctx,bodies,figure,leg,index,p,here,actor.motion==='walk'));
+    // Keep the far sleeve behind the shirt. The near sleeve follows the
+    // camera-facing arm, including when the actor gestures across the waist.
+    const far=p.gaze>0?0:1, near=1-far;
+    paintArm(ctx,bodies,figure,p.arms[far],far,p,here);
+    paintTorso(ctx,bodies,figure,p.weight,p.offset,p.torso_lean);
+    paintArm(ctx,bodies,figure,p.arms[near],near,p,here);
     color(ctx,()=>{
-      ctx.translate(p.weight,p.offset);
-      path(ctx,'M-28 -287 Q-29 -302 -22 -316 H22 Q24 -292 30 -282Z',shade,INK);
-      path(ctx,'M-20 -283 Q-43 -281 -61 -253 Q-65 -222 -52 -188 L-47 -160 Q2 -144 50 -159 L57 -200 Q69 -235 59 -258 Q46 -280 22 -283 Q1 -267 -20 -283Z',shirt,INK,3);
-      path(ctx,'M-38 -271 Q-57 -260 -54 -224 L-45 -197 Q-36 -205 -39 -224 L-30 -265Z','#fbdccc3d');
-      path(ctx,'M55 -249 Q50 -218 41 -193 Q38 -171 19 -158 L52 -159 Q60 -204 63 -239Z','#2b244452');
-      path(ctx,'M-22 -280 Q-1 -261 23 -281 M-35 -189 Q-10 -181 12 -189 M2 -265 Q-1 -232 1 -215',null,'#2e294b84',2.4);
-      for(const y of [-253,-235,-217]) oval(ctx,2,y,2.3,2.1,'#f4d6a294');
-      color(ctx,()=>face(ctx,actor,skin,shade,hair,side));
+      ctx.translate(p.weight+torsoShift(figure.neckline,p.torso_lean??0),p.offset);
+      face(ctx,actor,portraits,figure.neckline);
     });
-    drawArm(p.arms[1]);
   });
 }
