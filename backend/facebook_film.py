@@ -20,8 +20,11 @@ from urllib.request import Request, urlopen
 
 from PIL import Image, ImageDraw, ImageStat
 import facebook_2d_motion as motion_2d
+import facebook_continuity as continuity
+import facebook_object_interaction as object_interaction
 import facebook_storytelling as storytelling
 import facebook_screenplay as screenplay
+import facebook_story_bible as story_bible
 import facebook_story_editor as story_editor
 import facebook_dialogue_motion as facial
 import facebook_eye_blink as eyelids
@@ -257,6 +260,16 @@ def validate(contract, plan):
     if profile == storytelling.PROFILE and (not moving_scene(scenes[0])
             or sum(moving_scene(scene) for scene in scenes) < storytelling.MIN_MOVING_SCENES):
         raise ValueError('Reel 60 detik perlu gerak karakter pada pembuka dan sedikitnya tiga babak.')
+    # The end state of one shot is the reference for the next: reject a plan
+    # whose blocking, props, costume, set or light teleports between shots.
+    continuity.validate_contract(contract, plan)
+    # The persisted Story Bible is the shared contract across script, shots and
+    # manifest. Plans without one keep their existing behavior.
+    story_bible.validate_contract(contract)
+    # Objects authored with real geometry are resolved through the interaction
+    # engine: no teleport, no silent handover, no floating release, no prop
+    # sunk into a body. Plans without object records are unaffected.
+    object_interaction.validate_contract(contract, plan)
     return contract
 
 
@@ -412,15 +425,29 @@ def author_story(source_plan,previous,config,progress=None,*,history=()):
         except (ValueError,TypeError,KeyError,AttributeError) as exc:
             if attempt:raise ValueError('Naskah Reel belum sesuai profil cerita.') from exc
             messages.extend([dict(role='assistant',content=response),dict(role='user',content='Perbaiki naskah JSON lengkap satu kali: '+str(exc))])
+    # One Story Bible per project: built from the locked script, persisted in
+    # the production contract, and handed to the editor and the storyboard.
+    contract['story_bible'] = story_bible.manifest(
+        story_bible.from_plan({**source_plan, 'production': contract}))
     if fixed:
         editorial=source_plan['editorial']
         examples=story_editor.recent_stories(history,editorial,source_plan['seed'])
         if progress:progress(6,'story_script','Editor AI lokal memeriksa kesinambungan, variasi cerita, dan mimik dialog.')
         raw['production']=story_editor.polish(raw['production'],editorial,examples,check_story,progress)
+        # The editor may legitimately revise dialogue and narrative beats. Keep
+        # the same bible, but re-read the edited script; identity must not drift.
+        raw['production']['story_bible'] = story_bible.manifest(story_bible.refresh(
+            story_bible.restore(raw['production']['story_bible']),
+            {**source_plan, 'production': raw['production']}))
     batch_size=3 if dialogue else 4
+    previous_continuity=None
     for start in range(0,len(beats),batch_size):
         selected=raw['production']['scenes'][start:start+batch_size]
         required_moving=(2 if start==0 else 1) if minute else 0
+        continuity_requirement=(
+            'Batch ini melanjutkan shot terakhir yang sudah dikunci. Pertahankan posisi tokoh, objek yang '
+            'dipegang beserta tangannya, arah pandang, kostum, lokasi, waktu dan cahaya. Jangan memindahkan '
+            'objek antar tangan atau pemilik tanpa aksi yang benar-benar terlihat. ' if previous_continuity else '')
         if progress:progress(8+start,'storyboard',f'Menyusun shot babak {start+1}–{start+len(selected)}/{len(beats)}.')
         schema=dict(scenes=[dict(scene_id=s['scene_id'],shots=[dict(visible_moment='English one concrete visible moment',
             characters=['CHAR_001'],framing='wide|medium|close|insert',camera='push_in|pull_out|pan_left|pan_right|hold',weight=1),
@@ -460,7 +487,7 @@ def author_story(source_plan,previous,config,progress=None,*,history=()):
             'visible_moment English: siapa hadir, benda, keadaan, framing dan cahaya. Variasikan wide, medium, close, insert; '
             'jangan ulang satu potret. Pertahankan gaya anime 2D cel-shaded yang detail dengan garis bersih. '
             'Pilih kamera push_in, pull_out, pan_left, pan_right atau hold sesuai momen. '
-            + MOTION_AUTHORING + motion_requirement + coverage_requirement +
+            + MOTION_AUTHORING + motion_requirement + coverage_requirement + continuity_requirement +
             'Sebut identitas dan busana yang tetap '
             'serta latar dan pencahayaan yang konsisten. '
             'performance wajib berisi semua field schema dengan English singkat; satu aksi dan pose awal/akhir '
@@ -472,7 +499,10 @@ def author_story(source_plan,previous,config,progress=None,*,history=()):
             'Gunakan hanya id karakter dari Bible. Balas JSON shots sesuai schema; jangan menulis ulang narasi atau state.'),
             dict(role='user',content=json.dumps(dict(characters=raw['production']['characters'],
                 art_bible=raw['production']['art_bible'],location_bible=raw['production']['location_bible'],
-                narrative=raw['production']['narrative'],scenes=selected,schema=schema,
+                narrative=raw['production']['narrative'],
+                story_bible=story_bible.restore(raw['production']['story_bible']),
+                scenes=selected,schema=schema,
+                **({'continuity':previous_continuity} if previous_continuity else {}),
                 allowed_camera=list(MOVES),allowed_framing=list(FRAMINGS)),ensure_ascii=False))]
         for attempt in range(2):
             response=chat_completion(client,messages,temperature=.4)
@@ -493,10 +523,19 @@ def author_story(source_plan,previous,config,progress=None,*,history=()):
                 if minute and (sum(moving_scene(scene) for scene in selected)<required_moving
                         or (start==0 and not moving_scene(selected[0]))):
                     raise ValueError('Tambahkan gerak karakter yang sesuai aksi dan jumlah babak pada batch ini.')
+                # The next batch starts from the exact end state of this one,
+                # not from a fresh interpretation of the character bible.
+                previous_continuity=continuity.sequence(
+                    [shot for scene in selected for shot in scene['shots']],
+                    [scene for scene in selected for shot in scene['shots']],
+                    raw['production'],previous=previous_continuity)[-1]
                 break
             except (ValueError,TypeError,KeyError,AttributeError) as exc:
                 if attempt:raise ValueError('Storyboard cerita belum lengkap; tidak memakai gambar pengganti.') from exc
                 messages.extend([dict(role='assistant',content=response),dict(role='user',content='Perbaiki JSON storyboard satu kali: '+str(exc))])
+    raw['production']['story_bible'] = story_bible.manifest(story_bible.refresh(
+        story_bible.restore(raw['production']['story_bible']),
+        {**source_plan, 'production': raw['production']}))
     raw['production']['direction_version'] = direction.VERSION
     return directed_plan(assemble(source_plan,raw,previous))
 
@@ -1174,6 +1213,10 @@ def shot_identity_reference(directory, shot, assets, series, masters=None):
 def render_picture(plan, cues, length, folder, progress):
     from deployment_runtime import write_json
     shots = timeline(plan, length)
+    scenes = {scene['scene_id']: scene for scene in plan['production']['scenes']}
+    continuity_records = continuity.sequence(
+        shots, [scenes.get(shot['scene_id']) for shot in shots], plan['production'])
+    continuity_manifest = continuity.manifest(continuity_records)
     aspect = plan.get('output_aspect','9:16')
     width, height = (1080,1920) if aspect == '9:16' else (1920,1080)
     directory = folder/'film_project'; directory.mkdir(exist_ok=True)
@@ -1298,7 +1341,9 @@ def render_picture(plan, cues, length, folder, progress):
                     '-movflags','+faststart',str(silent)],check=True,capture_output=True,timeout=120)
     write_captions(cues, directory/'captions.ass', width, height)
     stamp = dict(**capabilities(), source_sha256=source, width=width,height=height,fps=FPS,
-                 storytelling=plan.get('storytelling'),
+                 storytelling=plan.get('storytelling'), continuity=continuity_manifest,
+                 continuity_sha256=hashlib.sha256(json.dumps(
+                     continuity_manifest, sort_keys=True, ensure_ascii=False).encode()).hexdigest(),
                  frame_count=round(length*FPS),assets=assets,caption_sha256=sha(directory/'captions.ass'),
                  silent_sha256=sha(silent),character_identity_method='immutable_text_bible_and_shared_seed',
                  identity_visually_verified=False,independent_qc_required=True)
@@ -1315,7 +1360,7 @@ def render_picture(plan, cues, length, folder, progress):
         stamp.update(shot_motion_version=shot_motion.VERSION,shot_motion_source_sha256=shot_motion_source)
     write_json(directory/'manifest.json',stamp)
     write_json(folder/'storyboard.json',dict(**plan['production'],timeline=dict(
-        timebase='measured_tts_seconds',fps=FPS,shots=shots,
+        timebase='measured_tts_seconds',fps=FPS,shots=shots,continuity=continuity_manifest,
         captions=[dict(start=a,end=b,text=t) for a,b,t in cues])))
     return silent, stamp
 
@@ -1353,6 +1398,15 @@ def verify_evidence(folder, stamp, plan=None):
             if any(shot.get('face_poses')!=asset.get('face_poses') or shot.get('delivery')!=asset.get('delivery')
                     for shot,asset in zip(shots,stamp['assets'])):
                 raise ValueError('Bukti mimik dan pose mulut berbeda dari timing percakapan.')
+        if 'continuity' in stamp and isinstance(stamp.get('frame_count'), int):
+            ordered = timeline(plan, stamp['frame_count']/FPS)
+            scenes = {scene['scene_id']: scene for scene in plan['production']['scenes']}
+            expected_continuity = continuity.sequence(
+                ordered, [scenes.get(shot['scene_id']) for shot in ordered], plan['production'])
+            if continuity.manifest(expected_continuity) != stamp['continuity']:
+                raise ValueError('Bukti kesinambungan shot tidak cocok dengan storyboard.')
+    if 'continuity' in stamp:
+        continuity.restore(stamp['continuity'])
     assets = stamp.get('assets',[])
     if layered != any('motion_2d' in asset or 'motion_regions' in asset for asset in assets):
         raise ValueError('Bukti varian gerak film 2D hilang atau tidak konsisten.')

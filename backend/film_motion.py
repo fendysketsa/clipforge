@@ -6,6 +6,8 @@ import hashlib
 from math import cos, hypot, pi, sin, sqrt
 import re
 
+import facebook_motion_library as motion_library
+import facebook_object_interaction as interaction
 from local_character_motion import ANIMATION_FPS, ease, walking_pose
 from story_performance import REACTIONS
 try:
@@ -26,6 +28,42 @@ ARM, FOREARM = 78., 79.
 THIGH, SHIN = 82., 81.
 IDENTITY_FIELDS = ('id', 'speaker', 'shirt', 'hair')
 TENSION = {'worried': .86, 'focused': .45, 'curious': .18, 'calm': 0., 'relieved': -.49}
+# Bounded micro-motion sourced from the shared motion library. Each gain maps a
+# library channel onto a channel the 2D renderer already understands, so the
+# performance gains life without touching the talking/lip-sync path.
+BREATHE_OFFSET_GAIN = 60.
+IDLE_OFFSET_GAIN = .6
+IDLE_TILT_GAIN = .18
+LISTEN_TILT_GAIN = .18
+WALK_HIP_GAIN = .5
+WALK_SHOULDER_GAIN = .5
+MOTION_LIMITS = {'weight': 1.6, 'tilt': 1.4, 'offset': 1.9}
+
+
+def motion_channels(t, *, walking=False, hearing=False):
+    """Sample the motion library and map it onto renderer body channels.
+
+    Only non-dialogue motion is taken: breathing is always present, a listener
+    tilts their head, an idle actor settles the torso and a walk adds hip and
+    shoulder counter-rotation. Every value is clamped to a small limit so the
+    authored pose stays visually intact.
+    """
+    channels = {'weight': 0., 'tilt': 0., 'offset': 0.}
+    breathe = motion_library.sample('breathe', t).get('torso_scale', 1.)
+    channels['offset'] += (breathe-1.)*BREATHE_OFFSET_GAIN
+    if walking:
+        step = motion_library.sample('walk', t)
+        channels['weight'] += step.get('hip_offset', 0.)*WALK_HIP_GAIN
+        channels['tilt'] += step.get('shoulder_counter', 0.)*WALK_SHOULDER_GAIN
+    elif hearing:
+        listen = motion_library.sample('listen', t)
+        channels['tilt'] += listen.get('head_tilt', 0.)*LISTEN_TILT_GAIN
+    else:
+        idle = motion_library.sample('idle', t)
+        channels['offset'] += idle.get('torso_y', 0.)*IDLE_OFFSET_GAIN
+        channels['tilt'] += idle.get('head_tilt', 0.)*IDLE_TILT_GAIN
+    return {key: max(-MOTION_LIMITS[key], min(MOTION_LIMITS[key], value))
+            for key, value in channels.items()}
 
 
 def blend(a, b, weight):
@@ -173,6 +211,42 @@ def _ik(root, desired, first, second, bend, extension=1.):
     return joint,end
 
 
+def follow_hand(prop, draw):
+    """Snap a singly-held prop onto the IK end effector that grips it.
+
+    ``_transfer`` authors where the prop should go, and ``_pose`` solves each
+    arm toward it. The last step is physical: the object's grip point is the
+    hand's actual end effector. The interaction engine resolves that position,
+    so a prop never lags behind or floats away from the hand that holds it.
+    Two-handed handoffs keep their authored midpoint until one hand wins.
+    """
+    if prop.get('kind', 'none') == 'none' or not prop.get('owner'):
+        return prop
+    contacts = [contact for contact in prop.get('contact') or [] if contact.get('weight', 0.) >= .999]
+    if len(contacts) != 1:
+        return prop
+    owner = next((row for row in draw if row['id'] == prop['owner']), None)
+    if owner is None:
+        return prop
+    contact = contacts[0]
+    hand = 'left' if contact['side'] < 0 else 'right'
+    arm = next((item for item in owner['body_pose']['arms'] if item['side'] == contact['side']), None)
+    if arm is None or not arm.get('attached'):
+        return prop
+    radius, bottom = PROP_BOUNDS.get(prop['kind'], (12, 12))
+    sign = 1 if hand == 'right' else -1
+    state = interaction.create(
+        prop.get('id') or prop['kind'], kind=prop['kind'], position=(prop['x'], prop['y']),
+        rotation=prop.get('rotation', 0.), boundary=(max(2., radius), max(2., bottom / 2)),
+        grip=(-sign * radius * .8, -2.), owner=prop['owner'], hand=hand, attachment='palm')
+    ends = {prop['owner']: {'left' if item['side'] < 0 else 'right': tuple(item['end'])
+                            for item in owner['body_pose']['arms']}}
+    resolved = interaction.resolve(state, ends)
+    prop = dict(prop, x=resolved['position'][0], y=resolved['position'][1])
+    arm['target'] = interaction.grip_point(resolved)
+    return prop
+
+
 def _blink(seed, at):
     offset = seed*.94+.13
     elapsed = at+offset
@@ -205,6 +279,13 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
     if solo_idle:
         weight += sin(film_time*2.45+seed*4)*5
         tilt += sin(film_time*2.02+seed*9)*1.7
+    # Add deterministic micro-motion from the motion library on top of the
+    # authored performance. Feet and speech stay untouched.
+    micro = motion_channels(film_time, walking=actor['motion']=='walk' and actor['from_x']!=actor['to_x'],
+                            hearing=hearing)
+    weight += micro['weight']
+    tilt += micro['tilt']
+    body += micro['offset']
     emphasis = sin(pi*ease(beat))
     active_hand = next((item['side'] for item in prop['contact'] if item['actor']==actor['id']), None)
     speech_arm = -active_hand if active_hand else direction or 1
@@ -277,6 +358,7 @@ def bake_scene(stage, speech, timings, shots, *, index, time_offset=0.):
             performance=_pose(actor,bodies[identity],bodies.get(friend),prop,at,time_offset+at,movement,
                               row,expression,beat,memory[identity],seeds[identity])
             draw.append(dict(actor,x=bodies[identity],body_pose=performance))
+        prop=follow_hand(prop,draw)
         direction=dict(lead=shot['lead'],speaker=speaker,camera=shot['camera'],move=stage['move'],
                        shot_progress=phase,shot_id=shot_index)
         frames.append(dict(production_scene=dict(scene_id=f'SCENE_{index:03}',setting=stage['setting'],

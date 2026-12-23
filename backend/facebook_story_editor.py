@@ -76,6 +76,7 @@ def review(contract, editorial, history, *, recheck):
                  if similar(story['reveal'],prior.get('reveal',''))
                  and similar(story['meaningful_payoff'],prior.get('payoff',''))),None)
     data = dict(script=contract, editorial=editorial, previous_stories=history, recheck=recheck,
+                story_bible=contract.get('story_bible'),
                 explicit_shouts=[dict(scene_id=scene,turn=turn) for scene,turn in sorted(explicit)],
                 repeated_reveal_and_payoff=repeat,
                 deliveries=list(EMOTIONS), narrative_keys=list(NARRATIVE))

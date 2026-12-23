@@ -277,6 +277,34 @@ def test_requested_original_respects_shared_production_capacity(runner):
     with pytest.raises(ValueError,match='kapasitas'):worker.request_original('e'*32,'group')
 
 
+def test_stalled_queued_run_without_job_is_reprocessed(runner,monkeypatch):
+    worker,store,key,_=runner
+    store.data['autopilot_runs'][key]['status']='queued'
+    api.jobs.clear()
+    calls=[]
+    monkeypatch.setattr(worker,'process',lambda k:calls.append(k))
+    worker.tick()
+    assert calls==[key]
+
+
+def test_live_queued_job_is_not_reprocessed(runner,monkeypatch):
+    worker,store,key,_=runner
+    store.data['autopilot_runs'][key]['status']='queued'
+    api.jobs.clear();api.jobs['autojob']=SimpleNamespace(status='queued')
+    calls=[]
+    monkeypatch.setattr(worker,'process',lambda k:calls.append(k))
+    worker.tick()
+    assert not calls
+
+
+def test_stalled_run_stops_after_three_attempts(runner):
+    worker,store,key,_=runner
+    store.data['autopilot_runs'][key].update(status='queued',attempts=3)
+    api.jobs.clear()
+    worker.tick()
+    assert store.data['autopilot_runs'][key]['status']=='failed'
+
+
 def test_original_endpoint_validates_identity_and_uses_owned_worker(monkeypatch):
     calls=[]
     monkeypatch.setattr(Runner,'request_original',lambda self,request,topic,series=None,custom_topic=None,style=None:

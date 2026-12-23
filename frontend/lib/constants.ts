@@ -67,3 +67,5 @@ export const statusIcon: Record<JobStatus, LucideIcon> = {
   failed: XCircle,
   cancelled: XCircle,
 };
+
+export const TAB_JOB_STORAGE_KEY = "fendy-clipper.activeJobId.v1";

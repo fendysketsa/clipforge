@@ -1,80 +1,132 @@
-/* Shared semantic palette: components use the same roles in both themes. */
+/* Editorial monochrome palette. One neutral accent, no chromatic hues. */
 :root {
   color-scheme: dark;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --bg: #0e1420;
-  --bg-soft: #131b2a;
-  --panel: #182133;
-  --panel-strong: #222e45;
-  --input-bg: #111a29;
-  --primary: #8fb4ff;
-  --primary-hover: #c0d7ff;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, ui-serif, serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --bg: #050706;
+  --bg-soft: #0a0f0c;
+  --panel: #0b110d;
+  --panel-strong: #142019;
+  --input-bg: #0a100c;
+  --primary: #ff2d2d;
+  --primary-hover: #ff4a4a;
   --accent: var(--primary);
-  --accent-2: #7de2d1;
-  --primary-soft: #223653;
-  --on-primary: #101d36;
-  --on-primary-muted: #29456e;
-  --text-primary: #f2f5fb;
-  --text-secondary: #b8c5d9;
-  --text-muted: #8ea0bb;
-  --border: #2c3a52;
-  --border-strong: #6d8fbe;
-  --success: #a8e6c4;
-  --success-soft: #1d352c;
-  --success-border: #3e6a56;
-  --warning: #f2cd92;
-  --warning-soft: #352b1e;
-  --warning-border: #755d39;
-  --danger: #f2aab7;
-  --danger-soft: #35232c;
-  --danger-border: #7a4655;
-  --info: #a9d3f0;
-  --info-soft: #1f3446;
-  --media: #080e17;
-  --on-media: #f2f6fc;
-  --shadow-sm: 0 4px 16px #0000001f;
-  --shadow-md: 0 16px 40px #00000033;
-  --shadow-lg: 0 28px 70px #0000004d;
+  --accent-2: #2f6b4c;
+  --primary-soft: #2a0e0e;
+  --on-primary: #fff6f5;
+  --on-primary-muted: #4a1d1d;
+  --text-primary: #f0f4f1;
+  --text-secondary: #a9b4ac;
+  --text-muted: #7f8c83;
+  --border: #1e2a23;
+  --border-strong: #3a4a40;
+  --success: #4cc38a;
+  --success-soft: #0e1f16;
+  --success-border: #235c3e;
+  --warning: #e0a34a;
+  --warning-soft: #221a0d;
+  --warning-border: #5c4723;
+  --danger: #ff3b3b;
+  --danger-soft: #2a0e0e;
+  --danger-border: #5c2323;
+  --info: #6fa88a;
+  --info-soft: #0e1f16;
+  --media: #020403;
+  --on-media: #f1f5f2;
+
+  /* Glass system: translucent neutral surfaces, hairline highlights and soft
+     depth instead of hard borders. Monochrome only, no chromatic tint. */
+  --shadow-sm: inset 0 1px 0 #ffffff0f, 0 14px 34px -22px #000000;
+  --shadow-md: inset 0 1px 0 #ffffff14, 0 24px 56px -26px #000000;
+  --shadow-lg: inset 0 1px 0 #ffffff14, 0 40px 90px -36px #000000;
   --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --header-bg: color-mix(in srgb, var(--bg-soft) 88%, transparent);
-  --surface-glow: radial-gradient(900px 420px at 12% -10%, #34508a26, transparent 70%),
-                  radial-gradient(700px 380px at 100% 0%, #2c8a7a1f, transparent 65%);
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --glass-blur: 16px;
+  --glass-surface: color-mix(in srgb, var(--panel) 66%, transparent);
+  --glass-surface-strong: color-mix(in srgb, var(--panel-strong) 58%, transparent);
+  --glass-surface-soft: color-mix(in srgb, #ffffff 4%, transparent);
+  --glass-line: #ffffff14;
+  --glass-line-strong: #ffffff26;
+  --glass-highlight: #ffffff12;
+  --glass-ring: #ffffff0a;
+  --header-bg: color-mix(in srgb, var(--bg) 62%, transparent);
+  --surface-glow:
+    radial-gradient(1100px 540px at 10% -12%, #ffffff0f, transparent 62%),
+    radial-gradient(900px 480px at 100% 8%, #ffffff09, transparent 58%),
+    radial-gradient(1000px 620px at 50% 118%, #ffffff07, transparent 60%);
+
+  /* Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64. Use these instead of
+     one-off pixel values so every section, form and toolbar shares a rhythm. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Type scale. Display = serif titles, Label = mono uppercase with tracking,
+     Body = sans copy. Labels never drop below 9.5px so metadata stays legible. */
+  --type-display-xl: clamp(30px, 3vw, 44px);
+  --type-display-lg: clamp(23px, 2.3vw, 32px);
+  --type-display-md: 22px;
+  --type-label: 10px;
+  --type-meta: 11px;
+  --type-body: 13px;
+  --leading-tight: 1.1;
+  --leading-snug: 1.45;
+  --leading-body: 1.65;
+  --tracking-label: .16em;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f4f7fc;
-  --bg-soft: #fafbff;
-  --panel: #ffffff;
-  --panel-strong: #eef2fa;
-  --input-bg: #fafbff;
-  --primary: #315fe9;
-  --primary-hover: #2247bd;
-  --accent-2: #0f8f7e;
-  --primary-soft: #eaf0ff;
-  --on-primary: #ffffff;
-  --on-primary-muted: #dfe9ff;
-  --text-primary: #1b2740;
-  --text-secondary: #53627c;
-  --text-muted: #69778f;
-  --border: #dce3ef;
-  --border-strong: #8fa8dc;
-  --success: #1f6b4b;
-  --success-soft: #e8f5ee;
-  --success-border: #b6d9c7;
-  --warning: #805414;
-  --warning-soft: #fff5e2;
-  --warning-border: #e7c893;
-  --danger: #a33d51;
-  --danger-soft: #fff0f3;
-  --danger-border: #e8bdc6;
-  --info: #2a6189;
-  --info-soft: #eaf4fb;
-  --shadow-sm: 0 4px 16px #223d5c12;
-  --shadow-md: 0 16px 40px #223d5c1c;
-  --shadow-lg: 0 28px 70px #223d5c26;
-  --surface-glow: radial-gradient(900px 420px at 10% -8%, #3d6be01a, transparent 70%),
-                  radial-gradient(700px 380px at 100% 0%, #14a38f14, transparent 65%);
+  --bg: #f5f5f1;
+  --bg-soft: #edede8;
+  --panel: #fafaf7;
+  --panel-strong: #e5e5df;
+  --input-bg: #ffffff;
+  --primary: #c81e1e;
+  --primary-hover: #a81616;
+  --accent-2: #2f6b4c;
+  --primary-soft: #e7e7e1;
+  --on-primary: #fbfbf8;
+  --on-primary-muted: #d2d2cc;
+  --text-primary: #141415;
+  --text-secondary: #4e4e4a;
+  --text-muted: #67675f;
+  --border: #dcdcd5;
+  --border-strong: #adada6;
+  --success: #2f2f2c;
+  --success-soft: #ecece6;
+  --success-border: #c6c6bf;
+  --warning: #3a3a35;
+  --warning-soft: #f0f0e9;
+  --warning-border: #ccccc4;
+  --danger: #141415;
+  --danger-soft: #f1f1eb;
+  --danger-border: #bdbdb5;
+  --info: #3c3c38;
+  --info-soft: #f0f0ea;
+  --media: #101011;
+  --on-media: #f6f6f2;
+  --shadow-sm: inset 0 1px 0 #ffffffb3, 0 14px 34px -22px #1c1c1a2e;
+  --shadow-md: inset 0 1px 0 #ffffffcc, 0 24px 56px -26px #1c1c1a3d;
+  --shadow-lg: inset 0 1px 0 #ffffffcc, 0 40px 90px -36px #1c1c1a4d;
+  --glass-surface: color-mix(in srgb, var(--panel) 72%, transparent);
+  --glass-surface-strong: color-mix(in srgb, var(--panel-strong) 58%, transparent);
+  --glass-surface-soft: color-mix(in srgb, #000000 3%, transparent);
+  --glass-line: #00000014;
+  --glass-line-strong: #00000026;
+  --glass-highlight: #ffffffb3;
+  --glass-ring: #0000000a;
+  --header-bg: color-mix(in srgb, var(--bg) 66%, transparent);
+  --surface-glow:
+    radial-gradient(1100px 540px at 8% -12%, #ffffffcc, transparent 62%),
+    radial-gradient(900px 480px at 100% 6%, #00000005, transparent 58%),
+    radial-gradient(1000px 620px at 50% 118%, #00000004, transparent 60%);
 }

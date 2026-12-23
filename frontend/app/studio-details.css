@@ -1,6 +1,6 @@
 /* Compact controls and detailed editors share the studio palette in both themes. */
-.studioApp .studioThemeToggle { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--text-secondary); transition: color .18s, background .18s, transform .18s; }
-.studioApp .studioThemeToggle:hover { color: var(--primary); background: var(--success-soft); transform: rotate(-8deg); }
+.studioApp .studioThemeToggle { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); transition: color .18s, background .18s, border-color .18s; }
+.studioApp .studioThemeToggle:hover { color: var(--primary); background: var(--bg-soft); border-color: var(--border-strong); }
 .studioApp .studioTopbarActions { flex-shrink: 0; }
 .studioApp :is(.studioNewVideo,.uiButton,.connectionAdvanced button,.studioQueueFilters button,.formatChoice > button) { transition: background .18s, border-color .18s, color .18s, box-shadow .18s; }
 .studioApp :is(.uiButton,.studioNewVideo):active:not(:disabled) { transform: translateY(1px); }
@@ -16,7 +16,7 @@ html[data-theme] .studioApp .clipInfo { display: grid; grid-template-columns: mi
 html[data-theme] .studioApp .clipTitleBlock { min-height: 0; width: 100%; }
 html[data-theme] .studioApp .clipEyebrow { font: 550 9px/1.6 var(--font-sans); color: var(--success); letter-spacing: .045em; }
 html[data-theme] .studioApp .clipTitleBlock h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 42px; }
-html[data-theme] .studioApp .copyTitleButton { position: static; width: 28px; min-height: 28px; padding: 6px; border: 0; border-radius: 6px; background: var(--panel-strong); color: var(--text-secondary); font: 400 10px/1.4 var(--font-sans); box-shadow: none; }
+html[data-theme] .studioApp .copyTitleButton { position: static; width: 28px; min-height: 28px; padding: 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: 400 10px/1.4 var(--font-sans); box-shadow: none; }
 html[data-theme] .studioApp .copyTitleButton > span { display: none; }
 html[data-theme] .studioApp .copyTitleButton:hover { color: var(--primary); background: var(--success-soft); }
 html[data-theme] .studioApp .clipMetrics { padding: 0 14px 10px; gap: 6px; }
@@ -26,21 +26,21 @@ html[data-theme] .studioApp .clipMetric--blocked { color: var(--danger); backgro
 html[data-theme] .studioApp .clipValidation { margin: 0; padding: 10px 13px; color: var(--text-secondary); font: 400 11px/1.65 var(--font-sans); }
 html[data-theme] .studioApp input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0; }
 html[data-theme] .studioApp .jobRow > input.jobSelect { width: 24px; height: 24px; }
-html[data-theme] .studioApp .clipActions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; padding: 10px; }
+html[data-theme] .studioApp .clipActions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; padding: 0; }
 html[data-theme] .studioApp .clipActions :is(a,button) { min-width: 0; min-height: 34px; padding: 7px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-soft); color: var(--text-secondary); font: 500 10px/1.45 var(--font-sans); box-shadow: none; }
 html[data-theme] .studioApp .clipActions :is(a,button):hover:not(:disabled) { color: var(--primary); border-color: var(--border-strong); background: var(--success-soft); }
 html[data-theme] .studioApp .clipActions .clipDownloadButton { color: var(--primary); background: var(--success-soft); }
 html[data-theme] .studioApp .clipActions .clipDeleteButton { color: var(--danger); background: transparent; }
-html[data-theme] .studioApp .selectAllClips { min-height: 34px; padding: 7px 10px; border-radius: 8px; background: var(--panel); border-color: var(--border); color: var(--text-secondary); font: 500 11px/1.4 var(--font-sans); }
+html[data-theme] .studioApp .selectAllClips { min-height: 36px; padding: 8px 12px; border-radius: var(--radius-sm); background: transparent; border-color: var(--border); color: var(--text-secondary); font: 500 11px/1.4 var(--font-sans); }
 html[data-theme] .studioApp .resultsActions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-html[data-theme] .studioApp :is(.clipUploadStatus,.tiktokUploadStatus,.youtubeUploadStatus) { margin: 0 10px 10px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); background: var(--bg-soft); font-family: var(--font-sans); }
+html[data-theme] .studioApp :is(.clipUploadStatus,.tiktokUploadStatus,.youtubeUploadStatus) { margin: 0; padding: 12px 0; border: 0; border-radius: 0; color: var(--text-secondary); background: transparent; font-family: var(--font-sans); }
 html[data-theme] .studioApp :is(.youtubeUploadError,.tiktokUploadError,.clipRepairNotice,.jobCardError,.sourceLogError) { color: var(--danger); border-color: var(--danger-border); background: var(--danger-soft); }
 html[data-theme] .studioApp .youtubeUploadStatusText { color: inherit; }
 html[data-theme] .studioApp .youtubeUploadStatusText strong { color: var(--text-primary); }
 html[data-theme] .studioApp .youtubeUploadStatus.status-failed .youtubeUploadStatusText strong { color: var(--danger); }
 html[data-theme] .studioApp .youtubeUploadStatusText small { color: var(--text-secondary); }
 html[data-theme] .studioApp :is(.youtubeUploadError,.tiktokUploadError) :is(strong,span,p) { color: inherit; }
-html[data-theme] .studioApp .youtubeUploadError button { color: var(--danger); border-color: var(--danger-border); background: var(--panel); box-shadow: none; }
+html[data-theme] .studioApp .youtubeUploadError button { color: var(--danger); border: 0; background: var(--bg-soft); box-shadow: none; }
 html[data-theme] .studioApp .queuePositionBadge { color: var(--warning); border-color: var(--warning-border); background: var(--warning-soft); }
 html[data-theme] .studioApp :is(.jobPlatformStatus,.jobPlatformQueue,.jobPlatformHold) { color: var(--text-secondary); background: var(--bg-soft); border-color: var(--border); font-family: var(--font-sans); }
 html[data-theme] .studioApp .jobPlatformStatus :is(small,strong,em) { font-family: var(--font-sans); color: inherit; }
@@ -50,18 +50,19 @@ html[data-theme] .studioApp .jobProgressMeta b { color: var(--primary); }
 html[data-theme] .studioApp .jobProgressTrack { background: var(--panel-strong); }
 html[data-theme] .studioApp .jobProgressFill { background: var(--primary); }
 html[data-theme] .studioApp :is(.jobSourceLine,.jobDetailGrid span,.jobDetailGrid small,.jobDetailGrid b) { color: var(--text-muted); font-family: var(--font-sans); }
-html[data-theme] .studioApp .jobSourceRecovery { padding: 11px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); background: var(--bg-soft); }
-html[data-theme] .studioApp .jobSourceRecovery strong { color: var(--info); font-size: 11px; line-height: 1.6; }
-html[data-theme] .studioApp .jobSourceRecovery p { margin: 7px 0; font-size: 11px; line-height: 1.7; }
-html[data-theme] .studioApp .jobSourceRecovery small { color: var(--text-muted); font-size: 10px; }
-html[data-theme] .studioApp .jobPreviousFailure { margin: 0 12px 12px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 11px; }
+html[data-theme] .studioApp .jobSourceRecovery { padding: 12px 0 12px 12px; border: 0; border-left: 2px solid var(--border-strong); border-radius: 0; color: var(--text-secondary); background: transparent; }
+html[data-theme] .studioApp .jobSourceRecovery strong { color: var(--info); font-size: 12.5px; line-height: 1.6; }
+html[data-theme] .studioApp .jobSourceRecovery p { margin: 7px 0; font-size: 12.5px; line-height: 1.7; }
+html[data-theme] .studioApp .jobSourceRecovery small { color: var(--text-muted); font-size: 12px; }
+html[data-theme] .studioApp .jobPreviousFailure { margin: 0 12px 12px; padding-top: 10px; color: var(--text-secondary); font-size: 12.5px; }
 html[data-theme] .studioApp .jobPreviousFailure summary { cursor: pointer; min-height: 30px; }
 html[data-theme] .studioApp .jobPreviousFailure p { margin-top: 7px; line-height: 1.7; overflow-wrap: anywhere; }
 .jobTikTokPostReview :is(form, label, .jobTikTokPostLinks) { display: grid; gap: 6px; }
 .jobTikTokPostReview :is(form, .jobTikTokPostLinks, ul) { margin-block: 8px; }
 .jobTikTokPostReview a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
-.jobTikTokPostReview input { width: 100%; color: var(--text-primary); background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
-.jobTikTokPostReview li button { margin: 3px 0 3px 6px; color: var(--text-primary); background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; }
+.jobTikTokPostReview input { width: 100%; color: var(--text-primary); background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; }
+.jobTikTokPostReview li button { margin: 4px 0 4px 8px; color: var(--text-primary); background: var(--bg-soft); border: 0; border-radius: var(--radius-sm); padding: 4px 8px; }
+.jobTikTokPostReview li button:hover { background: var(--panel-strong); }
 html[data-theme] .studioApp .jobOpenHint { padding-top: 10px; margin-top: 12px; color: var(--primary); border-color: var(--border); font: 500 10px/1.5 var(--font-sans); }
 html[data-theme] .studioApp :is(.status-completed,.state-verified,.jobPlatformStatus.state-verified,.jobPlatformStatus.state-verified strong) { color: var(--success); }
 html[data-theme] .studioApp :is(.status-running,.status-queued,.state-running,.state-queued) { color: var(--info); }
@@ -69,7 +70,7 @@ html[data-theme] .studioApp :is(.status-failed,.status-cancelled,.state-failed) 
 html[data-theme] .studioApp :is(.state-unverified,.state-partial,.jobPlatformStatus.state-unverified strong) { color: var(--warning); }
 
 html[data-theme] .studioApp :is(.storyStudioComposer,.storyPromptInputs,.autoPolishBanner,.adaptivePolishCard,.polishAdvanced,.storyboardProgressPanel,.storyboardScene,.storyboardRenderBar,.productionTeamDesk,.thumbnailVariantDesk,.clipEditorialDesk) { color: var(--text-primary); background: var(--bg-soft); border-color: var(--border); box-shadow: none; }
-html[data-theme] .studioApp .storyStudioComposer { padding: 16px; border-radius: 12px; }
+html[data-theme] .studioApp .storyStudioComposer { padding: 20px; border-radius: var(--radius-lg); }
 html[data-theme] .studioApp .clipperHero.isLong .clipperHeroCopy { text-align: left; justify-items: start; }
 html[data-theme] .studioApp .clipperHero.isLong .clipperKicker { color: var(--primary); background: none; border: 0; box-shadow: none; }
 html[data-theme] .studioApp .clipperHero.isLong .formatChoice > button.active { color: var(--primary); background: var(--primary-soft); border-color: var(--border-strong); box-shadow: none; }
@@ -81,8 +82,8 @@ html[data-theme] .studioApp .sourceActionGrid .createShortButton:disabled { colo
 html[data-theme] .studioApp .sourceActionGrid .createShortButton:disabled small { color: var(--text-muted); }
 html[data-theme] .studioApp :is(.storyPromptExamples button,.polishPresetGrid button,.shortTargetGrid label,.durationPresetGrid button,.shortToggle,.polishProfileGrid button,.longFeatureGrid > span,.longDurationGrid > button) { color: var(--text-secondary); background: var(--panel); border-color: var(--border); box-shadow: none; }
 html[data-theme] .studioApp .shortToggle.active { background: var(--success-soft); border-color: var(--success-border); }
-html[data-theme] .studioApp :is(.shortToggle strong,.longFeatureGrid b,.longDurationGrid strong) { color: var(--text-primary); font-size: 11px; }
-html[data-theme] .studioApp :is(.shortToggle small,.longFeatureGrid small,.longDurationGrid small,.advancedNumber small,.targetSourceNote) { color: var(--text-muted); font-family: var(--font-sans); font-size: 10px; }
+html[data-theme] .studioApp :is(.shortToggle strong,.longFeatureGrid b,.longDurationGrid strong) { color: var(--text-primary); font-size: 12.5px; }
+html[data-theme] .studioApp :is(.shortToggle small,.longFeatureGrid small,.longDurationGrid small,.advancedNumber small,.targetSourceNote) { color: var(--text-muted); font-family: var(--font-sans); font-size: 12px; }
 html[data-theme] .studioApp .shortToggleIcon { color: var(--text-muted); }
 html[data-theme] .studioApp .shortToggle.active .shortToggleIcon { color: var(--primary); }
 html[data-theme] .studioApp .shortToggle > i { background: var(--border); }
@@ -98,7 +99,7 @@ html[data-theme] .studioApp .longDurationGrid > button.active { color: var(--pri
 html[data-theme] .studioApp :is(.advancedFields label > span,.shortTargetGrid label > span,.adaptivePolishSelect > span,.polishAdvanced > summary > span) { color: var(--text-secondary); font: 500 11px/1.5 var(--font-sans); }
 html[data-theme] .studioApp :is(.adaptivePolishSelect select,.shortTargetSelect select,.advancedFields input,.advancedFields select) { color: var(--text-primary); background: var(--input-bg); border-color: var(--border); font-family: var(--font-sans); font-size: 12px; }
 html[data-theme] .studioApp .shortTargetGrid label > div:not(.shortTargetSelect) { background: var(--input-bg); border-color: var(--border); }
-html[data-theme] .studioApp :is(.shortTargetGrid input,.shortTargetGrid small,.adaptivePolishCopy em,.adaptivePolishCopy b,.polishAdvanced > summary > small) { color: var(--text-secondary); font-family: var(--font-sans); font-size: 10px; }
+html[data-theme] .studioApp :is(.shortTargetGrid input,.shortTargetGrid small,.adaptivePolishCopy em,.adaptivePolishCopy b,.polishAdvanced > summary > small) { color: var(--text-secondary); font-family: var(--font-sans); font-size: 12px; }
 html[data-theme] .studioApp .adaptivePolishCopy b { background: var(--success-soft); color: var(--success); }
 html[data-theme] .studioApp .storyPromptExamples button { min-height: 34px; padding: 8px 10px; font: 500 11px/1.5 var(--font-sans); }
 html[data-theme] .studioApp .storyPromptExamples button[aria-pressed="true"] { color: var(--primary); border-color: var(--border-strong); background: var(--primary-soft); }
@@ -124,7 +125,7 @@ html[data-theme] .studioApp .sourceNotice.isWarning strong { color: var(--warnin
 html[data-theme] .studioApp :is(.sourceRights > svg,.renderLocalNotice > svg) { color: var(--success); }
 html[data-theme] .studioApp :is(.compactLogs,.logPanel,.processLogs,pre) { color: var(--text-secondary); background: var(--input-bg); border-color: var(--border); }
 
-html[data-theme] .studioApp :is(.productionTeamDesk,.thumbnailVariantDesk,.clipEditorialDesk) { margin: 0 10px 10px; padding: 10px; border-radius: 8px; }
+html[data-theme] .studioApp :is(.productionTeamDesk,.thumbnailVariantDesk,.clipEditorialDesk) { margin: 0; padding: 14px 0; border-radius: 0; }
 html[data-theme] .studioApp :is(.productionTeamDesk,.thumbnailVariantDesk,.clipEditorialDesk) summary { min-height: 30px; color: var(--text-secondary); font-family: var(--font-sans); }
 html[data-theme] .studioApp :is(.productionTeamDesk,.thumbnailVariantDesk,.clipEditorialDesk) :is(p,li,small,.productionTeamGrid span) { color: var(--text-secondary); font-family: var(--font-sans); }
 html[data-theme] .studioApp :is(.productionTeamGrid > div,.automaticQcPanel,.automaticQcCheck,.automaticQcWarnings,.automaticQcHuman) { background: var(--panel); border-color: var(--border); color: var(--text-secondary); }

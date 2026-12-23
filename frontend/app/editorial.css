@@ -1,0 +1,2262 @@
+/* ==========================================================================
+   Editorial monochrome layer
+   Loaded last. Re-skins the studio shell and workspaces with typographic
+   hierarchy, hairline rules and quiet surfaces. No selectors are renamed and
+   no behaviour is touched.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Base
+   -------------------------------------------------------------------------- */
+body.studioApp {
+  background-image: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.studioApp ::selection { color: var(--bg); background: var(--text-primary); }
+.studioApp h1,
+.studioApp h2,
+.studioApp h3 { text-wrap: balance; }
+.studioApp .studioEyebrow {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .2em;
+}
+.studioApp :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 1px solid var(--text-primary);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.studioApp :is(input, select, textarea) {
+  border-radius: var(--radius-sm);
+  border-color: var(--border);
+  background: var(--input-bg);
+}
+.studioApp :is(input, select, textarea):focus-visible { outline-offset: 0; border-color: var(--text-primary); }
+.studioApp :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--text-primary); }
+.studioApp :is(input, textarea)::placeholder { color: var(--text-muted); }
+.studioApp select option { background: var(--panel); color: var(--text-primary); }
+.studioApp .spin { animation: studioSpin 1s linear infinite; }
+@keyframes studioSpin { to { transform: rotate(360deg); } }
+
+/* --------------------------------------------------------------------------
+   2. Shell, topbar, sidebar
+   -------------------------------------------------------------------------- */
+.studioApp .shell {
+  max-width: none;
+  margin: 0 0 0 216px;
+  padding: 96px 40px 64px;
+}
+.studioApp .studioTopbar {
+  height: 64px;
+  gap: var(--space-5);
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--border);
+  background: var(--header-bg);
+  box-shadow: none;
+  backdrop-filter: blur(14px) saturate(100%);
+  -webkit-backdrop-filter: blur(14px) saturate(100%);
+}
+.studioApp .studioTopbar::after { display: none; }
+.studioApp .studioBrand {
+  flex: 0 0 188px;
+  gap: 10px;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+.studioApp .studioBrandMark {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+.studioApp .studioBrand small {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: .18em;
+}
+.studioApp .studioTopbarContext {
+  gap: 8px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.studioApp .studioTopbarContext strong { color: var(--text-secondary); font-weight: 500; }
+.studioApp .studioTopbarClock {
+  gap: 8px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .08em;
+}
+.studioApp .studioTopbarClock i {
+  width: 5px;
+  height: 5px;
+  background: var(--text-primary);
+  box-shadow: none;
+  animation: none;
+}
+.studioApp .studioTopbarClock small { font-size: 11.5px; letter-spacing: .16em; }
+.studioApp :is(.studioCronToggle, .studioSync, .studioThemeToggle) {
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.studioApp .studioThemeToggle { width: 32px; min-width: 32px; padding: 0; display: grid; place-items: center; }
+.studioApp :is(.studioCronToggle, .studioSync, .studioThemeToggle):hover { border-color: var(--border-strong); color: var(--text-primary); background: var(--bg-soft); }
+.studioApp .studioCronToggle.isOn {
+  border-color: var(--text-primary);
+  color: var(--text-primary);
+  background: transparent;
+}
+.studioApp .studioSidebar {
+  inset: 64px auto 0 0;
+  width: 216px;
+  padding: 26px 14px 18px;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.studioApp .studioSidebar nav { gap: 26px; }
+.studioApp .studioNavGroup { gap: 0; }
+.studioApp .studioNavCaption {
+  margin: 0 12px 8px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .2em;
+}
+.studioApp .studioSidebar nav a {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  transition: color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.studioApp .studioSidebar nav a:hover {
+  color: var(--text-primary);
+  background: var(--bg-soft);
+  transform: none;
+}
+.studioApp .studioSidebar nav a.isActive {
+  color: var(--text-primary);
+  background: var(--bg-soft);
+  box-shadow: inset 2px 0 0 var(--text-primary);
+}
+.studioApp .studioSidebar nav a.isActive > svg:first-child { filter: none; }
+.studioApp .studioSidebarFooter { border-top-color: var(--border); }
+.studioApp .studioWorkspaceAvatar {
+  border-radius: 50%;
+  border-color: var(--border);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .06em;
+}
+.studioApp .studioSidebarFooter strong { font-size: 14px; font-weight: 600; }
+.studioApp .studioSidebarFooter div span { font-family: var(--font-mono); font-size: 12.5px; letter-spacing: .02em; }
+
+/* --------------------------------------------------------------------------
+   3. Page heading + clip flow
+   -------------------------------------------------------------------------- */
+.studioApp .studioPageHeading {
+  align-items: flex-end;
+  gap: 24px;
+  margin: 0 0 var(--space-6);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.studioApp .studioPageHeading > div > span {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .22em;
+}
+.studioApp .studioPageHeading h1 {
+  margin: 12px 0 8px;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3vw, 44px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.025em;
+}
+.studioApp .studioPageHeading p {
+  max-width: 62ch;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.studioApp .studioNewVideo {
+  min-height: 0;
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--text-primary);
+  border-radius: 0;
+  color: var(--text-primary);
+  background: none;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.studioApp .studioNewVideo { color: var(--text-primary) !important; }
+.studioApp .studioNewVideo:hover {
+  color: var(--text-primary);
+  background: none;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+.studioApp .clipFlow {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  overflow-x: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  scrollbar-width: thin;
+}
+.studioApp .clipFlowStep {
+  flex: 1 1 0;
+  min-width: 148px;
+  gap: 10px;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  background: transparent;
+}
+.studioApp .clipFlowStep:hover { color: var(--text-primary); background: var(--bg-soft); }
+.studioApp .clipFlowStep.isCurrent { color: var(--text-primary); background: var(--bg-soft); }
+.studioApp .clipFlowIndex {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+.studioApp .clipFlowStep.isCurrent .clipFlowIndex { color: var(--text-primary); background: transparent; border: 0; }
+.studioApp .clipFlowStep.isComplete .clipFlowIndex { color: var(--text-secondary); background: transparent; border: 0; }
+.studioApp .clipFlowCopy strong { font-size: 13px; font-weight: 600; letter-spacing: .005em; }
+.studioApp .clipFlowCopy small {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.studioApp .clipFlowArrow { display: none; }
+
+/* --------------------------------------------------------------------------
+   4. Buttons and controls
+   -------------------------------------------------------------------------- */
+.studioApp :is(.uiButton, .primary, .createShortButton, .studioNewVideo) {
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: .005em;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.studioApp .uiButton {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  background: transparent;
+  font-size: 12.5px;
+}
+.studioApp .uiButton:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-soft);
+  transform: none;
+}
+.studioApp :is(.uiButton--primary, .primary) {
+  border-color: var(--text-primary);
+  color: var(--bg);
+  background: var(--text-primary);
+}
+.studioApp :is(.uiButton--primary, .primary):hover:not(:disabled) {
+  border-color: var(--primary-hover);
+  color: var(--bg);
+  background: var(--primary-hover);
+  box-shadow: none;
+  transform: none;
+}
+.studioApp .primary::after { display: none; }
+.studioApp .uiButton--youtube {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: transparent;
+}
+.studioApp .uiButton--youtube:hover:not(:disabled) { border-color: var(--text-primary); background: var(--bg-soft); box-shadow: none; }
+.studioApp .uiButton--tiktok {
+  border-color: var(--border);
+  color: var(--text-secondary);
+  background: transparent;
+}
+.studioApp .uiButton--tiktok:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); background: var(--bg-soft); box-shadow: none; }
+.studioApp .uiButton--danger {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: transparent;
+}
+.studioApp .uiButton--danger:hover:not(:disabled) { border-color: var(--text-primary); color: var(--bg); background: var(--text-primary); }
+.studioApp .uiButton--ghostDanger { border-color: transparent; color: var(--text-secondary); background: transparent; }
+.studioApp .uiButton--ghostDanger:hover:not(:disabled) { border-color: var(--border); color: var(--text-primary); background: var(--bg-soft); }
+.studioApp .segmentedControl { border-radius: var(--radius-sm); }
+.studioApp .segmentedControl button { border-radius: 0; font-weight: 600; }
+.studioApp .segmentedControl button:hover { color: var(--text-primary); background: var(--bg-soft); }
+.studioApp .segmentedControl button.active { color: var(--bg); background: var(--text-primary); }
+.studioApp .segmentedControl button.active:hover { border-color: var(--text-primary); }
+
+/* --------------------------------------------------------------------------
+   5. Shared surfaces: panels become editorial sections
+   -------------------------------------------------------------------------- */
+.studioApp :is(.panel, .clipStatus, .shortPolish, .studioQueue, .connectionCard, .officeHQ, .cronActivity,
+  .overviewRecent, .overviewGuide, .overviewLaunch, .overviewMetric, .clipCard, .emptyState, .studioPanelLoading) {
+  border-radius: 0;
+  box-shadow: none;
+}
+.studioApp .panel {
+  padding: var(--space-5) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  overflow: visible;
+}
+.studioApp .panel:hover { border-color: var(--border); box-shadow: none; }
+.studioApp .studioPanelLoading {
+  min-height: 160px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.studioApp .studioProductionStatus {
+  border: 0;
+  border-left: 2px solid var(--text-primary);
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+}
+.studioApp .studioProductionStatus a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.studioApp .studioResultPicker { margin: 0 0 22px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.studioApp .studioResultPicker select { min-height: 38px; font-family: var(--font-sans); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.studioApp .studioDataNotice {
+  padding: 12px 0 12px 14px;
+  border: 0;
+  border-left: 2px solid var(--text-primary);
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Overview
+   -------------------------------------------------------------------------- */
+.studioApp .studioOverview { gap: var(--space-6); }
+.studioApp .overviewMetrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.studioApp .overviewMetric {
+  padding: 24px;
+  border: 0;
+  background: transparent;
+}
+.studioApp .overviewMetric > div {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.studioApp .overviewMetric > div > svg,
+.studioApp .overviewMetric.tone-success > div > svg,
+.studioApp .overviewMetric.tone-warning > div > svg,
+.studioApp .overviewMetric.tone-primary > div > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+}
+.studioApp .overviewMetric > strong {
+  margin: 20px 0 10px;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(34px, 3.4vw, 52px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -.03em;
+}
+.studioApp .overviewMetric > p {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .02em;
+}
+.studioApp .overviewLaunch {
+  padding: 30px 0 0;
+  border: 0;
+  background: transparent;
+}
+.studioApp .overviewLaunchHeader { margin-bottom: var(--space-5); padding-bottom: 0; }
+.studioApp .overviewLaunchHeader h2,
+.studioApp .overviewRecent h2 {
+  margin-top: 8px;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(23px, 2.3vw, 32px);
+  font-weight: 400;
+  letter-spacing: -.02em;
+}
+.studioApp .overviewStepHint {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.studioApp .overviewFormats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.studioApp .overviewFormats > button {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+.studioApp .overviewFormats > button:hover { background: var(--glass-surface-soft); transform: none; box-shadow: none; }
+.studioApp .overviewFormats > button:hover .overviewFormatCopy strong { text-decoration: underline; text-underline-offset: 4px; }
+.studioApp .overviewFormatIcon,
+.studioApp .overviewFormatIcon.format-1,
+.studioApp .overviewFormatIcon.format-2 {
+  width: auto;
+  height: auto;
+  flex: 0 0 auto;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: none;
+}
+.studioApp .overviewFormatCopy { gap: 7px; }
+.studioApp .overviewFormatCopy strong { font-size: 14px; font-weight: 500; letter-spacing: -.01em; }
+.studioApp .overviewFormatCopy > span { max-width: 34ch; min-height: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.65; }
+.studioApp .overviewFormatCopy small {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.studioApp .overviewFormatArrow { position: static; align-self: center; margin-left: auto; color: var(--text-muted); }
+.studioApp .overviewColumns { grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; }
+.studioApp .overviewRecent { border: 0; background: transparent; overflow: visible; }
+.studioApp .overviewRecent > header { padding: 20px 0; }
+.studioApp .overviewRecent > header > a {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.studioApp .overviewRecentRow { padding: 16px 0; }
+.studioApp .overviewRecentRow:hover { background: transparent; }
+.studioApp .overviewRecentRow:hover .overviewRecentCopy strong { text-decoration: underline; text-underline-offset: 3px; }
+.studioApp .overviewRecentIcon,
+.studioApp .overviewRecentIcon.is-running,
+.studioApp .overviewRecentIcon.is-completed,
+.studioApp .overviewRecentIcon.is-failed {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  color: var(--text-muted);
+  background: none;
+}
+.studioApp .overviewRecentCopy strong { font-size: 12.5px; }
+.studioApp .overviewRecentCopy small { font-family: var(--font-mono); font-size: 12px; letter-spacing: .02em; }
+.studioApp .overviewRecentState,
+.studioApp .overviewRecentState.is-running,
+.studioApp .overviewRecentState.is-completed,
+.studioApp .overviewRecentState.is-failed {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.studioApp .overviewRecentState.is-running { color: var(--text-primary); }
+.studioApp .overviewGuide {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.studioApp .overviewGuideTop { color: var(--text-muted); }
+.studioApp .overviewGuide h2 {
+  margin: 14px 0 22px;
+  font-size: 23px;
+  line-height: 1.3;
+}
+.studioApp .overviewGuide li > span { color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; }
+.studioApp .overviewGuide li strong { font-weight: 600; }
+.studioApp .overviewGuide > a {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.studioApp .overviewEmpty { min-height: 210px; border: 0; background: none; }
+
+/* --------------------------------------------------------------------------
+   7. Create workspace: hero, source composer, settings
+   -------------------------------------------------------------------------- */
+.studioApp .studioCreateColumns { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 0 var(--space-7); }
+.studioApp .studioCreateFlow { margin-bottom: 24px; }
+.studioApp .studioCreateAside { gap: 0; }
+.studioApp .clipperHero {
+  align-items: start;
+  margin-bottom: 0;
+  padding: 0 0 30px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.studioApp .clipperHero::before,
+.studioApp .clipperHero::after { display: none; }
+.studioApp .clipperHeroCopy { gap: 14px; text-align: left; justify-items: start; }
+.studioApp .clipperKicker {
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .18em;
+}
+.studioApp .clipperKicker svg { width: 12px; height: 12px; color: var(--text-muted); }
+.studioApp .clipperHeroCopy h2,
+.studioApp .clipperHero.isWorking .clipperHeroCopy h2 {
+  max-width: 20ch;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -.02em;
+}
+.studioApp .clipperHeroCopy h2 em { color: var(--text-secondary); font-style: italic; }
+.studioApp .clipperHeroCopy > p { max-width: 60ch; color: var(--text-secondary); font-size: 13px; line-height: 1.65; }
+.studioApp .sourceComposer {
+  display: grid;
+  gap: var(--space-5);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.studioApp .sourceComposerTop { margin-bottom: var(--space-4); padding: 14px 0 0; }
+.studioApp .sourceComposerTop > span { gap: 8px; color: var(--text-primary); font-size: 12px; font-weight: 600; letter-spacing: .01em; }
+.studioApp .sourceComposerTop svg { color: var(--text-muted); }
+.studioApp .sourceComposerTop > b {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .12em;
+}
+.studioApp .motionStudioLink { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.studioApp .formatChoice { gap: var(--space-2); margin-bottom: var(--space-4); }
+.studioApp .formatChoice > button {
+  flex-direction: row;
+  min-height: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  box-shadow: none;
+}
+.studioApp .formatChoice > button:first-child { padding-left: 0; }
+.studioApp .formatChoice > button:last-child { padding-right: 0; }
+.studioApp .formatChoice > button:hover { background: var(--bg-soft); transform: none; box-shadow: none; }
+.studioApp .formatChoice > button.active {
+  color: var(--text-primary);
+  background: var(--bg-soft);
+}
+.studioApp .formatChoice > button > span { width: 28px; height: 28px; border-radius: 0; color: var(--text-secondary); background: transparent; }
+.studioApp .formatChoice > button.active > span { color: var(--text-primary); }
+.studioApp .formatChoice b { color: inherit; font-size: 12.5px; }
+.studioApp .formatChoice small { color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; letter-spacing: .02em; }
+.studioApp .sourceUrlField > span,
+.studioApp .storyInputField > span {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.studioApp .sourceUrlInput {
+  gap: 10px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  background: var(--input-bg);
+  transition: border-color .15s ease;
+}
+.studioApp .sourceUrlInput:focus-within { border-color: var(--text-primary); box-shadow: none; }
+.studioApp .sourceUrlInput input { color: var(--text-primary); font-size: 13px; }
+.studioApp .sourceUrlInput input::placeholder { color: var(--text-muted); }
+.studioApp .sourceUrlInput button {
+  min-height: 38px;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  background: var(--bg-soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.studioApp .sourceUrlInput button:hover { background: var(--panel-strong); }
+.studioApp :is(.sourceUrlField > small, .sourceHint, .studioHelperText) {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .02em;
+}
+.studioApp .sourceUrlField > small.isSuccess { color: var(--text-secondary); }
+.studioApp .storyInputField textarea {
+  min-height: 180px;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  background: var(--input-bg);
+  font: 400 12.5px/1.7 var(--font-sans);
+  transition: border-color .15s ease;
+}
+.studioApp .storyInputField textarea:focus { border-color: var(--text-primary); box-shadow: none; }
+.studioApp .storyInputField textarea::placeholder { color: var(--text-muted); }
+.studioApp .storyInputField > small { color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; }
+.studioApp .storyPromptExamples > span { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .1em; }
+.studioApp .storyPromptExamples > div { gap: var(--space-2); }
+.studioApp .storyPromptExamples button {
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+.studioApp .storyPromptExamples button:hover { color: var(--text-primary); background: var(--bg-soft); }
+.studioApp .storyPromptExamples button[aria-pressed="true"] { color: var(--bg); background: var(--text-primary); }
+.studioApp .sourceDetected {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.studioApp .sourceDetectedIcon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+}
+.studioApp .sourceDetected small { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .08em; }
+.studioApp .sourceDetected strong { color: var(--text-primary); font-size: 12px; }
+.studioApp .sourceDetected em { color: var(--text-muted); font-size: 12px; }
+.studioApp .sourceDetected > b { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
+.studioApp .sourceNotice {
+  gap: 9px;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+}
+.studioApp .sourceNotice > span { gap: 7px; }
+.studioApp .sourceNotice strong { color: var(--text-primary); font-size: 12.5px; }
+.studioApp .sourceNotice small { color: var(--text-secondary); font-size: 12px; }
+.studioApp .sourceNotice a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; }
+.studioApp .sourceNotice.isSuccess,
+.studioApp .sourceNotice.isWarning,
+.studioApp .sourceNotice.isDanger {
+  color: var(--text-primary);
+  background: transparent;
+  border-color: var(--border);
+}
+.studioApp .sourceNotice.isSuccess { border-left: 2px solid var(--text-primary); padding-left: 12px; }
+.studioApp .sourceNotice.isWarning { border-left: 2px dashed var(--text-secondary); padding-left: 12px; }
+.studioApp .sourceNotice.isDanger { border-left: 2px solid var(--text-primary); padding-left: 12px; }
+.studioApp .sourceNotice input { accent-color: var(--text-primary); }
+.studioApp .sourceRights { gap: 9px; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+.studioApp .sourceRights input { accent-color: var(--text-primary); }
+.studioApp .sourceRights.checked { color: var(--text-primary); }
+.studioApp .sourceError { color: var(--text-primary); font-size: 12.5px; border-left: 2px solid var(--text-primary); padding-left: 10px; }
+.studioApp .sourceActionGrid { gap: 10px; }
+.studioApp .createShortButton {
+  display: grid;
+  min-height: 58px;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  padding: 10px 16px;
+  border: 1px solid var(--text-primary);
+  border-radius: var(--radius-sm);
+  color: var(--bg);
+  background: var(--text-primary);
+  box-shadow: none;
+  text-align: left;
+}
+.studioApp .createShortButton > span { gap: 7px; font-size: 12.5px; font-weight: 600; }
+.studioApp .createShortButton small { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: .02em; opacity: .6; }
+.studioApp .createShortButton:hover:not(:disabled) { background: var(--primary-hover); box-shadow: none; transform: none; }
+.studioApp .createShortButton:disabled { opacity: .4; filter: none; }
+.studioApp .sourceQuickCheck {
+  gap: 12px;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.studioApp .sourceQuickCheck.is-scan,
+.studioApp .sourceQuickCheck.is-skip { border-color: var(--border); background: transparent; }
+.studioApp .sourceQuickScore {
+  width: auto;
+  height: auto;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-primary);
+  background: transparent;
+  font-family: var(--font-mono);
+}
+.studioApp .sourceQuickCheck.is-scan .sourceQuickScore,
+.studioApp .sourceQuickCheck.is-skip .sourceQuickScore { border: 0; color: var(--text-primary); }
+.studioApp .sourceQuickScore svg { width: 13px; height: 13px; margin: 0; align-self: center; }
+.studioApp .sourceQuickScore b { font-size: 18px; font-weight: 500; }
+.studioApp .sourceQuickScore small { color: var(--text-muted); font-size: 10px; }
+.studioApp .sourceQuickCheck.is-scan .sourceQuickCopy strong,
+.studioApp .sourceQuickCheck.is-skip .sourceQuickCopy strong { color: var(--text-primary); }
+.studioApp .sourceQuickMetrics {
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+  font-family: var(--font-mono);
+}
+.studioApp .sourceQuickMetrics span { color: var(--text-muted); font-size: 10px; }
+.studioApp .sourceQuickMetrics b { color: var(--text-secondary); font-size: 11.5px; }
+.studioApp .sourceQuickMetrics button { border: 0; border-radius: var(--radius-sm); color: var(--text-primary); background: var(--bg-soft); }
+
+/* Settings panel */
+.studioApp .shortPolish {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.studioApp .shortPolish > .shortPolishSummary {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  min-height: 0;
+  gap: 13px;
+  padding: 20px 0;
+}
+.studioApp .shortPolish > .shortPolishSummary::-webkit-details-marker { display: none; }
+.studioApp .shortPolishIcon {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: transparent;
+  box-shadow: none;
+}
+.studioApp .shortPolishSummary > span:nth-child(2) > small { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: .12em; }
+.studioApp .shortPolishSummary > span:nth-child(2) > strong { color: var(--text-primary); font-size: 14px; font-weight: 500; }
+.studioApp .shortPolishSummary > span:nth-child(2) > em { color: var(--text-muted); font-size: 12px; }
+.studioApp .shortPolishSnapshot { gap: 7px; padding: 0; border: 0; border-radius: 0; text-align: right; }
+.studioApp .shortPolishSnapshot b { color: var(--text-secondary); font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+.studioApp .shortPolishSnapshot small { color: var(--text-muted); font-size: 11.5px; }
+.studioApp .shortPolishSummary > svg { color: var(--text-muted); }
+.studioApp .shortPolishBody {
+  gap: 22px;
+  padding: 20px 0 0;
+  border-top: 0;
+}
+.studioApp .shortPolishBody :is(strong, b, h2, h3) { color: var(--text-primary); }
+.studioApp .shortPolishBody :is(p, span, small, em, time) { color: var(--text-secondary); }
+.studioApp .shortPolishBody .polishSection > header > span {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.studioApp .shortPolishBody .polishSection > header strong { font-size: 13px; font-weight: 600; }
+.studioApp .shortPolishBody .polishSection > header small { color: var(--text-muted); font-size: 12px; }
+.studioApp .autoPolishBanner {
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.studioApp .autoPolishBanner > span { color: var(--text-secondary); }
+.studioApp .autoPolishBanner b { color: var(--text-primary); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .08em; }
+.studioApp .adaptivePolishCard {
+  padding: 14px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.studioApp .adaptivePolishIcon { color: var(--text-secondary); }
+.studioApp .adaptivePolishCopy > span strong { font-size: 12px; font-weight: 600; }
+.studioApp .adaptivePolishCopy > span b { border-radius: 0; color: var(--text-muted); background: transparent; font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; }
+.studioApp .adaptivePolishCopy :is(small, em) { color: var(--text-muted); font-size: 12px; }
+.studioApp .adaptivePolishSelect > span { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; }
+.studioApp .shortTargetSelect select,
+.studioApp .shortTargetGrid label > div,
+.studioApp .advancedFields :is(select, input) {
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  background: var(--input-bg);
+  font-size: 12px;
+}
+.studioApp .shortTargetSelect select:focus-visible { border-color: var(--text-primary); box-shadow: none; }
+.studioApp .shortTargetGrid label > span,
+.studioApp .advancedFields label > span { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.studioApp .shortTargetGrid input { color: var(--text-primary); font-size: 12px; }
+.studioApp .shortTargetGrid small,
+.studioApp .targetSourceNote { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .polishAdvanced { border: 0; border-radius: 0; }
+.studioApp .polishAdvanced > summary {
+  min-height: 42px;
+  padding: 0;
+}
+.studioApp .polishAdvanced > summary > span { color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.studioApp .polishAdvanced > summary > small,
+.studioApp .polishAdvanced > summary > svg { color: var(--text-muted); }
+.studioApp .polishAdvancedBody { padding: 14px 0; }
+.studioApp .shortToggle {
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+.studioApp .shortToggle.active { border-color: var(--border-strong); background: var(--bg-soft); }
+.studioApp .shortToggleIcon { color: var(--text-muted); }
+.studioApp .shortToggle.active .shortToggleIcon { color: var(--text-primary); }
+.studioApp .shortToggle strong { color: var(--text-primary); font-size: 12px; font-weight: 600; }
+.studioApp .shortToggle small { color: var(--text-muted); font-size: 10px; }
+.studioApp .shortToggle > i { border-radius: 999px; background: var(--panel-strong); }
+.studioApp .shortToggle > i::after { background: var(--text-muted); }
+.studioApp .shortToggle.active > i { background: var(--text-primary); }
+.studioApp .shortToggle.active > i::after { background: var(--bg); }
+.studioApp .shortPolishFooter {
+  padding-top: 14px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.studioApp .shortPolishFooter svg { color: var(--text-muted); }
+.studioApp .longFeatureGrid > span { border: 0; border-radius: var(--radius-sm); background: transparent; }
+.studioApp .longFeatureGrid b { color: var(--text-primary); }
+.studioApp .longFeatureGrid small { color: var(--text-muted); }
+.studioApp .longDurationGrid > button { border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-secondary); background: transparent; }
+.studioApp .longDurationGrid > button.active { border-color: var(--text-primary); color: var(--text-primary); background: var(--bg-soft); }
+
+/* Timeline / status panel */
+.studioApp .clipStatus {
+  padding: 22px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.studioApp .clipStatusHeader { gap: 12px; padding: 0 0 14px; border-bottom: 0; }
+.studioApp .clipStatusIcon {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: transparent;
+}
+.studioApp .clipStatusHeader small { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .14em; }
+.studioApp .clipStatusHeader strong { color: var(--text-primary); font-size: 13px; font-weight: 500; }
+.studioApp .clipStatusHeader b { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
+.studioApp .clipStatusBody { padding: 16px 0 0; }
+.studioApp .clipStatusEmpty { gap: 14px; padding: 14px 0 0; }
+.studioApp .emptyShortFrame { border: 1px solid var(--border); border-radius: 50%; color: var(--text-muted); background: transparent; }
+.studioApp .clipStatusEmpty strong { color: var(--text-primary); font-size: 12px; }
+.studioApp .clipStatusEmpty p { color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+.studioApp .clipProgressTrack { height: 2px; border-radius: 0; background: var(--panel-strong); }
+.studioApp .clipProgressTrack > span { border-radius: 0; background: var(--text-primary); }
+.studioApp .clipStageList { gap: var(--space-2); margin-top: 12px; }
+.studioApp .clipStageList li {
+  flex: 1 1 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 10px 10px 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .02em;
+}
+.studioApp .clipStageList li i { border: 0; border-radius: 0; color: currentColor; background: transparent; }
+.studioApp .clipStageList li.isActive { color: var(--text-primary); background: transparent; }
+.studioApp .clipStageList li.isComplete { color: var(--text-secondary); }
+.studioApp .clipProcessSpotlight { padding: 14px 0 0; border: 0; background: transparent; }
+.studioApp .clipProcessLive { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .1em; }
+.studioApp .clipProcessLive i { width: 5px; height: 5px; background: var(--text-primary); }
+.studioApp .clipProcessNarrative strong { color: var(--text-primary); font-size: 12px; font-weight: 500; }
+.studioApp .clipProcessNarrative p { color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.studioApp .clipProcessNarrative :is(time, span) { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .clipStatusError { border: 0; border-left: 2px solid var(--text-primary); color: var(--text-primary); background: transparent; font-size: 12px; }
+.studioApp .clipStatusActions { padding-top: 12px; }
+.studioApp .compactLogs { border: 0; border-radius: 0; background: transparent; }
+.studioApp .compactLogs summary { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
+.studioApp .compactLogs code { color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; }
+.studioApp .clipStatusActions > button { border: 0; border-radius: var(--radius-sm); color: var(--text-primary); background: var(--bg-soft); font-size: 12px; }
+.studioApp .clipStatusActions > button:hover { background: var(--panel-strong); }
+
+/* --------------------------------------------------------------------------
+   8. Results and history
+   -------------------------------------------------------------------------- */
+.studioApp :is(.results, .history) { margin-top: 0; }
+.studioApp .sectionHeader {
+  align-items: flex-end;
+  gap: 18px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.studioApp .sectionTitle { gap: 9px; }
+.studioApp .sectionTitle h2 { color: var(--text-primary); font-family: var(--font-display); font-size: 26px; font-weight: 400; letter-spacing: -.02em; }
+.studioApp .sectionTitle p { color: var(--text-secondary); font-size: 13px; }
+.studioApp .sectionEyebrow { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; }
+.studioApp .sectionBadge {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .04em;
+}
+.studioApp .resultsActions,
+.studioApp .historyActions { gap: 8px; }
+.studioApp .clipGrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 40px 28px; }
+.studioApp .clipCard {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  transition: none;
+}
+.studioApp .clipCard:hover { border-color: transparent; transform: none; }
+.studioApp .clipCard.selected { border-color: transparent; box-shadow: inset 0 0 0 1px var(--text-primary); }
+.studioApp .clipCard video,
+.studioApp .clipMedia { border: 0; border-radius: 0; background: var(--media); }
+.studioApp .clipCard video { aspect-ratio: 9 / 16; }
+.studioApp .clipSelect { border: 1px solid var(--border); border-radius: 0; background: var(--bg); }
+.studioApp .clipInfo { padding: 12px 0 0; }
+.studioApp .clipInfo h3 { color: var(--text-primary); font-size: 12.5px; font-weight: 500; line-height: 1.5; }
+.studioApp .clipEyebrow { color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.studioApp .copyTitleButton { padding: 0; border: 0; color: var(--text-muted); background: transparent; font-size: 11.5px; }
+.studioApp .copyTitleButton:hover { border: 0; color: var(--text-primary); background: transparent; }
+.studioApp .clipMetrics { gap: var(--space-2); }
+.studioApp .clipMetric {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.studioApp .clipMetric strong { color: var(--text-primary); font-size: 12px; }
+.studioApp .fypScore,
+.studioApp .fypScore-excellent,
+.studioApp .fypScore-strong,
+.studioApp .fypScore-promising,
+.studioApp .fypScore-polish {
+  border: 0;
+  border-radius: 999px;
+  color: var(--text-primary);
+  background: var(--bg-soft);
+}
+.studioApp .clipValidation { color: var(--text-secondary); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .clipActions { border-top: 0; padding-top: var(--space-2); }
+.studioApp .clipActions a,
+.studioApp .clipActions button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.studioApp .clipActions a:hover,
+.studioApp .clipActions button:hover { color: var(--text-primary); background: var(--bg-soft); }
+.studioApp .clipActions .clipDeleteButton:hover { color: var(--text-primary); background: var(--bg-soft); }
+.studioApp .youtubeUploadStatus,
+.studioApp .tiktokUploadStatus {
+  border-top: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.studioApp .emptyState {
+  min-height: 220px;
+  padding: 56px 24px;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+}
+.studioApp .emptyStateIcon { margin-bottom: 14px; color: var(--text-muted); opacity: 1; }
+.studioApp .emptyState strong { color: var(--text-primary); font-family: var(--font-display); font-size: 22px; font-weight: 400; letter-spacing: -.01em; }
+.studioApp .emptyState p { max-width: 46ch; color: var(--text-secondary); font-size: 13px; line-height: 1.7; }
+.studioApp .emptyStateHint { color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; }
+
+/* History rows */
+.studioApp .studioHistoryToolbar { border: 0; padding: 0 0 18px; }
+.studioApp .jobList {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 0 40px;
+}
+.studioApp .outputWorkspacePane .jobList {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 0 40px;
+}
+.studioApp .jobRow {
+  min-height: 0;
+  padding: 24px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color .15s ease;
+}
+.studioApp .jobRow:hover,
+.studioApp .jobRow.selected { border-color: var(--border); background: var(--bg-soft); transform: none; }
+.studioApp .jobSelect { border: 1px solid var(--border); border-radius: 0; accent-color: var(--text-primary); }
+.studioApp .jobRowMain h3 { color: var(--text-primary); font-size: 12.5px; font-weight: 500; }
+.studioApp .jobRowMain strong { border: 0; color: var(--text-primary); font-size: 12.5px; font-weight: 500; }
+.studioApp .jobRow-status { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: .08em; }
+.studioApp .jobRow-statusPercent {
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--bg-soft);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.studioApp .jobFormatBadge,
+.studioApp .jobFormatBadge--long,
+.studioApp .jobFormatBadge--story {
+  min-height: 0;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: var(--bg-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .08em;
+}
+.studioApp .jobCardPreview { border: 0; border-radius: 0; background: var(--media); }
+.studioApp .jobCardPreviewFallback { color: var(--text-muted); background: var(--media); }
+.studioApp .jobProgress {
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.studioApp .jobProgressMeta { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; }
+.studioApp .jobProgressMeta b { color: var(--text-secondary); font-size: 12px; }
+.studioApp .jobProgressTrack { height: 2px; border-radius: 0; background: var(--panel-strong); box-shadow: none; }
+.studioApp .jobProgressFill { border-radius: 0; background: var(--text-primary); box-shadow: none; }
+.studioApp .jobPlatformStatus {
+  min-height: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font-size: 12px;
+}
+.studioApp .jobPlatformStatus.state-verified,
+.studioApp .jobPlatformStatus.state-running,
+.studioApp .jobPlatformStatus.state-queued,
+.studioApp .jobPlatformStatus.state-partial,
+.studioApp .jobPlatformStatus.state-failed,
+.studioApp .jobPlatformStatus.state-cancelled,
+.studioApp .jobPlatformStatus.state-unverified {
+  color: var(--text-secondary);
+  background: transparent;
+}
+.studioApp .jobPlatformStatus.state-verified { border-left: 2px solid var(--text-primary); }
+.studioApp .jobPlatformStatus small { color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; }
+.studioApp .jobDetailGrid { gap: 0 16px; }
+.studioApp .jobDetailGrid :is(span, small, p) { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .jobSourceLine,
+.studioApp .jobOpenHint { color: var(--text-muted); font-size: 12px; }
+.studioApp .jobCardError,
+.studioApp .jobSourceRecovery,
+.studioApp .jobAutomaticHandling,
+.studioApp .jobPreviousFailure {
+  border: 0;
+  border-left: 2px solid var(--text-secondary);
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font-size: 12px;
+}
+.studioApp .studioPagination { border-top: 1px solid var(--border); color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; }
+.studioApp .studioPagination button { border: 0; border-radius: var(--radius-sm); color: var(--text-secondary); background: transparent; }
+.studioApp .studioPagination button:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-soft); }
+
+/* --------------------------------------------------------------------------
+   9. Automation: cron + upload queue
+   -------------------------------------------------------------------------- */
+.studioApp .studioAutomation { gap: var(--space-5); }
+.studioApp .officeSystemDetails { border-top: 1px solid var(--border); }
+.studioApp .officeSystemDetails > summary {
+  padding: 15px 0;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.studioApp .cronActivity {
+  --cron-accent: var(--text-secondary);
+  gap: 24px;
+  padding: 22px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-left: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+}
+.studioApp .cronActivity--active { --cron-accent: var(--text-primary); }
+.studioApp .cronActivity--warning { --cron-accent: var(--text-primary); }
+.studioApp .cronActivity--muted { --cron-accent: var(--text-muted); }
+.studioApp .cronActivityIcon { color: var(--text-muted); }
+.studioApp .cronActivityHeading > span {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .14em;
+}
+.studioApp .cronActivityHeading > strong { color: var(--text-primary); font-size: 13px; font-weight: 500; }
+.studioApp .cronActivityHeading > b { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
+.studioApp .cronActivityCopy p { color: var(--text-secondary); font-size: 12.5px; }
+.studioApp .cronActivityCopy .cronActivitySource { color: var(--text-muted); }
+.studioApp .cronActivityCopy .cronActivityChecked { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .cronActivityCopy .cronActivityWarning { color: var(--text-primary); }
+.studioApp .cronActivityProgress { height: 2px; border-radius: 0; background: var(--panel-strong); accent-color: var(--text-primary); }
+.studioApp .cronActivityProgress::-webkit-progress-bar { background: var(--panel-strong); }
+.studioApp .cronActivityProgress::-webkit-progress-value { background: var(--text-primary); }
+.studioApp .cronActivityProgress::-moz-progress-bar { background: var(--text-primary); }
+.studioApp .cronActivityMeta { gap: 12px; padding-left: 0; border: 0; }
+.studioApp .cronActivityMeta span { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .04em; }
+.studioApp .cronActivityMeta strong { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
+.studioApp .cronDailyPlan { border: 0; padding-top: 14px; }
+.studioApp .cronDailyPlanHeading strong { color: var(--text-primary); font-size: 12px; }
+.studioApp .cronDailyPlanHeading span { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .cronDailyLane { border: 0; border-radius: 0; background: transparent; }
+.studioApp .cronDailyLane strong { color: var(--text-secondary); font-size: 12px; }
+.studioApp .cronDailyLane b { color: var(--text-primary); font-family: var(--font-mono); }
+.studioApp .cronDailyLane span,
+.studioApp .cronDailyLane small { color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; }
+.studioApp .cronActivityDetails summary { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
+
+.studioApp .studioQueue {
+  padding: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.studioApp .studioQueueHeader { align-items: flex-end; padding-bottom: 16px; }
+.studioApp .studioQueueHeader h2 { color: var(--text-primary); font-family: var(--font-display); font-size: 24px; font-weight: 400; letter-spacing: -.02em; }
+.studioApp .studioQueueHeader p { color: var(--text-secondary); font-size: 12.5px; }
+.studioApp .studioSearch { border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-muted); background: transparent; }
+.studioApp .studioSearch input { color: var(--text-primary); font-size: 12.5px; }
+.studioApp .studioQueueAutomation {
+  margin-top: 16px;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+}
+.studioApp .studioQueueAutomation.isRunning > svg { color: var(--text-primary); }
+.studioApp .studioQueueAutomation strong { color: var(--text-primary); font-size: 12.5px; font-weight: 500; }
+.studioApp .studioQueueAutomation p { color: var(--text-muted); font-size: 12.5px; }
+.studioApp .studioQueueFilters { gap: 0; padding: 16px 0 0; border-bottom: 1px solid var(--border); }
+.studioApp .studioQueueFilters > button {
+  min-height: 34px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.studioApp .studioQueueFilters > button:hover { color: var(--text-primary); background: transparent; }
+.studioApp .studioQueueFilters > button.isActive { color: var(--text-primary); background: transparent; border-bottom-color: var(--text-primary); }
+.studioApp .studioQueueFilters span { padding: 0 4px; border-radius: 999px; color: var(--text-muted); background: transparent; font-size: 11.5px; }
+.studioApp .studioQueueFilters > button.isActive span { color: var(--text-primary); }
+.studioApp .studioQueueRow { gap: var(--space-3); padding: var(--space-4) var(--space-3); border: 0; border-radius: var(--radius-sm); transition: background-color .15s ease; }
+.studioApp .studioQueueRow:hover { background: var(--glass-surface-soft); }
+.studioApp .studioPlatformMark { width: 20px; height: 20px; border: 0; border-radius: 50%; color: var(--text-secondary); background: var(--bg-soft); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .studioQueueCopy > strong { color: var(--text-primary); font-size: 12.5px; font-weight: 500; }
+.studioApp .studioQueueCopy > span { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .studioQueueCopy summary { color: var(--text-secondary); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .studioQueueCopy details p { color: var(--text-secondary); font-size: 12px; }
+.studioApp .studioQueueState { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .02em; }
+.studioApp .studioQueueRow.is-verified .studioQueueState,
+.studioApp .studioQueueRow.is-running .studioQueueState { color: var(--text-primary); }
+.studioApp .studioQueueRow.is-attention .studioQueueState,
+.studioApp .studioQueueRow.is-failed .studioQueueState { color: var(--text-secondary); }
+.studioApp .studioQueueRow > a { border: 0; border-radius: var(--radius-sm); color: var(--text-muted); background: var(--bg-soft); }
+.studioApp .studioQueueRow > a:hover { color: var(--text-primary); background: var(--panel-strong); }
+.studioApp .studioQueueEmpty { min-height: 160px; color: var(--text-muted); }
+.studioApp .studioQueueEmpty strong { color: var(--text-primary); font-family: var(--font-display); font-size: 18px; font-weight: 400; }
+.studioApp .studioQueueEmpty p { color: var(--text-secondary); font-size: 12px; }
+
+/* --------------------------------------------------------------------------
+   10. Connections / settings
+   -------------------------------------------------------------------------- */
+.studioApp .connectionGrid { gap: 0 32px; }
+.studioApp .connectionCard {
+  padding: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+}
+.studioApp .connectionCard h2 { color: var(--text-primary); font-family: var(--font-display); font-size: 22px; font-weight: 400; letter-spacing: -.01em; }
+.studioApp .connectionCard header p { color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; }
+.studioApp .connectionCard > p { color: var(--text-secondary); font-size: 12.5px; }
+.studioApp .connectionLogo { border: 0; border-radius: 50%; color: var(--text-secondary); background: transparent; }
+.studioApp .connectionState { border-radius: 999px; color: var(--text-muted); background: var(--bg-soft); font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.studioApp .connectionState.isReady { color: var(--text-primary); }
+.studioApp .connectionAdvanced { border-top: 0; }
+
+/* --------------------------------------------------------------------------
+   11. Office, Facebook and archive inherit the quiet treatment
+   -------------------------------------------------------------------------- */
+.studioApp .officeHQ {
+  padding: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+}
+.studioApp .officeHQHeading h2,
+.studioApp .officeSectionHead h2 { font-family: var(--font-display); font-weight: 400; letter-spacing: -.01em; }
+.studioApp .officeHQStatus { padding: 12px 0; border: 0; border-radius: 0; color: var(--text-secondary); background: transparent; font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; }
+.studioApp .officeHQStatus.is-stale { color: var(--text-secondary); }
+.studioApp .officeFloor,
+.studioApp .officeWorkBoard,
+.studioApp .officeIncidentBoard,
+.studioApp .officeTodoBoard {
+  padding: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.studioApp .officeWorkBoard,
+.studioApp .officeTodoBoard { margin-bottom: 0; }
+.studioApp .officeFloor { margin-bottom: 0; }
+.studioApp .officeFloorLoading { padding: 48px 24px; }
+.studioApp .officeFloorLoading h3 { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.studioApp .officeHQHeading h1 { font-family: var(--font-display); font-size: 32px; font-weight: 400; letter-spacing: -.02em; }
+.studioApp .officeSectionHead h3 { font-family: var(--font-display); font-size: 17px; font-weight: 400; letter-spacing: -.01em; }
+.studioApp .officeTotal { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .03em; }
+.studioApp .officeCommand { border: 0; border-radius: var(--radius-sm); color: var(--text-primary); background: var(--bg-soft); font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.studioApp .officeQuietButton { border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 12px; }
+.studioApp .officeWorkTools { gap: 6px 20px; border-bottom: 0; padding-bottom: 8px; }
+.studioApp .officeWorkTools a { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.studioApp .officeWorkTools a:hover { color: var(--text-primary); }
+.studioApp .officeTodoMood,
+.studioApp .officeTodoUrgency { border: 0; border-radius: var(--radius-sm); color: var(--text-muted); background: var(--bg-soft); font-family: var(--font-mono); }
+.studioApp .officeTodoList > li.is-urgent .officeTodoMood { background: transparent; animation: none; }
+.studioApp .officeTodoList > li.is-urgent .officeTodoUrgency { color: var(--bg); background: var(--text-primary); }
+.studioApp .officeRoom { border-radius: 0; }
+.studioApp .officeRoom:hover,
+.studioApp .officeRoom[aria-pressed="true"] { border-color: var(--border); background: var(--bg-soft); }
+.studioApp .officeDiorama,
+.studioApp .office3dFloor,
+.studioApp .officeCanvas { filter: grayscale(1); }
+.studioApp .officeWorkState { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; }
+.studioApp .officeWorkMeter,
+.studioApp .officeWorkProgress { border-radius: 0; background: var(--panel-strong); }
+.studioApp .officeWorkMeter > i,
+.studioApp .officeWorkMeter > span,
+.studioApp .officeWorkProgress > span { border-radius: 0; background: var(--text-primary); }
+.studioApp .officeWorkProgress { font-family: var(--font-mono); font-size: 12px; }
+.studioApp .officeWorkBoard { border-top: 0; }
+.studioApp .officeWorkList > :is(article, div) { border-bottom: 0; padding-block: var(--space-3); }
+.studioApp .fbWorkspace { color: var(--text-primary); }
+.studioApp .fbIntro { border-bottom: 0; padding-bottom: var(--space-3); }
+.studioApp .fbEyebrow { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .18em; }
+.studioApp .fbIntro h1 { font-family: var(--font-display); font-weight: 400; letter-spacing: -.02em; }
+.studioApp .fbAccountState { border: 0; border-radius: 999px; background: var(--bg-soft); font-family: var(--font-mono); font-size: 11.5px; }
+.studioApp .fbScheduleBar { border: 0; border-radius: 0; background: transparent; }
+.studioApp .fbAutoLive { border-radius: 0; }
+.studioApp .fbStatusDot { box-shadow: none; }
+.studioApp .fbBuildGrid { gap: 32px; }
+.studioApp .fbManual,
+.studioApp .fbComposer,
+.studioApp .fbResults,
+.studioApp .fbProduction,
+.studioApp .fbResult {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.studioApp .fbResultsHeading h2 { font-family: var(--font-display); font-weight: 400; }
+.studioApp .fbFile { border: 1px dashed var(--border); border-radius: 0; background: transparent; }
+.studioApp .fbError { border: 0; border-left: 2px solid var(--text-primary); border-radius: 0; color: var(--text-primary); background: transparent; }
+.studioApp .fbHint { color: var(--text-muted); }
+.studioApp .fbPreview { border-radius: 0; background: var(--media); }
+
+.studioApp .sourceArchiveHero { margin-bottom: 28px; border-bottom: 1px solid var(--border); }
+.studioApp .sourceArchiveHero h2 { margin: 10px 0 8px; font-family: var(--font-display); font-size: clamp(28px, 3vw, 40px); font-weight: 400; letter-spacing: -.025em; line-height: 1.1; }
+.studioApp .sourceArchiveHero p { color: var(--text-secondary); font-size: 13px; }
+.studioApp .sourceLogEyebrow { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .18em; }
+.studioApp .sourceArchiveStats {
+  margin-bottom: 28px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.studioApp .sourceArchiveStats > article { padding: 24px; border-right: 0; }
+.studioApp .sourceArchiveStats article > span,
+.studioApp .sourceArchiveStats article > small { color: var(--text-muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: .02em; }
+.studioApp .sourceArchiveStats article > strong { color: var(--text-primary); font-family: var(--font-display); font-size: 32px; font-weight: 400; }
+.studioApp .sourceArchiveShell { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.studioApp .archiveSidebar { border-right: 0; background: transparent; }
+.studioApp .archiveSidebar button { border-radius: 0; }
+.studioApp .archiveSidebar button.active { color: var(--text-primary); background: var(--bg-soft); border-color: var(--border-strong); }
+.studioApp .archiveSidebar button b { color: var(--text-secondary); background: transparent; font-family: var(--font-mono); }
+.studioApp .sourceArchiveToolbar { padding: 16px 0; border: 0; border-radius: 0; background: transparent; }
+.studioApp .sourceArchiveToolbar :is(input, select) { border-radius: var(--radius-sm); background: transparent; }
+.studioApp .sourceArchiveToolbar .sourceLogSearch { background: transparent; }
+.studioApp .sourceLogFilters button { border-radius: 0; }
+.studioApp .sourceLogFilters button.active { color: var(--text-primary); background: var(--bg-soft); border-color: var(--border-strong); }
+.studioApp .archiveDataBar { padding: 12px 0; background: transparent; border: 0; }
+.studioApp .archiveResults { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.studioApp .archiveMonthGroup { border-radius: 0; background: transparent; }
+.studioApp .archiveMonthHeader { background: transparent; }
+.studioApp .sourceArchiveCard { padding: 14px var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; transition: background-color .15s ease; }
+.studioApp .sourceArchiveCard:hover { background: var(--glass-surface-soft); }
+.studioApp .sourceArchiveCardMeta span { border-radius: 0; background: transparent; }
+.studioApp .sourceArchiveCardActions :is(a, button) { border: 0; border-radius: var(--radius-sm); color: var(--text-secondary); background: var(--bg-soft); }
+.studioApp .sourceArchiveCardActions :is(a, button):hover { color: var(--text-primary); background: var(--panel-strong); }
+.studioApp .archivePagination { background: transparent; border: 0; }
+.studioApp .archivePaginationButtons { background: transparent; }
+.studioApp .archivePaginationButtons button { border-radius: 0; color: var(--text-secondary); }
+.studioApp .archivePaginationButtons button.active { color: var(--text-primary); background: var(--bg-soft); border-color: var(--border-strong); }
+.studioApp .sourceLogFilters button,
+.studioApp .archiveYearNode > div button { border-radius: 0; font-family: var(--font-mono); font-size: 12px; }
+.studioApp .sourceLogFilters button.active,
+.studioApp .archiveYearNode > div button.active { color: var(--text-primary); background: var(--bg-soft); border-color: var(--border-strong); }
+.studioApp .sourceArchiveCardTitle h3 { font-size: 13px; font-weight: 500; }
+.studioApp .sourceLogModeBadge { border-radius: 0; font-family: var(--font-mono); font-size: 10px; }
+
+/* Theme toggle icon stays visible on both themes. */
+.studioApp .studioThemeToggle svg { color: currentColor; }
+
+/* --------------------------------------------------------------------------
+   12. Status tones: keep meaning, drop the rainbow
+   -------------------------------------------------------------------------- */
+.studioApp [class*="fypScore-"] {
+  border: 0;
+  color: var(--text-primary);
+  background: var(--bg-soft);
+}
+.studioApp [class*="viralTone--"],
+.studioApp [class*="viralCandidate--"] { color: var(--text-secondary); background: transparent; border-color: var(--border); }
+.studioApp [class*="viralCandidate--"] .viralCandidateTitle { color: var(--text-primary); }
+.studioApp .viralScoreDial { border-color: var(--border-strong); color: var(--text-primary); background: transparent; }
+.studioApp [class*="productionQcStatus--"],
+.studioApp [class*="automaticQcPanel--"],
+.studioApp [class*="automaticQcCheck--"] { border-color: var(--border); color: var(--text-secondary); background: transparent; }
+.studioApp .automaticQcHeader strong { color: var(--text-primary); }
+.studioApp .thumbnailVariantDesk,
+.studioApp .thumbnailVariantGrid { border-color: var(--border); border-radius: 0; background: transparent; }
+.studioApp .productionTeamDesk { border-color: var(--border); border-radius: 0; background: transparent; }
+.studioApp .youtubeUploadStatus,
+.studioApp .tiktokUploadStatus,
+.studioApp .youtubeUploadStatus[class*="status-"],
+.studioApp .tiktokUploadStatus[class*="status-"] {
+  border-color: var(--border);
+  color: var(--text-secondary);
+  background: transparent;
+}
+.studioApp .youtubeUploadStatus[class*="status-"] .youtubeUploadStatusText { color: inherit; }
+.studioApp .youtubeUploadStatus.isCleanupComplete { border-color: var(--text-primary); color: var(--text-primary); }
+.studioApp .queuePositionBadge,
+.studioApp .cleanupCountdownBadge {
+  border: 0;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--bg-soft);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.studioApp .uploadCleanupTooltip { border: 1px solid var(--border); border-radius: 0; background: var(--panel); box-shadow: var(--shadow-lg); }
+.studioApp .uploadCleanupProgress { border-radius: 0; background: var(--panel-strong); accent-color: var(--text-primary); }
+.studioApp .youtubeUploadError,
+.studioApp .tiktokUploadError { border: 0; border-left: 2px solid var(--text-primary); color: var(--text-primary); background: transparent; }
+.studioApp .jobRow-statusPercent { border: 0; color: var(--text-secondary); background: var(--bg-soft); }
+
+/* --------------------------------------------------------------------------
+   13. Responsive
+   -------------------------------------------------------------------------- */
+@media (min-width: 1920px) {
+  .studioApp .shell { margin-left: max(216px, calc((100vw - 1600px) / 2)); }
+}
+@media (max-width: 1279px) {
+  .studioApp .shell { padding: 92px 28px 48px; }
+  .studioApp .studioCreateColumns { grid-template-columns: minmax(0, 1fr) 300px; gap: 0 32px; }
+  .studioApp .overviewColumns { grid-template-columns: minmax(0, 1fr) 260px; gap: 32px; }
+}
+@media (max-width: 1080px) {
+  .studioApp .studioCreateColumns { grid-template-columns: minmax(0, 1fr); }
+  .studioApp .studioCreateAside { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+  .studioApp .overviewColumns { grid-template-columns: minmax(0, 1fr); }
+  .studioApp .overviewGuide { padding: 24px 0 0; border-left: 0; }
+  .studioApp .overviewGuide ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .studioApp .connectionGrid { gap: 0 28px; }
+}
+@media (max-width: 900px) {
+  .studioApp .overviewMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .studioApp .overviewFormats { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .studioApp .shell { margin: 0; padding: 84px 18px 40px; }
+  .studioApp .studioTopbar { height: 58px; gap: 8px; padding: 0 14px; }
+  .studioApp .studioSidebar { inset: 0 auto 0 0; width: min(290px, 85vw); padding: 20px 16px; background: var(--bg); }
+  .studioApp .studioNavBackdrop { background: #000000a6; }
+  .studioApp .studioCronToggle { width: 33px; padding: 0; }
+  .studioApp .studioCronToggle > span { display: none; }
+  .studioApp .studioPageHeading { align-items: flex-start; flex-direction: column; gap: 16px; margin-bottom: 26px; }
+  .studioApp .studioPageHeading h1 { font-size: 30px; }
+  .studioApp .clipFlow { flex-wrap: nowrap; }
+  .studioApp .clipFlowStep { min-width: 130px; }
+  .studioApp .clipFlowCopy small { display: none; }
+  .studioApp .overviewMetrics { grid-template-columns: minmax(0, 1fr); }
+  .studioApp .overviewMetric { padding-right: 0; }
+  .studioApp .overviewMetric > strong { font-size: 38px; }
+  .studioApp .overviewGuide ol { grid-template-columns: minmax(0, 1fr); }
+  .studioApp .studioCreateAside { grid-template-columns: minmax(0, 1fr); }
+  .studioApp .formatChoice { grid-template-columns: minmax(0, 1fr); }
+  .studioApp .formatChoice > button { padding-right: 0; }
+  .studioApp .storyPromptExamples > div { grid-template-columns: minmax(0, 1fr); }
+  .studioApp .shortPolishSummary { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .studioApp .shortPolishSnapshot { display: none; }
+  .studioApp .shortToggleGrid { grid-template-columns: minmax(0, 1fr); }
+  .studioApp .advancedFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .studioApp .clipStageList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .studioApp .sectionHeader { align-items: flex-start; flex-direction: column; }
+  .studioApp .clipGrid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .studioApp .jobList,
+  .studioApp .outputWorkspacePane .jobList { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .studioApp .connectionGrid { grid-template-columns: minmax(0, 1fr); }
+  .studioApp .cronActivityMeta { padding: 14px 0 0; }
+  .studioApp .cronDailyLanes { flex-direction: column; }
+  .studioApp .studioQueue { padding: 20px 0; }
+  .studioApp .studioQueueHeader { align-items: flex-start; flex-direction: column; }
+  .studioApp .studioSearch { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studioApp .spin { animation: none; }
+}
+
+/* --------------------------------------------------------------------------
+   14. Specificity guard for the legacy polish layer (html[data-theme] scope)
+   Keeps the editorial treatment on results and history, where older rules
+   are more specific than a plain class selector.
+   -------------------------------------------------------------------------- */
+html[data-theme] .studioApp :is(.clipCard, .jobRow) { background: transparent; }
+html[data-theme] .studioApp :is(.clipCardCorrect, .clipCard.selected, .jobRow.selected) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--text-primary);
+}
+html[data-theme] .studioApp .clipInfo { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 0 0; }
+html[data-theme] .studioApp .clipEyebrow { color: var(--text-muted); font: 500 7.5px/1.6 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+html[data-theme] .studioApp .clipTitleBlock h3 { min-height: 0; color: var(--text-primary); font: 500 12.5px/1.5 var(--font-sans); }
+html[data-theme] .studioApp .copyTitleButton {
+  width: 26px;
+  min-height: 26px;
+  padding: 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  background: transparent;
+  box-shadow: none;
+}
+html[data-theme] .studioApp .copyTitleButton:hover { color: var(--text-primary); background: var(--bg-soft); }
+html[data-theme] .studioApp .clipMetrics { gap: var(--space-2); padding: 10px 0 0; }
+html[data-theme] .studioApp .clipMetric,
+html[data-theme] .studioApp .clipMetric--growth,
+html[data-theme] .studioApp .clipMetric--blocked {
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font: 500 8px/1.5 var(--font-mono);
+}
+html[data-theme] .studioApp .clipMetric strong { color: var(--text-primary); }
+html[data-theme] .studioApp .clipValidation { padding: 9px 0; color: var(--text-secondary); font: 400 10px/1.6 var(--font-sans); }
+html[data-theme] .studioApp .clipActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); padding: var(--space-2) 0 0; }
+html[data-theme] .studioApp .clipActions :is(a, button),
+html[data-theme] .studioApp .clipActions .clipDownloadButton,
+html[data-theme] .studioApp .clipActions .clipDeleteButton {
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  box-shadow: none;
+  font: 500 8.5px/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+html[data-theme] .studioApp .clipActions :is(a, button):hover:not(:disabled) { color: var(--text-primary); background: var(--bg-soft); }
+html[data-theme] .studioApp .clipActions .clipDeleteButton { color: var(--text-muted); }
+html[data-theme] .studioApp .selectAllClips { border-radius: var(--radius-sm); border-color: var(--border); color: var(--text-secondary); background: transparent; font: 500 10px/1.4 var(--font-sans); }
+html[data-theme] .studioApp :is(.clipUploadStatus, .youtubeUploadStatus, .tiktokUploadStatus) {
+  margin: 0;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+html[data-theme] .studioApp :is(.youtubeUploadError, .tiktokUploadError, .clipRepairNotice, .jobCardError) {
+  padding: 9px 0 9px 11px;
+  border: 0;
+  border-left: 2px solid var(--text-primary);
+  border-radius: 0;
+  color: var(--text-primary);
+  background: transparent;
+}
+html[data-theme] .studioApp .youtubeUploadStatus.status-failed .youtubeUploadStatusText strong { color: var(--text-primary); }
+html[data-theme] .studioApp .queuePositionBadge { border-radius: 999px; color: var(--text-secondary); background: transparent; font-family: var(--font-mono); }
+html[data-theme] .studioApp :is(.jobPlatformStatus, .jobPlatformQueue, .jobPlatformHold) {
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  font-family: var(--font-mono);
+}
+html[data-theme] .studioApp .jobPlatformStatus.state-verified,
+html[data-theme] .studioApp .jobPlatformStatus.state-running,
+html[data-theme] .studioApp .jobPlatformStatus.state-queued,
+html[data-theme] .studioApp .jobPlatformStatus.state-partial,
+html[data-theme] .studioApp .jobPlatformStatus.state-failed,
+html[data-theme] .studioApp .jobPlatformStatus.state-cancelled,
+html[data-theme] .studioApp .jobPlatformStatus.state-unverified {
+  color: var(--text-secondary);
+  background: transparent;
+}
+html[data-theme] .studioApp .jobPlatformStatus.state-verified { border-left: 2px solid var(--text-primary); }
+html[data-theme] .studioApp .jobProgress {
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+  background: transparent;
+}
+html[data-theme] .studioApp .jobProgressMeta span { color: var(--text-muted); font-family: var(--font-mono); font-size: 11.5px; }
+html[data-theme] .studioApp .jobProgressMeta b { color: var(--text-secondary); }
+html[data-theme] .studioApp .jobProgressTrack { height: 2px; border-radius: 0; background: var(--panel-strong); }
+html[data-theme] .studioApp .jobProgressFill { border-radius: 0; background: var(--text-primary); }
+html[data-theme] .studioApp :is(.jobSourceLine, .jobDetailGrid span, .jobDetailGrid small, .jobDetailGrid b) {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+html[data-theme] .studioApp .jobSourceRecovery {
+  padding: 9px 0 9px 11px;
+  border: 0;
+  border-left: 2px solid var(--text-secondary);
+  border-radius: 0;
+  color: var(--text-secondary);
+  background: transparent;
+}
+html[data-theme] .studioApp .jobSourceRecovery strong { color: var(--text-primary); }
+html[data-theme] .studioApp .jobPreviousFailure {
+  margin: 0;
+  padding: 10px 0;
+  color: var(--text-secondary);
+}
+html[data-theme] .studioApp .jobOpenHint { padding-top: 10px; margin-top: 12px; color: var(--text-muted); font: 500 9px/1.5 var(--font-mono); }
+html[data-theme] .studioApp :is(.status-completed, .state-verified, .jobPlatformStatus.state-verified, .jobPlatformStatus.state-verified strong) { color: var(--text-primary); }
+html[data-theme] .studioApp :is(.status-running, .status-queued, .state-running, .state-queued) { color: var(--text-secondary); }
+html[data-theme] .studioApp :is(.status-failed, .status-cancelled, .state-failed) { color: var(--text-secondary); }
+html[data-theme] .studioApp :is(.state-unverified, .state-partial, .jobPlatformStatus.state-unverified strong) { color: var(--text-muted); }
+.studioApp .sourceLogError {
+  padding: 10px 0 10px 12px;
+  border: 0;
+  border-left: 2px solid var(--text-primary);
+  border-radius: 0;
+  color: var(--text-primary);
+  background: transparent;
+  font-size: 12.5px;
+}
+
+/* --------------------------------------------------------------------------
+   15. Polish pass: legibility floor, interaction states, quiet feedback
+   Spacing uses --space-1..8 (4/8/12/16/24/32/48/64). Typography: serif display
+   titles, mono uppercase labels with tracking, sans body copy.
+   -------------------------------------------------------------------------- */
+
+/* Mono micro-labels were 7-8.5px. Lift them to a readable floor. */
+html[data-theme] .studioApp :is(
+  .clipEyebrow,
+  .clipMetric,
+  .clipValidation,
+  .jobRow-status,
+  .jobFormatBadge,
+  .jobPlatformStatus small,
+  .jobDetailGrid :is(span, small, p),
+  .studioQueueCopy > span,
+  .studioQueueState,
+  .studioQueueFilters span,
+  .overviewMetric > p,
+  .overviewRecentState,
+  .overviewFormatCopy small,
+  .cronActivityMeta span,
+  .cronActivityHeading > span,
+  .cronActivityCopy .cronActivityChecked,
+  .sourceArchiveStats article > span,
+  .sourceArchiveStats article > small,
+  .sourceArchiveCardMeta span,
+  .clipStageList li,
+  .clipProcessLive,
+  .clipProcessNarrative :is(time, span),
+  .shortPolishSummary > span:nth-child(2) > small,
+  .shortPolishSnapshot b,
+  .shortToggle small,
+  .sourceQuickScore small,
+  .sourceQuickMetrics span
+) {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-theme] .studioApp :is(
+  .clipFlowCopy small,
+  .studioTopbarClock small,
+  .studioSidebarFooter div span,
+  .overviewStepHint,
+  .overviewRecent > header > a,
+  .overviewRecentCopy small,
+  .overviewGuide > a,
+  .sourceComposerTop > b,
+  .sourceUrlField > small,
+  .storyInputField > small,
+  .storyPromptExamples > span,
+  .createShortButton small,
+  .shortPolishSnapshot small,
+  .autoPolishBanner b,
+  .adaptivePolishCopy > span b,
+  .adaptivePolishSelect > span,
+  .advancedFields label > span,
+  .targetSourceNote,
+  .clipStatusHeader small,
+  .compactLogs code,
+  .copyTitleButton,
+  .emptyStateHint,
+  .jobProgressMeta,
+  .studioPagination,
+  .studioPlatformMark,
+  .studioQueueCopy summary,
+  .connectionState,
+  .officeHQStatus,
+  .officeTotal,
+  .officeCommand,
+  .officeQuietButton,
+  .officeWorkTools a,
+  .officeWorkState,
+  .fbAccountState,
+  .cronDailyPlanHeading span,
+  .cronDailyLane small,
+  .cronActivityDetails summary,
+  .polishAdvanced > summary > small
+) {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-theme] .studioApp .sourceQuickMetrics b { font-size: 12px; }
+
+/* Primary labels: one step up so they read as labels, not dust. */
+html[data-theme] .studioApp :is(
+  .studioEyebrow,
+  .studioNavCaption,
+  .studioTopbarContext,
+  .studioCronToggle,
+  .studioSync,
+  .studioThemeToggle,
+  .studioBrand small,
+  .sourceUrlField > span,
+  .storyInputField > span,
+  .storyPromptExamples button,
+  .sourceNotice small,
+  .sourceRights,
+  .formatChoice small,
+  .sourceDetected small,
+  .sectionEyebrow,
+  .sectionBadge,
+  .studioQueueFilters > button,
+  .compactLogs summary,
+  .sourceLogEyebrow,
+  .fbEyebrow
+) {
+  font-size: 12px;
+}
+
+/* Body-adjacent copy gets comfortable leading. */
+html[data-theme] .studioApp :is(
+  .clipInfo h3,
+  .clipTitleBlock h3,
+  .overviewFormatCopy > span,
+  .connectionCard > p,
+  .emptyState p,
+  .jobCardBody h3
+) {
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.studioApp :is(
+  .studioPageHeading p,
+  .clipperHeroCopy > p,
+  .sectionTitle p,
+  .studioQueueHeader p,
+  .studioQueueAutomation p,
+  .emptyState p
+) { line-height: var(--leading-body); }
+
+/* Interaction states: hover, active, disabled, focus-visible. */
+.studioApp :is(button, a, summary, input, select, textarea) {
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease, opacity .16s ease;
+}
+.studioApp :is(button, a, summary):active { opacity: .82; }
+.studioApp :is(button, input, select, textarea):disabled { opacity: .42; }
+.studioApp .uiButton:active:not(:disabled),
+.studioApp .sourceUrlInput button:active,
+.studioApp .studioQueueFilters > button:active { background: var(--panel-strong); }
+.studioApp .studioSidebar nav a:focus-visible,
+.studioApp .clipFlowStep:focus-visible { outline-offset: -2px; }
+.studioApp :is(input, select, textarea):focus-visible {
+  outline: 1px solid var(--text-primary);
+  outline-offset: 0;
+  border-color: var(--text-primary);
+}
+
+/* Quiet empty / loading / error feedback. */
+.studioApp .studioPanelLoading {
+  min-height: 180px;
+  padding: var(--space-6);
+  letter-spacing: .16em;
+}
+.studioApp .emptyState { gap: var(--space-3); }
+.studioApp .emptyState strong { margin-top: var(--space-1); }
+.studioApp .sourceLogError,
+.studioApp .jobCardError,
+.studioApp .sourceError { padding: var(--space-3) 0 var(--space-3) var(--space-3); }
+
+/* Divider rhythm inside dense lists. */
+.studioApp :is(.overviewRecentRow, .studioQueueRow, .sourceArchiveCard) {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+.studioApp .overviewRecent > header { padding: var(--space-4) 0; }
+
+/* ==========================================================================
+   16. Glassmorphism layer
+   Monochrome frosted surfaces, hairline highlights and soft depth. Appended
+   last so it upgrades the flat editorial treatment without renaming any
+   selector or touching behaviour. Backdrop blur is intentionally limited to
+   the shell chrome and a handful of large surfaces; cards use layered
+   translucency so the effect stays cheap on long lists.
+   ========================================================================== */
+
+/* Ambient light behind the glass. Neutral only, fixed for a stable sheen. */
+html[data-theme] body.studioApp {
+  background-color: var(--bg);
+  background-image: var(--surface-glow);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+/* ---- Shell chrome -------------------------------------------------------- */
+html[data-theme] .studioApp .studioTopbar {
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: blur(var(--glass-blur)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(125%);
+}
+html[data-theme] .studioApp .studioSidebar {
+  background: color-mix(in srgb, var(--bg) 64%, transparent);
+  border-right: 1px solid var(--glass-line);
+  box-shadow: inset -1px 0 0 var(--glass-highlight);
+  backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+}
+html[data-theme] .studioApp .studioSidebar nav a {
+  border: 0;
+  border-radius: var(--radius-sm);
+  transition: color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+html[data-theme] .studioApp .studioSidebar nav a:hover {
+  background: var(--glass-surface-soft);
+  transform: none;
+}
+html[data-theme] .studioApp .studioSidebar nav a.isActive {
+  background: var(--glass-surface);
+  box-shadow: inset 2px 0 0 var(--text-primary), inset 0 1px 0 var(--glass-highlight);
+}
+html[data-theme] .studioApp .studioSidebarFooter { border-top-color: var(--glass-line); }
+html[data-theme] .studioApp .studioWorkspaceAvatar {
+  border-color: var(--glass-line-strong);
+  background: var(--glass-surface-soft);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+html[data-theme] .studioApp .studioBrandMark {
+  border-radius: var(--radius-sm);
+  background: var(--glass-surface-strong);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+/* ---- Large surfaces: the only elements that pay for backdrop blur -------- */
+html[data-theme] .studioApp :is(
+  .clipperHero,
+  .studioQueue,
+  .connectionCard,
+  .aiOffice,
+  .sourceArchiveShell,
+  .officeHQ,
+  .studioPanelLoading,
+  .uploadCleanupTooltip
+) {
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-lg);
+  background: var(--glass-surface);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(var(--glass-blur)) saturate(118%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(118%);
+}
+html[data-theme] .studioApp :is(.clipperHero, .studioQueue, .connectionCard) { padding: var(--space-5); }
+html[data-theme] .studioApp :is(.jobList, .outputWorkspacePane .jobList) { gap: var(--space-4) var(--space-5); }
+
+/* ---- Panels and section surfaces: layered translucency, no blur ---------- */
+html[data-theme] .studioApp :is(
+  .panel,
+  .clipStatus,
+  .shortPolish,
+  .settingsCommunitySection,
+  .cronActivity,
+  .overviewRecent,
+  .overviewGuide,
+  .overviewLaunch,
+  .overviewMetrics,
+  .sourceArchiveStats,
+  .archiveMonthGroup,
+  .emptyState
+) {
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-lg);
+  background: var(--glass-surface-soft);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+html[data-theme] .studioApp .panel {
+  padding: var(--space-5);
+  border: 1px solid var(--glass-line);
+}
+html[data-theme] .studioApp .panel:hover {
+  border-color: var(--glass-line-strong);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
+}
+html[data-theme] .studioApp .emptyState {
+  border-style: dashed;
+  background: var(--glass-surface-soft);
+}
+html[data-theme] .studioApp .studioPanelLoading {
+  color: var(--text-secondary);
+  letter-spacing: .16em;
+}
+
+/* ---- Result and history cards: light, hover-lit ------------------------- */
+html[data-theme] .studioApp :is(.clipCard, .jobRow) {
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-md);
+  background: var(--glass-surface-soft);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+html[data-theme] .studioApp :is(.clipCard, .jobRow):hover {
+  border-color: var(--glass-line-strong);
+  background: var(--glass-surface);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
+  transform: translateY(-2px);
+}
+html[data-theme] .studioApp .jobRow { padding: var(--space-4); }
+html[data-theme] .studioApp :is(.clipCard.selected, .jobRow.selected, .clipCardCorrect) {
+  border-color: var(--glass-line-strong);
+  box-shadow: inset 0 0 0 1px var(--glass-line-strong), var(--shadow-sm);
+}
+html[data-theme] .studioApp :is(.clipMedia, .clipCard video, .jobCardPreview, .fbPreview) {
+  border: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+html[data-theme] .studioApp .clipInfo { padding: var(--space-3) 0 0; }
+html[data-theme] .studioApp :is(.clipMetrics, .clipActions) { border-color: var(--glass-line); }
+
+/* ---- Nested editors and form groups ------------------------------------ */
+html[data-theme] .studioApp :is(
+  .sourceUrlInput,
+  .longDurationGrid > button,
+  .shortToggle
+) {
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sm);
+  background: var(--glass-surface-soft);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+html[data-theme] .studioApp .formatChoice > button.active {
+  background: var(--glass-surface);
+}
+html[data-theme] .studioApp .storyPromptExamples button[aria-pressed="true"] {
+  background: var(--glass-surface-strong);
+  color: var(--text-primary);
+}
+html[data-theme] .studioApp .sourceUrlInput:focus-within {
+  border-color: var(--glass-line-strong);
+  box-shadow: 0 0 0 3px var(--glass-ring);
+}
+html[data-theme] .studioApp .compactLogs code { color: var(--text-muted); }
+
+/* ---- Inputs and controls ----------------------------------------------- */
+html[data-theme] .studioApp :is(input, select, textarea) {
+  border-color: var(--glass-line);
+  border-radius: var(--radius-sm);
+  background: var(--glass-surface-soft);
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+html[data-theme] .studioApp :is(input, select, textarea):hover:not(:disabled) { border-color: var(--glass-line-strong); }
+html[data-theme] .studioApp :is(input, select, textarea):focus-visible {
+  border-color: var(--glass-line-strong);
+  box-shadow: 0 0 0 3px var(--glass-ring);
+}
+html[data-theme] .studioApp .uiButton {
+  border-color: var(--glass-line);
+  border-radius: var(--radius-sm);
+  background: var(--glass-surface-soft);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+html[data-theme] .studioApp .uiButton:hover:not(:disabled) {
+  border-color: var(--glass-line-strong);
+  background: var(--glass-surface);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 3px var(--glass-ring);
+}
+html[data-theme] .studioApp :is(.uiButton--primary, .primary) {
+  border-color: transparent;
+  color: var(--on-primary);
+  background: linear-gradient(180deg, var(--primary), color-mix(in srgb, var(--primary) 84%, #000));
+  box-shadow: inset 0 1px 0 #ffffff2e, 0 12px 26px -18px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+html[data-theme] .studioApp :is(.uiButton--primary, .primary):hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--on-primary);
+  background: linear-gradient(180deg, var(--primary-hover), var(--primary));
+  box-shadow: inset 0 1px 0 #ffffff38, 0 16px 34px -18px color-mix(in srgb, var(--primary) 80%, transparent);
+}
+html[data-theme] .studioApp .createShortButton {
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--primary), color-mix(in srgb, var(--primary) 84%, #000));
+  box-shadow: inset 0 1px 0 #ffffff2e, 0 14px 30px -20px color-mix(in srgb, var(--primary) 80%, transparent);
+}
+html[data-theme] .studioApp .createShortButton:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--primary-hover), var(--primary));
+  box-shadow: inset 0 1px 0 #ffffff38, 0 18px 36px -20px color-mix(in srgb, var(--primary) 90%, transparent);
+}
+html[data-theme] .studioApp .studioNewVideo {
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 999px;
+  background: var(--glass-surface);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  transition: background-color .18s ease, box-shadow .18s ease;
+}
+html[data-theme] .studioApp .studioNewVideo:hover {
+  background: var(--glass-surface-strong);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 3px var(--glass-ring);
+}
+
+/* ---- Progress and media accents ---------------------------------------- */
+html[data-theme] .studioApp :is(.clipProgressTrack, .jobProgressTrack, .cronActivityProgress) {
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--glass-surface-strong);
+}
+html[data-theme] .studioApp :is(.clipProgressTrack > span, .jobProgressFill) {
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--text-secondary), var(--text-primary));
+}
+html[data-theme] .studioApp .cronActivityProgress::-webkit-progress-value { border-radius: 999px; background: var(--text-primary); }
+html[data-theme] .studioApp .cronActivityProgress::-moz-progress-bar { border-radius: 999px; background: var(--text-primary); }
+
+/* ---- Section rhythm and dividers --------------------------------------- */
+html[data-theme] .studioApp .studioPageHeading,
+html[data-theme] .studioApp .sectionHeader,
+html[data-theme] .studioApp .studioQueueHeader,
+html[data-theme] .studioApp .sourceArchiveHero { border-bottom-color: var(--glass-line); }
+html[data-theme] .studioApp .sectionHeader { padding-bottom: var(--space-4); }
+html[data-theme] .studioApp .clipFlow {
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-md);
+  background: var(--glass-surface-soft);
+  padding: 4px;
+}
+html[data-theme] .studioApp .clipFlowStep { border-radius: var(--radius-sm); }
+html[data-theme] .studioApp .clipFlowStep:hover { background: var(--glass-surface-soft); }
+html[data-theme] .studioApp .clipFlowStep.isCurrent { background: var(--glass-surface); box-shadow: inset 0 1px 0 var(--glass-highlight); }
+html[data-theme] .studioApp .clipFlowStep:first-child { padding-left: var(--space-4); }
+html[data-theme] .studioApp .clipFlowStep:last-child { padding-right: var(--space-4); }
+
+html[data-theme] .studioApp .studioProductionStatus,
+html[data-theme] .studioApp .studioDataNotice {
+  border-left: 1px solid var(--glass-line-strong);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--glass-surface-soft);
+}
+html[data-theme] .studioApp .sourceNotice,
+html[data-theme] .studioApp .sourceQuickCheck,
+html[data-theme] .studioApp .sourceDetected { border-color: var(--glass-line); }
+
+/* Tooltips and floating layers get the frosted treatment. */
+html[data-theme] .studioApp .uploadCleanupTooltip {
+  background: var(--glass-surface-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ---- Mobile: keep navigation readable over busy content ---------------- */
+@media (max-width: 760px) {
+  html[data-theme] .studioApp .studioSidebar {
+    background: color-mix(in srgb, var(--panel) 96%, transparent);
+  }
+  html[data-theme] .studioApp .studioTopbar { background: color-mix(in srgb, var(--bg) 90%, transparent); }
+}
+
+/* ---- Graceful fallback when backdrop-filter is unavailable -------------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-theme] .studioApp .studioTopbar,
+  html[data-theme] .studioApp .studioSidebar,
+  html[data-theme] .studioApp :is(
+    .clipperHero,
+    .studioQueue,
+    .connectionCard,
+    .aiOffice,
+    .sourceArchiveShell,
+    .officeHQ,
+    .studioPanelLoading,
+    .uploadCleanupTooltip
+  ) {
+    background: var(--panel);
+  }
+  html[data-theme] body.studioApp { background-image: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .studioApp :is(.clipCard, .jobRow):hover { transform: none; }
+}
+
+/* ==========================================================================
+   17. Spacing normalization
+   Icons and text keep a consistent distance from card borders, dividers and
+   each other. Scale: 8px icon-text, 16px card inset, 24px large card.
+   ========================================================================== */
+
+/* ---- Icon to label rhythm: never below 8px ----------------------------- */
+.studioApp .uiButton,
+.studioApp .clipperKicker,
+.studioApp .sourceComposerTop > span,
+.studioApp .sourceUrlInput > button,
+.studioApp .clipStageList li,
+.studioApp .sourceNotice > span,
+.studioApp .createShortButton > span,
+.studioApp .connectionState,
+.studioApp .studioQueueState,
+.studioApp .overviewFormatCopy,
+.studioApp .shortPolishSnapshot,
+.studioApp .jobRowTop { gap: var(--space-2); }
+
+/* ---- Compact chips keep their text off the border ---------------------- */
+html[data-theme] .studioApp .sectionBadge { padding: var(--space-1) 10px; }
+html[data-theme] .studioApp .jobFormatBadge,
+html[data-theme] .studioApp .jobFormatBadge--long,
+html[data-theme] .studioApp .jobFormatBadge--story { padding: 3px 9px; }
+html[data-theme] .studioApp .jobRow-statusPercent { padding: 3px 8px; }
+html[data-theme] .studioApp .jobPlatformStatus { padding: var(--space-3) var(--space-4); }
+html[data-theme] .studioApp .clipActions :is(a, button) { padding: var(--space-2) 10px; }
+html[data-theme] .studioApp .shortToggle { padding: var(--space-3); }
+
+/* ---- Section cards: content stays inside the glass border -------------- */
+html[data-theme] .studioApp .overviewMetric,
+html[data-theme] .studioApp .overviewMetric:first-child,
+html[data-theme] .studioApp .overviewMetric:last-child { padding: var(--space-5); }
+html[data-theme] .studioApp .overviewRecent > header,
+html[data-theme] .studioApp .overviewRecentRow { padding-left: var(--space-4); padding-right: var(--space-4); }
+html[data-theme] .studioApp .overviewFormats > button { padding: var(--space-5); }
+html[data-theme] .studioApp .overviewLaunch { padding-left: var(--space-4); padding-right: var(--space-4); }
+html[data-theme] .studioApp .overviewGuide { padding: var(--space-5); }
+html[data-theme] .studioApp .sourceArchiveStats > article { padding: var(--space-5); }
+html[data-theme] .studioApp .archiveMonthHeader { padding-left: var(--space-4); padding-right: var(--space-4); }
+html[data-theme] .studioApp .clipStatus { padding-left: var(--space-4); padding-right: var(--space-4); }
+html[data-theme] .studioApp .shortPolish { padding-left: var(--space-4); padding-right: var(--space-4); }
+html[data-theme] .studioApp .cronActivity { padding-left: var(--space-4); padding-right: var(--space-4); }
+html[data-theme] .studioApp .officeHQ { padding-left: var(--space-4); padding-right: var(--space-4); }
+
+/* ---- Accent-ruled notices: 16px between the rule and the text ---------- */
+html[data-theme] .studioApp .sourceNotice.isSuccess,
+html[data-theme] .studioApp .sourceNotice.isWarning,
+html[data-theme] .studioApp .sourceNotice.isDanger,
+html[data-theme] .studioApp .sourceError,
+html[data-theme] .studioApp .studioDataNotice,
+html[data-theme] .studioApp .jobSourceRecovery,
+html[data-theme] .studioApp :is(.sourceLogError, .jobCardError) { padding-left: var(--space-4); }
+html[data-theme] .studioApp :is(.youtubeUploadError, .tiktokUploadError, .clipRepairNotice) { padding-left: var(--space-4); }
+
+/* ---- Comfortable line-height for running copy --------------------------- */
+html[data-theme] .studioApp .jobPlatformStatus strong { line-height: 1.5; }
+html[data-theme] .studioApp .studioQueueCopy > strong { line-height: 1.6; }
+
+/* ---- Small screens keep the same rhythm at a tighter scale -------------- */
+@media (max-width: 760px) {
+  html[data-theme] .studioApp .overviewMetric,
+  html[data-theme] .studioApp .overviewMetric:first-child,
+  html[data-theme] .studioApp .overviewMetric:last-child { padding: var(--space-4); }
+  html[data-theme] .studioApp .sourceArchiveStats > article { padding: var(--space-4); }
+  html[data-theme] .studioApp .overviewFormats > button { padding: var(--space-4); }
+  html[data-theme] .studioApp .overviewGuide { padding: var(--space-4); }
+}

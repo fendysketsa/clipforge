@@ -15,10 +15,10 @@ def test_interrupted_detail_review_resumes_only_matching_media(tmp_path,monkeypa
     monkeypatch.setattr(quality,'ensure_model',lambda:'installed-model-digest')
     monkeypatch.setattr(quality,'generation_gpu',lambda **kwargs:nullcontext())
     monkeypatch.setattr(quality,'unload_models',lambda:None)
-    calls=[]
+    calls=[];offline=[True]
     def inspect(route,payload,timeout):
         calls.append(payload)
-        if len(calls)==3:raise OSError('interrupted transport')
+        if offline[0] and len(calls)>=3:raise OSError('interrupted transport')
         raw=(dict(verdict='CLEAN',defect_type='NONE',confidence=.97,observation='Coherent connected surface.')
              if payload['format']==quality.DETAIL_SCHEMA else verdict())
         return dict(message=dict(content=json.dumps(raw)))
@@ -26,13 +26,68 @@ def test_interrupted_detail_review_resumes_only_matching_media(tmp_path,monkeypa
     with pytest.raises(quality.VisualInspectionUnavailable):quality.review(path,'test subject')
     checkpoint=json.loads(path.with_suffix('.png.visual-progress.json').read_text())
     assert len(checkpoint['detail_reviews'])==2
+    # The failing crop was retried in-run before the checkpoint was kept.
+    assert len(calls)==2+quality.LOCAL_ATTEMPTS
+    offline[0]=False
+    resume_calls=len(calls)
     stamp=quality.review(path,'test subject')
-    assert len(stamp['detail_reviews'])==18 and len(calls)==20
+    assert len(stamp['detail_reviews'])==18 and len(calls)==resume_calls+17
     assert all(request['options']['num_ctx']>=8192 for request in calls)
     quality.verify(path,stamp,'test subject')
     Image.new('RGB',(100,160),'blue').save(path)
     quality.review(path,'test subject')
-    assert len(calls)==39
+    assert len(calls)==resume_calls+17+19
+
+
+def test_transient_transport_failure_is_retried_without_losing_checkpoint(tmp_path,monkeypatch):
+    path=tmp_path/'subject.png';Image.new('RGB',(100,160),'teal').save(path)
+    monkeypatch.setattr(quality,'rejected_pattern',lambda frame:None)
+    monkeypatch.setattr(quality,'ensure_model',lambda:'installed-model-digest')
+    monkeypatch.setattr(quality,'generation_gpu',lambda **kwargs:nullcontext())
+    monkeypatch.setattr(quality,'unload_models',lambda:None)
+    calls=[];failed=[False]
+    def inspect(route,payload,timeout):
+        calls.append(payload)
+        if not failed[0]:
+            failed[0]=True;raise ConnectionResetError('local socket reset')
+        raw=(dict(verdict='CLEAN',defect_type='NONE',confidence=.97,observation='Coherent connected surface.')
+             if payload['format']==quality.DETAIL_SCHEMA else verdict())
+        return dict(message=dict(content=json.dumps(raw)))
+    monkeypatch.setattr(quality,'call',inspect)
+    report=quality.review(path,'test subject')
+    assert len(report['detail_reviews'])==18
+    assert len(calls)==20  # 18 crops + whole image + one retried request
+
+
+def test_operator_interrupt_is_never_reported_as_visual_outage(tmp_path,monkeypatch):
+    path=tmp_path/'scene.png'
+    def generate(text,seed):path.write_bytes(str(seed).encode())
+    def interrupted(*args,**kwargs):raise InterruptedError('Produksi Facebook dijeda atau dihentikan.')
+    monkeypatch.setattr(quality,'review',interrupted)
+    with pytest.raises(InterruptedError):
+        quality.checked_asset(path,'scene','prompt',7,generate)
+
+
+def test_unexpected_oserror_keeps_its_cause(tmp_path,monkeypatch):
+    path=tmp_path/'scene.png'
+    def generate(text,seed):path.write_bytes(str(seed).encode())
+    def denied(*args,**kwargs):raise PermissionError(13,'read-only output')
+    monkeypatch.setattr(quality,'review',denied)
+    with pytest.raises(quality.VisualInspectionUnavailable) as caught:
+        quality.checked_asset(path,'scene','prompt',7,generate)
+    assert isinstance(caught.value.__cause__,PermissionError)
+    assert 'PermissionError' in str(caught.value)
+
+
+def test_gpu_busy_keeps_its_actionable_message(tmp_path,monkeypatch):
+    from gpu_lease import GenerationBusyError
+    path=tmp_path/'scene.png'
+    def generate(text,seed):path.write_bytes(str(seed).encode())
+    def busy(*args,**kwargs):
+        raise GenerationBusyError('GPU lokal sedang dipakai generator lain; pekerjaan tetap ditahan.')
+    monkeypatch.setattr(quality,'review',busy)
+    with pytest.raises(quality.VisualInspectionUnavailable,match='GPU lokal sedang dipakai'):
+        quality.checked_asset(path,'scene','prompt',7,generate)
 
 
 def verdict(passed=True):

@@ -603,6 +603,14 @@ class Runner:
                 self.retry(row['id']);return True
         return False
 
+    def _job_stalled(self,row):
+        """True when an active run no longer has a live job behind it."""
+        job_id=row.get('job_id')
+        if not job_id:return False
+        with self.api.jobs_lock:
+            job=self.api.jobs.get(job_id)
+            return job is None or getattr(job,'status',None) in {'cancelled','failed'}
+
     def tick(self):
         if not self.lock.acquire(blocking=False):return
         try:
@@ -630,6 +638,16 @@ class Runner:
                         row.get('status') in {'qc','qc_wait'} and recovery.qc_due(row)) or (
                         row.get('status')=='failed' and row.get('attempts',1)<3 and age(row.get('updated_at'))>=1800):
                     self.process(row['key']);return
+                elif row.get('status') in {'queued','running'} and self._job_stalled(row):
+                    # The job behind an active run was cancelled or lost (for
+                    # example an operator cancel). Without this the run stays
+                    # "active" forever and every later slot is blocked.
+                    if row.get('attempts',0)>=3:
+                        self.update(row['key'],status='failed',
+                            message='Produksi Facebook berhenti tanpa hasil; tidak diulang otomatis.')
+                    else:
+                        self.process(row['key'])
+                    return
             with data.lock:
                 target=destinations.choose(data.data)
                 snapshot=destinations.account_snapshot(data.data,target['id'])

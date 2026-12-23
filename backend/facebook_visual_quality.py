@@ -13,9 +13,13 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from PIL import Image
-from gpu_lease import generation_gpu
+from gpu_lease import GenerationBusyError, generation_gpu
 
 VERSION = 1
+# A local transport hiccup must not discard a whole checkpointed review. The
+# request is deterministic (temperature 0, fixed seed), so a bounded retry can
+# only reproduce the same evidence; it never relaxes a QC verdict.
+LOCAL_ATTEMPTS = 3
 MODEL = 'qwen3-vl:4b-instruct-q4_K_M'
 CHECKS = ('structure', 'connections', 'anatomy', 'clean_edges', 'surface_quality',
           'sharpness', 'composition', 'identity', 'temporal_coherence')
@@ -363,19 +367,30 @@ def review(path, context, *, reference=None, moving=False,progress=None):
         try:
             from llm import extract_json
             def inspect(text,pictures,detail=False):
-                try:
-                    response=call('/api/chat',dict(model=MODEL,stream=False,format=DETAIL_SCHEMA if detail else SCHEMA,keep_alive='2m',
-                        messages=[dict(role='user',content=text,images=pictures)],options=dict(
-                            temperature=0,seed=42,num_ctx=8192,num_predict=180 if detail else 900,
-                            num_thread=3,repeat_penalty=1.2)),timeout=360)
-                    raw=extract_json(response['message']['content'])
-                except HTTPError as error:
-                    detail=''
-                    try:detail=str(json.loads(error.read(2000)).get('error',''))[:240]
-                    except (ValueError,AttributeError):pass
-                    raise VisualInspectionUnavailable(f'Pemeriksaan visual ditahan (HTTP {error.code}): {detail}') from error
-                except (OSError,ValueError,KeyError) as error:
-                    raise VisualInspectionUnavailable('AI visual lokal belum memberikan bukti lengkap; hasil tetap ditahan.') from error
+                for attempt in range(LOCAL_ATTEMPTS):
+                    try:
+                        response=call('/api/chat',dict(model=MODEL,stream=False,format=DETAIL_SCHEMA if detail else SCHEMA,keep_alive='2m',
+                            messages=[dict(role='user',content=text,images=pictures)],options=dict(
+                                temperature=0,seed=42,num_ctx=8192,num_predict=180 if detail else 900,
+                                num_thread=3,repeat_penalty=1.2)),timeout=360)
+                        raw=extract_json(response['message']['content'])
+                        break
+                    except HTTPError as error:
+                        if error.code >= 500 and attempt + 1 < LOCAL_ATTEMPTS:
+                            time.sleep(1 + attempt); continue
+                        detail_error=''
+                        try:detail_error=str(json.loads(error.read(2000)).get('error',''))[:240]
+                        except (ValueError,AttributeError):pass
+                        raise VisualInspectionUnavailable(f'Pemeriksaan visual ditahan (HTTP {error.code}): {detail_error}') from error
+                    except InterruptedError:
+                        # Operator pause/cancel is not a provider outage.
+                        raise
+                    except OSError as error:
+                        if attempt + 1 < LOCAL_ATTEMPTS:
+                            time.sleep(1 + attempt); continue
+                        raise VisualInspectionUnavailable('Pemeriksa visual lokal tidak merespons; hasil tetap ditahan.') from error
+                    except (ValueError,KeyError) as error:
+                        raise VisualInspectionUnavailable('AI visual lokal belum memberikan bukti lengkap; hasil tetap ditahan.') from error
                 if detail:
                     passed=raw.get('verdict')=='CLEAN' and raw.get('defect_type')=='NONE'
                     checks={key:True for key in CHECKS}
@@ -521,8 +536,17 @@ def checked_asset(path, context, prompt, seed, generate, *, reference=None, movi
         try:
             report = review(path, context, reference=compare, moving=moving,progress=progress)
             return report
+        except InterruptedError:
+            # Paused/cancelled runs must reach the runner as an interrupt, not
+            # as an "inspection unavailable" wait.
+            raise
+        except GenerationBusyError as error:
+            raise VisualInspectionUnavailable(str(error)) from error
+        except VisualInspectionUnavailable:
+            raise
         except OSError as error:
-            raise VisualInspectionUnavailable('Pemeriksa visual lokal belum tersedia; gambar dan checkpoint tetap disimpan.') from error
+            raise VisualInspectionUnavailable(
+                f'Pemeriksa visual lokal belum tersedia ({type(error).__name__}); gambar dan checkpoint tetap disimpan.') from error
         except VisualQualityRejected as error:
             if state['repairs']: raise
             shutil.copyfile(path, rejected)
