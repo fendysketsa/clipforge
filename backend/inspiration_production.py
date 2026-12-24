@@ -119,7 +119,7 @@ def _place_and_time(scene: dict[str, Any]) -> tuple[str, str]:
 def _scene_prop(scene: dict[str, Any]) -> str:
     text = _scene_text(scene).casefold()
     for prop in _PROP_HINTS:
-        if prop in text:
+        if re.search(r"\b" + re.escape(prop) + r"\b", text):
             return prop
     return "none"
 
@@ -129,7 +129,8 @@ def _stage_tags(scene: dict[str, Any]) -> tuple[str, str, str]:
     lowered = place.casefold()
     set_key = next((key for key, _ in _LOCATION_HINTS if key in lowered), "home")
     time_key = {"pagi": "dawn", "sore": "dusk", "malam": "night"}.get(clock, "day")
-    return set_key, time_key, _scene_prop(scene)
+    setting = {"sekolah": "school", "warung": "canteen", "kantor": "office", "jalan": "street"}
+    return setting.get(set_key, "home"), time_key, _scene_prop(scene)
 
 
 def _genre_for(options: dict[str, Any]) -> str:
@@ -507,17 +508,24 @@ def production_script_text(script: dict[str, Any], story_bible: dict[str, Any] |
                 "speaker": speaker,
                 "gender": gender_by_name.get(speaker.casefold(), "neutral"),
                 "text": line,
+                **{key: turn[key] for key in ("gesture", "delivery") if key in turn},
             })
         named = list(dict.fromkeys(speakers))
-        # Direct real blocking instead of one static push_in: two speakers face
-        # each other, an approach/cross beat appears in the opening, and camera
-        # movement varies by scene so the shot reads as a scene, not a portrait.
+        # Keep blocking and action tags aligned with the 2D stage parser.
         moves = ("pan_right", "push_in", "drift_up", "pan_left", "pull_out")
         move = moves[(index - 1) % len(moves)]
-        action = "approach" if index == 1 else ("gesture" if named else "none")
+        action = ""
+        if len(named) == 2 and prop == "none" and re.search(r"\b(berjalan|melangkah|menyusuri)\b", visual, re.I):
+            action = "walk_together"
+        if len(named) == 2 and prop != "none":
+            action = next((key for key, verb in (("give", "menyerahkan"), ("pick_up", "mengambil"),
+                                                 ("put_down", "meletakkan")) if verb in narration.casefold()), "")
+        actor = next((name for name in named if narration.casefold().startswith(name.casefold()+" ")), "")
+        if action and action != "walk_together" and not actor:
+            action = ""
         cast = ", ".join(named[:4])
         direction = (
-            f"set={set_key}; time={time_key}; move={move}; act={action}; "
+            f"set={set_key}; time={time_key}; move={move}; action={action}; actor={actor}; "
             f"tokoh={cast or 'tokoh utama'}; blocking=dua tokoh saling menghadapi. "
             f"{_clean(scene.get('emotion'), 80)}"
         )
@@ -578,6 +586,7 @@ def render_2d(
             burn_subtitles=bool(options.get("burn_subtitles", True)),
             progress=progress or (lambda *_: None),
             output_fps=30,
+            offline_voice=bool(options.get("local_idea")),
         )
     except ProductionError:
         raise
@@ -697,7 +706,7 @@ def run_qc(
     }
 
     visual_quality: dict[str, Any] = {"checked": False, "detail": "Pemeriksaan model visual tidak diaktifkan."}
-    if _env_bool("INSPIRATION_VISUAL_QC"):
+    if _env_bool("INSPIRATION_VISUAL_QC") and not (project.get("options") or {}).get("local_idea"):
         from facebook_visual_quality import VisualInspectionUnavailable, VisualQualityRejected, review
 
         try:
@@ -877,6 +886,8 @@ def enqueue_upload(
         reasons.extend(accuracy.get("reasons") or ["Gate akurasi memblokir klaim keagamaan."])
     elif accuracy.get("review_required"):
         reasons.extend(accuracy.get("reasons") or ["Klaim keagamaan menunggu review manusia."])
+    if options.get("local_idea"):
+        reasons.append("Produksi lokal wajib diperiksa manusia sebelum upload.")
     if islamic:
         reasons.append("Konten Islami wajib berhenti di review manusia sebelum upload.")
     reasons = _unique([_clean(reason, 500) for reason in reasons if _clean(reason)])

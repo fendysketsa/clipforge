@@ -19,7 +19,8 @@ const requiredJS = ['jobDirectorRecovery', 'history-four-columns', 'jobPlatformQ
   'officeTodoBoard', 'officeTodoList', 'officeTodoMood', 'To-do kantor', 'data-urgency',
   'cacheMaintenancePanel', '/api/runtime/cache/cleanup', 'felix_siauw_short', 'Ust. Felix Siauw · Shorts',
   'jobTikTokPostReview', 'Verifikasi posting ini', 'Jeda susulan', 'Pemulihan RYUUNDY',
-  'Antrean publikasi Short YouTube', '/image-motion', 'Peta adegan', 'Pakai di storyboard'];
+  'Antrean publikasi Short YouTube', '/image-motion', 'Peta adegan', 'Pakai di storyboard',
+  'Naskah lokal · Motion Comic', 'Simpan ilustrasi panel'];
 const grid = /\.outputWorkspacePane\s+\.jobList\s*\{[^}]*grid-template-columns\s*:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/;
 const resultGrid = /\.clipGrid\s*\{[^}]*grid-template-columns\s*:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/;
 function walk(dir) {

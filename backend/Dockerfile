@@ -122,6 +122,16 @@ RUN npm ci --prefix /app/remotion --omit=dev --ignore-scripts && npm cache clean
 COPY motlab/package.json motlab/package-lock.json ./motlab/
 RUN npm ci --prefix /app/motlab --omit=dev --ignore-scripts && npm cache clean --force
 
+COPY cinematic/hyperframes/package.json cinematic/hyperframes/package-lock.json ./cinematic/hyperframes/
+RUN npm ci --prefix /app/cinematic/hyperframes --omit=dev --ignore-scripts --no-audit --no-fund \
+    && npm cache clean --force
+
+COPY build_download.py ./
+COPY cinematic/local_voice.py ./cinematic/
+RUN --mount=type=cache,id=clipforge-cinematic-voice,target=/build-voice,sharing=locked \
+    python -m cinematic.local_voice install /build-voice \
+    && cp -a /build-voice /opt/clipforge-cinematic-voice
+
 COPY . .
 
 RUN cd /app/motlab \
@@ -131,14 +141,19 @@ RUN cd /app/motlab \
     && node --check education-scene.mjs \
     && node --check story-scene.mjs \
     && node --check film-illustration.mjs \
+    && node --check film-cartoon.mjs \
     && node --check film-stage.mjs
 
 RUN chmod 0755 /app/docker-entrypoint.sh \
+    && chmod 0755 /app/cinematic/hyperframes/chrome-local.sh \
     && mkdir -p outputs uploads data \
     && python /app/deployment_runtime.py build \
     && python -c "from facebook_film import verify_installation; print(verify_installation())" \
     && python -c "from free_animation import verify_installation; print(verify_installation())" \
     && python -c "from cinematic.audio import verify_local_voice; print(verify_local_voice())" \
+    && python -c "from cinematic.local_voice import verify_installation; print(verify_installation())" \
+    && python -c "from cinematic.local_capture import verify_installation; print(verify_installation()['renderReady'])" \
+    && python -c "from cinematic.comic_render import verify_installation; print(verify_installation())" \
     && python -c "from cinematic.production import verify_backend, verify_packaged_evidence; print(verify_backend()); evidence = verify_packaged_evidence(); print({'cinematic_mechanical_ready': evidence['passed'], 'cinematic_visual_accepted': evidence.get('visual_passed', False)})" \
     && python -c "from youtube_community_content import verify_artwork; verify_artwork(); print('Community illustrated artwork and typography verified')" \
     && python -c "import api; print('Backend import verified before container recreation')"

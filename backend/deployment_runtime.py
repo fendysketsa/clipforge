@@ -27,6 +27,7 @@ MANIFEST = 'deployment-manifest.json'
 def source_files(root: Path) -> list[Path]:
     files = [*root.glob('*.py'), *root.glob('requirements*.txt'), root / 'docker-entrypoint.sh', root / 'Dockerfile']
     files.extend((root / 'cinematic').glob('*.py'))
+    files.extend((root / 'cinematic' / 'hyperframes').glob('*'))
     files.extend((root / 'cinematic' / 'assets').rglob('*'))
     remotion = root / 'remotion'
     for name in ('package.json', 'package-lock.json', 'render.mjs'):
@@ -38,7 +39,7 @@ def source_files(root: Path) -> list[Path]:
     files.append(root / 'models' / 'face_detection_yunet_2023mar.onnx')
     for name in ('package.json', 'package-lock.json', 'render.mjs', 'scene.mjs', 'facebook-scene.mjs',
                  'education-scene.mjs', 'story-scene.mjs', 'film-stage.mjs', 'film-illustration.mjs',
-                 'film-body.mjs', 'film-portraits.png', 'film-bodies.png'):
+                  'film-body.mjs', 'film-cartoon.mjs', 'film-portraits.png', 'film-bodies.png', 'village.png'):
         files.append(root / 'motlab' / name)
     return sorted(path for path in files if path.is_file())
 
@@ -99,6 +100,12 @@ def verify_dependencies() -> None:
     verify_installation()
     from cinematic.audio import verify_local_voice
     verify_local_voice()
+    from cinematic.local_voice import verify_installation as verify_cinematic_voice
+    verify_cinematic_voice()
+    from cinematic.local_capture import verify_installation as verify_local_capture
+    verify_local_capture()
+    from cinematic.comic_render import verify_installation as verify_comic
+    verify_comic()
     from scripted_story_2d import verify_story_runtime
     verify_story_runtime()
     from cinematic.production import verify_backend, verify_packaged_evidence

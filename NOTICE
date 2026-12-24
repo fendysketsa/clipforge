@@ -8,6 +8,21 @@ Fendy Clipper includes or references third-party components:
 - Python and JavaScript dependencies are licensed by their respective authors.
   See `backend/requirements.txt` and `frontend/package.json` for dependency lists.
 
+- The local cinematic renderer uses HyperFrames 0.10.68 (Apache-2.0,
+  https://github.com/heygen-com/hyperframes) and GSAP 3.15.0 (Copyright 2026
+  GreenSock, https://gsap.com/standard-license). The packaged GSAP build keeps
+  its license header. See `backend/cinematic/hyperframes/package-lock.json`
+  for the pinned dependency graph.
+
+- ClipForge Cinematic uses Kyutai Pocket TTS (MIT,
+  https://github.com/kyutai-labs/pocket-tts) with Pocket TTS Indonesian 6L by
+  anak10thn (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/):
+  https://huggingface.co/anak10thn/pocket-tts-indonesian/tree/382fe85ca848546efb04bf1b7fdba78c6396e2ce
+  The upstream model was trained on the Indonesian portion of LEMAS. ClipForge
+  uses unmodified weights and maps the model config to local files. Prompts
+  common_voice_id_22918082 and common_voice_id_20954811 are from Mozilla
+  Common Voice 22.0 (CC0), as documented with the upstream voice assets.
+
 - "Cahaya Hikmah (Fendy Clipper Original)" background music recipe and its rendered
   audio output are dedicated to the public domain under CC0-1.0. The track is
   synthesized locally from simple oscillators by Fendy Clipper and contains no

@@ -223,3 +223,25 @@ def test_object_contact_and_identity_survive_pickup_handoff_and_release():
     frame['actors'].append(frame['actors'][0])
     with pytest.raises(ValueError,match='duplikat'):
         inspect_world(frames,speech)
+
+
+def test_walking_pair_tracks_dialogue_and_returns_hand_to_rest():
+    turns = [turn('Rani', 'Aku yang menanamnya.'), turn('Bima', 'Serius?')]
+    _, cast = scene_script([dict(dialogue_turns=turns)], factual=False)
+    stage = stage_scene(dict(title='Jalan pulang', visual='Rani dan Bima di jalan.',
+                             director_direction='set=street; time=day; action=walk_together;',
+                             property_direction='prop=none;'), turns, cast, None)
+    speech = [[1, .7, 0., .3]] * 120 + [[2, .4, 0., .2]] * 60
+    timings = [dict(start=0, end=120, speaker=1, delivery='natural', shot='auto', gesture='hand_to_chest'),
+               dict(start=120, end=180, speaker=2, delivery='soft', shot='auto', gesture='nod')]
+    frames = scene_frames(stage, speech, timings, index=1)
+    inspect_world(frames, speech)
+    poses = [frame['production_scene']['actors'] for frame in frames]
+    assert all(actor['motion'] == 'walk_together' for actor in poses[0])
+    for actor in range(2):
+        for foot in range(2):
+            assert max(row[actor]['body_pose']['feet'][foot][1] for row in poses) > 15
+    assert poses[60][0]['body_pose']['arms'][0]['end'][1] < film_motion.GROUND - 230
+    assert poses[118][0]['body_pose']['arms'][0]['end'][1] > film_motion.GROUND - 190
+    assert poses[60][1]['body_pose']['gaze'] == -1
+    assert poses[60][0]['body_pose']['gaze'] == 1

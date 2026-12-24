@@ -15,8 +15,11 @@ import os
 from pathlib import Path
 import re
 import threading
+from functools import partial
 from typing import Any, Callable
 import uuid
+
+from cinematic import local_studio
 
 VERSION = 1
 STAGES = (
@@ -111,7 +114,7 @@ def _with_all_stages(project: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(stages, dict):
         stages = {}
         project = {**project, "stages": stages}
-    for stage in STAGES:
+    for stage in local_studio.stage_keys(project, STAGES):
         if stage not in stages:
             stages[stage] = {
                 "status": "pending",
@@ -180,7 +183,7 @@ class ProjectStore:
                         "error": "",
                         "checkpoint": f"stages/{stage}.json",
                     }
-                    for stage in STAGES
+                    for stage in local_studio.stage_keys({"options": options}, STAGES)
                 },
             }
             self._write(self._project_dir(project_id) / "project.json", project)
@@ -199,6 +202,14 @@ class ProjectStore:
 
     def save(self, project: dict[str, Any]) -> dict[str, Any]:
         with self._locked():
+            return self._save_unlocked(project)
+
+    def edit(self, project_id: str, *, apply=None, **changes) -> dict[str, Any]:
+        with self._locked():
+            project = self.load(project_id)
+            project.update(changes)
+            if apply:
+                apply(project)
             return self._save_unlocked(project)
 
     def _save_unlocked(self, project: dict[str, Any]) -> dict[str, Any]:
@@ -221,9 +232,9 @@ class ProjectStore:
         return sorted(rows, key=lambda row: row.get("created_at") or "", reverse=True)
 
     def stage_checkpoint(self, project_id: str, stage: str) -> dict[str, Any] | None:
-        if stage not in STAGES:
+        project = self.load(project_id)
+        if stage not in local_studio.stage_keys(project, STAGES):
             raise StageError(f"Tahap '{stage}' tidak dikenal.")
-        self.load(project_id)
         payload = self._read(self._project_dir(project_id) / "stages" / f"{stage}.json")
         return payload if isinstance(payload, dict) else None
 
@@ -237,10 +248,10 @@ class ProjectStore:
         error: str = "",
         increment_attempt: bool = False,
     ) -> dict[str, Any]:
-        if stage not in STAGES:
-            raise StageError(f"Tahap '{stage}' tidak dikenal.")
         with self._locked():
             project = self.load(project_id)
+            if stage not in local_studio.stage_keys(project, STAGES):
+                raise StageError(f"Tahap '{stage}' tidak dikenal.")
             state = project["stages"][stage]
             state["status"] = status
             state["updated_at"] = _now()
@@ -252,16 +263,19 @@ class ProjectStore:
                 state["checkpoint"] = f"stages/{stage}.json"
             return self._save_unlocked(project)
 
-    def reset_from(self, project_id: str, stage: str) -> dict[str, Any]:
-        if stage not in STAGES:
-            raise StageError(f"Tahap '{stage}' tidak dikenal.")
+    def reset_from(self, project_id: str, stage: str, *, status="draft", apply=None) -> dict[str, Any]:
         with self._locked():
             project = self.load(project_id)
-            start = STAGES.index(stage)
+            stages = local_studio.stage_keys(project, STAGES)
+            if stage not in stages:
+                raise StageError(f"Tahap '{stage}' tidak dikenal.")
+            start = stages.index(stage)
             now = _now()
-            for name in STAGES[start:]:
+            for name in stages[start:]:
                 project["stages"][name].update(status="pending", error="", updated_at=now)
-            project["status"] = "draft"
+            project["status"] = status
+            if apply:
+                apply(project)
             return self._save_unlocked(project)
 
     def queue(self, project_id: str) -> dict[str, Any]:
@@ -277,6 +291,25 @@ class ProjectStore:
     def save_cron_state(self, state: dict[str, Any]) -> None:
         with self._locked():
             self._write(self.root / "cron_state.json", state)
+
+
+def _local_stage(stage: str, project: dict, context: dict) -> dict:
+    from inspiration_treatment import local_script
+
+    options = project["options"]
+    idea = options["local_idea"]
+    if stage == "ingest":
+        return {"idea": idea, "transcript": "", "source_type": "original_idea"}
+    if stage == "dissect":
+        return {"premise": context["ingest"]["idea"], "basis": "original_idea"}
+    if stage == "treatment":
+        script = local_script(context["dissect"]["premise"], options)
+        names = dict.fromkeys(turn["speaker"] for scene in script["scenes"] for turn in scene["dialogue"])
+        return {"title": script["title"], "logline": script["logline"],
+                "karakter": [{"name": name, "role": "Tokoh utama"} for name in names],
+                "struktur": [{"act": "1", "beats": [scene["heading"] for scene in script["scenes"]]}],
+                "screenplay": script}
+    return context["treatment"]["screenplay"]
 
 
 def _runner_for(stage: str) -> Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]]:
@@ -356,6 +389,9 @@ def run_project(
 ) -> dict[str, Any]:
     """Run pending stages in order, resuming from saved checkpoints."""
     project = store.load(project_id)
+    if local_studio.stage_labels(project):
+        reservation = local_studio.start(store, project_id, from_stage)
+        return local_studio.execute(store, project_id, reservation)
     if from_stage:
         project = store.reset_from(project_id, from_stage)
     if from_stage:
@@ -383,7 +419,11 @@ def run_project(
         project = store.update_stage(project_id, stage, status="running", increment_attempt=True)
         project["status"] = "running"
         project = store.save(project)
-        runner = (runners or {}).get(stage) or _runner_for(stage)
+        runner = (runners or {}).get(stage)
+        if runner is None and project.get("options", {}).get("local_idea") and stage in STAGES[:4]:
+            runner = partial(_local_stage, stage)
+        if runner is None:
+            runner = _runner_for(stage)
         try:
             payload = runner(project, context)
             if not isinstance(payload, dict):
@@ -450,7 +490,7 @@ def cron_status(store: ProjectStore, *, now: datetime | None = None) -> dict[str
     local = _local(moment)
     state = store.cron_state()
     runs = int(state.get("runs") or 0) if state.get("date") == local.date().isoformat() else 0
-    queued = [row for row in store.list() if row.get("status") == "queued"]
+    queued = [row for row in store.list() if row.get("status") == "queued" and not local_studio.stage_labels(row)]
     return {
         **config,
         "date": local.date().isoformat(),
@@ -493,7 +533,7 @@ def cron_tick(
     if runs >= config["daily_target"]:
         return {"ran": False, "reason": "Target harian sudah terpenuhi; slot terlewat tidak ditumpuk."}
     queued = sorted(
-        (row for row in store.list() if row.get("status") == "queued"),
+        (row for row in store.list() if row.get("status") == "queued" and not local_studio.stage_labels(row)),
         key=lambda row: row.get("created_at") or "",
     )
     if not queued:

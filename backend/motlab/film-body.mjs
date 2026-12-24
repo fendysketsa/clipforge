@@ -140,20 +140,37 @@ function projection(figure,weight,offset,lean=0) {
   };
 }
 
-export function paintTorso(ctx,image,figure,weight=0,offset=0,lean=0) {
-  const map=projection(figure,weight,offset);
-  ctx.save();
-  ctx.transform(1,0,-lean/146,1,(offset-142)*lean/146,0);
-  ctx.beginPath();
-  figure.torso.forEach((point,index)=>{
-    const [x,y]=map(point);
-    if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  });
-  ctx.closePath();
-  ctx.clip();
-  ctx.drawImage(image,weight-figure.center*figure.widthScale,offset-figure.floor*HEIGHT_SCALE,
-    image.width*figure.widthScale,image.height*HEIGHT_SCALE);
-  ctx.restore();
+export function paintTorso(ctx,image,figure,weight=0,offset=0,lean=0,pose={}) {
+  const map=projection(figure,weight,offset,lean);
+  const hem=pose.hem || 0, roll=pose.shoulder_roll || 0;
+  const shape=([x,y])=>{
+    const [u,v]=map([x,y]);
+    const side=(x-figure.center)/138;
+    const loose=Math.max(0,Math.min(1,(y-230)/270));
+    const shoulder=Math.max(0,1-(y-70)/220);
+    return [u+hem*loose*loose, v+roll*side*shoulder+hem*side*loose*.43];
+  };
+  // Warp the shirt and its painted folds together, leaving the neck fixed.
+  const rows=[...new Set(figure.torso.map(point=>point[1]))].sort((a,b)=>a-b);
+  let previous;
+  for(const y of rows){
+    const edges=[];
+    for(let i=0;i<figure.torso.length;i++){
+      const [x1,y1]=figure.torso[i], [x2,y2]=figure.torso[(i+1)%figure.torso.length];
+      if(y1===y2 || y<Math.min(y1,y2) || y>Math.max(y1,y2)) continue;
+      edges.push(x1+(x2-x1)*(y-y1)/(y2-y1));
+    }
+    const left=Math.min(...edges), right=Math.max(...edges);
+    const row=[[left,y],[figure.center,y],[right,y]];
+    if(previous){
+      for(let i=0;i<2;i++){
+        const a=previous[i],b=previous[i+1],c=row[i],d=row[i+1];
+        triangle(ctx,image,[a,b,c],[shape(a),shape(b),shape(c)]);
+        triangle(ctx,image,[b,d,c],[shape(b),shape(d),shape(c)]);
+      }
+    }
+    previous=row;
+  }
 }
 
 export function paintLeg(ctx,image,figure,leg,index,pose,here,walking) {
@@ -166,6 +183,7 @@ export function paintLeg(ctx,image,figure,leg,index,pose,here,walking) {
 export function paintArm(ctx,image,figure,arm,index,pose,here,gripOnly = false) {
   const part=figure.arms[index], map=projection(figure,pose.weight,pose.offset,pose.torso_lean);
   const [shoulder,elbow,wrist]=part.joints, root=map(shoulder);
+  root[1]+=(index?1:-1)*(pose.shoulder_roll||0)*.8;
   const upper=diff(arm.joint,arm.root), lower=diff(arm.end,arm.joint);
   const bending=offsetAlong(root,upper,distance(diff(elbow,shoulder))*HEIGHT_SCALE);
   const free=offsetAlong(bending,lower,distance(diff(wrist,elbow))*HEIGHT_SCALE);

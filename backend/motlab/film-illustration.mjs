@@ -18,14 +18,14 @@ const palettes = {
   night: {wall:['#465570','#29354e'],floor:['#4c4f70','#2b3250'],sky:['#2f3e68','#68769b'],ridge:'#465e83',light:'#babef1',wood:'#62546d'},
 };
 
-function color(ctx, run) { ctx.save(); run(); ctx.restore(); }
+export function color(ctx, run) { ctx.save(); run(); ctx.restore(); }
 function grad(ctx, y1, y2, a, b) {
   const value = ctx.createLinearGradient(0,y1,0,y2);
   value.addColorStop(0,a);
   value.addColorStop(1,b);
   return value;
 }
-function path(ctx, commands, fill, edge = null, width = 2.4) {
+export function path(ctx, commands, fill, edge = null, width = 2.4) {
   const shape = new Path2D(commands);
   if (fill) { ctx.fillStyle=fill; ctx.fill(shape); }
   if (edge) { ctx.strokeStyle=edge; ctx.lineWidth=width; ctx.stroke(shape); }
@@ -44,7 +44,7 @@ function line(ctx, points, stroke, width = 2) {
   ctx.lineWidth=width;
   ctx.stroke();
 }
-function oval(ctx,x,y,rx,ry,fill,edge = null, width = 2) {
+export function oval(ctx,x,y,rx,ry,fill,edge = null, width = 2) {
   ctx.beginPath();
   ctx.ellipse(x,y,Math.max(.2,rx),Math.max(.2,ry),0,0,Math.PI*2);
   ctx.fillStyle=fill;
@@ -165,6 +165,83 @@ function street(ctx,p,night) {
   line(ctx,[[240,627],[240,230],[285,207]],'#3e4058',8);
   path(ctx,'M272 214 h43 l-8 12 h-27z',p.light,INK);
   glow(ctx,293,218,113,p.light,.34);
+}
+
+export function villageLayers(time) {
+  function layer(pad) {
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH+pad*2;
+    canvas.height = HEIGHT;
+    const ctx = canvas.getContext('2d');
+    ctx.translate(pad, 0);
+    ctx.lineJoin = 'round';
+    return [canvas, ctx];
+  }
+  const [far,sky] = layer(45);
+  const [middle,ctx] = layer(26);
+  const golden = time==='dusk'||time==='dawn';
+  const night = time==='night';
+  box(sky,-46,0,1692,900,grad(sky,0,620,...(golden?['#696b87','#f9c189']:night?['#202843','#697890']:['#76a6ad','#efe0b7'])));
+  glow(sky,1192,215,265,night?'#b8d4ed':'#ffe4ac',.8);
+  oval(sky,1192,215,43,43,night?'#e1e5d3':'#fff0c7');
+  for (let i=0;i<8;i++) {
+    const x = i*240-84, y = 144+(i*79)%132;
+    path(sky,`M${x-65} ${y} q90 -22 185 2 q-68 13 -185 -2z`,golden?'#ffd1a46e':'#e2dfd066');
+  }
+  path(sky,'M-46 424 Q220 264 438 387 Q657 460 844 342 T1260 355 Q1480 279 1646 344 V900 H-46Z',golden?'#a18c89':'#748a86');
+  path(sky,'M-46 488 Q240 332 493 468 Q615 527 934 421 T1646 443 V900 H-46Z',golden?'#787e73':'#536d67');
+  box(ctx,-26,502,1652,400,grad(ctx,515,900,...(night?['#596b6e','#414f5f']:['#9b956e','#b78b68'])));
+  path(ctx,'M-26 621 Q451 533 916 593 T1626 549 V900 H-26Z',grad(ctx,571,900,...(night?['#867985','#646375']:['#f0c099','#c7987b'])));
+  path(ctx,'M-26 623 Q451 535 916 595 T1626 551',null,night?'#bd9c9177':'#ffe1ab',3);
+  for(let i=0;i<110;i++){
+    const x = -26+(i*167)%1652, y = 620+(i*37)%280, w = 4+(i*13)%35;
+    line(ctx,[[x,y],[x+w,y-1]],i%2?'#795b563f':'#ffe1b467',1+i%3);
+  }
+  for (const [x,y,s] of [[-15,474,.76],[232,471,.75],[467,474,.77],[1002,484,.9],[1354,477,.82],[1566,478,.72]]) {
+    color(ctx,()=>{
+      ctx.translate(x,y); ctx.scale(s,s);
+      path(ctx,'M12 78 L300 72 L410 156 L108 165Z','#6d5d6330');
+      box(ctx,14,-118,257,185,'#b69078',null,3);
+      path(ctx,'M271 -118 l54 27 v148 l-54 10Z','#8a736b');
+      const roof=grad(ctx,-192,-118,'#714d57','#a87964');
+      path(ctx,'M-10 -113 L112 -199 L291 -126 L340 -83 L269 -105 L103 -168 L6 -104Z',roof,'#593f49',3);
+      for(let j=0;j<6;j++) line(ctx,[[7+j*17,-124-j*10],[271+j*4,-116+j*3]],'#e3a38444',2);
+      box(ctx,37,-70,45,49,'#556966','#634b50',3);
+      box(ctx,163,-70,50,49,'#556966','#634b50',3);
+      box(ctx,107,-57,38,125,'#655052');
+      line(ctx,[[61,-68],[61,-24]],'#dcb496',3);
+      line(ctx,[[187,-68],[187,-24]],'#dcb496',3);
+      box(ctx,100,65,56,7,'#c3a188');
+    });
+  }
+  for (const [x,y,s] of [[76,583,1.1],[380,554,.82],[761,549,1.24],[1282,553,1.23],[1520,539,.87]]) {
+    color(ctx,()=>{
+      ctx.translate(x,y); ctx.scale(s,s);
+      path(ctx,'M0 0 Q99 11 217 103 Q155 92 -5 13Z','#543c4c38');
+      path(ctx,'M-12 4 Q10 -36 -7 -136 L-23 -199 L-5 -198 L12 -147 L52 -189 L62 -182 L21 -113 Q17 -54 28 4Z','#624b50');
+      for(let j=0;j<13;j++){
+        const cx = -87+(j*51)%177, cy = -133-(j*87)%126;
+        oval(ctx,cx,cy,48+j%6*5,30+j%5*5,['#505f59','#5b6e5b','#73806a','#8b8968'][j%4]);
+      }
+    });
+  }
+  return {far,middle};
+}
+
+export function windLeaves(ctx, seconds, {seed, wind}) {
+  if (!wind) return;
+  for(let i=0;i<22;i++){
+    const phase = (seed*17+i*37)%211;
+    const x = ((phase*29+seconds*(32+i%5*8)*wind)%1740)-70;
+    const y = 340+(phase*11)%440+Math.sin(seconds*1.4+i)*24;
+    color(ctx,()=>{
+      ctx.translate(x,y);
+      ctx.rotate(seconds*(.8+i%3*.3)+i);
+      const size = 2+i%5;
+      path(ctx,`M${-size} 0 Q0 ${-size} ${size} 0 Q0 ${size*.6} ${-size} 0Z`,
+           ['#f1b673db','#c48059dd','#e8ca8add','#887e57dd'][i%4]);
+    });
+  }
 }
 
 export function makeBackdrop(setting, time, suspense) {
@@ -339,11 +416,26 @@ function face(ctx, actor, atlas, neckline) {
   const stress=Math.max(-1,Math.min(1,p.stress??0));
   const attention=Math.max(0,Math.min(1,p.attention??.5));
   const slot=portraitSlot(actor), art=PORTRAITS[slot];
-  ctx.translate(p.gaze*6+(attention-.5)*4,neckline);
+  ctx.translate(p.gaze*5*attention,neckline);
   ctx.rotate(p.tilt*.025+stress*.045);
-  ctx.scale(.214*(1-.10*Math.abs(p.gaze)),.214);
+  ctx.scale(.214*(1-.12*Math.abs(p.gaze)*attention),.214);
   paintPortrait(ctx,atlas,slot);
 
+  // Shift the painted iris within the eye opening. Keep the eye socket,
+  // glasses and brow fixed while the actor tracks the other speaker.
+  if (p.gaze && p.blink >= .61) {
+    const shift = p.gaze * attention * 9;
+    for (const [eyeX,eyeY] of art.eyes) {
+      const x=eyeX-art.x, y=eyeY-art.base;
+      color(ctx,()=>{
+        ctx.beginPath();
+        ctx.ellipse(x,y,20,9,0,0,Math.PI*2);
+        ctx.clip();
+        ctx.translate(shift,0);
+        paintPortrait(ctx,atlas,slot);
+      });
+    }
+  }
   // Eyes follow the pose clock. Closing only the lid preserves brows and frames.
   if(p.blink < .61) {
     for(const [eyeX,eyeY] of art.eyes) {
@@ -360,6 +452,7 @@ function face(ctx, actor, atlas, neckline) {
   for(const [eyeX,eyeY] of art.eyes) {
     const x=eyeX-art.x, y=browY+(eyeY-art.eyes[0][1])*.3;
     const tilt=stress*9+(p.speaking?open*7:0);
+    if (Math.abs(tilt)<3) continue;
     path(ctx,`M${x-19} ${y-tilt*.5} Q${x} ${y-5-stress*4} ${x+19} ${y+tilt*.5}`,null,'#3d2830',3.6);
   }
   if(!p.speaking || open < .09) {
@@ -386,21 +479,39 @@ function face(ctx, actor, atlas, neckline) {
   }
 }
 
-export function drawActor(ctx,actor,portraits,bodies) {
+export function drawActor(ctx,actor,portraits,bodies,progress=0) {
   const p=actor.body_pose, figure=figureFor(portraitSlot(actor));
   const here=([x,y])=>[x-actor.x,y-GROUND];
   color(ctx,()=>{
     ctx.translate(actor.x,GROUND);
+
     const shadow=ctx.createRadialGradient(1,0,5,1,0,63);
     shadow.addColorStop(0,'#22284262');
     shadow.addColorStop(1,'#22284200');
     oval(ctx,1,-1,63,13,shadow);
-    p.legs.forEach((leg,index)=>paintLeg(ctx,bodies,figure,leg,index,p,here,actor.motion==='walk'));
+    if (actor.walk_window) {
+      color(ctx,()=>{
+        ctx.translate(-36,12);
+        ctx.rotate(-.16);
+        oval(ctx,0,0,94,12,'#39274026');
+      });
+      for(const [dx,lift] of p.feet) {
+        oval(ctx,dx,-1,18-lift*.28,4,'#312922'+Math.round(88-lift*3).toString(16).padStart(2,'0'));
+      }
+    }
+    if(actor.motion==='walk_together'){
+      for(const [dx,lift] of p.feet) {
+        oval(ctx,dx,-1,22-lift*.28,5,'#312922'+Math.round(100-lift*3).toString(16).padStart(2,'0'));
+      }
+    }
+    p.legs.forEach((leg,index)=>paintLeg(ctx,bodies,figure,leg,index,p,here,actor.motion==='walk'||actor.motion==='walk_together'));
     // Keep the far sleeve behind the shirt. The near sleeve follows the
     // camera-facing arm, including when the actor gestures across the waist.
-    const far=p.gaze>0?0:1, near=1-far;
+    // A hand resting against the chest must remain in front of the shirt.
+    const across = p.arms.findIndex(arm=>Math.abs(arm.end[0]-actor.x)<43 && !arm.attached);
+    const near=across>=0?across:p.gaze>0?1:0, far=1-near;
     paintArm(ctx,bodies,figure,p.arms[far],far,p,here);
-    paintTorso(ctx,bodies,figure,p.weight,p.offset,p.torso_lean);
+    paintTorso(ctx,bodies,figure,p.weight,p.offset,p.torso_lean,p);
     paintArm(ctx,bodies,figure,p.arms[near],near,p,here);
     color(ctx,()=>{
       ctx.translate(p.weight+torsoShift(figure.neckline,p.torso_lean??0),p.offset);

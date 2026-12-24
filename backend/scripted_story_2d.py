@@ -13,20 +13,20 @@ import subprocess
 import numpy as np
 
 import facebook_timeline as scene_tracks
-from cinematic.audio import RATE, _write_wav, foley
+from cinematic.audio import RATE, _decode, _write_wav, foley
 from cinematic_media_qc import inspect_master, inspect_shot, verify_shot
 from cron_local_story import LOCATIONS, PROPS, TIMES, media_digest, phrase_parts, spoken_has
 from animation_rig import (default_rig, SceneGraph, SceneNode, validate_rigs_and_scene,
                        camera_director, environment_preset)
 from film_motion import bake_scene, direct_step, inspect_world, place_actors, prop_on_table, scene_timeline
 from film_neural_voice import PROVIDER, NeuralFilmSpeech, articulation_events, voice_name, voice_profile
-from local_character_motion import ANIMATION_FPS, FPS, mouth_frames
+from local_character_motion import ANIMATION_FPS, FPS, CAST_VOICES, LocalSpeech, mouth_frames
 from motlab_story_renderer import MotlabRenderError, RENDERER_DIR, render_canvas_with_motlab, require_motlab_runtime
 from story_performance import CAMERA_MOVES, optional_choice
 
 MODE = 'local_procedural_2d'
 VERSION = 6
-RENDERER_MODULES = ('film-stage.mjs', 'film-illustration.mjs', 'film-body.mjs')
+RENDERER_MODULES = ('film-stage.mjs', 'film-illustration.mjs', 'film-body.mjs', 'film-cartoon.mjs')
 RENDERER_ARTWORK = ('film-portraits.png', 'film-bodies.png')
 BODY_ART = 'articulated_painted_sprites'
 NARRATOR = {'narator', 'narrator', 'voice over', 'voice-over', 'vo'}
@@ -46,11 +46,11 @@ DIRECTION = (
     'Per giliran, gunakan delivery=natural|soft|tense|firm|relieved|whisper, pause_ms=0 sampai 1500 untuk jeda '
     'setelah bicara, dan shot=auto|wide|two_shot|medium|close|reaction|over_shoulder|insert. Gunakan reaction ketika respons diam '
     'membuat adegan lebih jelas, dan gunakan insert hanya untuk properti yang penting. '
-    'Opsional gesture=still|explain|indicate_prop|nod. Beri gestur pada kata atau benda yang penting; '
+    'Opsional gesture=still|explain|indicate_prop|nod|hand_to_chest. Beri gestur pada kata atau benda yang penting; '
     'sisakan giliran lain tenang. Pilih indicate_prop hanya saat benda terkait ada di panggung. '
     'Awali director_direction dengan set=home|school|canteen|office|street dan time=day|dusk|night|dawn, '
     'pilih satu nilai untuk masing-masing. Opsional move=static|push_in|pull_out|pan_left|pan_right|drift_up, '
-    'action=walk|pick_up|give|put_down dan actor=nama tokoh pada aksi '
+    'action=walk|walk_together|pick_up|give|put_down dan actor=nama tokoh pada aksi '
     'tersebut. Arahkan intent=tujuan tokoh dan prop_id=nama identitas per benda yang berulang. Bila ada benda yang penting, awali property_direction dengan prop=book|phone|coin|cup|box|broom|'
     'sign|lamp|cards, pilih satu nilai. Pisahkan tag dengan titik koma, lalu tulis arahannya secara bebas. '
 )
@@ -85,6 +85,10 @@ def verify_story_runtime():
             if artwork.size != (1536, 1024) or artwork.mode != 'RGBA':
                 raise RuntimeError(f'Ilustrasi tokoh 2D tidak sesuai spesifikasi: {name}.')
             artwork.verify()
+    village = RENDERER_DIR/'village.png'
+    if village.is_file():
+        with Image.open(village) as backdrop:
+            backdrop.verify()
     verify_installation()
     for name in RENDERER_MODULES:
         subprocess.run([node, '--check', str(RENDERER_DIR/name)], check=True, timeout=15)
@@ -158,7 +162,8 @@ def scene_script(sections: list[dict], *, factual: bool) -> tuple[list[list[dict
         gender = actor['gender'] if actor['gender'] != 'neutral' else ('male', 'female')[index % 2]
         slot = profiles_used[gender]
         portrait = (0 if gender == 'female' else 3) + slot % 3
-        actor.update(profile=voice_profile(gender, slot), shirt=SHIRTS[index], portrait=portrait)
+        actor.update(profile=voice_profile(gender, slot), shirt=SHIRTS[index], portrait=portrait,
+                     local_profile=CAST_VOICES[gender][slot % 3])
         profiles_used[gender] += 1
     return turns_by_scene, cast
 
@@ -205,7 +210,7 @@ def stage_scene(section: dict, turns: list[dict], cast: dict, previous: dict | N
         actors = [dict(id='PRESENTER', name='Presenter', speaker=-1, shirt=SHIRTS[0], portrait=4)]
     blocking = dict(previous.get('blocking', {})) if same_set else {}
     place_actors(actors, tuple(blocking.values()) if blocking else previous['actors'] if same_set else ())
-    action = optional_choice(tag(direction, 'action'), ('walk','pick_up','give','put_down')) or ''
+    action = optional_choice(tag(direction, 'action'), ('walk','walk_together','pick_up','give','put_down')) or ''
     existing_owner = previous_object.get('owner') if continuation else ''
     lead = next((actor for actor in actors if actor['name'].casefold() == identity), None)
     if not lead and existing_owner and action in ('pick_up','give','put_down'):
@@ -215,6 +220,13 @@ def stage_scene(section: dict, turns: list[dict], cast: dict, previous: dict | N
         raise ValueError('Aktor aksi properti harus memegang properti sebelumnya atau menerima dari pemiliknya.')
     if action == 'walk':
         direct_step(lead, actors)
+    if action == 'walk_together':
+        if len(actors) != 2 or prop != 'none':
+            raise ValueError('Jalan beriringan memerlukan dua tokoh tanpa properti meja.')
+        for actor in actors:
+            actor['motion'] = 'walk_together'
+            if not same_set:
+                actor['from_x'] = actor['to_x'] = 800 + (actor['from_x']-800)*.73
     candidates = [actor for actor in actors if actor['id'] != lead['id']]
     partner = min(candidates, key=lambda actor: abs(actor['from_x']-lead['from_x']), default=None)
     hand_side = -1 if partner and partner['from_x'] < lead['from_x'] else 1
@@ -228,6 +240,54 @@ def stage_scene(section: dict, turns: list[dict], cast: dict, previous: dict | N
                 environment=environment_preset(setting, clock),
                 objective=section.get('title') or visual, intention=tag(direction, 'intent') or action or 'listen',
                 establishing=not same_set)
+
+
+class OfflineFilmSpeech:
+    """Explicit local speech with measured word and phoneme events from the same PCM."""
+    provider = 'espeak_ng_local_id'
+
+    def speak(self, text, speaker, *, profile=None, delivery='natural'):
+        from types import SimpleNamespace
+        with LocalSpeech() as engine:
+            self.sample_rate = engine.sample_rate
+            local_profile = (profile[0].encode('ascii'), profile[1]) if profile else None
+            pcm, self.phones = engine.speak(text, speaker, profile=local_profile, delivery=delivery)
+            boundaries = engine.word_events
+        ends = [row[2] for row in boundaries[1:]] + [len(pcm) / self.sample_rate]
+        words = [SimpleNamespace(text=text[start:start+length], start=at, end=end)
+                 for (start, length, at), end in zip(boundaries, ends) if end > at]
+        if not words or not np.isfinite(pcm).all() or words[-1].end > len(pcm) / self.sample_rate + .01:
+            raise ValueError('Timing kata suara lokal belum lengkap.')
+        return pcm, words
+
+
+class RecordedFilmSpeech:
+    """Read one local recording per turn, in screenplay order."""
+    provider = 'local_recording'
+    sample_rate = RATE
+
+    def __init__(self, recordings, turns):
+        if len(recordings) != sum(map(len, turns)):
+            raise ValueError('Jumlah rekaman harus sama dengan jumlah giliran bicara.')
+        self.recordings = iter(recordings)
+
+    def speak(self, text, speaker, *, profile=None, delivery='natural'):
+        from types import SimpleNamespace
+
+        path = Path(next(self.recordings))
+        pcm = _decode(path)
+        if not pcm.size or not np.isfinite(pcm).all() or np.max(np.abs(pcm)) < .01:
+            raise ValueError(f'Rekaman {path.name} kosong atau terlalu pelan.')
+        pcm *= .72 / np.max(np.abs(pcm))
+        # Estimate word boundaries from the recorded speech envelope. Keep
+        # pauses in the PCM so the mouth closes between spoken phrases.
+        words = text.split()
+        weights = np.array([max(1, len(word.strip('.,!?'))) for word in words])
+        energy = np.cumsum(np.abs(pcm), dtype=np.float64)
+        bounds = np.searchsorted(energy, np.r_[0, weights.cumsum()] * energy[-1] / weights.sum())
+        boundaries = bounds / RATE
+        return pcm, [SimpleNamespace(text=word, start=start, end=end)
+                     for word, start, end in zip(words, boundaries[:-1], boundaries[1:], strict=True)]
 
 
 def synthesize_scene(synth, turns, cast):
@@ -252,7 +312,8 @@ def synthesize_scene(synth, turns, cast):
         segment[:len(pcm)] = pcm
         chunks.append(segment)
         trim = offset/synth.sample_rate
-        events = [(at-trim, shape) for at, shape in articulation_events(words)]
+        phones = synth.phones if isinstance(synth, OfflineFilmSpeech) else articulation_events(words)
+        events = [(at-trim, shape) for at, shape in phones]
         mouth.extend(mouth_frames(segment, RATE, events, speaker, fps=ANIMATION_FPS, film=True))
         turn_end = len(mouth)
         # Preserve the screenplay spelling while timing captions against the spoken line.
@@ -265,7 +326,7 @@ def synthesize_scene(synth, turns, cast):
                     zip(cue_times[:-1], cue_times[1:], display_parts, strict=True) if end > start)
         timings.append(dict(start=turn_start, end=turn_end, speaker=speaker, delivery=delivery,
                             shot=turn.get('shot') or 'auto', gesture=turn.get('gesture'),
-                            voice=actor['profile'][0] if actor else voice_name('male')))
+                            voice=actor['profile'][0] if actor else getattr(synth, 'provider', voice_name('male'))))
         pause = round((turn.get('pause_ms') or 0)*FPS/1000)*SUBSTEPS
         if pause:
             chunks.append(np.zeros(SAMPLES_PER_FRAME*pause, dtype=np.float32))
@@ -282,7 +343,7 @@ def shot_plan(staging, timings):
     cast = {actor['speaker']:actor['id'] for actor in actors}
     first = cast.get(timings[0]['speaker']) if timings else None
     lead = staging['lead']
-    initial_camera = 'wide' if staging['establishing'] or staging['action']=='walk' else 'two_shot'
+    initial_camera = 'wide' if staging['establishing'] or staging['action'] in ('walk', 'walk_together') else 'two_shot'
     shots = [dict(frame=0, lead=first or lead, camera=initial_camera)]
     previous_speaker = first
     for timing in timings:
@@ -321,16 +382,27 @@ def scene_frames(staging, speech, timings, *, index, offset=0.):
     return bake_scene(staging, speech, timings, shots, index=index, time_offset=offset)
 
 
-def write_project(folder: Path, frames: list, title: str, size: tuple[int, int], offset: float, *, suspense=False, timeline=None) -> Path:
+def write_project(folder: Path, frames: list, title: str, size: tuple[int, int], offset: float, *,
+                  suspense=False, timeline=None, cinematic=None) -> Path:
     width, height = size
     folder.mkdir(parents=True, exist_ok=True)
     payload = dict(width=width, height=height, fps=ANIMATION_FPS, durationSeconds=len(frames)/ANIMATION_FPS,
                    title=title, frames=frames, timelineOffsetSeconds=offset, suspense=suspense)
     if timeline is not None:
         payload['timeline'] = timeline
+    stage = frames[0]['production_scene']
+    village = RENDERER_DIR/'village.png'
+    if cinematic is not None:
+        payload['cinematic'] = cinematic
+    elif width < height and stage['setting'] == 'street' and stage['time_of_day'] == 'day' and village.is_file():
+        shutil.copyfile(village, folder/'village.png')
+        payload['village'] = True
     for name in (*RENDERER_MODULES, *RENDERER_ARTWORK):
         shutil.copyfile(RENDERER_DIR/name, folder/name)
-    (folder/'film.json').write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')))
+    serialized = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
+    (folder/'film.json').write_text(serialized)
+    if cinematic is not None:
+        (folder/'film-data.js').write_text('window.filmData = '+serialized+';\n', encoding='utf-8')
     page = folder/'film.html'
     page.write_text('<!doctype html><html lang="id"><meta charset="utf-8">'
                     '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; '
@@ -349,7 +421,7 @@ def audio_mix(voice, staging, index):
     ambience = np.interp(times, np.arange(math.ceil(seconds*150)+1)/150,
                          rng.uniform(-.008, .008, math.ceil(seconds*150)+1))
     action = staging['action']
-    if action == 'walk':
+    if action in ('walk', 'walk_together'):
         steps = foley('langkah', min(seconds, 2.57))[:count]
         ambience[:len(steps)] += steps*.16
     if action in ('pick_up','give','put_down') and staging['object']['kind'] in ('book','cards'):
@@ -363,7 +435,7 @@ def audio_mix(voice, staging, index):
 
 
 def render(script, root, ai_config, *, video_quality, required_hashtags, burn_subtitles,
-           progress, subtitle_style=None, output_fps=FPS):
+           progress, subtitle_style=None, output_fps=FPS, offline_voice=False, recordings=None):
     from long_animate import (_output_geometry, _srt_time, _subtitle_force_style,
                               _target_duration_seconds, prompt_requested_duration_seconds)
     from deployment_runtime import write_json
@@ -390,9 +462,22 @@ def render(script, root, ai_config, *, video_quality, required_hashtags, burn_su
     cursor = 0
     pictures, sounds, cues, arc = [], [], [], []
     previous = None
-    synth = NeuralFilmSpeech(work)
+    if recordings is not None:
+        synth = RecordedFilmSpeech(recordings, turns)
+        provider = synth.provider
+        for actor in cast.values():
+            actor['profile'] = (actor['name'],)
+    elif offline_voice:
+        synth = OfflineFilmSpeech()
+        provider = synth.provider
+        for actor in cast.values():
+            voice, pitch = actor['local_profile']
+            actor['profile'] = (voice.decode('ascii'), pitch)
+    else:
+        synth = NeuralFilmSpeech(work)
+        provider = PROVIDER
     for index, (section, speech_lines) in enumerate(zip(sections, turns, strict=True), 1):
-        progress(10+round(18*(index-1)/len(sections)), 'voice', f'Merekam dialog neural adegan {index}/{len(sections)}')
+        progress(10+round(18*(index-1)/len(sections)), 'voice', f'Merekam dialog {provider} adegan {index}/{len(sections)}')
         pcm, speech, scene_cues, timings = synthesize_scene(synth, speech_lines, cast)
         stage = stage_scene(section, speech_lines, cast, previous)
         time_offset = cursor/ANIMATION_FPS
@@ -415,7 +500,7 @@ def render(script, root, ai_config, *, video_quality, required_hashtags, burn_su
         if set(active) != expected:
             raise ValueError(f'Gerak mulut belum sesuai dialog di adegan {index}.')
         arc.append(dict(index=index, title=section['title'], start=time_offset, duration=len(speech)/ANIMATION_FPS,
-                        image_provider='illustrated_portrait_atlas', voice_provider=PROVIDER,
+                        image_provider='illustrated_portrait_atlas', voice_provider=provider,
                         dialogue_turns=speech_lines, shots=shots, turn_timing=timings,
                         timeline=timeline_manifest,
                         objective=stage['objective'], intention=stage['intention'], action=stage['action'],
@@ -432,6 +517,8 @@ def render(script, root, ai_config, *, video_quality, required_hashtags, burn_su
                      stage, f'Adegan 2D {index}/{len(pictures)} · {message}')
         receipt = folder/'picture.json'
         inputs = ('film.json','film.html',*RENDERER_MODULES,*RENDERER_ARTWORK)
+        if (folder/'village.png').is_file():
+            inputs += ('village.png',)
         recipe = dict(engine=VERSION, quality=video_quality, fps=output_fps,
                       assets={name: media_digest(folder/name) for name in inputs})
         temporal = None
@@ -532,11 +619,13 @@ def render(script, root, ai_config, *, video_quality, required_hashtags, burn_su
                    render_quality_qc=dict(quality_gate_passed=True, blocking=False, status='passed'),
                    video_generation=dict(engine=MODE, renderer='canvas_2d', subject_motion_enabled=True,
                                          animation_fps=ANIMATION_FPS, output_fps=output_fps,
-                                         lip_sync='neural_word_boundaries_and_pcm', speech_audio=PROVIDER,
+                                         lip_sync='estimated_word_timing_and_pcm' if recordings is not None else (
+                                             'local_phonemes_and_pcm' if offline_voice else 'neural_word_boundaries_and_pcm'),
+                                         speech_audio=provider,
                                          character_art='illustrated_portrait_atlas', body_art=BODY_ART),
                    dynamic_captions=dict(presentation='stable_phrase', burned=burn_subtitles),
                    altered_content_disclosure_required=True,
-                   synthetic_content=dict(ai_or_procedural_images=True, synthetic_or_neural_voice=True),
+                   synthetic_content=dict(ai_or_procedural_images=True, synthetic_or_neural_voice=recordings is None),
                    rights=dict(third_party_video_used=False, third_party_music_used=False, source_voice_cloned=False),
                    publication_review_required=True)
     write_json(output.with_suffix('.json'), sidecar)

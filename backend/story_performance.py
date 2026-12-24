@@ -17,7 +17,7 @@ class DialogueTurn(TypedDict):
 REGISTERS = ('neutral', 'informal', 'javanese', 'sundanese', 'betawi')
 DELIVERIES = ('natural', 'soft', 'tense', 'firm', 'relieved', 'whisper')
 SHOTS = ('auto', 'wide', 'two_shot', 'medium', 'close', 'reaction', 'over_shoulder', 'insert')
-GESTURES = ('still', 'explain', 'indicate_prop', 'nod')
+GESTURES = ('still', 'explain', 'indicate_prop', 'nod', 'hand_to_chest')
 CAMERA_MOVES = ('static', 'push_in', 'pull_out', 'pan_left', 'pan_right', 'drift_up', 'tilt_down')
 
 # Words per minute, pitch offset, pitch range and mix level for Indonesian eSpeak.

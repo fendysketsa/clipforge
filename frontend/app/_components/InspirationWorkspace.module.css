@@ -108,6 +108,7 @@
   text-transform: uppercase;
 }
 
+.field textarea,
 .field input,
 .field select {
   width: 100%;
@@ -124,6 +125,7 @@
   text-transform: none;
 }
 
+.field textarea:focus-visible,
 .field input:focus-visible,
 .field select:focus-visible,
 .check input:focus-visible,

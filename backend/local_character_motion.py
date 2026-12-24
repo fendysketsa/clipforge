@@ -13,6 +13,7 @@ ANIMATION_FPS = 60
 VERSION = 1
 _SYNTH_LOCK = Lock()
 END_OF_EVENTS = 0
+WORD_EVENT = 1
 PHONEME_EVENT = 7
 SYNCHRONOUS_AUDIO = 2
 PHONEME_EVENTS_WITH_IPA = 0x0001 | 0x0002 | 0x8000
@@ -85,6 +86,8 @@ class LocalSpeech(AbstractContextManager):
                 event = events[i]
                 if event.type == END_OF_EVENTS:
                     break
+                if event.type == WORD_EVENT and event.length:
+                    self.word_events.append((event.character - 1, event.length, event.audio_ms / 1000))
                 if event.type == PHONEME_EVENT:
                     self.phones.append((event.audio_ms / 1000, event.id.phoneme.decode('utf-8', errors='ignore')))
         return 0
@@ -94,6 +97,7 @@ class LocalSpeech(AbstractContextManager):
 
         self.chunks = []
         self.phones = []
+        self.word_events = []
         # Use two individually recognizable synthetic timbres during dialogue.
         voice, pitch = profile or {1: (b'id+f2', 53), 2: (b'id+f3', 62)}.get(speaker, (b'id', 48))
         if self.lib.espeak_SetVoiceByName(voice):

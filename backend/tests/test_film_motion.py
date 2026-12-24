@@ -93,14 +93,16 @@ def test_speaking_hand_follows_word_emphasis_instead_of_a_generic_sine():
     assert arm_length(stressed_arm) < film_motion.ARM + film_motion.FOREARM - 30
 
 
-def test_no_arm_hangs_passively_at_rest():
+def test_relaxed_hands_stay_below_the_elbows_at_rest():
     for gesture in ('still', 'explain', 'nod', 'indicate_prop'):
         body = pose(gesture=gesture)
         for arm in body['arms']:
-            # A hanging arm sits near GROUND-164; the rest pose keeps the palm
-            # at waist height with the elbow bent.
+            # A relaxed arm hangs close to the hip with a small elbow bend.
             assert arm['end'][1] <= film_motion.GROUND - film_motion.REST_DROP + 22
-            assert arm_length(arm) < film_motion.ARM + film_motion.FOREARM - 20
+            assert arm_length(arm) <= film_motion.ARM + film_motion.FOREARM
+            if gesture == 'still':
+                assert arm['end'][1] > arm['joint'][1]
+                assert abs(arm['joint'][0]-arm['root'][0]) < 20
 
 
 def test_speaking_and_listening_use_different_hand_gestures():
@@ -176,7 +178,7 @@ def test_natural_elbow_never_folds_backwards_when_idle():
                     continue
                 dx = arm['joint'][0] - arm['root'][0]
                 dy = arm['joint'][1] - arm['root'][1]
-                assert dx >= film_motion.ARM * .42, (actor['actor'], arm['side'], dx)
+                assert dx * arm["side"] >= film_motion.ARM * .12, (actor['actor'], arm['side'], dx)
                 assert hypot(dx, dy) <= film_motion.ARM + 1
                 assert hypot(arm['end'][0]-arm['joint'][0], arm['end'][1]-arm['joint'][1]) <= film_motion.FOREARM + 1
                 checked += 1

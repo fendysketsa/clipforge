@@ -193,7 +193,7 @@ SCRIPT_INSTRUCTIONS = (
     "Gunakan bahasa yang diminta, jaga durasi mendekati target, dan jangan menyalin kalimat sumber mana pun. "
     "Untuk konten Islami: jangan mengarang hadis; kutipan Al-Qur'an/hadis wajib menyertakan rujukan lengkap "
     "atau ditulis sebagai narasi tanpa atribusi palsu. Balas JSON ketat: title, logline, scenes (array), "
-    "estimated_seconds (number), moral (string). Wajib: key scenes berisi minimal satu adegan, "
+    "estimated_seconds (number), moral (string). Wajib: key scenes berisi minimal tiga adegan, "
     "tanpa pagar markdown atau teks pembuka. Syarat struktur: minimal tiga adegan; setiap tokoh punya nama; "
     "minimal satu adegan memuat percakapan antara dua tokoh bernama, lengkap dengan ucapan dan responsnya."
 )
@@ -257,6 +257,7 @@ def normalize_script(payload: Any, *, target_seconds: float | None = None,
                 dialogue_rows.append({
                     "speaker": re.sub(r"\s+", " ", str(item.get("speaker") or item.get("tokoh") or "Narator")).strip(),
                     "line": line,
+                    **{key: item[key] for key in ("delivery", "gesture") if key in item},
                     "emotion": re.sub(r"\s+", " ", str(item.get("emotion") or item.get("emosi") or "netral")).strip(),
                 })
         try:
@@ -279,6 +280,8 @@ def normalize_script(payload: Any, *, target_seconds: float | None = None,
         })
     if not normalized:
         raise TreatmentError("Naskah tidak berisi narasi atau dialog yang dapat dipakai.")
+    if len(normalized) < 3:
+        raise TreatmentError("Naskah produksi memerlukan minimal tiga adegan.")
     # A fiction scene needs a real exchange, not seven consecutive monologues.
     # When the small local LLM produces one-sided dialogue, add a short,
     # non-scripted reply from another named character so blocking shows two
@@ -328,6 +331,9 @@ def normalize_script(payload: Any, *, target_seconds: float | None = None,
                     "emotion": first["emotion"],
                 },
             ])
+    if not any(len({turn["speaker"].casefold() for turn in scene["dialogue"]
+                    if turn["speaker"].casefold() not in ignored}) >= 2 for scene in normalized):
+        raise TreatmentError("Naskah harus memuat dialog dua tokoh bernama dalam satu adegan.")
     estimated = round(total, 2)
     warnings = []
     if target_seconds and estimated > float(target_seconds) * 1.2:
@@ -388,6 +394,69 @@ def _script_from_treatment(treatment: dict[str, Any], options: dict[str, Any]) -
         "moral": "; ".join(str(row) for row in treatment.get("pesan") or [])[:400],
         "warnings": ["Naskah disusun dari kerangka treatment karena model lokal tidak mengikuti format JSON."],
     }
+
+
+def local_script(idea: str, options: dict[str, Any]) -> dict[str, Any]:
+    """Generate a complete screenplay over the loopback-only Ollama transport."""
+    from cron_local_story import MODEL, installed_model, ollama
+    from story_performance import DELIVERIES, GESTURES, optional_choice
+
+    installed_model(verify_license=True)
+    target = int(options.get("duration_seconds") or 60)
+    prompt = (
+        "Tulis cerita pendek orisinal dalam bahasa Indonesia. Dua tokoh fiksi bernama, "
+        "tiga adegan berurutan, masing-masing dua giliran bicara. "
+        "Dialog lisan alami, ada masalah, tindakan nyata dan penyelesaian. "
+        "Jangan menulis arahan sebagai ucapan. Jangan gunakan kutipan atau tokoh nyata. "
+        f"Total sekitar {round(target * 2)} kata dialog. "
+        "Isi actor_a dan actor_b dengan nama tokoh. Adegan 1 dan 3: first adalah ucapan actor_a, "
+        "reply adalah jawaban actor_b. Adegan 2: actor_b bicara dahulu, actor_a menjawab. "
+        "Isi line hanya dengan ucapan, tanpa nama pembicara. Narasi khusus deskripsi visual. "
+        "Awali narasi dengan nama tokoh yang melakukan aksi. Pertahankan lokasi. "
+        "Gunakan hand_to_chest untuk pengakuan, nod untuk mengiyakan. "
+        "Jangan mengulang kalimat atau menjelaskan kejadian yang sudah lewat."
+    )
+    def record(**fields):
+        return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+    text = {"type": "string", "minLength": 1}
+    line = record(line=text, delivery={"type": "string", "enum": list(DELIVERIES)},
+                  gesture={"type": "string", "enum": list(GESTURES)})
+    scene = record(heading=text, narration=text, first=line, reply=line)
+    schema = record(title=text, logline=text, actor_a=text, actor_b=text,
+                    scenes={"type": "array", "items": scene, "minItems": 3, "maxItems": 3})
+    reply = ollama("/api/chat", {
+        "model": MODEL, "stream": False, "format": schema, "think": False, "keep_alive": 0,
+        "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": idea}],
+        "options": {"temperature": .35, "num_ctx": 3072, "num_predict": 1100, "num_gpu": 0, "num_thread": 4},
+    }, timeout=240)
+    if not reply.get("done") or reply.get("done_reason") == "length":
+        raise TreatmentError("Naskah Ollama lokal belum lengkap.")
+    payload = extract_json(reply["message"]["content"])
+    first, second = payload["actor_a"].strip(), payload["actor_b"].strip()
+    if not first or not second or first.casefold() == second.casefold():
+        raise TreatmentError("Dua nama tokoh berbeda diperlukan.")
+    for index, scene in enumerate(payload["scenes"]):
+        pair = (first, second) if index % 2 == 0 else (second, first)
+        scene["dialogue"] = [dict(scene[key], speaker=name) for key, name in zip(("first", "reply"), pair)]
+        scene["seconds"] = target / 3
+    script = normalize_script(payload, target_seconds=target)
+    names = set()
+    for scene in script["scenes"]:
+        turns = scene["dialogue"]
+        speakers = {turn["speaker"] for turn in turns}
+        if len(speakers) != 2 or any(name.casefold() in {"narator", "narrator", "vo"} for name in speakers):
+            raise TreatmentError("Setiap adegan lokal perlu dialog dua tokoh bernama.")
+        names.update(speakers)
+        for turn in turns:
+            for key, choices in (("delivery", DELIVERIES), ("gesture", GESTURES)):
+                value = optional_choice(turn.get(key), choices)
+                if value:
+                    turn[key] = value
+    if len(names) != 2:
+        raise TreatmentError("Nama tokoh harus konsisten antaradegan.")
+    script.update(language="id", islamic=bool(options.get("islamic")), generated_at=datetime.now(timezone.utc).isoformat())
+    return script
 
 
 def build_script(
