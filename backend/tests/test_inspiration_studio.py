@@ -13,6 +13,7 @@ import inspiration_api
 import inspiration_production
 import inspiration_publication
 import inspiration_studio
+import inspiration_treatment
 import originality_guard
 import source_insight
 from llm import AIConfig
@@ -350,6 +351,90 @@ def test_production_refuses_a_script_that_would_need_model_expansion():
     short = {**SAMPLE_SCRIPT, "scenes": SAMPLE_SCRIPT["scenes"][:1]}
     with pytest.raises(inspiration_production.ProductionError, match="tiga adegan"):
         inspiration_production.production_script_text(short, _bible())
+
+
+def test_script_fallback_reads_the_name_key_and_flattens_dict_beats():
+    from long_animate import _scene_sections
+    import scripted_story_2d
+
+    treatment = {
+        "title": "Matahari Yang Terbenam",
+        "logline": "Ricky belajar menerima cinta yang tidak terbalas.",
+        "tema": ["Kesetiaan"],
+        "karakter": [
+            {"name": "Ricky", "role": "Protagonis"},
+            {"name": "Luna", "role": "Teman"},
+        ],
+        "struktur": [{
+            "act": "1",
+            "beats": [
+                "{'beat': 1, 'description': 'Pengenalan antara Ricky dan Luna'}",
+                "{'beat': 2, 'action': 'Ricky mencari jalan keluar'}",
+                "{'beat': 3, 'description': 'Ricky menemukan ketenangan'}",
+            ],
+        }],
+        "pesan": ["Kesetiaan membawa kebahagiaan"],
+    }
+    script = inspiration_treatment._script_from_treatment(treatment, {"duration_seconds": 60})
+    speakers = {line["speaker"] for scene in script["scenes"] for line in scene["dialogue"]}
+    assert speakers == {"Ricky", "Luna"}
+    assert all("Tokoh" not in speaker for speaker in speakers)
+    raw = json.dumps(script, ensure_ascii=False)
+    assert "{'beat'" not in raw and "description" not in raw
+    assert script["scenes"][0]["narration"] == "Pengenalan antara Ricky dan Luna"
+    # Every scene carries a two-sided exchange the 2D renderer accepts.
+    assert all(len(scene["dialogue"]) >= 2 for scene in script["scenes"])
+    assert all(scene["dialogue"][0]["speaker"] != scene["dialogue"][1]["speaker"]
+               for scene in script["scenes"])
+    text = inspiration_production.production_script_text(script, None)
+    _, cast = scripted_story_2d.scene_script(_scene_sections(text), factual=False)
+    assert sorted(actor["name"] for actor in cast.values()) == ["Luna", "Ricky"]
+
+
+def test_build_script_uses_treatment_cast_when_the_model_writes_monologues():
+    from long_animate import _scene_sections
+    import scripted_story_2d
+
+    config = AIConfig(enabled=True, base_url="http://local", model="small")
+    payload = {
+        "title": "Hati yang Tidak Terbalas",
+        "logline": "Ricky belajar ikhlas.",
+        "moral": "Kesabaran",
+        "scenes": [
+            {"heading": f"Adegan {index}", "narration": "Ricky merenung.", "emotion": "tenang",
+             "seconds": 8,
+             "dialogue": [{"speaker": "Ricky", "line": "Aku merasa sendiri.", "emotion": "sedih"}]}
+            for index in (1, 2, 3)
+        ],
+    }
+    script = inspiration_treatment.build_script(
+        SAMPLE_TREATMENT,
+        options={**SAMPLE_OPTIONS, "duration_seconds": 30},
+        config=config,
+        completion=lambda *args, **kwargs: json.dumps(payload),
+    )
+    assert all(len(scene["dialogue"]) >= 2 for scene in script["scenes"])
+    assert all({line["speaker"] for line in scene["dialogue"]} == {"Ricky", "Arif"}
+               for scene in script["scenes"])
+    text = inspiration_production.production_script_text(script, None)
+    scripted_story_2d.scene_script(_scene_sections(text), factual=False)
+
+
+def test_build_script_falls_back_when_the_model_call_fails():
+    config = AIConfig(enabled=True, base_url="http://local", model="small")
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("model lokal tidak tersedia")
+
+    script = inspiration_treatment.build_script(
+        SAMPLE_TREATMENT,
+        options={**SAMPLE_OPTIONS, "duration_seconds": 30},
+        config=config,
+        completion=broken,
+    )
+    assert len(script["scenes"]) >= 3
+    assert all(len(scene["dialogue"]) == 2 for scene in script["scenes"])
+    assert script["warnings"]
 
 
 def test_render_2d_reports_a_renderer_that_produces_no_file(tmp_path):

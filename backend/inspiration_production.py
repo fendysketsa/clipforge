@@ -493,6 +493,7 @@ def production_script_text(script: dict[str, Any], story_bible: dict[str, Any] |
             f"{heading}. {narration[:400]}", 900,
         )
         turns = []
+        speakers = []
         for turn in scene.get("dialogue") or []:
             if not isinstance(turn, dict):
                 continue
@@ -500,15 +501,30 @@ def production_script_text(script: dict[str, Any], story_bible: dict[str, Any] |
             speaker = _clean(turn.get("speaker") or "Narator", 48)
             if not line:
                 continue
+            if speaker.casefold() not in {"narator", "narrator", "voice over", "voice-over", "vo"}:
+                speakers.append(speaker)
             turns.append({
                 "speaker": speaker,
                 "gender": gender_by_name.get(speaker.casefold(), "neutral"),
                 "text": line,
             })
+        named = list(dict.fromkeys(speakers))
+        # Direct real blocking instead of one static push_in: two speakers face
+        # each other, an approach/cross beat appears in the opening, and camera
+        # movement varies by scene so the shot reads as a scene, not a portrait.
+        moves = ("pan_right", "push_in", "drift_up", "pan_left", "pull_out")
+        move = moves[(index - 1) % len(moves)]
+        action = "approach" if index == 1 else ("gesture" if named else "none")
+        cast = ", ".join(named[:4])
+        direction = (
+            f"set={set_key}; time={time_key}; move={move}; act={action}; "
+            f"tokoh={cast or 'tokoh utama'}; blocking=dua tokoh saling menghadapi. "
+            f"{_clean(scene.get('emotion'), 80)}"
+        )
         blocks.append("\n".join((
             f"### ADEGAN {index} — {heading}",
             f"VISUAL: {visual}",
-            f"ARAHAN SUTRADARA: set={set_key}; time={time_key}; move=push_in. {_clean(scene.get('emotion'), 80)}",
+            f"ARAHAN SUTRADARA: {direction}",
             f"PROPERTI ADEGAN: prop={prop}",
             f"NARASI: {narration}",
             "DIALOG JSON: " + json.dumps(turns, ensure_ascii=False, separators=(",", ":")),

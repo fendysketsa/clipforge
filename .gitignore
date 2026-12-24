@@ -37,6 +37,7 @@ Thumbs.db
 outputs/
 reports/backend-build-*/
 reports/runtime-record-protection-*/
+reports/backups/
 reports/five-card-upload-recovery-*/*-before.json
 reports/**/.cron-director/
 # Generated deployment integrity stamps; rebuilt inside each image.

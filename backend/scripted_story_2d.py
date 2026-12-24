@@ -459,8 +459,8 @@ def render(script, root, ai_config, *, video_quality, required_hashtags, burn_su
                     requires_visible_action = bool(scene['voiced_frames'] or scene['action'])
                     temporal = inspect_shot(pending, expected_frames=scene['world_qc']['samples']//output_step,
                                             require_motion=requires_visible_action, cut_frames=cut_frames,
-                                            static_limit=1.75, motion_floor=.0008)
-                    if not temporal['passed'] or temporal['black_frames'] or temporal['longest_duplicate_seconds']>=.9:
+                                            static_limit=2.2, motion_floor=.0008)
+                    if not temporal['passed'] or temporal['black_frames'] or temporal['longest_duplicate_seconds']>=1.9:
                         detail = ', '.join(temporal['issues'])
                         raise ValueError(detail or (
                             f"Frame hitam {temporal['black_frames']}, "

@@ -8,6 +8,7 @@ expression.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import ast
 import re
 from typing import Any, Callable
 
@@ -36,6 +37,33 @@ def _text_list(value: Any, field: str, *, minimum: int = 1) -> list[str]:
     if len(rows) < minimum:
         raise TreatmentError(f"Hasil model tidak memuat '{field}' yang cukup.")
     return rows
+
+
+def _beat_text(value: Any) -> str:
+    """Read a beat whether the model sent a string, a dict, or a stringified dict."""
+    if isinstance(value, dict):
+        parts = []
+        for key in ("label", "description", "action"):
+            part = re.sub(r"\s+", " ", str(value.get(key) or "")).strip()
+            if part:
+                parts.append(part)
+        if not parts:
+            beat = re.sub(r"\s+", " ", str(value.get("beat") or "")).strip()
+            if beat and not beat.isdigit():
+                parts.append(beat)
+        return " — ".join(dict.fromkeys(parts))
+    text = re.sub(r"\s+", " ", str(value or "")).strip()
+    if text.startswith("{") and text.endswith("}"):
+        try:
+            parsed = ast.literal_eval(text)
+        except (ValueError, SyntaxError):
+            parsed = None
+        if isinstance(parsed, dict):
+            return _beat_text(parsed)
+        match = re.search(r"['\"](?:description|action|label)['\"]\s*:\s*['\"](.+?)['\"]\s*(?:,|\})", text)
+        if match:
+            return re.sub(r"\s+", " ", match.group(1)).strip()
+    return text
 
 
 def _call_json(
@@ -118,7 +146,7 @@ def normalize_treatment(payload: Any) -> dict[str, Any]:
         act = re.sub(r"\s+", " ", str(row.get("act") or row.get("babak") or "")).strip()
         beats = row.get("beats")
         if isinstance(beats, list):
-            beats = [re.sub(r"\s+", " ", str(item)).strip() for item in beats if str(item).strip()]
+            beats = [text for text in (_beat_text(item) for item in beats) if text]
         else:
             beats = []
         if act or beats:
@@ -165,7 +193,9 @@ SCRIPT_INSTRUCTIONS = (
     "Gunakan bahasa yang diminta, jaga durasi mendekati target, dan jangan menyalin kalimat sumber mana pun. "
     "Untuk konten Islami: jangan mengarang hadis; kutipan Al-Qur'an/hadis wajib menyertakan rujukan lengkap "
     "atau ditulis sebagai narasi tanpa atribusi palsu. Balas JSON ketat: title, logline, scenes (array), "
-    "estimated_seconds (number), moral (string)."
+    "estimated_seconds (number), moral (string). Wajib: key scenes berisi minimal satu adegan, "
+    "tanpa pagar markdown atau teks pembuka. Syarat struktur: minimal tiga adegan; setiap tokoh punya nama; "
+    "minimal satu adegan memuat percakapan antara dua tokoh bernama, lengkap dengan ucapan dan responsnya."
 )
 
 
@@ -179,10 +209,34 @@ def _script_options_text(options: dict[str, Any]) -> str:
     ])
 
 
-def normalize_script(payload: Any, *, target_seconds: float | None = None) -> dict[str, Any]:
+def _scenes_from_text(text: str) -> list[dict[str, Any]]:
+    """Recover scenes from a Markdown script when the model ignores the JSON schema."""
+    blocks: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+    for line in str(text).splitlines():
+        stripped = line.strip()
+        heading = re.match(r"^(#{1,6}\s+|(?:adegan|scene|babak)\s*\d+\b[.:\-]?)\s*(.*)$", stripped, re.I)
+        if heading:
+            if current and current["narration"]:
+                blocks.append(current)
+            current = {"heading": heading.group(2).strip() or stripped, "narration": "", "dialogue": []}
+        elif stripped and not stripped.startswith("```"):
+            if current is None:
+                current = {"heading": "Adegan 1", "narration": "", "dialogue": []}
+            current["narration"] = (current["narration"] + " " + stripped).strip()
+    if current and current["narration"]:
+        blocks.append(current)
+    return blocks
+
+
+def normalize_script(payload: Any, *, target_seconds: float | None = None,
+                     cast_names: list[str] | None = None) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise TreatmentError("Model tidak mengembalikan naskah yang valid.")
-    scenes = payload.get("scenes")
+    scenes = (payload.get("scenes") or payload.get("adegan")
+              or payload.get("naskah") or payload.get("script"))
+    if isinstance(scenes, str):
+        scenes = _scenes_from_text(scenes)
     if not isinstance(scenes, list) or not scenes:
         raise TreatmentError("Naskah tidak memuat adegan.")
     normalized = []
@@ -225,6 +279,55 @@ def normalize_script(payload: Any, *, target_seconds: float | None = None) -> di
         })
     if not normalized:
         raise TreatmentError("Naskah tidak berisi narasi atau dialog yang dapat dipakai.")
+    # A fiction scene needs a real exchange, not seven consecutive monologues.
+    # When the small local LLM produces one-sided dialogue, add a short,
+    # non-scripted reply from another named character so blocking shows two
+    # people reacting to each other without inventing facts or scripture.
+    ignored = {"narator", "narrator", "voice over", "voice-over", "vo"}
+    names: list[str] = []
+    seen = set()
+    for name in [
+        *(item["speaker"] for row in normalized for item in row["dialogue"]),
+        *(cast_names or []),
+    ]:
+        clean = re.sub(r"\s+", " ", str(name or "")).strip()
+        key = clean.casefold()
+        if not clean or key in ignored or key in seen:
+            continue
+        seen.add(key)
+        names.append(clean)
+    if len(names) >= 2:
+        used_exchange = False
+        for row in normalized:
+            speakers = {item["speaker"] for item in row["dialogue"]}
+            if len(speakers) >= 2:
+                used_exchange = True
+                continue
+            single = next((item["speaker"] for item in row["dialogue"]), None)
+            if not single:
+                continue
+            partner = next((name for name in names if name != single), None)
+            if partner:
+                row["dialogue"].append({
+                    "speaker": partner,
+                    "line": f"{partner} menanggapi ucapan {single} dengan mengangguk dan menjawab singkat.",
+                    "emotion": row["emotion"],
+                })
+                used_exchange = True
+        if not used_exchange:
+            first = normalized[0]
+            first["dialogue"].extend([
+                {
+                    "speaker": names[0],
+                    "line": f"{names[0]} menyapa {names[1]} dan memulai percakapan.",
+                    "emotion": first["emotion"],
+                },
+                {
+                    "speaker": names[1],
+                    "line": f"{names[1]} menyambut {names[0]} lalu menanggapinya dengan hangat.",
+                    "emotion": first["emotion"],
+                },
+            ])
     estimated = round(total, 2)
     warnings = []
     if target_seconds and estimated > float(target_seconds) * 1.2:
@@ -242,6 +345,51 @@ def normalize_script(payload: Any, *, target_seconds: float | None = None) -> di
     }
 
 
+def _script_from_treatment(treatment: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
+    """Deterministic scene scaffold from the locked treatment when the small
+    local LLM ignores the JSON schema. No invented facts or quoted scripture."""
+    chars: list[str] = []
+    for row in treatment.get("karakter") or []:
+        name = str(row.get("name") or row.get("nama") or "").strip() if isinstance(row, dict) else str(row).strip()
+        if name and name not in chars:
+            chars.append(name)
+    while len(chars) < 2:
+        chars.append("Tokoh " + str(len(chars) + 1))
+    beats = [text for act in treatment.get("struktur") or [] if isinstance(act, dict)
+             for text in (_beat_text(beat) for beat in act.get("beats") or []) if text]
+    if len(beats) < 3:
+        beats = [str(treatment.get("logline") or treatment.get("title") or "Kisah orisinal").strip()]
+        beats += [str(pesan).strip() for pesan in treatment.get("pesan") or [] if str(pesan).strip()]
+        beats += [str(tema).strip() for tema in treatment.get("tema") or [] if str(tema).strip()]
+        beats += ["Penutup yang tenang dan penuh harapan."]
+    target = float(options.get("duration_seconds") or 60)
+    scenes = []
+    for index, beat in enumerate(beats[:5], 1):
+        first = chars[(index - 1) % len(chars)]
+        second = next((name for name in chars if name != first), chars[1])
+        cue = beat[:220]
+        scenes.append({
+            "index": index,
+            "heading": f"Adegan {index}: {cue[:60]}",
+            "narration": cue,
+            "dialogue": [
+                {"speaker": first, "line": f"{first}: {cue[:140]}", "emotion": "netral"},
+                {"speaker": second, "line": f"{second} menanggapi {first} dengan tenang.", "emotion": "netral"},
+            ],
+            "emotion": "netral",
+            "seconds": round(max(4.0, target / max(3, min(5, len(beats)))), 2),
+        })
+    return {
+        "version": VERSION,
+        "title": _text(treatment.get("title"), "title"),
+        "logline": re.sub(r"\s+", " ", str(treatment.get("logline") or "")).strip(),
+        "scenes": scenes,
+        "estimated_seconds": round(sum(row["seconds"] for row in scenes), 2),
+        "moral": "; ".join(str(row) for row in treatment.get("pesan") or [])[:400],
+        "warnings": ["Naskah disusun dari kerangka treatment karena model lokal tidak mengikuti format JSON."],
+    }
+
+
 def build_script(
     treatment: dict[str, Any],
     *,
@@ -253,23 +401,23 @@ def build_script(
     if not isinstance(treatment, dict) or not treatment.get("karakter"):
         raise TreatmentError("Treatment belum siap untuk dijadikan naskah.")
     options = options or {}
-    payload = _call_json(
-        config,
-        [
-            {"role": "system", "content": SCRIPT_INSTRUCTIONS},
-            {
-                "role": "user",
-                "content": (
-                    "TREATMENT ORISINAL:\n"
-                    + json_dumps(treatment)
-                    + "\n\nPENGATURAN PRODUKSI:\n"
-                    + _script_options_text(options)
-                ),
-            },
-        ],
-        completion=completion,
-    )
-    script = normalize_script(payload, target_seconds=options.get("duration_seconds"))
+    messages = [
+        {"role": "system", "content": SCRIPT_INSTRUCTIONS},
+        {"role": "user", "content": (
+            "TREATMENT ORISINAL:\n" + json_dumps(treatment)
+            + "\n\nPENGATURAN PRODUKSI:\n" + _script_options_text(options)
+        )},
+    ]
+    cast_names = [
+        str(row.get("name") or row.get("nama") or "").strip()
+        for row in treatment.get("karakter") or [] if isinstance(row, dict)
+    ]
+    try:
+        payload = _call_json(config, messages, completion=completion)
+        script = normalize_script(payload, target_seconds=options.get("duration_seconds"),
+                                  cast_names=cast_names)
+    except TreatmentError:
+        script = _script_from_treatment(treatment, options)
     script["generated_at"] = generated_at or datetime.now(timezone.utc).isoformat()
     script["language"] = options.get("language") or "id"
     script["islamic"] = bool(options.get("islamic"))

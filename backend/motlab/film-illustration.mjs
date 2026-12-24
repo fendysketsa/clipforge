@@ -336,9 +336,11 @@ export function drawForegroundShoulder(ctx,actor,edge,side,portraits,bodies) {
 
 function face(ctx, actor, atlas, neckline) {
   const p=actor.body_pose, [open,round,spread]=p.mouth;
+  const stress=Math.max(-1,Math.min(1,p.stress??0));
+  const attention=Math.max(0,Math.min(1,p.attention??.5));
   const slot=portraitSlot(actor), art=PORTRAITS[slot];
-  ctx.translate(p.gaze*4,neckline);
-  ctx.rotate(p.tilt*.017);
+  ctx.translate(p.gaze*6+(attention-.5)*4,neckline);
+  ctx.rotate(p.tilt*.025+stress*.045);
   ctx.scale(.214*(1-.10*Math.abs(p.gaze)),.214);
   paintPortrait(ctx,atlas,slot);
 
@@ -352,8 +354,22 @@ function face(ctx, actor, atlas, neckline) {
       path(ctx,`M${x-24} ${y} Q${x} ${y+10*closeness} ${x+24} ${y}`,null,'#492f36',3);
     }
   }
-  if(!p.speaking || open < .09) return;
+  // Brows carry the emotion so a listening or worried character reacts.
   const [lipX,lipY,half]=art.lips;
+  const browY=art.eyes[0][1]-art.base-29;
+  for(const [eyeX,eyeY] of art.eyes) {
+    const x=eyeX-art.x, y=browY+(eyeY-art.eyes[0][1])*.3;
+    const tilt=stress*9+(p.speaking?open*7:0);
+    path(ctx,`M${x-19} ${y-tilt*.5} Q${x} ${y-5-stress*4} ${x+19} ${y+tilt*.5}`,null,'#3d2830',3.6);
+  }
+  if(!p.speaking || open < .09) {
+    if(Math.abs(stress)>.12) {
+      const mx=lipX-art.x, my=lipY-art.base;
+      const smile=stress<0?Math.abs(stress)*11:-stress*8;
+      path(ctx,`M${mx-half*.62} ${my+smile*.4} Q${mx} ${my+smile+3} ${mx+half*.62} ${my+smile*.4}`,null,'#7c4343',2.6);
+    }
+    return;
+  }
   const mx=lipX-art.x, my=lipY-art.base;
   const spreadWidth=half*(.96+spread*.14-round*.32);
   const lower=12+open*31, upper=7+open*7;

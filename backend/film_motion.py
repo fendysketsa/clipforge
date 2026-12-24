@@ -27,10 +27,11 @@ PROP_BOUNDS = {
 ACTOR_GAP = 169
 ARM, FOREARM = 66., 66.
 THIGH, SHIN = 82., 81.
-# The palm rests near the waist with a softly bent elbow. A hanging arm would
-# sit at roughly GROUND-164, so this height is the guard against a dead arm.
-REST_DROP = 212
-REST_SPREAD = 46
+# The palm rests forward and near the waist so the shoulder-to-palm distance
+# stays close to the arm's natural working length; a too-close target forces
+# the two-bone IK to fold the elbow sideways into an ugly crooked elbow.
+REST_DROP = 232
+REST_SPREAD = 96
 IDENTITY_FIELDS = ('id', 'speaker', 'shirt', 'portrait')
 TENSION = {'worried': .86, 'focused': .45, 'curious': .18, 'calm': 0., 'relieved': -.49}
 # A delivery chooses a gesture when the screenplay does not name one. Calm
@@ -39,13 +40,13 @@ TURN_GESTURE = {'firm': 'explain', 'tense': 'explain', 'soft': 'explain', 'relie
 # Bounded micro-motion sourced from the shared motion library. Each gain maps a
 # library channel onto a channel the 2D renderer already understands, so the
 # performance gains life without touching the talking/lip-sync path.
-BREATHE_OFFSET_GAIN = 60.
-IDLE_OFFSET_GAIN = .6
-IDLE_TILT_GAIN = .18
-LISTEN_TILT_GAIN = .18
+BREATHE_OFFSET_GAIN = 150.
+IDLE_OFFSET_GAIN = 3.0
+IDLE_TILT_GAIN = 1.0
+LISTEN_TILT_GAIN = .9
 WALK_HIP_GAIN = .5
 WALK_SHOULDER_GAIN = .5
-MOTION_LIMITS = {'weight': 1.6, 'tilt': 1.4, 'offset': 1.9}
+MOTION_LIMITS = {'weight': 1.6, 'tilt': 6., 'offset': 5.}
 
 
 def motion_channels(t, *, walking=False, hearing=False):
@@ -277,6 +278,9 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
     speech_drive = blend(memory.setdefault('talk',0.), float(talking), .14)
     reaction = blend(memory.setdefault('react',0.), float(hearing), .076)
     memory.update(attention=attention,tension=tension,talk=speech_drive,react=reaction)
+    # Expressive face: smile/frown, brow tension and head nod follow the scene
+    # emotion and the stressed words instead of holding one static portrait.
+    stress = max(-1., min(1., tension*1.35 + (reaction*.45 if expression in ('worried','tense','focused') else 0.)))
     breathing = sin(film_time*2.01+seed*2*pi)
     body = breathing*.9 + reaction*.8
     weight = direction*(reaction*-3.4 + speech_drive*2.6)
@@ -302,6 +306,14 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
         accent = envelope*(.32+.68*emphasis) if talking else 0.
     if talking and gesture=='nod':
         body += 2.8*accent
+    # Keep a conversational pulse alive after the big emphasis envelope fades,
+    # so a long line never settles into a frozen pose between words.
+    speech_pulse = sin(film_time*5.4 + seed*11) if talking else 0.
+    if talking:
+        body += (1.6 + 1.8*emphasis)*speech_pulse + 1.8*accent
+        tilt += sin(film_time*4.1 + seed*7)*1.8*speech_drive
+    elif hearing:
+        body += sin(film_time*2.3 + seed*5)*1.2*reaction
     contacts = {item['side']: item for item in prop['contact'] if item['actor']==actor['id']}
     grip_side = max(contacts, key=lambda side: contacts[side]['weight']) if contacts else None
     lead_arm = direction or (1 if seed>=.5 else -1)
@@ -327,20 +339,23 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
         hand_y = GROUND+body-REST_DROP-step_y*.20+(seed-.5)*10
         if arm==gesture_arm and accent:
             if action=='explain':
-                hand_x += arm*(16+18*emphasis)*accent
-                hand_y -= (18+20*emphasis)*accent
+                hand_x += arm*(20+22*emphasis)*accent
+                hand_y -= (22+24*emphasis)*accent
             elif action=='indicate_prop' and point is not None:
                 hand_x = blend(hand_x, point[0]-arm*8, accent)
                 hand_y = blend(hand_y, point[1], accent)
             elif action=='nod':
-                hand_x += arm*4*accent
-                hand_y += 7*accent
+                hand_x += arm*6*accent
+                hand_y += 9*accent
             elif action=='listen':
                 hand_x += direction*7*accent
-                hand_y -= 6*accent
+                hand_y -= 8*accent
             else:
-                hand_x += arm*9*accent
-                hand_y -= 11*accent
+                hand_x += arm*(15+17*emphasis)*accent
+                hand_y -= (17+19*emphasis)*accent
+        if arm==gesture_arm and talking:
+            hand_x += arm*(3.2+5.2*emphasis)*speech_pulse
+            hand_y -= (2.4+4.2*emphasis)*cos(film_time*5.4 + seed*11)
         contact = contacts.get(arm)
         touched = contact is not None and contact['weight']>=.999
         radius = -arm*prop['radius']*.80
@@ -353,6 +368,20 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
         if contact:
             hand = tuple(blend(a,b,contact['weight']) for a,b in zip(hand,grip))
         elbow, hand = _ik(root,hand,ARM,FOREARM,-arm,.99)
+        # Natural elbow: keep the joint within an anatomical bend range and
+        # never let it pop outward past the shoulder or across the torso.
+        # Only clamp a free arm; a hand gripping a prop keeps its solved IK.
+        if not touched:
+            ex,ey = elbow[0]-root[0], elbow[1]-root[1]
+            if ex < ARM*.48:
+                ex = ARM*.48
+                ey = max(-ARM*.55, min(ARM*.55, ey))
+                scale = ARM/max(.001, hypot(ex,ey))
+                ex,ey = ex*scale, ey*scale
+                elbow = (root[0]+ex, root[1]+ey)
+                hx,hy = hand[0]-elbow[0], hand[1]-elbow[1]
+                hlen = max(.001, hypot(hx,hy))
+                hand = (elbow[0]+hx*FOREARM*.82/hlen, elbow[1]+hy*FOREARM*.82/hlen)
         arms.append(dict(side=arm,root=root,joint=elbow,end=hand,attached=touched,
                          target=grip if touched else None))
     for arm,(dx,dy) in zip((-1,1),feet,strict=True):
@@ -363,7 +392,7 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
         legs.append(dict(side=arm,root=hip,joint=knee,end=foot,planted=dy<=.05))
     return dict(feet=feet, arms=arms, legs=legs, mouth=[opening,rounding,spread] if talking else [0,0,0],
                 speaking=talking, jaw=opening if talking else 0, attention=attention, gaze=direction,
-                blink=_blink(seed,film_time), tension=tension, tilt=tilt, offset=body, weight=weight, torso_lean=torso_lean,
+                blink=_blink(seed,film_time), tension=tension, stress=stress, tilt=tilt, offset=body, weight=weight, torso_lean=torso_lean,
                 anticipation=ease(min(at*3.4,1.)), reacting=reaction, breathing=breathing)
 
 

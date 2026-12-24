@@ -156,3 +156,43 @@ def test_bake_scene_carries_the_library_micro_motion_into_frames():
         for draw in frame['production_scene']['actors']:
             body = draw['body_pose']
             assert set(body) >= {'feet', 'arms', 'legs', 'tilt', 'offset', 'weight', 'speaking'}
+
+
+def test_natural_elbow_never_folds_backwards_when_idle():
+    from math import hypot
+    stage = dict(actors=[dict(id='CHAR_001', speaker=1, shirt='#438d81', hair='#222222',
+                              motion='idle', from_x=400, to_x=400)],
+                 action='none', lead='CHAR_001', partner=None, hand_side=1,
+                 object=dict(PROP), setting='school', time_of_day='dusk', move='static')
+    speech = [[1, .4, 0., .2]] * 30
+    timings = [dict(start=0, end=30, speaker=1, delivery='natural', shot='auto')]
+    shots = [dict(frame=0, lead='CHAR_001', camera='medium')]
+    frames = film_motion.bake_scene(stage, speech, timings, shots, index=1)
+    checked = 0
+    for row in frames[::3]:
+        for actor in row['production_scene']['actors']:
+            for arm in actor['body_pose']['arms']:
+                if arm['attached']:
+                    continue
+                dx = arm['joint'][0] - arm['root'][0]
+                dy = arm['joint'][1] - arm['root'][1]
+                assert dx >= film_motion.ARM * .42, (actor['actor'], arm['side'], dx)
+                assert hypot(dx, dy) <= film_motion.ARM + 1
+                assert hypot(arm['end'][0]-arm['joint'][0], arm['end'][1]-arm['joint'][1]) <= film_motion.FOREARM + 1
+                checked += 1
+    assert checked > 10
+
+
+def test_sustained_line_keeps_visible_motion_after_the_emphasis_fades():
+    stage = dict(actors=[actor(id='CHAR_001', speaker=1, from_x=400, to_x=400)],
+                 action='none', lead='CHAR_001', partner=None, hand_side=1,
+                 object=dict(PROP), setting='school', time_of_day='dusk', move='static')
+    speech = [[1, .7, 0., .5]] * 180
+    timings = [dict(start=0, end=180, speaker=1, delivery='natural', shot='auto')]
+    shots = [dict(frame=0, lead='CHAR_001', camera='wide')]
+    frames = film_motion.bake_scene(stage, speech, timings, shots, index=1)
+    # The dramatic accent has faded by 92% of the turn; the tail must still move.
+    tail = [row['production_scene']['actors'][0]['body_pose'] for row in frames[166:179]]
+    hand_positions = [arm['end'][0] for pose in tail for arm in pose['arms']]
+    assert max(hand_positions) - min(hand_positions) > 1.
+    assert tail[0]['tilt'] != pytest.approx(tail[-1]['tilt'])
