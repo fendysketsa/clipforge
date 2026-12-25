@@ -28,6 +28,7 @@ type Project = {
   source_url: string;
   status: string;
   options: { local_idea?: string; niche?: string; duration_seconds?: number; style?: string; language?: string;
+    video2d?: { frames: number; audio: boolean };
     mode?: string; islamic?: boolean; cinematic?: CinematicSettings; comic?: ComicSettings; panel_count?: number };
   created_at?: string;
   updated_at?: string;
@@ -42,6 +43,7 @@ type Capabilities = {
   similarity_max: number;
   stages: { key: StageKey; label: string }[];
   llm: { configured: boolean; model?: string; message?: string };
+  video2d?: { max_bytes: number };
   cinematic?: { max_seconds: number; demo: { title: string; idea: string } };
   comic?: { max_seconds: number; views: string[]; demo: { title: string; idea: string; script: string } };
 };
@@ -86,7 +88,8 @@ export function InspirationWorkspace() {
   const selection = useRef("");
   const [project, setProject] = useState<Project | null>(null);
   const [checkpoint, setCheckpoint] = useState<{ stage: string; checkpoint: Record<string, unknown> } | null>(null);
-  const [source, setSource] = useState("url");
+  const [source, setSource] = useState("video2d");
+  const videoInput = useRef<HTMLInputElement>(null);
   const [film, setFilm] = useState(cinematicDefaults);
   const [comic, setComic] = useState<ComicSettings>({ title: "", script: "", seconds: 300 });
   const [directionText, setDirectionText] = useState("");
@@ -103,12 +106,14 @@ export function InspirationWorkspace() {
   const [notice, setNotice] = useState("");
 
   const enabled = capabilities?.enabled === true;
+  const converting = source === "video2d";
   const local = source === "idea";
   const cinematic = source === "cinematic";
   const comicMode = source === "comic";
   const selectedFilm = project?.options.cinematic;
   const selectedComic = project?.options.comic;
-  const selectedLocalRender = Boolean(selectedFilm || selectedComic);
+  const selectedVideo = project?.options.video2d;
+  const selectedLocalRender = Boolean(selectedFilm || selectedComic || selectedVideo);
   const active = project?.status === "running" || project?.status === "queued";
   const setFilmField = <K extends keyof CinematicSettings>(key: K, value: CinematicSettings[K]) =>
     setFilm(current => ({ ...current, [key]: value }));
@@ -172,6 +177,25 @@ export function InspirationWorkspace() {
   };
 
   const createProject = () => {
+    if (converting) {
+      const file = videoInput.current?.files?.[0];
+      if (!file || !capabilities?.video2d) {
+        setError("Pilih file video MP4 atau MOV.");
+        return;
+      }
+      if (file.size > capabilities.video2d.max_bytes) {
+        setError("Ukuran video melebihi 512 MB.");
+        return;
+      }
+      const data = new FormData();
+      data.append("video", file);
+      void perform("create", async () => {
+        const created = await request<Project>("/video2d", { method: "POST", body: data });
+        selectProject(created.id);
+        if (videoInput.current) videoInput.current.value = "";
+      }, "Bandingkan kedua gambar di bawah. Pilih Render video 2D untuk memproses seluruh durasi.");
+      return;
+    }
     if (comicMode && (!comic.title.trim() || !comic.script.trim())) {
       setError("Masukkan judul dan naskah komik.");
       return;
@@ -211,8 +235,8 @@ export function InspirationWorkspace() {
       <header className={styles.hero}>
         <div>
           <span className={styles.eyebrow}><Sparkles size={14} /> STUDIO INSPIRASI</span>
-          <h2>Animasi 2D dari ide cerita atau link sumber</h2>
-          <p>Susun naskah, periksa dialog dan tonton hasil render sebelum publikasi.</p>
+          <h2>Video ke 2D dan studio cerita</h2>
+          <p>Ubah tampilan video Anda atau buat animasi baru dari ide, naskah, dan referensi.</p>
         </div>
         <div className={styles.heroBadges}>
           <span><ShieldCheck size={14} /> {enabled ? "Siap dipakai" : "Nonaktif"}</span>
@@ -232,12 +256,12 @@ export function InspirationWorkspace() {
         </p>
       ) : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
+      {notice && !(selectedVideo && project?.status === "completed") ? <p className={styles.notice} role="status">{notice}</p> : null}
 
       <div className={styles.layout}>
         <section className={styles.panel} aria-labelledby="inspiration-start">
-          <h3 id="inspiration-start"><Link2 size={16} /> Sumber cerita</h3>
-          <label className={styles.field}>Sumber
+          <h3 id="inspiration-start"><Link2 size={16} /> Proyek baru</h3>
+          <label className={styles.field}>Jenis proyek
             <select value={source} onChange={event => {
               setSource(event.target.value);
               if (event.target.value === "comic" && capabilities?.comic) {
@@ -245,13 +269,27 @@ export function InspirationWorkspace() {
                 setComic(current => ({ ...current, seconds: Math.min(current.seconds, limit) }));
               }
             }} disabled={!enabled}>
-              <option value="url">Link sumber</option>
+              <option value="video2d">Video ke 2D · Pertahankan adegan asli</option>
+              <option value="url">Link untuk cerita baru</option>
               <option value="idea">Ide lokal · Studio Inspirasi</option>
               {capabilities?.cinematic && <option value="cinematic">Ide lokal · Cinematic Engine</option>}
               {capabilities?.comic && <option value="comic">Naskah lokal · Motion Comic</option>}
             </select>
           </label>
-          {comicMode && capabilities?.comic ? <>
+          {converting ? <>
+            <p className={styles.empty}>
+              Kontur tinta dan warna datar mengikuti adegan asli. Saat render, peralihan adegan diperhalus.
+              Kedipan dan gerak bibir mengikuti video Anda.
+              Hasil disimpan lokal tanpa publikasi otomatis.
+            </p>
+            {capabilities && !capabilities.video2d ? (
+              <p className={styles.warning}>Backend belum mendukung Video ke 2D. Perbarui layanan ClipForge.</p>
+            ) : <label className={styles.field}>Video asli
+              <input type="file" accept=".mp4,.mov,video/mp4,video/quicktime" ref={videoInput}
+                disabled={!enabled || Boolean(busy)} />
+              <small>MP4 atau MOV · hingga 512 MB · {capabilities?.max_seconds ?? 300} detik · hasil hingga 720p</small>
+            </label>}
+          </> : comicMode && capabilities?.comic ? <>
             <p className={styles.empty}>Panel komik statis dengan kamera halus, transisi, dan narasi Indonesia lokal. Ekspor 1080p, 16:9.</p>
             <button className={styles.secondary} type="button" disabled={!enabled}
               onClick={() => {
@@ -338,10 +376,14 @@ export function InspirationWorkspace() {
           </> : <>{local ? <label className={styles.field}>Ide cerita
             <textarea value={idea} maxLength={1600} rows={4} onChange={event => setIdea(event.target.value)}
               placeholder="Ceritakan dua tokoh, masalah dan penyelesaiannya." disabled={!enabled} />
-          </label> : (
-          <label className={styles.field}>Link sumber
+          </label> : (<>
+          <p className={styles.warning}>
+            Mode ini memakai transkrip untuk menulis cerita dengan tokoh dan adegan baru.
+            Untuk mempertahankan adegan asli, pilih Video ke 2D dan unggah file.
+          </p>
+          <label className={styles.field}>Link referensi dengan subtitel
             <input value={url} onChange={event => setUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." inputMode="url" disabled={!enabled} />
-          </label>)}
+          </label></>)}
           <div className={styles.grid2}>
             <label className={styles.field}>Niche
               <select value={niche} onChange={event => setNiche(event.target.value)} disabled={!enabled}>
@@ -385,8 +427,9 @@ export function InspirationWorkspace() {
             </label>
           </div>
           </>}
-          <button className={styles.primary} type="button" onClick={createProject} disabled={!enabled || busy === "create"}>
-            {busy === "create" ? <Loader2 size={16} className={styles.spin} /> : <Sparkles size={16} />} Buat project
+          <button className={styles.primary} type="button" onClick={createProject} disabled={!enabled || Boolean(busy) || (converting && !capabilities?.video2d)}>
+            {busy === "create" ? <Loader2 size={16} className={styles.spin} /> : <Sparkles size={16} />}
+            {converting ? busy === "create" ? "Menyiapkan pratinjau…" : "Buat pratinjau 2D" : "Buat project"}
           </button>
         </section>
 
@@ -421,10 +464,10 @@ export function InspirationWorkspace() {
               <span className={`${styles.statusPill} ${project.status === "completed" ? styles.stageDone : project.status === "failed" ? styles.stageFailed : ""}`}>
                 {statusText[project.status] || project.status}
               </span>
-              <button type="button" className={styles.secondary} onClick={() => runProject()} disabled={Boolean(busy) || (selectedLocalRender && active)}>
+              {!(selectedVideo && (active || project.status === "completed")) && <button type="button" className={selectedVideo ? styles.primary : styles.secondary} onClick={() => runProject()} disabled={Boolean(busy) || (selectedLocalRender && active)}>
                 {busy === "run:all" ? <Loader2 size={15} className={styles.spin} /> : <Play size={15} />}
-                {selectedLocalRender && ["interrupted", "failed", "cancelled"].includes(project.status) ? "Lanjutkan" : "Jalankan"}
-              </button>
+                {selectedLocalRender && ["interrupted", "failed", "cancelled"].includes(project.status) ? "Lanjutkan" : selectedVideo ? "Render video 2D" : "Jalankan"}
+              </button>}
               {selectedLocalRender && active && <button type="button" className={styles.secondary}
                 onClick={() => void perform("cancel", () => request(`/projects/${project.id}/cancel`, { method: "POST" }), "Pembatalan diminta.")}
                 disabled={Boolean(busy) || project.job?.cancel_requested}>
@@ -433,10 +476,25 @@ export function InspirationWorkspace() {
             </div>
           </div>
           <p className={styles.projectUrl}>{selectedLocalRender ? project.options.local_idea : project.source_url}</p>
+          {project.source_url && <p className={styles.warning}>
+            Proyek ini membuat cerita baru dari link. Untuk mengubah video yang sama, unggah file asli di Video ke 2D.
+          </p>}
+          {selectedVideo && <>
+            <p className={styles.empty}>{project.options.duration_seconds} detik · {selectedVideo.frames} frame · {selectedVideo.audio ? "Audio asli" : "Tanpa audio"}</p>
+            <div className={styles.framePair}>
+              {(["original", "cel"] as const).map(view => (
+                <figure key={view}>
+                  <figcaption>{view === "original" ? "Asli" : "Pratinjau 2D"}</figcaption>
+                  <img alt={view === "original" ? "Frame video asli" : "Frame yang sama dengan kontur dan warna datar"}
+                    src={`${API_BASE}/api/inspiration/projects/${project.id}/frame/${view}`} />
+                </figure>
+              ))}
+            </div>
+          </>}
           {selectedLocalRender && project.job?.message && (
             <p className={styles.empty} role="status">
               {project.job.message}
-              {project.job.shots_total ? ` · ${project.job.shots_done ?? 0}/${project.job.shots_total} ${selectedComic ? "panel" : "shot"}` : ""}
+              {project.job.shots_total ? ` · ${project.job.shots_done ?? 0}/${project.job.shots_total} ${selectedVideo ? "frame" : selectedComic ? "panel" : "shot"}` : ""}
             </p>
           )}
           {selectedComic && (
@@ -504,7 +562,8 @@ export function InspirationWorkspace() {
             </div>
           ) : null}
           {project.stages.qc?.status === "completed" && (!selectedLocalRender || project.status === "completed") && <>
-            <video controls preload="metadata" style={{ width: "100%", maxHeight: 480 }}
+            <video controls playsInline preload="metadata" style={{ width: "100%", minWidth: 0, maxHeight: 480 }}
+              poster={selectedVideo ? `${API_BASE}/api/inspiration/projects/${project.id}/frame/cel` : undefined}
               key={`${project.id}-${project.stages.qc.updated_at}`}
               src={`${API_BASE}/api/inspiration/projects/${project.id}/video`} />
             {selectedLocalRender && <a className={styles.secondary}

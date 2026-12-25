@@ -1,4 +1,31 @@
-# Studio Inspirasi - Long Video Orisinal dari Referensi
+# Studio Inspirasi
+
+## Video ke 2D dari unggahan
+
+Pilih **Video ke 2D**, unggah MP4 atau MOV yang boleh Anda olah, lalu klik
+**Buat pratinjau 2D**. Bandingkan frame asli dan hasil. **Render video 2D**
+memproses seluruh durasi di mesin lokal dengan kontur tinta dan warna datar.
+Kamera, adegan, urutan gerak, dan waktu frame mengikuti sumber. Audio pertama
+ikut dibawa (AAC disalin, format lain dikonversi ke AAC). Video senyap tetap
+senyap. Tidak ada naskah baru, suara sintetis, atau antrean publikasi.
+
+Saat render, perubahan fokus dan pencahayaan singkat memperhalus perpindahan
+adegan tanpa menumpuk wajah dari dua gambar. Untuk satu frame yang tertahan,
+posisi antara dua gerakan dihitung hanya di area dengan arah gerak yang
+konsisten. Detail kelopak mata dan bibir dipertahankan mengikuti ekspresi
+asli. Video dengan wajah diam tetap diam. Checkpoint QC mencatat waktu
+potongan, jumlah frame yang diperhalus, dan jumlah frame dengan area
+ekspresi terdeteksi. Angka terakhir tidak menghitung jumlah kedipan.
+
+Batas unggahan 512 MB, 4K, 60 fps, dan `INSPIRATION_MAX_SECONDS` (default
+300 detik). Hasil MP4 H.264 hingga 1280×720 atau 720×1280 sesuai orientasi,
+tanpa pemotongan gambar. File dan hasil tetap di folder proyek untuk render ulang.
+Jika terputus, **Lanjutkan** mengulang tahap yang belum selesai.
+
+## Cerita baru dari link referensi
+
+Link hanya dipakai untuk inspirasi cerita. Proses berhenti bila transkrip
+tidak tersedia. Aturan di bawah berlaku untuk jalur cerita baru dari link.
 
 Status: inti pipeline diimplementasikan; tahap produksi setelah accuracy gate
 (story bible, storyboard, produksi 2D, QC, packaging, antrean upload Private)

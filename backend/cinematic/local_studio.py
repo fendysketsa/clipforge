@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import ExitStack
 import fcntl
 
-from cinematic import comic_script
+from cinematic import comic_script, video_2d
 from cinematic.local_director import Direction, Settings, author, preset
 
 STAGE_LABELS = {
@@ -29,6 +29,8 @@ class Cancelled(Exception):
 
 def stage_labels(project):
     options = project.get('options', {})
+    if options.get('video2d') is not None:
+        return video_2d.STAGE_LABELS
     if options.get('comic') is not None:
         return comic_script.STAGE_LABELS
     return STAGE_LABELS if options.get('cinematic') is not None else None
@@ -119,7 +121,8 @@ def execute(store, project_id, reservation):
             return store.edit(project_id, status='cancelled')
         except Exception as error:
             project = store.load(project_id)
-            failed = next((stage for stage, state in project['stages'].items() if state['status'] == 'running'), 'director')
+            failed = next((stage for stage, state in project['stages'].items() if state['status'] == 'running'),
+                          next(iter(stage_labels(project))))
             store.update_stage(project_id, failed, status='failed', error=str(error) or type(error).__name__)
             return store.edit(project_id, status='failed')
 
@@ -141,7 +144,9 @@ def _execute(store, project_id):
         store.edit(project_id, apply=update)
 
     context = {}
-    if project['options'].get('comic') is not None:
+    if project['options'].get('video2d') is not None:
+        steps, valid_checkpoint = video_2d.pipeline(project, folder / 'video2d', context, check_cancel, progress)
+    elif project['options'].get('comic') is not None:
         from cinematic.comic_studio import pipeline
         steps, valid_checkpoint = pipeline(project, folder / 'comic', context, check_cancel, progress)
     else:

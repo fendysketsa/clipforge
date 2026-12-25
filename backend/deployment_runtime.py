@@ -106,6 +106,8 @@ def verify_dependencies() -> None:
     verify_local_capture()
     from cinematic.comic_render import verify_installation as verify_comic
     verify_comic()
+    from cinematic.video_2d import verify_installation as verify_video_2d
+    verify_video_2d()
     from scripted_story_2d import verify_story_runtime
     verify_story_runtime()
     from cinematic.production import verify_backend, verify_packaged_evidence

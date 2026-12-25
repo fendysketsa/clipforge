@@ -76,6 +76,7 @@
 
 .panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-5);
@@ -399,4 +400,32 @@
   .grid2 { grid-template-columns: 1fr; }
   .hero, .panel { padding: var(--space-4); }
   .stageList li { flex-wrap: wrap; }
+  .stageButtons { flex-basis: 100%; justify-content: flex-end; }
+  .stageBody { overflow-wrap: anywhere; }
+}
+
+.framePair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  max-width: 920px;
+  width: 100%;
+  justify-self: center;
+}
+
+.framePair figure {
+  margin: 0;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--type-body);
+}
+
+.framePair img {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  margin-top: var(--space-2);
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: #101212;
 }

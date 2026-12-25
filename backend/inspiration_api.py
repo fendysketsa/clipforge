@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from fastapi.responses import FileResponse
 
 import inspiration_studio
-from cinematic import comic_script, local_studio
+from cinematic import comic_script, local_studio, video_2d
 from cinematic.local_director import Direction, IDEA, Settings, TITLE
 from inspiration_publication import PublicationError, UploadQueue
 from inspiration_studio import (
@@ -194,6 +194,7 @@ def create_router(root: Path, *, start_cron: bool = True) -> APIRouter:
             "require_human_review": config["require_human_review"],
             "stages": [{"key": stage, "label": STAGE_LABELS[stage]} for stage in STAGES],
             "llm": _llm_state(),
+            "video2d": {"max_bytes": video_2d.MAX_BYTES, "version": video_2d.VERSION},
             "cinematic": {"version": local_studio.VERSION, "max_seconds": min(60, config["max_seconds"]),
                           "demo": {"title": TITLE, "idea": IDEA},
                           "stages": [{"key": key, "label": label} for key, label in local_studio.STAGE_LABELS.items()]},
@@ -271,14 +272,32 @@ def create_router(root: Path, *, start_cron: bool = True) -> APIRouter:
         project = store.create(request.source_url, options, status="queued" if request.mode == "full_auto" else "draft")
         return _project_summary(project)
 
+    @router.post("/video2d", status_code=201)
+    def upload_video(video: UploadFile = File(...)):
+        config = settings()
+        _require_enabled(config)
+        try:
+            return _project_summary(video_2d.create(store, video, config["max_seconds"]))
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+
+    @router.get("/projects/{project_id}/frame/{view}")
+    def frame(project_id: str, view: Literal["original", "cel"]):
+        _require_enabled(settings())
+        project = project_or_404(project_id)
+        path = store.project_dir(project_id) / "video2d" / f"{view}.jpg"
+        if not project["options"].get("video2d") or not path.is_file():
+            raise HTTPException(404, "Pratinjau frame belum tersedia.")
+        return FileResponse(path, media_type="image/jpeg")
+
     @router.get("/projects/{project_id}/video")
     def preview(project_id: str, download: bool = False):
         _require_enabled(settings())
         project = project_or_404(project_id)
         cinematic = project.get("options", {}).get("cinematic")
-        comic = project.get("options", {}).get("comic")
+        local = local_studio.stage_labels(project)
         if (project["stages"]["qc"]["status"] != "completed"
-                or ((cinematic or comic) and project["status"] != "completed")):
+                or (local and project["status"] != "completed")):
             raise HTTPException(404, "Video belum lolos QC.")
         qc = store.stage_checkpoint(project_id, "qc") or {}
         root = store.project_dir(project_id).resolve()
@@ -286,7 +305,7 @@ def create_router(root: Path, *, start_cron: bool = True) -> APIRouter:
         if not qc.get("passed") or not path.is_relative_to(root) or not path.is_file() or path.suffix != ".mp4":
             raise HTTPException(404, "Video belum tersedia.")
         filename = None
-        if download and (cinematic or comic):
+        if download and local:
             name = f"ClipForge-{project_id}"
             if cinematic and cinematic["demo"]:
                 name = "Pertemuan-di-Jalan-Desa"

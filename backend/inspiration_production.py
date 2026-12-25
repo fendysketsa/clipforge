@@ -469,6 +469,15 @@ def build_storyboard(
 # --------------------------------------------------------------------------
 
 
+def _check_spoken_text(script):
+    # Also check persisted scripts created before beat normalization existed.
+    for scene in script.get("scenes") or []:
+        lines = [scene.get("narration"), *(turn.get("line") for turn in scene.get("dialogue") or [])]
+        if any(line and (not isinstance(line, str) or re.search(r"""\{\s*['"]?\w+['"]?\s*:""", line))
+               for line in lines):
+            raise ProductionError("Dialog berisi data teknis adegan. Ulangi tahap Naskah baru.")
+
+
 def production_script_text(script: dict[str, Any], story_bible: dict[str, Any] | None = None) -> str:
     """Format the studio script as the directed Markdown the 2D renderer reads."""
     scenes = [scene for scene in script.get("scenes") or [] if isinstance(scene, dict)]
@@ -477,6 +486,7 @@ def production_script_text(script: dict[str, Any], story_bible: dict[str, Any] |
             "Naskah produksi memerlukan minimal tiga adegan. Jalankan ulang tahap naskah "
             "agar cerita tidak dipotong atau dipaksa memanggil model tambahan."
         )
+    _check_spoken_text(script)
     gender_by_name: dict[str, str] = {}
     try:
         bible = _resolve_bible(story_bible or {})
@@ -647,6 +657,7 @@ def run_qc(
     master_inspector: Callable[..., dict[str, Any]] | None = None,
     visual_review: Callable[..., dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    _check_spoken_text(context.get("script") or {})
     production = context.get("production_2d") or {}
     video = Path(project_dir) / str(production.get("video_path") or "")
     if not video.is_file():

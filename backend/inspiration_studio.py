@@ -321,7 +321,14 @@ def _runner_for(stage: str) -> Callable[[dict[str, Any], dict[str, Any]], dict[s
     if stage == "ingest":
         return lambda project, context: source_insight.ingest_source(project["source_url"])
     if stage == "dissect":
-        return lambda project, context: source_insight.dissect_insight(context["ingest"])
+        def dissect(project, context):
+            if not (context["ingest"].get("transcript") or "").strip():
+                raise StageError(
+                    "Link hanya memuat metadata tanpa transkrip. Untuk mempertahankan adegan asli, "
+                    "unggah file lewat Video ke 2D. Untuk cerita baru, pilih link dengan subtitel."
+                )
+            return source_insight.dissect_insight(context["ingest"])
+        return dissect
     if stage == "treatment":
         def treatment_runner(project: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
             treatment = inspiration_treatment.build_treatment(context["dissect"])
