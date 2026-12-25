@@ -35,7 +35,7 @@ Tidak ada library baru dan tidak ada yang dicopot pada perubahan ini. Paket yang
 | `imageio-ffmpeg` 0.6.0, OpenCV | Clipper, Long, uploader, QC, dan ekspor worker neural | `backend/requirements.txt` dan `backend/requirements-free-animation.txt` |
 | Three.js 0.181.2 | Tampilan Kantor AI | `frontend/package-lock.json` |
 
-Pemeriksaan codec/filter dan narasi lokal, 128 tes frontend, serta build dan health check frontend standalone lulus di host. Suite backend dijalankan dalam dua bagian setelah batas waktu tercapai pada 89%: total 4.676 lulus dan 1 dilewati. Sebanyak 336 tes backend terkait juga lulus setelah perubahan terakhir. Setelah penyempurnaan ilustrasi terakhir, 139 tes backend terkait lulus dan 1 dilewati; render ulang demo dari nol dan uji pemutaran Chromium juga diulang. Compose config lulus. Deployment belum aktif: akses socket Docker ditolak, `sudo` meminta kata sandi, dan backend produksi pada port 8010 belum merespons.
+Pemeriksaan codec/filter dan narasi lokal, 128 tes frontend, serta build dan health check frontend standalone lulus di host. Suite backend dijalankan dalam dua bagian setelah batas waktu tercapai pada 89%: total 4.676 lulus dan 1 dilewati. Sebanyak 336 tes backend terkait juga lulus setelah perubahan terakhir. Setelah penyempurnaan ilustrasi terakhir, 139 tes backend terkait lulus dan 1 dilewati; render ulang demo dari nol dan uji pemutaran Chromium juga diulang. Compose config lulus. Deployment standar berhasil: backend, frontend, dan telegram-bot berstatus `healthy` dengan 0 restart; `/api/health` mengembalikan `ok`, frontend HTTP 200, dan `/api/inspiration` aktif dengan Motion Comic hingga 300 detik. Verifikasi build HyperFrames memakai tmpfs `/dev/shm`; 29 tes terarah pembersihan/deployment lulus setelah folder berpenanda QC dilindungi dari cleanup startup.
 
 ## Runtime
 
@@ -101,7 +101,7 @@ Dialog memakai [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) (MIT) dan
 | HyperFrames | `doctor --json` melaporkan `renderReady: true` pada host. |
 | TTS pada host | Pocket TTS 3.1.0 dengan Torch 2.11.0 menyintesis dua suara pada CPU dalam 9,46 detik untuk uji kesiapan; RSS puncak proses sekitar 1,48 GiB. `strace` mencatat dua bind ke `::1` dan tidak mencatat koneksi atau pengiriman data keluar dari worker. |
 | Frontend | Pemeriksaan TypeScript dan 128 tes lulus. Build Next.js dan uji Chromium pada revisi sebelumnya juga lulus; uji browser mencakup preset demo, editor manual, pemutaran, unduhan, dan checkpoint. |
-| Deployment | Validasi konfigurasi Compose lulus. Akun sesi tidak dapat mengakses Docker socket, `sudo` memerlukan sandi, dan health endpoint `127.0.0.1:8010` tidak menerima koneksi. Image, layanan produksi, dan Torch 2.8.0 dalam image belum diverifikasi. |
+| Deployment | Deployment standar Docker Compose berhasil pada 25 Desember 2026: `backend`, `frontend`, dan `telegram-bot` berstatus `healthy` dengan 0 restart; `/api/health` mengembalikan `ok`, frontend HTTP 200, dan Motion Comic aktif hingga 300 detik. Verifikasi build image backend mencakup Torch 2.8.0, Chromium/HyperFrames, dan Pocket TTS Indonesia. |
 
 Jika VRAM penuh atau NVENC tidak dapat membuka encoder, gunakan resolusi preview yang lebih kecil dan periksa apakah encoder software tersedia. Keberhasilan NVENC hanya membuktikan kemampuan encode H.264; pemuatan model, pengambilan frame Chromium, dan compositing punya kebutuhan memori tersendiri. Gunakan preview untuk menilai pose, arah tatapan, kontak kaki, kontinuitas, dan framing. Pemeriksaan teknis otomatis tidak menggantikan penilaian visual.
 
