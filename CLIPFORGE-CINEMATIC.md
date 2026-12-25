@@ -21,7 +21,7 @@ Ekspor 1920×1080, 24 FPS, H.264/AAC. Waktu setiap panel mengikuti narasinya; ko
 | [Sinkron PCM](backend/outputs/motion-comic-warteg/audio-alignment.json) | Jendela narasi dari seluruh 24 panel cocok dengan master; offset terukur 0 ms dan korelasi minimum 0,9995 |
 | [Studio & browser](backend/outputs/motion-comic-warteg/playback.json) | Demo dan ekspor Studio diputar serta bisa di-seek di Chromium melalui HTTP 206. Render Studio dengan ilustrasi unggahan lulus; retry memakai ulang kedua panel dan menghasilkan MP4 identik |
 | [Frontend dengan proxy lokal](backend/outputs/motion-comic-warteg/studio-browser.json) | Membuat proyek dan unggah ilustrasi lewat Studio, render, putar, seek, unduh, dan ulang render lulus. Antrean publikasi tetap kosong |
-| [Waktu host](backend/outputs/motion-comic-warteg/optimized-render.json) | Narasi 2:20; render/rakit/QC dari nol turun dari sekitar 2:40 ke 2:32 dengan dua worker. Cek dan pakai ulang seluruh 24 panel: 0,15 detik, di luar rakit dan QC; hasil rebuild identik per byte |
+| [Waktu host](backend/outputs/motion-comic-warteg/optimized-render.json) | Narasi 2:20; render/rakit/QC dari nol selesai dalam 189,95 detik dengan dua worker (panel 110,53 detik; rakit dan QC 79,43 detik). Cek dan pakai ulang seluruh 24 panel: 0,06 detik, di luar rakit dan QC; hasil rebuild identik per byte dan berkas sementara dibersihkan otomatis |
 
 ### Audit library Motion Comic
 
@@ -35,7 +35,7 @@ Tidak ada library baru dan tidak ada yang dicopot pada perubahan ini. Paket yang
 | `imageio-ffmpeg` 0.6.0, OpenCV | Clipper, Long, uploader, QC, dan ekspor worker neural | `backend/requirements.txt` dan `backend/requirements-free-animation.txt` |
 | Three.js 0.181.2 | Tampilan Kantor AI | `frontend/package-lock.json` |
 
-Pemeriksaan codec/filter dan narasi lokal, 128 tes frontend, serta build dan health check frontend standalone lulus di host. Suite backend dijalankan dalam dua bagian setelah batas waktu tercapai pada 89%: total 4.676 lulus dan 1 dilewati. Sebanyak 336 tes backend terkait juga lulus setelah perubahan terakhir. Compose config lulus. Deployment belum aktif: akses socket Docker ditolak, `sudo` meminta kata sandi, dan backend produksi pada port 8010 belum merespons.
+Pemeriksaan codec/filter dan narasi lokal, 128 tes frontend, serta build dan health check frontend standalone lulus di host. Suite backend dijalankan dalam dua bagian setelah batas waktu tercapai pada 89%: total 4.676 lulus dan 1 dilewati. Sebanyak 336 tes backend terkait juga lulus setelah perubahan terakhir. Setelah penyempurnaan ilustrasi terakhir, 139 tes backend terkait lulus dan 1 dilewati; render ulang demo dari nol dan uji pemutaran Chromium juga diulang. Compose config lulus. Deployment belum aktif: akses socket Docker ditolak, `sudo` meminta kata sandi, dan backend produksi pada port 8010 belum merespons.
 
 ## Runtime
 
