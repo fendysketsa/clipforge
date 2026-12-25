@@ -1,0 +1,1327 @@
+"""Seni 2D 'Salah Langkah di Pasar': rig karakter sel, latar pasar, dan properti."""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from functools import lru_cache
+from math import atan2, cos, hypot, pi, sin, tau
+import random
+
+import cairo
+
+INK = '#2a1f28'
+C = None
+SPEECH = {}  # diisi film.py tiap frame: nama -> (jaw, width, round, open)
+W, H = 1920, 1080
+
+
+# ------------------------------------------------------------ primitives ----
+@lru_cache(None)
+def rgba(color):
+    col = color.lstrip('#')
+    if len(col) == 6:
+        col += 'ff'
+    return tuple(v / 255 for v in bytes.fromhex(col))
+
+
+def fill(col):
+    if isinstance(col, str):
+        C.set_source_rgba(*rgba(col))
+    else:
+        C.set_source(col)
+
+
+def stops(gradient, cols):
+    for i, col in enumerate(cols):
+        gradient.add_color_stop_rgba(i / (len(cols) - 1), *rgba(col))
+    return gradient
+
+
+def grad(x, y, u, v, *cols):
+    return stops(cairo.LinearGradient(x, y, u, v), cols)
+
+
+def glow(x, y, r, *cols):
+    return stops(cairo.RadialGradient(x, y, 0, x, y, r), cols)
+
+
+def ease(t, a, b):
+    u = min(1.0, max(0.0, (t - a) / (b - a)))
+    return u * u * (3 - 2 * u)
+
+
+def keys(t, *knots):
+    for (a, u), (b, v) in zip(knots, knots[1:]):
+        if t < b:
+            return u + (v - u) * ease(t, a, b)
+    return knots[-1][1]
+
+
+def lerp(a, b, u):
+    return a + (b - a) * u
+
+
+@contextmanager
+def at(x=0, y=0, s=1, a=0, sy=None):
+    C.save()
+    C.translate(x, y)
+    C.rotate(a)
+    C.scale(s, s if sy is None else sy)
+    try:
+        yield
+    finally:
+        C.restore()
+
+
+@contextmanager
+def cam(cx, cy, zoom=1.0, drift=0.0, t=0.0, roll=0.0):
+    C.save()
+    C.translate(W / 2 + sin(t * 0.7) * drift, H / 2 + cos(t * 0.53) * drift * 0.6)
+    if roll:
+        C.rotate(roll)
+    C.scale(zoom, zoom)
+    C.translate(-cx, -cy)
+    try:
+        yield
+    finally:
+        C.restore()
+
+
+def draw(col, edge=None, w=2.0):
+    if col:
+        fill(col)
+        C.fill_preserve()
+    if edge:
+        fill(edge)
+        C.set_line_width(w)
+        C.stroke()
+    C.new_path()
+
+
+def path(*pts):
+    C.new_path()
+    C.move_to(*pts[0])
+    for p in pts[1:]:
+        if len(p) == 2:
+            C.line_to(*p)
+        else:
+            C.curve_to(*p)
+
+
+def shape(col, *pts, edge=None, w=2.0):
+    path(*pts)
+    C.close_path()
+    draw(col, edge, w)
+
+
+def line(col, w, *pts):
+    path(*pts)
+    draw(None, col, w)
+
+
+def oval(x, y, rx, ry, col, edge=None, w=2.0):
+    with at(x, y, rx, sy=ry):
+        C.new_path()
+        C.arc(0, 0, 1, 0, tau)
+    draw(col, edge, w)
+
+
+def box(x, y, w, h, col, edge=None, lw=2.0):
+    C.rectangle(x, y, w, h)
+    draw(col, edge, lw)
+
+
+def round_rect(x, y, w, h, r, col, edge=None, lw=2.0):
+    r = min(r, w / 2, h / 2)
+    C.new_sub_path()
+    C.arc(x + w - r, y + r, r, -pi / 2, 0)
+    C.arc(x + w - r, y + h - r, r, 0, pi / 2)
+    C.arc(x + r, y + h - r, r, pi / 2, pi)
+    C.arc(x + r, y + r, r, pi, 3 * pi / 2)
+    C.close_path()
+    draw(col, edge, lw)
+
+
+def capsule(x0, y0, x1, y1, w, col, edge=None):
+    C.set_line_cap(cairo.LINE_CAP_ROUND)
+    C.new_path()
+    C.move_to(x0, y0)
+    C.line_to(x1, y1)
+    fill(col)
+    C.set_line_width(w)
+    C.stroke_preserve()
+    if edge:
+        fill(edge)
+        C.set_line_width(w + 3)
+        C.stroke()
+        C.new_path()
+        C.move_to(x0, y0)
+        C.line_to(x1, y1)
+        fill(col)
+        C.set_line_width(w)
+        C.stroke()
+    else:
+        C.new_path()
+
+
+def text(x, y, txt, size, col, centered=True, bold=True, italic=False):
+    C.select_font_face('Lato', cairo.FONT_SLANT_ITALIC if italic else cairo.FONT_SLANT_NORMAL,
+                       cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+    C.set_font_size(size)
+    if centered:
+        x -= C.text_extents(txt).width / 2
+    fill(col)
+    C.move_to(x, y)
+    C.show_text(txt)
+
+
+def wrap(txt, limit=52):
+    words = txt.split()
+    rows, current = [], ''
+    for word in words:
+        if len(current) + len(word) + (1 if current else 0) > limit:
+            rows.append(current)
+            current = word
+        else:
+            current = (current + ' ' + word).strip()
+    if current:
+        rows.append(current)
+    return rows
+
+
+# ------------------------------------------------------------------ cast ----
+CAST = {
+    'doni': dict(skin='#e8a473', shade='#c97f58', hair='#1f1c26', style='tshirt', shirt='#888d94',
+                 shirt2='#6c7178', pants='#3e5a78', shoes='#2b2b33', headgear='cap', cap='#20222a',
+                 brow='#1f1c26', eye='#4a2c22', build='slim', sleeve='short'),
+    'siti': dict(skin='#ecb48a', shade='#cf8c66', hair='#2a2428', style='dress', shirt='#96603d',
+                 shirt2='#7a4a2c', skirt='#8a5636', shoes='#5a3a2a', headgear='hijab',
+                 hijab='#7a4a2a', hijab2='#5c3419', brow='#3a2a26', eye='#3f2820',
+                 build='female', sleeve='long', pattern=True),
+    'slamet': dict(skin='#d99a6c', shade='#b97b52', hair='#b9b3ad', style='collared', shirt='#c9b37e',
+                   shirt2='#a48f5d', pants='#4b4a4a', shoes='#3a3028', headgear='peci', cap='#1f1f24',
+                   mustache='#c7c0b8', brow='#8a827a', eye='#3f2a20', build='normal', sleeve='short',
+                   age=0.8),
+    'bowo': dict(skin='#c98a5e', shade='#a86d48', hair='#221f24', style='tank', shirt='#3f6f52',
+                 shirt2='#2e5440', pants='#4a4036', shoes='#3a3028', headgear=None,
+                 brow='#221f24', eye='#3a241c', build='big', girth=1.22, sleeve='none'),
+    'udin': dict(skin='#e2a273', shade='#c48155', hair='#25212a', style='apron', shirt='#e0a32e',
+                 shirt2='#c0851e', apron='#6b4a30', pants='#4a4f63', shoes='#33343c',
+                 headgear='cap', cap='#3a6e5f', brow='#25212a', eye='#3a241c', build='slim',
+                 sleeve='short'),
+    'joko': dict(skin='#c98e63', shade='#a97049', hair='#1f1d24', style='uniform_joko',
+                 shirt='#3c4a66', shirt2='#2c374e', pants='#252b38', shoes='#1b1b22',
+                 headgear='security_cap', cap='#2c374e', mustache='#2a2630', brow='#1f1d24',
+                 eye='#33221a', build='normal', sleeve='long'),
+    'marni': dict(skin='#e0a87f', shade='#c2865c', hair='#8f8a87', style='kebaya', shirt='#9c3f62',
+                  shirt2='#7a2c4a', skirt='#6a4630', shoes='#4d3428', headgear='bun',
+                  glasses=True, brow='#6a625c', eye='#3a241c', build='female', sleeve='long',
+                  age=0.7),
+    'arif': dict(skin='#d59a6d', shade='#b57a4f', hair='#1e1c26', style='uniform_arif',
+                 shirt='#345f8f', shirt2='#274a70', pants='#263445', shoes='#1b1b22',
+                 headgear='police_cap', cap='#274a70', brow='#1e1c26', eye='#33221a',
+                 build='normal', sleeve='long'),
+    'penjual': dict(skin='#e3aa80', shade='#c4885c', hair='#2a2428', style='apron', shirt='#c96f4c',
+                    shirt2='#a8553a', apron='#e8dcc0', pants='#6a5a4a', shoes='#5a3a2a',
+                    headgear='hijab', hijab='#d9b06a', hijab2='#b98d48', brow='#3a2a26',
+                    eye='#3f2820', build='female', sleeve='long'),
+    'pembeli': dict(skin='#e6ad84', shade='#c98a62', hair='#2a2428', style='dress', shirt='#4f7f9a',
+                    shirt2='#3c647c', skirt='#4f6a7a', shoes='#46342a', headgear='hijab',
+                    hijab='#3f6f7a', hijab2='#2e545e', brow='#3a2a26', eye='#3f2820',
+                    build='female', sleeve='long'),
+    'ikan': dict(skin='#c98a5e', shade='#a86d48', hair='#232028', style='apron', shirt='#e9e2d2',
+                 shirt2='#c9c0ad', apron='#3f6a80', pants='#3b3b44', shoes='#2a2a30',
+                 headgear='cap', cap='#3a4a58', mustache='#2a2630', brow='#232028',
+                 eye='#3a241c', build='normal', sleeve='short'),
+    'warga1': dict(skin='#d99a6c', shade='#b97b52', hair='#231f28', style='tshirt', shirt='#7a5f8a',
+                   shirt2='#604870', pants='#3c3c48', shoes='#2a2a30', headgear=None,
+                   brow='#231f28', eye='#3a241c', build='normal', sleeve='short'),
+    'warga2': dict(skin='#e6ad84', shade='#c98a62', hair='#2a2428', style='dress', shirt='#c98a5a',
+                   shirt2='#a86a40', skirt='#8a5a3a', shoes='#46342a', headgear='hijab',
+                   hijab='#8a3a3a', hijab2='#6a2828', brow='#3a2a26', eye='#3f2820',
+                   build='female', sleeve='long'),
+    'warga3': dict(skin='#c98e63', shade='#a97049', hair='#1f1d24', style='collared', shirt='#6a8a4f',
+                   shirt2='#54703c', pants='#3e3a36', shoes='#2a2a30', headgear='peci',
+                   cap='#22242a', brow='#1f1d24', eye='#33221a', build='normal', sleeve='short'),
+    'pedagang': dict(skin='#c98a5e', shade='#a86d48', hair='#232028', style='apron', shirt='#b35a3a',
+                     shirt2='#8f4528', apron='#d8c8a8', pants='#3b3b44', shoes='#2a2a30',
+                     headgear='cap', cap='#6a4a30', mustache='#2a2630', brow='#232028',
+                     eye='#3a241c', build='normal', sleeve='short'),
+    'beggar': dict(skin='#d6a077', shade='#b8845c', hair='#cfcac4', style='dress', shirt='#7a6a5a',
+                   shirt2='#5e5044', skirt='#6a5a4a', shoes='#4a3a30', headgear='hijab',
+                   hijab='#8a8070', hijab2='#6c6254', brow='#8a8078', eye='#3a241c',
+                   build='female', sleeve='long', age=0.9),
+}
+EXTRA_CASTS = [
+    dict(skin='#e0a67c', shade='#c08660', hair='#26222c', style='tshirt', shirt='#b76a6a',
+         shirt2='#965050', pants='#3c4658', shoes='#2a2a30', headgear='hijab', hijab='#7a5a9a',
+         hijab2='#5e4378', brow='#2a2630', eye='#3a241c', build='female', sleeve='long'),
+    dict(skin='#c98a5e', shade='#a86d48', hair='#232028', style='collared', shirt='#4f8a7a',
+         shirt2='#3c6c5e', pants='#3e3a36', shoes='#2a2a30', headgear='peci', cap='#1f2026',
+         brow='#232028', eye='#33221a', build='normal', sleeve='short'),
+    dict(skin='#d99a6c', shade='#b97b52', hair='#231f28', style='tshirt', shirt='#d0a040',
+         shirt2='#b0842c', pants='#454a5a', shoes='#2a2a30', headgear=None, brow='#231f28',
+         eye='#3a241c', build='normal', sleeve='short'),
+    dict(skin='#e6ad84', shade='#c98a62', hair='#2a2428', style='dress', shirt='#b55a7a',
+         shirt2='#964460', skirt='#8a5a4a', shoes='#46342a', headgear='hijab', hijab='#c98a4a',
+         hijab2='#a86c34', brow='#3a2a26', eye='#3f2820', build='female', sleeve='long'),
+]
+
+
+def blink_at(t, seed):
+    cycle = (t + seed * 1.37) % 3.6
+    if cycle < 0.16:
+        return sin(pi * cycle / 0.16)
+    cycle2 = (t + seed * 2.11) % 8.3
+    if cycle2 < 0.14:
+        return sin(pi * cycle2 / 0.14)
+    return 0.0
+
+
+EMO = {
+    'neutral': dict(worry=0, sad=0, angry=0, wide=0, squint=0, brow=0, smile=0),
+    'talk': dict(worry=0, sad=0, angry=0, wide=0, squint=0, brow=0, smile=0.15),
+    'smile': dict(worry=0, sad=0, angry=0, wide=0, squint=0, brow=0, smile=0.85),
+    'smirk': dict(worry=0, sad=0, angry=0, wide=0, squint=0, brow=0, smile=0.45),
+    'worry': dict(worry=0.85, sad=0, angry=0, wide=0, squint=0, brow=6, smile=0),
+    'sad': dict(worry=0.65, sad=1, angry=0, wide=0, squint=0, brow=5, smile=0, lid=0.22),
+    'angry': dict(worry=0, sad=0, angry=0.9, wide=0, squint=0.32, brow=-5, smile=0),
+    'shout': dict(worry=0, sad=0, angry=0.75, wide=0.55, squint=0.05, brow=-7, smile=0),
+    'surprised': dict(worry=0.2, sad=0, angry=0, wide=1, squint=0, brow=8, smile=0),
+    'firm': dict(worry=0, sad=0, angry=0.35, wide=0, squint=0.1, brow=-2, smile=0),
+    'hurt': dict(worry=0.8, sad=0.3, angry=0, wide=0, squint=0.55, brow=5, smile=0),
+    'panic': dict(worry=0.7, sad=0, angry=0, wide=0.9, squint=0, brow=7, smile=0),
+    'plead': dict(worry=0.95, sad=0.4, angry=0, wide=0.15, squint=0.1, brow=7, smile=0),
+    'tired': dict(worry=0.3, sad=0.2, angry=0, wide=0, squint=0.1, brow=2, smile=0, lid=0.25),
+    'stern': dict(worry=0, sad=0, angry=0.45, wide=0, squint=0.18, brow=-4, smile=0),
+}
+
+
+def draw_eye(x, y, side, blink_amt, look, wide, squint, lid):
+    open_y = 9.7 * (1 - 0.86 * max(blink_amt, lid)) + 1.8 * wide - 2.2 * squint
+    open_x = 12.0 + 1.3 * wide - 1.0 * squint
+    if blink_amt > 0.82 or open_y < 2.0:
+        line('#3a262c', 3.0, (x - open_x, y + 1), (x - 4, y + 3, x + 4, y + 3, x + open_x, y + 1))
+        return
+    oval(x, y, open_x, open_y, '#fffdf4', '#3a262c', 1.8)
+    ix = x + look * 4.6
+    iy = y + (0.6 if blink_amt < 0.3 else 0)
+    oval(ix, iy, 7.1, 7.4, '#5a3826', '#2e1d1b', 1.3)
+    oval(ix, iy, 3.4, 3.8, '#1b1318')
+    oval(ix - 2.6, iy - 2.8, 1.8, 1.9, '#fffbe8')
+    line('#3a262c', 2.8, (x - open_x - 1, y - open_y * 0.72), (x - open_x * 0.4, y - open_y * 1.18,
+                                                              x + open_x * 0.5, y - open_y * 1.15,
+                                                              x + open_x + 1, y - open_y * 0.62))
+
+
+def draw_head(cast, t, name, jaw=0.0, emo='neutral', look=0.0, turn=0.0, tilt=0.0, variant=''):
+    E = EMO.get(emo, EMO['neutral'])
+    blink_amt = blink_at(t, sum(ord(ch) for ch in name) * 0.13)
+    wide, squint, lid = E['wide'], E['squint'], E.get('lid', 0.0)
+    worry, sad, angry, smile = E['worry'], E['sad'], E['angry'], E['smile']
+    brow_lift = E['brow']
+    seedv = sum(ord(ch) for ch in name) * 0.11
+    if jaw < 0.06 and emo in ('neutral', 'smile', 'firm', 'worry', 'sad', 'talk'):
+        # respons mendengarkan: alis naik-turun halus dan tatapan hidup
+        brow_lift += 1.6 * (0.5 + 0.5 * sin(t * 0.62 + seedv))
+        look += 0.07 * sin(t * 0.47 + seedv * 1.7) if abs(look) < 0.45 else 0.0
+    vis = SPEECH.get(name)
+    shape_w, shape_r, shape_o = (vis[1], vis[2], vis[3]) if vis else (1.0, 0.0, 1.0)
+    face = grad(-40, -50, 40, 55, '#ffd3a4', cast['skin'], cast['shade'])
+    shy = 62 if cast.get('build') == 'big' else 52
+    with at(0, 0, 1, tilt):
+        # rambut belakang / kain penutup kepala
+        gear = 'none' if (name == 'doni' and variant == 'late') else cast.get('headgear')
+        if cast.get('hair'):
+            shape(grad(0, -70, 0, 20, cast['hair'], '#141218'),
+                  (-shy - 4, 10), (-shy - 6, -40, -shy + 8, -68, -18, -66),
+                  (12, -78, shy - 6, -58, shy + 4, -10), (shy + 2, 24, shy - 8, 42, shy - 18, 48),
+                  (shy - 30, 10, shy - 38, -18, shy - 34, -40),
+                  (-shy + 34, -40, shy - 34, -40, shy - 34, -40),
+                  (-shy + 34, -40, -shy + 30, 14, -shy + 12, 44), (-shy - 4, 30), edge='#1a151c', w=1.8)
+        if gear == 'hijab':
+            shape(grad(0, -85, 20, 95, cast['hijab2'], cast['hijab']),
+                  (-shy - 20, 96), (-shy - 24, 4, -shy - 22, -64, -6, -76),
+                  (shy - 12, -80, shy + 18, -50, shy + 18, 6),
+                  (shy + 22, 56, shy + 16, 86, shy + 10, 104), (0, 116, -shy - 8, 110, -shy - 20, 96),
+                  edge=INK, w=2.2)
+        # telinga
+        if gear not in ('hijab',):
+            for d in (-1, 1):
+                oval(d * (shy + 2), 8, 9, 13, cast['shade'], INK, 1.6)
+        # leher
+        box(-15, 44, 30, 30, cast['shade'])
+        shape(face, (-shy, 2), (-shy + 2, -34, -28, -54, 0, -56),
+              (28, -56, shy - 2, -34, shy, 2), (shy, 32, 30, 60, 0, 62),
+              (-30, 62, -shy, 32, -shy, 2), edge=INK, w=2.3)
+        if cast.get('build') == 'female':
+            for d in (-1, 1):
+                oval(d * 28, 26, 12, 7, '#e8786a55')
+        if cast.get('age', 0) > 0.5:
+            line(cast['shade'], 1.6, (-30, 18), (-24, 22))
+            line(cast['shade'], 1.6, (30, 18), (24, 22))
+            line(cast['shade'], 1.5, (-20, 44), (-12, 46))
+            line(cast['shade'], 1.5, (20, 44), (12, 46))
+        with at(turn * 8, 0):
+            # mata
+            for d in (-1, 1):
+                draw_eye(d * 22, -8, d, blink_amt, look, wide, squint, lid)
+            # alis
+            by = -30 - brow_lift * 0.55 + (4 if angry else 0)
+            for d in (-1, 1):
+                inner_y = by + (7 if angry else 0) - (6 if worry and not angry else 0) - (4 if sad and not worry else 0)
+                outer_y = by + (2 if angry else 0) + (3 if worry and not angry else 0)
+                line(cast.get('brow', INK), 4.6, (d * 10, inner_y), (d * 22, (inner_y + outer_y) / 2 - 1),
+                     (d * 35, outer_y))
+            # hidung
+            line('#a55f44', 2.2, (0, 10), (3, 18, 6, 21, 4, 24), (-2, 25, -5, 23, -6, 21))
+            # kumis
+            if cast.get('mustache'):
+                shape(cast['mustache'], (-22, 27), (-8, 21, 8, 21, 22, 27), (12, 33, -12, 33, -22, 27),
+                      edge='#6a645e', w=1.2)
+            # mulut
+            my = 37
+            open_jaw = max(0.0, min(1.0, jaw))
+            if open_jaw > 0.12:
+                mw = (12.5 + 5.0 * wide + 2.0 * smile + (4 if emo == 'shout' else 0)) * shape_w
+                if shape_r > 0.55:
+                    mw *= 0.84
+                mh = (3.5 + (27 if emo != 'shout' else 33) * open_jaw) * shape_o * (1.0 + 0.24 * shape_r)
+                shape('#4c1c24', (-mw, my), (-mw * 0.72, my - mh * 0.38, mw * 0.72, my - mh * 0.38, mw, my),
+                      (mw * 0.66, my + mh * 0.62, 0, my + mh, -mw * 0.66, my + mh * 0.62),
+                      edge='#7d313a', w=2.0)
+                if open_jaw > 0.2 and shape_r < 0.55:
+                    shape('#fff4e2', (-mw * 0.62, my - mh * 0.24), (mw * 0.62, my - mh * 0.24),
+                          (mw * 0.5, my - mh * 0.04, -mw * 0.5, my - mh * 0.04, -mw * 0.62, my - mh * 0.24))
+                if open_jaw > 0.3:
+                    oval(0, my + mh * 0.62, mw * 0.42, mh * 0.26, '#d9655e')
+            else:
+                corner = -smile * 5.5 - sad * 4 + worry * 2.5
+                mid = my + (4.5 * smile) - (worry + sad) * 2.0
+                line('#7d313a', 3.2, (-15, my + corner), (-6, mid, 6, mid, 15, my + corner))
+                if smile > 0.5:
+                    line('#a3474c', 1.8, (-9, my + corner + 2.2), (-3, mid + 2.4, 3, mid + 2.4, 9, my + corner + 2.2))
+        # penutup kepala depan
+        if gear == 'hijab':
+            shape(grad(0, -80, 10, 30, cast['hijab'], cast['hijab2']),
+                  (-shy - 8, -10), (-shy + 2, -50, -30, -66, -4, -66),
+                  (28, -68, shy - 4, -48, shy + 6, -8),
+                  (shy - 8, -18, 34, -44, 4, -46), (-30, -44, shy - 4, -48, -shy + 8, -18),
+                  edge=INK, w=2.0)
+            for i in range(4):
+                line(cast['hijab2'], 1.8, (-shy + 4 + i * 4, -18 - i * 8),
+                     (-shy + 26 + i * 6, -46 - i * 5, 20, -58 - i * 3, shy - 6, -34 - i * 6))
+        elif gear == 'cap':
+            c1, c2 = cast.get('cap', '#22242a'), '#111218'
+            shape(grad(0, -76, 0, -34, c1, c2), (-shy - 6, -40),
+                  (-shy - 2, -66, -22, -78, 4, -78), (28, -78, shy - 2, -62, shy + 2, -40),
+                  (20, -36, -20, -36, -shy - 6, -40), edge='#14141a', w=2.0)
+            shape(c2, (shy - 18, -44), (shy + 34, -42), (shy + 46, -34), (shy + 40, -26),
+                  (shy, -34), (shy - 20, -36), edge='#14141a', w=1.8)
+            line(c1, 2.2, (-shy - 2, -42), (-12, -47, 22, -45, shy, -40))
+            oval(0, -76, 5, 4, c1, '#14141a', 1.4)
+        elif gear == 'peci':
+            c1 = cast.get('cap', '#1f1f24')
+            shape(grad(0, -90, 0, -48, '#30303a', c1), (-shy + 6, -46),
+                  (-shy + 10, -78, -28, -86, 0, -86), (28, -86, shy - 10, -78, shy - 6, -46),
+                  (20, -42, -20, -42, -shy + 6, -46), edge='#121216', w=2.0)
+            for i in range(3):
+                line('#3c3c48', 1.5, (-shy + 14, -54 - i * 10), (0, -57 - i * 10), (shy - 14, -54 - i * 10))
+        elif gear in ('security_cap', 'police_cap'):
+            c1, c2 = cast.get('cap', '#2c374e'), '#162034'
+            shape(grad(0, -96, 0, -42, '#3c4a68', c2), (-shy - 8, -42),
+                  (-shy - 20, -60, -shy - 16, -88, -6, -90), (16, -94, shy + 4, -84, shy + 8, -58),
+                  (shy + 2, -44, 0, -40, -shy - 8, -42), edge='#10141e', w=2.0)
+            shape(c1, (-shy - 8, -56), (shy + 6, -56), (shy + 6, -42), (-shy - 8, -42), edge='#10141e', w=1.8)
+            shape('#12161f', (-shy + 4, -43), (shy - 2, -43), (shy + 24, -33), (shy + 16, -27),
+                  (-shy + 14, -31), (-shy + 2, -34), edge='#0c0f16', w=1.6)
+            oval(0, -62, 9, 10, '#e0b04a', '#8a6a24', 1.6)
+            oval(0, -62, 4, 5, '#fff2b8')
+        elif gear == 'bun':
+            hair_c = cast.get('hair', '#8f8a87')
+            shape(grad(0, -72, 0, 20, '#b5b0ac', hair_c), (-shy - 4, 0),
+                  (-shy - 2, -54, -22, -70, 4, -70), (34, -70, shy + 6, -44, shy + 4, -4),
+                  (shy - 10, -32, 20, -44, -shy + 16, -38), edge=INK, w=1.8)
+            oval(-shy - 8, -44, 20, 22, hair_c, '#5e5854', 1.8)
+            line('#d0cbc6', 2.0, (-shy - 20, -54), (-shy - 12, -64, -shy - 4, -58, -shy - 2, -50))
+        # kacamata
+        if cast.get('glasses'):
+            for d in (-1, 1):
+                C.new_path()
+                C.arc(d * 22 + turn * 8, -8, 17, 0, tau)
+                C.set_source_rgba(*rgba('#3a3038'))
+                C.set_line_width(2.4)
+                C.stroke()
+            line('#3a3038', 2.2, (turn * 8 - 5, -8), (turn * 8 + 5, -8))
+            line('#3a3038', 1.8, (-39 + turn * 8, -10), (-shy, -14))
+            line('#3a3038', 1.8, (39 + turn * 8, -10), (shy, -14))
+
+
+def draw_torso(cast, name, g=1.0, variant=''):
+    style = cast.get('style', 'tshirt')
+    sw, hw = 58 * g, 45 * g
+    top = -172
+    shirt, shirt2 = cast['shirt'], cast['shirt2']
+    if style == 'dress':
+        shape(grad(-sw, top, sw, 130, shirt2, shirt, shirt2),
+              (-sw, top + 14), (-sw + 16, top, -20, top - 5, 20, top - 5), (sw - 16, top, sw, top + 6, sw, top + 14),
+              (sw + 4, -40), (sw + 26, 118), (-sw - 26, 118), (-sw - 4, -40), edge=INK, w=2.2)
+        if cast.get('pattern'):
+            rng = random.Random(4)
+            for i in range(16):
+                px = rng.uniform(-sw - 14, sw + 10)
+                py = rng.uniform(top + 28, 108)
+                oval(px, py, 4.2, 4.2, '#e8c07a99')
+                oval(px + 5, py + 5, 2.2, 2.2, '#f5d9a6aa')
+    elif style == 'kebaya':
+        shape(grad(-sw, top, sw, 70, shirt2, shirt, shirt2),
+              (-sw, top + 14), (-sw + 16, top, -20, top - 5, 20, top - 5), (sw - 16, top, sw, top + 6, sw, top + 14),
+              (sw - 2, 20), (sw + 4, 62), (-sw - 4, 62), (-sw + 2, 20), edge=INK, w=2.2)
+        shape(grad(0, 40, 0, 150, '#8a5a3a', '#6a4630'), (-sw + 2, 46), (sw - 2, 46), (sw + 8, 146), (-sw - 8, 146),
+              edge=INK, w=2.2)
+        for i in range(7):
+            line('#d9a46866', 1.8, (-sw + 8 + i * 14, 52), (-sw + 16 + i * 15, 100), (-sw + 8 + i * 16, 140))
+        line('#d9a46866', 1.6, (-sw + 4, 84), (sw - 4, 84))
+        line(shirt2, 2.4, (0, top - 2), (0, 44))
+        for k in range(3):
+            oval(0, -130 + k * 44, 3.4, 5.0, '#f0c478', '#8a6a30', 1.0)
+    else:
+        shape(grad(-sw, top, sw, 40, shirt, shirt2),
+              (-sw, top + 14), (-sw + 16, top, -20, top - 5, 20, top - 5), (sw - 16, top, sw, top + 6, sw, top + 14),
+              (hw + 4, 0), (hw, 36), (-hw, 36), (-hw - 4, 0), edge=INK, w=2.2)
+        if style == 'tshirt':
+            shape(shirt2, (-22, top - 2), (-10, top + 12, 10, top + 12, 22, top - 2),
+                  (8, top + 4, -8, top + 4, -22, top - 2), edge='#4e5158', w=1.4)
+            line(shirt2, 2.0, (-sw + 8, top + 20), (-sw + 16, 22))
+            line(shirt2, 2.0, (sw - 8, top + 20), (sw - 16, 22))
+            if variant == 'late':
+                oval(0, -118, 15, 15, '#f5efe0', edge='#c9c0ad', w=1.5)
+                line('#5a9a5a', 2.2, (-8, -118), (-2, -112, 4, -112, 9, -122))
+        elif style == 'collared':
+            shape(shirt2, (-22, top - 6), (-4, top + 16), (-18, top + 22), (-30, top + 2), edge=INK, w=1.4)
+            shape(shirt2, (22, top - 6), (4, top + 16), (18, top + 22), (30, top + 2), edge=INK, w=1.4)
+            line(shirt2, 2.0, (0, top + 16), (0, 32))
+            for k in range(4):
+                oval(0, top + 40 + k * 32, 3.2, 3.6, '#f5efdc', edge='#8f8060', w=1.0)
+            shape(shirt2, (sw - 34, -110), (sw - 6, -110), (sw - 6, -78), (sw - 34, -78), edge=shirt2, w=1.5)
+        elif style == 'apron':
+            ap_col = cast.get('apron', '#6b4a30')
+            shape(grad(0, -110, 0, 80, ap_col, '#4e3524'), (-30, -112), (30, -112), (40, 60), (-40, 60), edge=INK, w=1.8)
+            line(ap_col, 7, (-26, -110), (-34, -168))
+            line(ap_col, 7, (26, -110), (34, -168))
+            shape('#00000022', (-30, -70), (30, -70), (31, -48), (-31, -48))
+        elif style == 'tank':
+            shape(cast['shade'], (-sw + 12, top - 2), (-sw + 34, top + 8, -24, top + 22, -10, top + 26),
+                  (-26, top - 12), edge=INK, w=1.8)
+            shape(cast['shade'], (sw - 12, top - 2), (sw - 34, top + 8, 24, top + 22, 10, top + 26),
+                  (26, top - 12), edge=INK, w=1.8)
+            line(shirt2, 2.2, (-20, top + 70), (-14, -80))
+            line(shirt2, 2.2, (20, top + 70), (14, -80))
+        elif style in ('uniform_joko', 'uniform_arif'):
+            shape(shirt2, (-24, top - 6), (-6, top + 16), (-20, top + 24), (-34, top + 2), edge=INK, w=1.4)
+            shape(shirt2, (24, top - 6), (6, top + 16), (20, top + 24), (34, top + 2), edge=INK, w=1.4)
+            line(shirt2, 2.0, (0, top + 16), (0, 34))
+            for k in range(3):
+                oval(0, top + 46 + k * 38, 3.2, 3.6, '#e0b84a', edge='#7a6024', w=1.0)
+            # epaulet & badge
+            shape(shirt2, (-sw + 4, top + 4), (-sw + 34, top - 2), (-sw + 36, top + 10), (-sw + 8, top + 16), edge=INK, w=1.2)
+            shape(shirt2, (sw - 4, top + 4), (sw - 34, top - 2), (sw - 36, top + 10), (sw - 8, top + 16), edge=INK, w=1.2)
+            shape('#e0b04a', (sw - 44, top + 44), (sw - 22, top + 40), (sw - 16, top + 64), (sw - 32, top + 74),
+                  (sw - 46, top + 64), edge='#8a6a24', w=1.4)
+            oval(sw - 32, top + 56, 4, 5, '#fff0b0')
+            box(-hw - 8, 24, (hw + 8) * 2, 15, '#1f2028', edge=INK, lw=1.6)
+            box(-9, 22, 18, 19, '#d0b054', edge='#7a6024', lw=1.4)
+            if style == 'uniform_arif':
+                shape('#1f2a3a', (-9, top + 14), (0, top + 26), (9, top + 14), (11, top + 64), (0, top + 78),
+                      (-11, top + 64), edge=INK, w=1.4)
+            else:
+                box(sw - 44, -30, 34, 22, '#d8d2c0', edge=shirt2, lw=1.4)
+                box(sw - 40, -26, 26, 8, '#30343c')
+    # drape hijab di bahu
+    if cast.get('headgear') == 'hijab':
+        hij, hij2 = cast['hijab'], cast['hijab2']
+        shape(grad(-sw, top, sw, -40, hij, hij2),
+              (-sw - 10, top + 24), (-sw + 6, top + 4, -26, top - 12, 0, top - 12),
+              (26, top - 12, sw - 6, top + 4, sw + 10, top + 24),
+              (sw - 6, top + 74, 22, top + 104, 0, top + 108),
+              (-22, top + 104, -sw + 6, top + 74, -sw - 10, top + 24), edge=INK, w=2.0)
+        line(hij2, 2.0, (-sw + 8, top + 36), (-30, top + 64, -20, top + 86, -6, top + 100))
+        line(hij2, 2.0, (sw - 8, top + 36), (30, top + 64, 20, top + 86, 6, top + 100))
+
+
+def draw_arm(cast, side, sx, sy, mode, s=0.0, g=1.0, phase=0.0):
+    sleeve = cast.get('sleeve', 'short')
+    skin, shade = cast['skin'], cast['shade']
+    shirt, shirt2 = cast['shirt'], cast['shirt2']
+    # posisi relatif terhadap bahu; x positif = depan (arah hadap)
+    if mode == 'swing':
+        elbow = (16 + 22 * s, 66); wrist = (10 + 58 * s, 126 - 14 * abs(s))
+    elif mode == 'run':
+        elbow = (26 + 18 * s, 50); wrist = (42 + 56 * s, 82 - 28 * abs(s))
+    elif mode == 'point':
+        elbow = (46, -6); wrist = (128, -18)
+    elif mode == 'up':
+        elbow = (34, -40); wrist = (14, -112)
+    elif mode == 'shield':
+        elbow = (34, -44); wrist = (2, -118)
+    elif mode == 'carry_sack':
+        elbow = (40, -44); wrist = (16, -112)
+    elif mode == 'bag':
+        elbow = (18, 70); wrist = (12, 140)
+    elif mode == 'give':
+        elbow = (50, 6); wrist = (116, 10)
+    elif mode == 'radio':
+        elbow = (32, 4); wrist = (26, -50)
+    elif mode == 'water':
+        elbow = (44, 10); wrist = (108, 6)
+    elif mode == 'work':
+        wave = sin(phase * 2.2 + (0 if side > 0 else 1.7))
+        elbow = (30 + 8 * wave, 56); wrist = (82 + 14 * wave, 102 + 10 * cos(phase * 2.2))
+    elif mode == 'pick':
+        elbow = (34, 46); wrist = (72, 104)
+    elif mode == 'lap':
+        elbow = (26, 74); wrist = (46, 144)
+    elif mode == 'push':
+        elbow = (44, 2); wrist = (102, 4)
+    elif mode == 'hold':
+        elbow = (30, 52); wrist = (70, 82)
+    else:  # down
+        sway = 2.0 * sin(phase * 0.9 + (0.4 if side > 0 else 0))
+        elbow = (14 + sway * 0.4, 68); wrist = (8 + sway, 136)
+    ex, ey = sx + side * elbow[0], sy + elbow[1]
+    wx, wy = sx + side * wrist[0], sy + wrist[1]
+    upper_col = skin if sleeve == 'none' else shirt
+    fore_col = shirt if sleeve == 'long' else skin
+    # edge outline lalu isi
+    capsule(sx, sy, ex, ey, 26 * g, upper_col, INK)
+    capsule(ex, ey, wx, wy, 22 * g, fore_col, INK)
+    if sleeve == 'short':
+        capsule(sx, sy, ex, ey, 27 * g, shirt, INK)
+        capsule(sx + (ex - sx) * 0.55, sy + (ey - sy) * 0.55, ex, ey, 27.5 * g, shirt2, None)
+    elif sleeve == 'long':
+        capsule(ex, ey, wx, wy, 23 * g, shirt, INK)
+        capsule(ex, ey, wx - (wx - ex) * 0.2, wy - (wy - ey) * 0.2, 23.5 * g, shirt2, None)
+        line(shirt2, 1.8, (wx - (wx - ex) * 0.12, wy - (wy - ey) * 0.12),
+             (wx - (wx - ex) * 0.05 + 9, wy - (wy - ey) * 0.05 - 4))
+    if mode in ('swing', 'run', 'work', 'down'):
+        hand_a = 0
+    elif mode == 'point':
+        hand_a = 0.1
+    else:
+        hand_a = 0.4
+    oval(wx, wy, 11.5 * g, 12 * g, grad(wx - 6, wy - 8, wx + 6, wy + 8, '#ffd0a0', skin), '#a85a40', 1.8)
+    return (wx, wy)
+
+
+def draw_prop(c, kind, wrist, cast, t, hearing=1):
+    wx, wy = wrist
+    if kind == 'bag':
+        ox, oy = wx - 26, wy + 14
+        line('#4a3020', 5, (wx - 4, wy), (ox + 14, oy - 12, ox + 34, oy - 12, wx + 6, wy))
+        shape(grad(ox, oy, ox + 52, oy + 66, '#e0c48a', '#c09a5a'),
+              (ox, oy), (ox + 52, oy), (ox + 58, oy + 66), (ox - 6, oy + 66), edge=INK, w=2.0)
+        shape('#b8874a', (ox, oy), (ox + 52, oy), (ox + 54, oy + 14), (ox - 2, oy + 14))
+        for i in range(3):
+            oval(ox + 12 + i * 14, oy + 36 + i % 2 * 10, 4, 5, '#a88048')
+    elif kind == 'basket':
+        ox, oy = wx - 34, wy - 6
+        shape(grad(ox, oy, ox + 68, oy + 44, '#d9a660', '#a8783a'), (ox, oy + 6), (ox + 68, oy + 6),
+              (ox + 58, oy + 46), (ox + 10, oy + 46), edge=INK, w=2.0)
+        line('#8a5a2a', 2.0, (ox + 2, oy + 18), (ox + 66, oy + 18))
+        line('#8a5a2a', 2.0, (ox + 5, oy + 32), (ox + 63, oy + 32))
+        for i in range(3):
+            line('#8a5a2a', 2.0, (ox + 12 + i * 18, oy + 8), (ox + 16 + i * 18, oy + 44))
+        line('#5a3a20', 4, (ox + 4, oy + 6), (ox + 14, oy - 16, ox + 54, oy - 16, ox + 64, oy + 6))
+    elif kind == 'wallet':
+        shape(grad(wx - 6, wy - 10, wx + 26, wy + 16, '#8a5a34', '#5e3a20'),
+              (wx - 6, wy - 10), (wx + 26, wy - 10), (wx + 26, wy + 14), (wx - 6, wy + 14), edge=INK, w=2.0)
+        line('#d9b478', 2.0, (wx - 2, wy - 4), (wx + 22, wy - 4))
+        oval(wx + 16, wy + 4, 3.2, 3.2, '#e8c46a', edge='#8a6a24', w=1.2)
+    elif kind == 'radio':
+        shape('#2c3038', (wx - 12, wy - 14), (wx + 12, wy - 14), (wx + 10, wy + 20), (wx - 10, wy + 20), edge=INK, w=1.8)
+        line('#1c1e24', 3.0, (wx + 8, wy - 14), (wx + 12, wy - 44))
+        box(wx - 7, wy - 10, 14, 9, '#cdd6d0')
+        for i in range(3):
+            oval(wx - 4 + i * 4, wy + 4, 1.6, 1.6, '#e8b84a')
+    elif kind == 'sack':
+        ox, oy = wx - 130, wy - 34
+        with at(ox + 60, oy + 20, 1, -0.12):
+            shape(grad(-70, -26, 70, 26, '#f2e6c8', '#d9c8a0'),
+                  (-74, -24), (46, -30, 84, -10, 78, 14), (72, 30, 10, 34, -74, 24), (-80, 0), edge=INK, w=2.2)
+            shape('#e0cfaa', (-80, -2), (-104, -8), (-110, 6), (-86, 14), edge=INK, w=1.8)
+            line('#8a7850', 2.0, (-78, -18), (-84, -8, -84, 8, -78, 18))
+            text(14, 12, 'BERAS', 20, '#8a7448')
+    elif kind == 'veg':
+        with at(wx, wy, 1, 0.2):
+            for i in range(5):
+                shape(['#4f8a4a', '#3c7240', '#6aa85a'][i % 3], (-6 + i * 4, 0),
+                      (-24 + i * 12, -34), (-8 + i * 12, -40), (2 + i * 4, -6), edge='#2c5530', w=1.4)
+            line('#d9c070', 3.0, (-2, 2), (10, 8))
+    elif kind == 'water':
+        shape(grad(wx - 10, wy - 18, wx + 10, wy + 20, '#d8f0f4cc', '#9ac8d8cc'),
+              (wx - 9, wy - 16), (wx + 6, wy - 16), (wx + 10, wy + 20), (wx - 13, wy + 20), edge='#4a7080', w=1.8)
+        box(wx - 11, wy - 22, 20, 7, '#e8f4f8', edge='#4a7080', lw=1.4)
+    elif kind == 'money':
+        for i in range(2):
+            with at(wx + i * 4, wy - 6 - i * 3, 1, -0.08 + i * 0.12):
+                round_rect(-24, -11, 48, 22, 3, ['#b8a070', '#d8c890'][i], edge='#6a5a3a', lw=1.6)
+                oval(-13, 0, 5, 5, '#8a7a5a')
+    elif kind == 'bowl':
+        oval(wx, wy, 26, 9, '#8a8070', edge=INK, w=1.8)
+        oval(wx, wy - 2, 20, 6, '#5a5448')
+        oval(wx - 4, wy - 3, 5, 2, '#d8b060')
+
+
+def draw_person(name, t, x, y, s=1.0, facing=1, act='stand', emo='neutral', jaw=0.0, look=0.0,
+                props=(), variant='', turn=0.0, arm_l=None, arm_r=None, phase=None, seed=0.0,
+                girth=None, cast=None, talk=False):
+    cast = cast or CAST.get(name) or EXTRA_CASTS[0]
+    g = girth or cast.get('girth', 1.0)
+    if isinstance(props, str):
+        props = (props,)
+    style = cast.get('style', 'tshirt')
+    off = seed * 1.7 + sum(ord(ch) for ch in name) * 0.07
+    if phase is None:
+        phase = t * 7.2 + off
+    emo = emo or 'neutral'
+    if talk and emo in ('neutral',):
+        emo = 'talk'
+    bob = sin(t * 2.4 + off) * 1.6
+    hip_y = -215.0
+    lean = 0.0
+    if act == 'walk':
+        hip_y += -abs(sin(phase)) * 5 + 3
+    elif act == 'run':
+        hip_y += -abs(sin(phase)) * 12
+        lean = -0.11
+    elif act == 'sit':
+        hip_y = -155 + bob * 0.2
+    elif act == 'crouch':
+        hip_y = -142 + bob * 0.2
+    elif act == 'kneel':
+        hip_y = -116 + bob * 0.2
+    elif act == 'stumble':
+        hip_y = -128
+        lean = -0.55
+    idle = 1.0 if act in ('stand', 'sit', 'work') else 0.0
+    swayx = idle * 1.4 * sin(t * 0.78 + off)
+    # bayangan
+    oval(x, y + 4, 62 * s * g * (1.2 if act == 'sit' else 1.0), 13 * s, '#3a241c38')
+    with at(x + swayx, y + (bob if act in ('stand', 'sit', 'work') else 0), s * facing, sy=s):
+        with at(0, 0, 1, lean * (1 if facing else 1)):
+            # lengan belakang
+            sx = -50 * g
+            shoulder_y = hip_y - 170
+            left_mode = arm_l or {'walk': 'swing', 'run': 'run', 'sit': 'lap', 'crouch': 'shield',
+                                  'kneel': 'down', 'work': 'work', 'stumble': 'shield'}.get(act, 'down')
+            s_l = (sin(phase + pi) if act == 'walk' else (sin(phase + pi) if act == 'run' else 0))
+            lw = draw_arm(cast, -1, sx, shoulder_y, left_mode, s_l, g, phase)
+            # kaki
+            if act == 'sit':
+                for d, lift in ((-1, 0), (1, 0)):
+                    hx = d * 24 * g
+                    kx = 74 + d * 6
+                    ky = hip_y + 14
+                    ax = 70 + d * 8
+                    ay = -10
+                    pant = cast['skirt'] if style == 'kebaya' else (cast.get('shirt2') if style == 'dress' else cast['pants'])
+                    capsule(hx, hip_y, kx, ky, 30 * g, pant, INK)
+                    capsule(kx, ky, ax, ay, 25 * g, (cast['skin'] if style in ('dress', 'kebaya') else pant), INK)
+                    oval(ax + 12, ay + 6, 21, 9, cast['shoes'], edge=INK, w=1.8)
+            elif act in ('crouch', 'kneel'):
+                for d in (-1, 1):
+                    hx = d * 24 * g
+                    kx = 42 + d * 14
+                    ky = -42 if act == 'crouch' else -22
+                    ax = 62 + d * 12
+                    ay = -8
+                    pant = cast['pants'] if style not in ('dress', 'kebaya') else cast['skirt']
+                    capsule(hx, hip_y, kx, ky, 30 * g, pant, INK)
+                    capsule(kx, ky, ax, ay, 24 * g, cast['skin'] if style in ('dress', 'kebaya') else pant, INK)
+                    oval(ax + 10, ay + 5, 20, 8, cast['shoes'], edge=INK, w=1.8)
+            else:
+                stride = 0.0
+                lift = 0.0
+                for d in (-1, 1):
+                    if act == 'walk':
+                        sw = sin(phase + (0 if d > 0 else pi))
+                        stride, lift = sw * 34, max(0.0, cos(phase + (0 if d > 0 else pi))) * 18
+                    elif act == 'run':
+                        sw = sin(phase + (0 if d > 0 else pi))
+                        stride, lift = sw * 54, max(0.0, cos(phase + (0 if d > 0 else pi))) * 40
+                    elif act == 'stumble':
+                        stride, lift = d * 12, 30 if d > 0 else 0
+                    hx = d * 23 * g
+                    ax = hx + stride
+                    ay = -10 - lift
+                    kx = (hx + ax) / 2 + (14 if act in ('walk', 'run') else 2) + (stride * 0.22)
+                    ky = (hip_y + ay) / 2 - (10 if act == 'walk' else (20 if act == 'run' else 0))
+                    pant = cast['pants'] if style not in ('dress', 'kebaya') else cast['skin']
+                    if style in ('dress', 'kebaya'):
+                        capsule(hx, hip_y, kx, ky, 28 * g, '#e6c8a8', INK)
+                        capsule(kx, ky, ax, ay, 22 * g, cast['skin'], INK)
+                    else:
+                        capsule(hx, hip_y, kx, ky, 35 * g, pant, INK)
+                        capsule(kx, ky, ax, ay, 28 * g, pant, INK)
+                    leg_col = '#5a3a2a' if style not in ('dress', 'kebaya') else '#d9b48f'
+                    line(leg_col, 2.0, (kx - 6, ky + 8), (kx + 4, ky + 16))
+                    oval(ax + 11, ay + 5, 23 * g, 10, cast['shoes'], edge=INK, w=2.0)
+                    line('#00000030', 2.4, (ax - 8, ay + 9), (ax + 26, ay + 9))
+            # tubuh
+            with at(0, hip_y, 1):
+                draw_torso(cast, name, g, variant)
+            # kepala
+            head_tilt = keys(t, (0, 0.015 * sin(t * 1.1 + off))) + (-0.05 if act in ('run',) else 0)
+            head_tilt += idle * 0.028 * sin(t * 0.58 + off * 1.3)
+            turn_eff = turn + idle * 0.06 * sin(t * 0.41 + off * 0.9)
+            look_eff = look + idle * 0.06 * sin(t * 0.52 + off * 1.2)
+            jaw_eff = jaw
+            if act == 'run' and jaw_eff < 0.12:
+                # napas terengah saat berlari
+                jaw_eff = 0.15 + 0.07 * sin(phase * 1.7)
+            with at(turn_eff * 6, hip_y - 246 + (-3 if act == 'run' else 0), 1, head_tilt):
+                draw_head(cast, t, name, jaw=jaw_eff, emo=emo, look=look_eff, turn=turn_eff, variant=variant)
+            if act == 'run' or emo in ('panic', 'tired', 'hurt'):
+                for k in range(2):
+                    dx_s = 36 + k * 16
+                    dy_s = -512 + k * 26 + ((t * 90 + k * 30) % 48)
+                    oval(dx_s, dy_s, 4.0, 6.2, '#cfeaf4d8', edge='#7fb8c8', w=1.2)
+            # lengan depan
+            right_mode = arm_r or {'walk': 'swing', 'run': 'run', 'sit': 'lap', 'crouch': 'shield',
+                                   'kneel': 'down', 'work': 'work', 'stumble': 'shield'}.get(act, 'down')
+            s_r = sin(phase) if act in ('walk', 'run') else 0
+            rw = draw_arm(cast, 1, 50 * g, shoulder_y, right_mode, s_r, g, phase)
+            # properti
+            for kind in props:
+                if kind == 'sack':
+                    anchor = (rw[0] + 52, rw[1] + 6)
+                    draw_prop(None, 'sack', anchor, cast, t)
+                elif kind == 'bag':
+                    draw_prop(None, 'bag', rw, cast, t)
+                elif kind == 'basket':
+                    draw_prop(None, 'basket', rw, cast, t)
+                elif kind == 'wallet':
+                    draw_prop(None, 'wallet', rw, cast, t)
+                elif kind == 'radio':
+                    draw_prop(None, 'radio', rw, cast, t)
+                elif kind == 'veg':
+                    draw_prop(None, 'veg', rw, cast, t)
+                elif kind == 'water':
+                    draw_prop(None, 'water', rw, cast, t)
+                elif kind == 'money':
+                    draw_prop(None, 'money', rw, cast, t)
+                elif kind == 'bowl':
+                    draw_prop(None, 'bowl', (rw[0] + 28, -8), cast, t)
+            if 'basket' in props and arm_l == 'hold':
+                draw_prop(None, 'basket', (lw[0] - 30, lw[1] - 4), cast, t)
+            if 'money' in props and arm_l == 'give':
+                draw_prop(None, 'money', (lw[0] - 10, lw[1] - 6), cast, t)
+
+
+# ------------------------------------------------------------ latar -------
+def morning_sky(t):
+    box(-260, -220, 2440, 1020, grad(0, -160, 0, 760, '#f2a866', '#ffd39a', '#fff1d6'))
+    oval(1480, 190, 420, 420, glow(1480, 190, 420, '#fff2c088', '#ffcf7a33', '#ffcf7a00'))
+    oval(1480, 190, 74, 74, '#fff4cf')
+    for i in range(4):
+        cx = (i * 520 + t * (7 + i * 2)) % 2400 - 240
+        cy = 120 + i * 52
+        for k in range(3):
+            oval(cx + k * 76, cy + (k % 2) * 14, 82 - k * 8, 26, '#fff8e8aa')
+
+
+def houses_row(t, base_y=700, seed=3, scale=1.0):
+    rng = random.Random(seed)
+    x = -180
+    while x < 2140:
+        w = rng.randint(180, 290) * scale
+        h = rng.randint(100, 170) * scale
+        wall = rng.choice(['#d9b98a', '#c9a878', '#e0c49a', '#b99a78'])
+        roof = rng.choice(['#a8523a', '#8a4636', '#b5613f', '#7a4a40'])
+        box(x, base_y - h, w, h, grad(0, base_y - h, 0, base_y, wall, '#9a7a58'))
+        shape(roof, (x - 16, base_y - h), (x + w * 0.5, base_y - h - 62 * scale), (x + w + 16, base_y - h),
+              edge='#5e2f24', w=2)
+        for k in range(2):
+            box(x + w * (0.18 + k * 0.46), base_y - h + 28 * scale, w * 0.2, 30 * scale, '#6a5440')
+        x += w + rng.randint(12, 46)
+    for i in range(12):
+        tx = 40 + i * 168 + (i % 3) * 24
+        oval(tx, 590 - (i % 4) * 14, 62, 54, ['#4d7a56', '#3f6a4e', '#5e8a5e'][i % 3])
+        box(tx - 7, 590 - (i % 4) * 10, 14, 110, '#5a4030')
+
+
+def produce_pile(x, y, kind, seed=1, w=150):
+    rng = random.Random(seed)
+    if kind == 'veg':
+        for i in range(int(w / 14)):
+            px = x - w * 0.42 + i * 14 + rng.uniform(-3, 3)
+            shape(['#4f8a4a', '#3f7a44', '#6aa85a', '#548f50'][i % 4],
+                  (px - 12, y), (px - 4, y - 34 - rng.uniform(0, 16)), (px + 10, y - 12), edge='#2c5530', w=1.4)
+            line('#7ab86a', 1.8, (px, y - 2), (px + 2, y - 28))
+    elif kind == 'chili':
+        for i in range(int(w / 8)):
+            px = x - w * 0.45 + i * 8 + rng.uniform(-2, 2)
+            py = y - rng.uniform(4, 26)
+            oval(px, py, 7, 4, ['#c93a2a', '#e04a34', '#a82a20'][i % 3], edge='#7a1c16', w=1.0)
+    elif kind == 'fruit':
+        for row in range(4):
+            count = int(w / 26) - row
+            for i in range(max(0, count)):
+                px = x - (count - 1) * 13 + i * 26
+                py = y - 12 - row * 20
+                oval(px, py, 15, 14, grad(px - 6, py - 8, px + 8, py + 8, '#ffc04a', '#f08a2a'), edge='#a85a1a', w=1.8)
+                oval(px - 4, py - 5, 3.4, 3.0, '#fff2c0')
+                line('#5a7a3a', 2.2, (px, py - 13), (px + 3, py - 19))
+    elif kind == 'fish':
+        box(x - w / 2, y - 22, w, 26, '#d8e8ee', edge='#9ab0b8', lw=1.6)
+        for i in range(int(w / 30)):
+            px = x - w * 0.42 + i * 30
+            with at(px, y - 28, 1, -0.1 + (i % 3) * 0.1):
+                shape(grad(-16, -10, 16, 10, '#b8c8d0', '#6f8998'),
+                      (-18, 0), (-4, -10, 12, -8, 22, 0), (12, 8, -4, 10, -18, 0), edge='#4a606c', w=1.5)
+                shape('#5f7a88', (18, 0), (28, -8), (28, 8), edge='#4a606c', w=1.2)
+                oval(-8, -2, 2.2, 2.2, '#1f2a30')
+    elif kind == 'spice':
+        for i, col in enumerate(['#b83a28', '#8a5a34', '#d9a03a', '#e8dcc0']):
+            sx = x - w / 2 + 14 + i * (w / 4)
+            shape(grad(0, y - 40, 0, y, col, '#ffffff30'), (sx, y - 38), (sx + w / 4 - 8, y - 38),
+                  (sx + w / 4 - 4, y), (sx + 4, y), edge='#5a4028', w=1.6)
+            oval(sx + w / 8 - 2, y - 38, w / 8 - 2, 8, col, edge='#5a4028', w=1.4)
+            for k in range(8):
+                oval(sx + rng.uniform(8, w / 4 - 10), y - 38 - rng.uniform(0, 8), 3, 2.4,
+                     ['#7a1c16', '#5a3a1c', '#a85a1c', '#fff8e8'][i])
+    elif kind == 'sacks':
+        for i in range(2):
+            sx = x - w / 2 + 12 + i * (w / 2)
+            shape(grad(0, y - 70, 0, y, '#efe2c4', '#cdbb96'), (sx, y - 76),
+                  (sx + w / 2 - 24, y - 78), (sx + w / 2 - 14, y), (sx + 8, y), edge='#7a6a4a', w=1.8)
+            line('#8a7a56', 2.0, (sx + 12, y - 66), (sx + 22, y - 60, sx + 30, y - 62, sx + w / 2 - 36, y - 66))
+    elif kind == 'greens':
+        for i in range(5):
+            gx = x - w * 0.36 + i * (w * 0.18)
+            shape('#f0e6cc', (gx - 12, y), (gx - 10, y - 34), (gx + 10, y - 34), (gx + 12, y), edge='#b8a880', w=1.4)
+            for k in range(4):
+                shape(['#3f7a44', '#4f8a4a', '#6aa85a'][k % 3], (gx - 8 + k * 5, y - 34),
+                      (gx - 18 + k * 10, y - 68), (gx - 6 + k * 10, y - 72), edge='#2c5530', w=1.3)
+
+
+def stall_table(x, base_y, w, kind='veg', awning='#c94f3a', canopy=True, cloth='#8a5a3a'):
+    top = base_y - 170
+    if canopy:
+        for px in (x - w / 2 + 8, x + w / 2 - 8):
+            box(px - 7, base_y - 600, 14, 450, grad(px - 7, 0, px + 7, 0, '#6a4a34', '#44301f'))
+        with at(x, base_y - 560, 1, -0.025):
+            shape(awning, (-w / 2 - 40, 0), (0, -54), (w / 2 + 40, 0), (w / 2 + 24, 26), (-w / 2 - 24, 26), edge='#5a2a20', w=2.2)
+            for i in range(7):
+                sx = -w / 2 - 30 + i * (w + 60) / 7
+                line('#ffffff28', 3, (sx, 4), (sx + (w + 60) / 7 * 0.5, 20))
+            for i in range(9):
+                sx = -w / 2 - 24 + i * (w + 48) / 8
+                oval(sx, 28, (w + 48) / 16, 14, awning, edge='#5a2a20', w=1.6)
+    box(x - w / 2, top + 14, w, base_y - top - 54, grad(0, top, 0, base_y, cloth, '#54341f'))
+    for i in range(6):
+        lx = x - w / 2 + 12 + i * (w - 24) / 5
+        box(lx - 4, top + 14, 8, base_y - top - 54, '#442a18')
+    box(x - w / 2 - 8, top, w + 16, 18, grad(0, top, 0, top + 18, '#c9a470', '#8a6840'), edge=INK, lw=2.0)
+    for i in range(4):
+        if kind in ('vegetable', 'veg', 'greens'):
+            produce_pile(x - w * 0.36 + i * w * 0.24, top, 'veg' if i % 2 == 0 else 'greens', seed=i + int(x), w=w * 0.2)
+        elif kind == 'fruit':
+            produce_pile(x - w * 0.3 + i * w * 0.2, top - 6, 'fruit', seed=i + int(x), w=w * 0.18)
+        elif kind == 'fish':
+            produce_pile(x, top - 2, 'fish', w=w * 0.72)
+        elif kind == 'spice':
+            produce_pile(x - w * 0.32 + i * w * 0.2, top, ['spice', 'chili', 'spice', 'sacks'][i], seed=i, w=w * 0.2)
+        else:
+            produce_pile(x - w * 0.3 + i * w * 0.2, top, 'veg', seed=i, w=w * 0.18)
+    # lampu gantung
+    line('#2a2028', 3, (x, base_y - 500), (x, base_y - 452))
+    shape(grad(x - 24, base_y - 452, x + 24, base_y - 420, '#e8b04a', '#8a5a28'),
+          (x - 26, base_y - 452), (x + 26, base_y - 452), (x + 14, base_y - 420), (x - 14, base_y - 420), edge=INK, w=1.8)
+    oval(x, base_y - 420, 14, 6, '#fff2b8')
+
+
+def bg_crowd(t, seed=1, y=780, scale=0.52, count=7, x0=60, x1=1860, walk=True):
+    rng = random.Random(seed)
+    for i in range(count):
+        cast = EXTRA_CASTS[(i + seed) % len(EXTRA_CASTS)]
+        speed = rng.uniform(18, 46) * (1 if i % 2 == 0 else -1)
+        start = x0 + ((i * 276 + rng.uniform(0, 120) + seed * 53) % (x1 - x0))
+        px = ((start + t * speed) % (x1 - x0 + 220)) + x0 - 110
+        facing = 1 if speed > 0 else -1
+        draw_person('extra', t, px, y + (i % 3) * 14, s=scale * rng.uniform(0.92, 1.08), facing=facing,
+                    act='walk' if walk else 'stand', cast=cast, phase=t * 6.4 + i * 1.3, seed=i + seed)
+
+
+def draw_chicken(x, y, t, seed=0, s=1.0, facing=1):
+    peck = max(0.0, sin(t * 2.2 + seed)) ** 3
+    with at(x, y, s * facing, sy=s):
+        shape('#f2ede2', (-18, -22), (0, -34, 16, -28, 22, -22), (10, 2, -10, 4, -18, -10), edge='#8a8070', w=1.6)
+        shape('#b8784a', (-16, -26), (-24, -38), (-10, -32), edge='#6a4a2a', w=1.2)
+        with at(16, -30 + peck * 16, 1, 0.4 + peck * 0.5):
+            oval(0, 0, 9, 8, '#f7f2e8', edge='#8a8070', w=1.4)
+            shape('#e0a03a', (7, -2), (15, 0), (7, 3), edge='#8a6020', w=1.0)
+            oval(3, -3, 1.7, 1.7, '#2a2420')
+            shape('#c93a2a', (1, -8), (4, -14, 7, -8, 1, -8))
+        line('#b8784a', 2.4, (-6, -6), (-8, 2), (-14, 4))
+        line('#b8784a', 2.4, (6, -6), (8, 2), (2, 4))
+
+
+def draw_motorbike(x, y, s=1.0, facing=1, rider=True, col='#b83a2e'):
+    with at(x, y, s * facing, sy=s):
+        for wx in (-52, 56):
+            oval(wx, -22, 24, 24, '#2a2a30', edge='#14141a', w=3)
+            oval(wx, -22, 11, 11, '#8a8a90')
+        shape(grad(-50, -70, 60, -20, col, '#7a241c'), (-56, -26), (-32, -66), (16, -74), (48, -58), (66, -34),
+              (40, -26), (10, -34), (-20, -30), edge=INK, w=2.2)
+        shape('#2a242c', (-28, -78), (22, -86), (34, -78), (-18, -70), edge=INK, w=1.8)
+        line('#3a3a42', 5, (42, -62), (56, -96))
+        line('#3a3a42', 4, (56, -96), (40, -104))
+        oval(60, -92, 6, 5, '#e8d48a', edge=INK, w=1.2)
+        if rider:
+            draw_person('extra', 0, -4, -108, s=0.4, facing=1, act='sit', cast=EXTRA_CASTS[0], arm_r='point')
+
+
+def draw_becak(x, y, s=1.0, facing=1):
+    with at(x, y, s * facing, sy=s):
+        # roda & gerobak penumpang
+        for wx in (-120, 60, 150):
+            oval(wx, -26, 26, 26, '#2a2a30', edge='#14141a', w=3)
+            oval(wx, -26, 12, 12, '#8a8a90')
+        shape(grad(-110, -110, 60, -20, '#3f6f9a', '#27465f'), (-120, -80), (-96, -112), (20, -112), (54, -80), (54, -34), (-120, -34), edge=INK, w=2.2)
+        shape('#e8e0c8', (-104, -100), (0, -100), (10, -66), (-112, -66), edge=INK, w=1.8)
+        shape('#c94f3a', (-126, -118), (28, -126), (66, -112), (24, -102), (-120, -100), edge=INK, w=2.0)
+        # pengendara di belakang
+        with at(118, -48, 1):
+            draw_person('extra', 0, 0, 0, s=0.44, facing=-1, act='sit', cast=EXTRA_CASTS[1], arm_r='point')
+        line('#3a3038', 6, (66, -40), (138, -84))
+        oval(150, -30, 14, 14, '#3a3a42', edge=INK, w=2)
+
+
+def draw_cart(x, y, s=1.0, facing=1, goods=True):
+    with at(x, y, s * facing, sy=s):
+        oval(-70, -50, 36, 36, '#3a3a42', edge=INK, w=3)
+        oval(-70, -50, 18, 18, '#8a8a90')
+        shape(grad(-140, -130, 120, 0, '#a87848', '#6a4528'), (-150, -120), (110, -120), (120, -60), (-130, -60), edge=INK, w=2.4)
+        for i in range(4):
+            line('#5a3a20', 2.2, (-140 + i * 66, -116), (-132 + i * 66, -64))
+        if goods:
+            produce_pile(-100, -120, 'veg', 2, 70)
+            produce_pile(-14, -120, 'fruit', 3, 70)
+            produce_pile(66, -120, 'veg', 5, 60)
+        line('#3a3038', 6, (108, -100), (160, -170))
+        line('#3a3038', 6, (108, -70), (164, -80))
+        with at(150, 0, 1):
+            draw_person('pedagang', 0, 0, 0, s=0.92, facing=1, act='walk', arm_r='push')
+
+
+def set_gate(t, crowd=True, warung=True):
+    morning_sky(t)
+    houses_row(t, 720, 5)
+    # tanah lapang pasar
+    box(-260, 700, 2440, 620, grad(0, 700, 0, 1080, '#d9b488', '#b88e62', '#8f6a48'))
+    for i in range(9):
+        line('#a17c58', 2.2, (960 + (i - 4) * 90, 700), (960 + (i - 4) * 330, 1100))
+    for y in (760, 830, 930, 1040):
+        line('#a17c5888', 2.0, (-200, y), (2120, y))
+    # gapura pasar
+    for px in (840, 1330):
+        box(px - 22, 300, 44, 470, grad(px - 22, 0, px + 22, 0, '#b5452f', '#7a2c1e'))
+        box(px - 34, 290, 68, 22, '#8a3324', edge=INK, lw=2)
+        box(px - 28, 750, 56, 26, '#7a6a5a', edge=INK, lw=2)
+    shape(grad(0, 240, 0, 340, '#c94f3a', '#8e3324'), (790, 280), (960, 220), (1380, 270), (1390, 350),
+          (960, 300), (780, 360), edge=INK, w=2.6)
+    shape('#f7e9c8', (900, 268), (1240, 276), (1236, 328), (900, 322), edge='#6a3a24', w=2.2)
+    text(1070, 312, 'PASAR TRADISIONAL', 38, '#7a2c1e')
+    for i in range(7):
+        oval(810 + i * 88, 376 + sin(i) * 8, 12, 16, ['#e0b04a', '#c94f3a', '#4f8a5a'][i % 3])
+    # warung makan kiri
+    if warung:
+        stall_table(330, 900, 430, 'greens', awning='#4f7a8a', cloth='#7a5a3a')
+        for sx in (250, 330, 410):
+            for k in range(3):
+                oval(sx + sin(t * 1.3 + k + sx) * 12, 610 - ((t * 26 + k * 26 + sx) % 90), 16 + k * 3, 12 + k * 3, '#fff8e844')
+    # lapak kanan
+    stall_table(1650, 900, 380, 'fruit', awning='#c98a3a', cloth='#6a4a3a')
+    # becak & motor parkir
+    draw_becak(1560, 990, 0.95, facing=-1)
+    draw_motorbike(1280, 990, 0.95, facing=-1, rider=False, col='#3f6f9a')
+    draw_motorbike(1410, 1000, 0.9, facing=-1, rider=False, col='#b83a2e')
+    if crowd:
+        bg_crowd(t, 2, y=780, scale=0.54, count=8)
+    draw_chicken(1130, 1010, t, 1, 1.15, facing=-1)
+    draw_chicken(1040, 1020, t, 2.4, 1.0, facing=1)
+    draw_chicken(1750, 1025, t, 3.1, 1.05, facing=-1)
+    for i in range(10):
+        px = (i * 233 + 20 * sin(t * 0.4 + i)) % 2020 - 40
+        py = (i * 127 - 12 * t) % 700
+        oval(px, py, 2.2, 2.2, '#fff4c866')
+
+
+def corridor_wall(left_cols=('#c94f3a', '#3f6f9a', '#c98a3a'), stalls=('veg', 'fruit', 'veg')):
+    # atap terpal dan dinding lorong
+    shape('#c94f3a', (-220, -80), (720, 60), (640, 218), (-220, 260), edge='#5a2a20', w=2.6)
+    shape('#3f6f9a', (2140, -80), (1200, 60), (1280, 218), (2140, 260), edge='#1e364e', w=2.6)
+    shape('#c98a3a', (-220, 250), (640, 218), (700, 250), (-220, 300))
+    shape('#c98a3a', (2140, 250), (1280, 218), (1220, 250), (2140, 300))
+    for i in range(8):
+        line('#5a2a2066', 2.2, (-200 + i * 110, 20 + i * 2), (-200 + i * 110, 250))
+        line('#1e364e66', 2.2, (2120 - i * 110, 20 + i * 2), (2120 - i * 110, 250))
+    # langit & kejauhan di tengah
+    box(560, 180, 800, 520, grad(0, 180, 0, 660, '#ffe6b8', '#f2c690'))
+    for i in range(5):
+        box(640 + i * 150, 420, 120, 200, ['#c9a878', '#b99a78', '#d9b98a'][i % 3])
+        shape(['#8a4636', '#a8523a'][i % 2], (630 + i * 150, 420), (700 + i * 150, 386), (770 + i * 150, 420))
+
+
+def set_corridor(t, crowd=True, left_kind='veg', right_kind='fruit', extras=7):
+    # dasar langit pagi + atap rumah kampung agar tidak ada bidang kosong
+    box(-320, -320, 2600, 1720, grad(0, -240, 0, 720, '#f2a866', '#ffd39a', '#fff1d6'))
+    oval(1480, 190, 420, 420, glow(1480, 190, 420, '#fff2c088', '#ffcf7a33', '#ffcf7a00'))
+    houses_row(t, 640, 6, 0.92)
+    corridor_wall()
+    # lantai lorong
+    shape(grad(0, 640, 0, 1080, '#d9b488', '#c09a6e', '#96704c'), (-220, 650), (2140, 650), (2180, 1120), (-260, 1120))
+    for i in range(11):
+        line('#a17c5888', 2.2, (960 + (i - 5) * 95, 650), (960 + (i - 5) * 380, 1110))
+    for y in (700, 756, 826, 918, 1040):
+        line('#a17c5877', 2.0, (-220, y), (2140, y))
+    # lapak depan kiri-kanan (bingkai lorong)
+    for sx, kind, aw in ((-30, left_kind, '#4f8a5a'), (1950, right_kind, '#c94f3a')):
+        with at(sx, 1004, 1.06):
+            box(-170, -170, 340, 170, grad(0, -170, 0, 0, '#8a5a3a', '#5e3c24'), edge=INK, lw=2.2)
+            box(-186, -184, 372, 20, grad(0, -184, 0, -164, '#c9a470', '#8a6840'), edge=INK, lw=2.0)
+            produce_pile(-90, -184, 'veg' if kind == 'veg' else 'fruit', 6, 150)
+            produce_pile(80, -184, 'veg' if kind == 'veg' else 'fruit', 8, 150)
+            shape(aw, (-200, -470), (0, -530), (200, -470), (188, -440), (-188, -440), edge='#5a2a20', w=2.4)
+            for px in (-186, 186):
+                box(px - 8, -460, 16, 300, '#5e4028')
+    # lapak kiri kanan berjajar (perspektif)
+    for depth, (sc, yy, xx_l, xx_r) in enumerate(((0.62, 766, 250, 1670), (0.86, 850, 150, 1770))):
+        kind_l = left_kind if depth == 0 else ('veg' if left_kind == 'veg' else right_kind)
+        kind_r = right_kind if depth == 0 else ('fruit' if right_kind == 'fruit' else left_kind)
+        with at(xx_l, yy - 150 * sc, sc):
+            box(-170, -20, 340, 170, grad(0, 0, 0, 160, '#8a5a3a', '#5e3c24'), edge=INK, lw=2)
+            box(-186, -34, 372, 22, grad(0, -34, 0, -12, '#c9a470', '#8a6840'), edge=INK, lw=2)
+            produce_pile(-90, -34, 'veg' if kind_l == 'veg' else 'fruit', 1 + depth, 150)
+            produce_pile(80, -34, 'veg' if kind_l == 'veg' else 'fruit', 2 + depth, 150)
+            shape('#c94f3a' if depth == 0 else '#3f6f9a', (-210, -330), (0, -390), (210, -330), (196, -300), (-196, -300), edge='#5a2a20', w=2.4)
+            for px in (-186, 186):
+                box(px - 7, -320, 14, 300, '#5e4028')
+        with at(xx_r, yy - 150 * sc, sc):
+            box(-170, -20, 340, 170, grad(0, 0, 0, 160, '#8a5a3a', '#5e3c24'), edge=INK, lw=2)
+            box(-186, -34, 372, 22, grad(0, -34, 0, -12, '#c9a470', '#8a6840'), edge=INK, lw=2)
+            produce_pile(-90, -34, 'veg' if kind_r == 'veg' else 'fruit', 4 + depth, 150)
+            produce_pile(80, -34, 'veg' if kind_r == 'veg' else 'fruit', 5 + depth, 150)
+            shape('#c98a3a' if depth == 0 else '#4f8a5a', (-210, -330), (0, -390), (210, -330), (196, -300), (-196, -300), edge='#5a2a20', w=2.4)
+            for px in (-186, 186):
+                box(px - 7, -320, 14, 300, '#5e4028')
+    # tali lampu
+    line('#3a2c2c', 3.5, (-40, 150), (520, 236, 1400, 236, 1960, 150))
+    for i in range(9):
+        lx = 140 + i * 205 + 4.0 * sin(t * 1.45 + i * 0.9)
+        ly = 210 + 26 * (1 - abs((lx - 960) / 960))
+        line('#3a2c2c', 2.4, (lx - 2 * sin(t * 1.45 + i * 0.9), ly), (lx, ly + 26))
+        oval(lx, ly + 34, 13, 17, glow(lx, ly + 34, 46, '#fff2c0cc', '#ffcf7a00'))
+        oval(lx, ly + 34, 7, 10, '#fff6cc')
+    # debu & cahaya kecil yang melayang
+    for i in range(9):
+        px = (i * 237 + 22 * sin(t * 0.5 + i)) % 2020 - 40
+        py = 240 + ((i * 113 + 16 * t) % 560)
+        oval(px, py, 2.2, 2.2, '#fff4c855')
+    if crowd:
+        bg_crowd(t, 7, y=790, scale=0.5, count=extras + 2, x0=120, x1=1800)
+
+
+def set_spice(t, crowd=True):
+    morning_sky(t)
+    houses_row(t, 720, 8)
+    box(-260, 700, 2440, 620, grad(0, 700, 0, 1080, '#d9b488', '#b88e62'))
+    for i in range(8):
+        line('#a17c5888', 2.0, (960 + (i - 4) * 110, 700), (960 + (i - 4) * 350, 1100))
+    # lapak bumbu Bu Marni (kiri-tengah) & lapak lain di latar
+    with at(260, 760, 0.65):
+        stall_table(0, 160, 360, 'veg', awning='#4f8a5a', canopy=False)
+    with at(1700, 760, 0.65):
+        stall_table(0, 160, 360, 'fruit', awning='#c98a3a', canopy=False)
+    stall_table(1050, 900, 640, 'spice', awning='#b5452f', cloth='#6a4630')
+    # gantungan bawang
+    line('#4a3020', 4, (770, 300), (1330, 300))
+    for i in range(9):
+        gx = 800 + i * 62
+        with at(gx, 306 + (i % 2) * 8, 1, 0.06 * sin(t * 1.6 + i)):
+            line('#e0d4b0', 3, (0, 0), (0, 26))
+            for k in range(4):
+                oval(0, 38 + k * 20, 15, 13, ['#f0e6cc', '#e8dcc0', '#f5ecd8'][k % 3], edge='#a89878', w=1.4)
+                line('#b8a880', 1.4, (0, 24 + k * 20), (0, 32 + k * 20))
+    if crowd:
+        bg_crowd(t, 12, y=790, scale=0.52, count=7, x0=100, x1=1820)
+
+
+def set_post(t, door=True, window=True):
+    # dinding & lantai ruang pos keamanan
+    box(-260, -220, 2440, 1000, grad(0, -100, 0, 760, '#e0cfae', '#c9b48e', '#b39a72'))
+    for i in range(14):
+        line('#b39e7880', 2.0, (-100 + i * 160, 0), (-100 + i * 160, 700))
+    box(-260, 690, 2440, 520, grad(0, 690, 0, 1080, '#9a744c', '#6e4f32', '#523722'))
+    for i in range(9):
+        line('#6e4f3288', 2.0, (-200, 720 + i * 42), (2120, 720 + i * 42))
+    line('#4a3222', 4, (-260, 690), (2180, 690))
+    if window:
+        # jendela dengan pemandangan pasar
+        box(150, 190, 420, 300, '#6a5438')
+        box(166, 206, 388, 268, grad(0, 206, 0, 474, '#ffe2b0', '#e8a86a'))
+        box(166, 410, 388, 64, '#c9a070')
+        for px in (176, 330, 470):
+            box(px, 344, 70, 70, '#4f7a8a')
+            shape('#c94f3a', (px - 14, 344), (px + 35, 314), (px + 84, 344))
+        for k in range(3):
+            bx = 190 + ((t * 26 + k * 120) % 340)
+            draw_person('extra', t, bx, 452 + (k % 2) * 8, s=0.28, facing=1 if k % 2 else -1,
+                        act='walk', cast=EXTRA_CASTS[(k + 1) % 4], phase=t * 6 + k)
+        box(350, 206, 12, 268, '#6a5438')
+        box(166, 330, 388, 10, '#6a5438')
+        box(140, 480, 440, 22, '#8a6a44', edge=INK, lw=2)
+    # papan pengumuman
+    box(680, 170, 330, 230, '#8a6a44', edge=INK, lw=2.2)
+    box(696, 186, 298, 198, '#d9c8a0')
+    for i in range(4):
+        box(712 + (i % 2) * 146, 204 + (i // 2) * 86, 132, 72, ['#f2ead4', '#e8dcc0'][i % 2], edge='#a89878', lw=1.4)
+        for k in range(3):
+            line('#8a7a5a', 2.2, (722 + (i % 2) * 146, 222 + (i // 2) * 86 + k * 15),
+                 (820 + (i % 2) * 146, 222 + (i // 2) * 86 + k * 15))
+    # jam dinding
+    oval(1180, 220, 56, 56, '#f2ead4', edge='#5a4028', w=5)
+    for k in range(12):
+        a = k * tau / 12
+        line('#4a3a28', 2.4, (1180 + sin(a) * 42, 220 - cos(a) * 42), (1180 + sin(a) * 48, 220 - cos(a) * 48))
+    line('#2a2420', 4, (1180, 220), (1180 + sin(t * 0.52) * 24, 220 - cos(t * 0.52) * 24))
+    line('#2a2420', 5, (1180, 220), (1180 + sin(t / 60) * 36, 220 - cos(t / 60) * 36))
+    oval(1180, 220, 6, 6, '#a83a2a')
+    # rak & radio
+    box(1440, 260, 360, 420, grad(1440, 0, 1800, 0, '#8a5a3a', '#6a4228'), edge=INK, lw=2.2)
+    for k in range(3):
+        box(1456, 286 + k * 124, 328, 16, '#a87850')
+        for j in range(4):
+            box(1468 + j * 78, 302 + k * 124 - 70, 58, 70, ['#c9b48e', '#3f6f9a', '#c94f3a', '#d9c8a0'][(j + k) % 4], edge='#5a4028', lw=1.4)
+    box(1490, 420, 110, 56, '#3a3a42', edge=INK, lw=2)
+    oval(1528, 448, 16, 16, '#8a8a90', edge='#1c1c22', w=1.6)
+    oval(1576, 448, 8, 8, '#e0b84a')
+    # meja & kursi
+    box(1030, 610, 400, 34, grad(0, 610, 0, 644, '#b9885a', '#8a5e38'), edge=INK, lw=2.4)
+    box(1056, 644, 28, 200, '#7a5232', edge=INK, lw=2)
+    box(1376, 644, 28, 200, '#7a5232', edge=INK, lw=2)
+    box(1180, 590, 120, 22, '#3a3038', edge=INK, lw=1.8)  # radio di meja
+    line('#2a2420', 5, (1264, 592), (1290, 540))
+    box(1120, 570, 96, 40, '#f2ead4', edge='#8a7a5a', lw=1.6)  # buku laporan
+    for k in range(2):
+        line('#8a7a5a', 2, (1130, 580 + k * 12), (1206, 580 + k * 12))
+    if door:
+        box(1760, 180, 190, 600, grad(1760, 0, 1950, 0, '#7a5232', '#5a3a22'), edge='#3e2816', lw=3)
+        box(1790, 300, 130, 160, '#e8d8b8', edge='#5a3a22', lw=2)
+        oval(1780, 520, 8, 8, '#e0b84a', edge='#7a6024', w=1.6)
+        # cahaya pintu
+        shape('#fff2c022', (1950, 200), (2140, 160), (2140, 800), (1950, 780))
+    # lampu bawah
+    line('#2a2420', 4, (960, -120), (960, 70))
+    shape(grad(900, 70, 1020, 130, '#e8c46a', '#b88a38'), (900, 80), (1020, 80), (990, 130), (930, 130), edge=INK, w=2)
+    oval(960, 132, 28, 10, '#fff4c0')
+    oval(960, 130, 260, 200, glow(960, 130, 260, '#fff2c033', '#fff2c000'))
+
+
+def draw_chair(x, y, s=1.0, facing=1, col='#7a5232'):
+    with at(x, y, s * facing, sy=s):
+        box(-34, -150, 68, 14, col, edge=INK, lw=2)
+        box(-30, -136, 10, 136, '#5e3e24', edge=INK, lw=1.8)
+        box(20, -136, 10, 136, '#5e3e24', edge=INK, lw=1.8)
+        box(-34, -270, 12, 128, col, edge=INK, lw=2)
+        box(-34, -270, 80, 12, col, edge=INK, lw=2)
+        box(36, -270, 10, 128, col, edge=INK, lw=1.8)
+
+
+def draw_bench(x, y, s=1.0):
+    with at(x, y, s, sy=s):
+        box(-150, -96, 300, 20, grad(0, -96, 0, -76, '#b9885a', '#8a5e38'), edge=INK, lw=2.2)
+        box(-150, -230, 300, 18, '#a87848', edge=INK, lw=2.0)
+        for px in (-132, 118):
+            box(px, -230, 14, 120, '#8a5e38', edge=INK, lw=1.8)
+            box(px, -78, 16, 80, '#6e4a2c', edge=INK, lw=1.8)
+        for k in range(4):
+            line('#6e4a2c', 2, (-108 + k * 70, -212), (-108 + k * 70, -106))
+
+
+def set_exterior_post(t, car=True, car_x=0.0, crowd=True, drive_away=0.0):
+    morning_sky(t)
+    houses_row(t, 720, 9)
+    box(-260, 700, 2440, 620, grad(0, 700, 0, 1080, '#d9b488', '#b88e62'))
+    # bangunan pos keamanan
+    box(760, 340, 700, 410, grad(0, 340, 0, 750, '#e6d6b4', '#bfa77e'), edge=INK, lw=2.6)
+    shape('#8a4636', (730, 340), (1110, 270), (1490, 340), (1490, 372), (730, 372), edge=INK, w=2.4)
+    shape('#f2e6c8', (880, 380), (1340, 380), (1340, 440), (880, 440), edge='#6a4a2a', w=2.0)
+    text(1110, 424, 'POS KEAMANAN PASAR', 30, '#5a3a22')
+    box(820, 500, 170, 180, grad(0, 500, 0, 680, '#6f9aa8', '#3e6878'), edge='#4a3a28', lw=2.4)
+    box(1280, 470, 130, 280, grad(1280, 0, 1410, 0, '#7a5232', '#5a3a22'), edge='#3e2816', lw=2.6)
+    oval(1298, 620, 7, 7, '#e0b84a')
+    box(850, 720, 520, 22, '#b8a078')
+    # lapak di kiri-kanan
+    stall_table(280, 900, 390, 'veg', awning='#c94f3a')
+    stall_table(1720, 900, 380, 'fruit', awning='#4f8a5a')
+    # mobil polisi
+    if car:
+        cx = 560 - drive_away * 1500 + car_x
+        with at(cx, 900, 1.05, sy=1.05):
+            oval(0, 6, 250, 22, '#3a241c44')
+            shape(grad(-200, -110, 200, 0, '#f5f2ea', '#cfcabf'), (-210, -48), (-196, -100), (-100, -112),
+                  (-58, -162), (66, -162), (118, -114), (196, -100), (212, -48), (206, -18), (-206, -18), edge=INK, w=2.6)
+            shape(grad(-150, -150, 110, -110, '#bfe0ec', '#7fa8bc'), (-50, -154), (-24, -122), (96, -122), (60, -154), edge='#3a4a52', w=2.0)
+            line('#2a3a5a', 2.2, (-26, -122), (-26, -154))
+            box(-190, -72, 380, 22, '#2f5d8f')
+            text(0, -54, 'POLISI', 24, '#ffffff')
+            shape('#c93a2a', (-70, -180), (4, -180), (4, -164), (-70, -164), edge=INK, w=1.6)
+            shape('#3f6fca', (6, -180), (80, -180), (80, -164), (6, -164), edge=INK, w=1.6)
+            for wx in (-122, 122):
+                oval(wx, -8, 40, 40, '#26262c', edge='#121216', w=4)
+                oval(wx, -8, 19, 19, '#9a9aa0')
+                oval(wx, -8, 7, 7, '#4a4a52')
+            oval(196, -74, 10, 10, '#fff2b0', edge='#8a7a4a', w=1.4)
+    if crowd:
+        bg_crowd(t, 16, y=820, scale=0.58, count=7, x0=80, x1=1840)
+    draw_chicken(1540, 1000, t, 1.2, 1.1, facing=-1)
+
+
+def draw_wallet_exclaim(x, y, t):
+    pass
+
+
+def ots_silhouette(side='right', kind='cap', scale=1.0, lift=0.0):
+    """Bahu & kepala latar depan (over-the-shoulder) dalam koordinat layar."""
+    sx = 0 if side == 'left' else W
+    flip = 1 if side == 'left' else -1
+    with at(sx, H + 20 - lift, scale * flip, sy=scale):
+        # bahu besar
+        shape('#241a24', (-10, 40), (-40, -160, 150, -250, 330, -230), (470, -210, 560, -120, 560, 40), edge=None)
+        shape('#241a24', (30, -200), (70, -290, 160, -330, 230, -320), (320, -310, 360, -230, 350, -170), edge=None)
+        oval(210, -420, 118, 132, '#241a24')
+        # rim light hangat
+        line('#ffcf8a77', 5, (90, -420), (100, -500, 160, -545, 235, -545))
+        line('#ffcf8a55', 4, (12, -190), (120, -240, 250, -255, 340, -220))
+        if kind == 'cap':
+            shape('#1b131c', (100, -470), (140, -560, 250, -585, 330, -540), (340, -490, 250, -510, 100, -470))
+            shape('#1b131c', (300, -510), (400, -500), (440, -470), (320, -478), edge=None)
+        elif kind == 'hijab':
+            shape('#2c1e22', (86, -390), (110, -540, 210, -575, 300, -540), (340, -450, 330, -320, 350, -180),
+                  (220, -150, 110, -230, 86, -390), edge=None)
+        elif kind == 'uniform':
+            shape('#1e1c28', (120, -470), (150, -565, 250, -575, 320, -535), (320, -520, 120, -520, 120, -470))
+            shape('#1e1c28', (300, -520), (390, -505), (420, -475), (310, -485), edge=None)
+
+
+def dust_puff(x, y, phase, scale=1.0):
+    for k in range(3):
+        u = (phase + k * 0.33) % 1.0
+        px = x - 46 * u - k * 14
+        py = y - 26 * u - k * 6
+        r = (16 + 26 * u) * scale
+        oval(px, py, r, r * 0.55, '#e8d2b0%02x' % int(150 * (1 - u)))
+
+
+# <<ART-APPEND>>

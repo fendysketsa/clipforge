@@ -1,0 +1,8 @@
+# Aset hasil build berukuran besar (tetap di disk / arsip zip, tidak di git)
+salah-langkah-di-pasar-2d.mp4
+audio/lines/
+audio/mix.wav
+segments/
+__pycache__/
+*.log
+dist/

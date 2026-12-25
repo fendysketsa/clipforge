@@ -1,0 +1,3307 @@
+{
+ "fps": 24,
+ "total_seconds": 600,
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "Suasana pasar pagi",
+   "start": 0.0,
+   "end": 40.0,
+   "shots": [
+    {
+     "start": 0.0,
+     "end": 3.484241866821316,
+     "lines": []
+    },
+    {
+     "start": 3.484241866821316,
+     "end": 11.528782387651491,
+     "lines": [
+      {
+       "id": "s1_1",
+       "speaker": "slamet",
+       "text": "Sayur, sayur! Bayam segar, kangkung segar! Monggo, Bu!",
+       "start": 3.604241866821316,
+       "end": 9.593538866821316
+      }
+     ]
+    },
+    {
+     "start": 11.528782387651491,
+     "end": 16.422550862250084,
+     "lines": [
+      {
+       "id": "s1_2",
+       "speaker": "udin",
+       "text": "Jeruk manis! Kalau kecut, berarti belum jodoh!",
+       "start": 11.64878238765149,
+       "end": 15.15127638765149
+      }
+     ]
+    },
+    {
+     "start": 16.422550862250084,
+     "end": 24.235698446215007,
+     "lines": [
+      {
+       "id": "s1_3",
+       "speaker": "pembeli",
+       "text": "Lho, kok begitu jualannya?",
+       "start": 16.542550862250085,
+       "end": 18.753706862250084
+      },
+      {
+       "id": "s1_4",
+       "speaker": "udin",
+       "text": "Hehehe, bercanda, Bu. Silakan dicicipi.",
+       "start": 18.873706862250085,
+       "end": 22.349216862250085
+      }
+     ]
+    },
+    {
+     "start": 24.235698446215007,
+     "end": 34.07678882640376,
+     "lines": [
+      {
+       "id": "s1_5",
+       "speaker": "bowo",
+       "text": "Minggir sebentar, Din! Ini karung berat!",
+       "start": 24.35569844621501,
+       "end": 27.947353446215008
+      },
+      {
+       "id": "s1_6",
+       "speaker": "udin",
+       "text": "Iya, iya. Jangan sampai karungnya jatuh ke daganganku.",
+       "start": 28.06735344621501,
+       "end": 31.76295444621501
+      }
+     ]
+    },
+    {
+     "start": 34.07678882640376,
+     "end": 36.86418231986081,
+     "lines": []
+    },
+    {
+     "start": 36.86418231986081,
+     "end": 39.99999999999999,
+     "lines": []
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Kedatangan Doni",
+   "start": 40.0,
+   "end": 80.0,
+   "shots": [
+    {
+     "start": 40.0,
+     "end": 44.90795180998124,
+     "lines": []
+    },
+    {
+     "start": 44.90795180998124,
+     "end": 53.27593290348004,
+     "lines": [
+      {
+       "id": "s2_1",
+       "speaker": "penjual",
+       "text": "Mau makan, Mas?",
+       "start": 45.02795180998124,
+       "end": 46.69225980998124
+      },
+      {
+       "id": "s2_2",
+       "speaker": "doni",
+       "text": "Enggak, Bu. Cuma lihat-lihat.",
+       "start": 46.812259809981235,
+       "end": 49.356658809981234
+      }
+     ]
+    },
+    {
+     "start": 53.27593290348004,
+     "end": 61.643187620110965,
+     "lines": [
+      {
+       "id": "s2_3",
+       "speaker": "penjual",
+       "text": "Nasi pecelnya masih hangat, lho.",
+       "start": 53.39593290348004,
+       "end": 56.07783790348004
+      },
+      {
+       "id": "s2_4",
+       "speaker": "doni",
+       "text": "Nanti saja, Bu.",
+       "start": 56.197837903480035,
+       "end": 57.724232903480036
+      }
+     ]
+    },
+    {
+     "start": 61.643187620110965,
+     "end": 65.56954906809595,
+     "lines": []
+    },
+    {
+     "start": 65.56954906809595,
+     "end": 75.09204819001876,
+     "lines": [
+      {
+       "id": "s2_5",
+       "speaker": "doni",
+       "text": "Sudah tiga hari belum dapat kerja. Uang juga habis. Gimana ini?",
+       "start": 65.68954906809596,
+       "end": 70.66515006809595
+      }
+     ]
+    },
+    {
+     "start": 75.09204819001876,
+     "end": 80.0,
+     "lines": []
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Bu Siti berbelanja",
+   "start": 80.0,
+   "end": 120.0,
+   "shots": [
+    {
+     "start": 80.0,
+     "end": 82.78587189249708,
+     "lines": []
+    },
+    {
+     "start": 82.78587189249708,
+     "end": 89.71531006289851,
+     "lines": [
+      {
+       "id": "s3_1",
+       "speaker": "siti",
+       "text": "Pak Slamet, cabainya berapa sekarang?",
+       "start": 82.90587189249709,
+       "end": 85.82301489249708
+      },
+      {
+       "id": "s3_2",
+       "speaker": "slamet",
+       "text": "Enam puluh ribu sekilo, Bu.",
+       "start": 85.94301489249709,
+       "end": 88.70206289249708
+      }
+     ]
+    },
+    {
+     "start": 89.71531006289851,
+     "end": 100.26669348607714,
+     "lines": [
+      {
+       "id": "s3_3",
+       "speaker": "siti",
+       "text": "Lha kok mahal banget? Kemarin masih empat puluh ribu.",
+       "start": 89.83531006289851,
+       "end": 93.92075206289852
+      },
+      {
+       "id": "s3_4",
+       "speaker": "slamet",
+       "text": "Barangnya lagi sedikit, Bu. Dari sananya sudah mahal.",
+       "start": 94.04075206289852,
+       "end": 98.84927806289852
+      }
+     ]
+    },
+    {
+     "start": 100.26669348607714,
+     "end": 106.96524197084283,
+     "lines": [
+      {
+       "id": "s3_5",
+       "speaker": "siti",
+       "text": "Ya sudah, seperempat saja. Sama bayam dua ikat.",
+       "start": 100.38669348607715,
+       "end": 104.42832648607715
+      },
+      {
+       "id": "s3_6",
+       "speaker": "slamet",
+       "text": "Siap, Bu.",
+       "start": 104.54832648607716,
+       "end": 105.97775948607716
+      }
+     ]
+    },
+    {
+     "start": 106.96524197084284,
+     "end": 111.76894507557887,
+     "lines": [
+      {
+       "id": "s3_7",
+       "speaker": "slamet",
+       "text": "Ini kembaliannya, Bu.",
+       "start": 107.08524197084284,
+       "end": 109.31172697084284
+      },
+      {
+       "id": "s3_8",
+       "speaker": "siti",
+       "text": "Maturnuwun, Pak.",
+       "start": 109.43172697084285,
+       "end": 110.99290597084284
+      }
+     ]
+    },
+    {
+     "start": 111.76894507557887,
+     "end": 117.52366942889148,
+     "lines": [
+      {
+       "id": "s3_9",
+       "speaker": "slamet",
+       "text": "Sami-sami. Hati-hati, Bu. Pasar lagi ramai.",
+       "start": 111.88894507557887,
+       "end": 116.64150707557887
+      }
+     ]
+    },
+    {
+     "start": 117.52366942889148,
+     "end": 120.0,
+     "lines": []
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Niat buruk",
+   "start": 120.0,
+   "end": 160.0,
+   "shots": [
+    {
+     "start": 120.0,
+     "end": 124.30174826090963,
+     "lines": []
+    },
+    {
+     "start": 124.30174826090963,
+     "end": 131.3998136517415,
+     "lines": [
+      {
+       "id": "s4_1",
+       "speaker": "doni",
+       "text": "Apa aku minta bantuan saja, ya?",
+       "start": 124.42174826090964,
+       "end": 126.97612426090964
+      },
+      {
+       "id": "s4_2",
+       "speaker": "doni",
+       "text": "Ah, malu.",
+       "start": 127.09612426090965,
+       "end": 128.14560226090964
+      }
+     ]
+    },
+    {
+     "start": 131.3998136517415,
+     "end": 135.70156191265116,
+     "lines": []
+    },
+    {
+     "start": 135.70156191265113,
+     "end": 148.52867130424096,
+     "lines": [
+      {
+       "id": "s4_3",
+       "speaker": "siti",
+       "text": "Bu Marni, bawang merahnya seperempat.",
+       "start": 135.82156191265113,
+       "end": 138.58859091265114
+      },
+      {
+       "id": "s4_4",
+       "speaker": "marni",
+       "text": "Bawang putih sekalian, Bu?",
+       "start": 138.70859091265115,
+       "end": 141.20337591265115
+      },
+      {
+       "id": "s4_5",
+       "speaker": "siti",
+       "text": "Iya, sekalian.",
+       "start": 141.32337591265116,
+       "end": 142.84160691265117
+      }
+     ]
+    },
+    {
+     "start": 148.52867130424096,
+     "end": 152.35244753616064,
+     "lines": []
+    },
+    {
+     "start": 152.35244753616064,
+     "end": 156.17622376808032,
+     "lines": []
+    },
+    {
+     "start": 156.17622376808032,
+     "end": 160.0,
+     "lines": []
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "Aksi pencopetan",
+   "start": 160.0,
+   "end": 200.0,
+   "shots": [
+    {
+     "start": 160.0,
+     "end": 163.9180342063167,
+     "lines": []
+    },
+    {
+     "start": 163.9180342063167,
+     "end": 166.41132870124548,
+     "lines": []
+    },
+    {
+     "start": 166.41132870124548,
+     "end": 169.26080812402125,
+     "lines": []
+    },
+    {
+     "start": 169.26080812402125,
+     "end": 180.84029075828985,
+     "lines": [
+      {
+       "id": "s5_1",
+       "speaker": "marni",
+       "text": "Bu Siti, itu tadi siapa yang dekat tas sampeyan?",
+       "start": 169.38080812402126,
+       "end": 173.40484412402125
+      },
+      {
+       "id": "s5_2",
+       "speaker": "siti",
+       "text": "Siapa, Bu?",
+       "start": 173.52484412402126,
+       "end": 174.81981012402125
+      },
+      {
+       "id": "s5_3",
+       "speaker": "marni",
+       "text": "Mas-mas pakai topi hitam itu, lho.",
+       "start": 174.93981012402125,
+       "end": 177.96098912402124
+      }
+     ]
+    },
+    {
+     "start": 180.84029075828985,
+     "end": 186.47909968366244,
+     "lines": [
+      {
+       "id": "s5_4",
+       "speaker": "siti",
+       "text": "Lho! Dompetku mana?",
+       "start": 180.96029075828986,
+       "end": 182.92301175828985
+      },
+      {
+       "id": "s5_5",
+       "speaker": "siti",
+       "text": "Ya Allah! Dompetku!",
+       "start": 183.04301175828985,
+       "end": 184.95385075828986
+      }
+     ]
+    },
+    {
+     "start": 186.47909968366244,
+     "end": 194.30104115444846,
+     "lines": [
+      {
+       "id": "s5_6",
+       "speaker": "marni",
+       "text": "Itu orangnya! Mas yang pakai topi!",
+       "start": 186.59909968366244,
+       "end": 189.77823768366244
+      },
+      {
+       "id": "s5_7",
+       "speaker": "siti",
+       "text": "COPEEET! TOLONG! COPEEET!",
+       "start": 189.89823768366244,
+       "end": 192.27819268366244
+      }
+     ]
+    },
+    {
+     "start": 194.30104115444846,
+     "end": 197.5067055050712,
+     "lines": []
+    },
+    {
+     "start": 197.5067055050712,
+     "end": 200.0,
+     "lines": []
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "Kejar-kejaran di pasar",
+   "start": 200.0,
+   "end": 260.0,
+   "shots": [
+    {
+     "start": 200.0,
+     "end": 202.88764654806232,
+     "lines": []
+    },
+    {
+     "start": 202.88764654806232,
+     "end": 205.77529309612464,
+     "lines": []
+    },
+    {
+     "start": 205.77529309612464,
+     "end": 212.91640250742728,
+     "lines": [
+      {
+       "id": "s6_1",
+       "speaker": "bowo",
+       "text": "Woy! Berhenti kamu!",
+       "start": 205.89529309612465,
+       "end": 207.87960109612465
+      },
+      {
+       "id": "s6_2",
+       "speaker": "udin",
+       "text": "Copet! Copet! Tangkap!",
+       "start": 207.99960109612465,
+       "end": 210.29579109612465
+      }
+     ]
+    },
+    {
+     "start": 212.91640250742725,
+     "end": 217.45413279723945,
+     "lines": [
+      {
+       "id": "s6_3",
+       "speaker": "doni",
+       "text": "Minggir! Minggir!",
+       "start": 213.03640250742725,
+       "end": 214.74878350742725
+      }
+     ]
+    },
+    {
+     "start": 217.45413279723945,
+     "end": 221.66291739305768,
+     "lines": [
+      {
+       "id": "s6_4",
+       "speaker": "pembeli",
+       "text": "Astaghfirullah! Hati-hati!",
+       "start": 217.57413279723946,
+       "end": 220.01984679723947
+      }
+     ]
+    },
+    {
+     "start": 221.66291739305768,
+     "end": 227.67852868533078,
+     "lines": [
+      {
+       "id": "s6_5",
+       "speaker": "ikan",
+       "text": "Lho, ada apa ini?",
+       "start": 221.7829173930577,
+       "end": 223.3094933930577
+      },
+      {
+       "id": "s6_6",
+       "speaker": "udin",
+       "text": "Copet, Pak! Tangkap!",
+       "start": 223.4294933930577,
+       "end": 225.4331213930577
+      }
+     ]
+    },
+    {
+     "start": 227.67852868533078,
+     "end": 231.8037380397055,
+     "lines": [
+      {
+       "id": "s6_7",
+       "speaker": "pedagang",
+       "text": "Woy! Daganganku!",
+       "start": 227.79852868533078,
+       "end": 229.3927686853308
+      }
+     ]
+    },
+    {
+     "start": 231.8037380397055,
+     "end": 235.51642645864277,
+     "lines": [
+      {
+       "id": "s6_8",
+       "speaker": "bowo",
+       "text": "Berhenti! Jangan lari!",
+       "start": 231.9237380397055,
+       "end": 234.03865903970552
+      }
+     ]
+    },
+    {
+     "start": 235.51642645864277,
+     "end": 238.81659394214256,
+     "lines": []
+    },
+    {
+     "start": 238.81659394214256,
+     "end": 252.162102226688,
+     "lines": [
+      {
+       "id": "s6_9",
+       "speaker": "udin",
+       "text": "Wo! Cepetan, Wo! Aku sudah enggak kuat!",
+       "start": 238.93659394214257,
+       "end": 242.49654894214257
+      },
+      {
+       "id": "s6_10",
+       "speaker": "bowo",
+       "text": "Makanya jangan kebanyakan makan gorengan!",
+       "start": 242.61654894214257,
+       "end": 245.75224094214258
+      },
+      {
+       "id": "s6_11",
+       "speaker": "udin",
+       "text": "Lha kok malah ceramah!",
+       "start": 245.87224094214258,
+       "end": 247.4731479421426
+      }
+     ]
+    },
+    {
+     "start": 252.162102226688,
+     "end": 255.87479064562527,
+     "lines": []
+    },
+    {
+     "start": 255.87479064562527,
+     "end": 260.0,
+     "lines": []
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "Copet tertangkap",
+   "start": 260.0,
+   "end": 300.0,
+   "shots": [
+    {
+     "start": 260.0,
+     "end": 263.07767721545196,
+     "lines": []
+    },
+    {
+     "start": 263.07767721545196,
+     "end": 269.0527231288002,
+     "lines": [
+      {
+       "id": "s7_1",
+       "speaker": "bowo",
+       "text": "Mau lari ke mana kamu?!",
+       "start": 263.19767721545196,
+       "end": 264.933867215452
+      },
+      {
+       "id": "s7_2",
+       "speaker": "doni",
+       "text": "Ampun, Pak! Ampun!",
+       "start": 265.053867215452,
+       "end": 267.10878821545197
+      }
+     ]
+    },
+    {
+     "start": 269.0527231288002,
+     "end": 274.3321664273539,
+     "lines": [
+      {
+       "id": "s7_3",
+       "speaker": "bowo",
+       "text": "Dompetnya mana?!",
+       "start": 269.1727231288002,
+       "end": 270.5254211288002
+      },
+      {
+       "id": "s7_4",
+       "speaker": "doni",
+       "text": "Saya enggak tahu, Pak!",
+       "start": 270.6454211288002,
+       "end": 272.58660012880017
+      }
+     ]
+    },
+    {
+     "start": 274.33216642735397,
+     "end": 279.78430518918765,
+     "lines": [
+      {
+       "id": "s7_5",
+       "speaker": "udin",
+       "text": "Enggak tahu bagaimana? Kamu tadi lari kencang banget!",
+       "start": 274.452166427354,
+       "end": 277.989490427354
+      }
+     ]
+    },
+    {
+     "start": 279.7843051891876,
+     "end": 285.2064351992264,
+     "lines": [
+      {
+       "id": "s7_6",
+       "speaker": "warga1",
+       "text": "Periksa barangnya!",
+       "start": 279.9043051891876,
+       "end": 281.3421731891876
+      },
+      {
+       "id": "s7_7",
+       "speaker": "siti",
+       "text": "Mana dompet saya, Mas?",
+       "start": 281.4621731891876,
+       "end": 283.4201781891876
+      }
+     ]
+    },
+    {
+     "start": 285.20643519922646,
+     "end": 289.0535317185414,
+     "lines": [
+      {
+       "id": "s7_8",
+       "speaker": "bowo",
+       "text": "Ayo, kembalikan!",
+       "start": 285.32643519922647,
+       "end": 287.0787711992265
+      }
+     ]
+    },
+    {
+     "start": 289.05353171854136,
+     "end": 296.92232278454804,
+     "lines": [
+      {
+       "id": "s7_9",
+       "speaker": "siti",
+       "text": "Ini! Ini dompet saya!",
+       "start": 289.17353171854137,
+       "end": 291.3182487185414
+      },
+      {
+       "id": "s7_10",
+       "speaker": "warga2",
+       "text": "Dasar maling!",
+       "start": 291.4382487185414,
+       "end": 292.5198357185414
+      },
+      {
+       "id": "s7_11",
+       "speaker": "warga3",
+       "text": "Sudah meresahkan pasar!",
+       "start": 292.6398357185414,
+       "end": 294.4383387185414
+      }
+     ]
+    },
+    {
+     "start": 296.92232278454804,
+     "end": 300.0,
+     "lines": []
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "title": "Amuk massa",
+   "start": 300.0,
+   "end": 360.0,
+   "shots": [
+    {
+     "start": 300.0,
+     "end": 308.4366680066473,
+     "lines": [
+      {
+       "id": "s8_1",
+       "speaker": "bowo",
+       "text": "Orang susah cari uang, kamu malah mencuri!",
+       "start": 300.12,
+       "end": 303.626395
+      },
+      {
+       "id": "s8_2",
+       "speaker": "doni",
+       "text": "Ampun! Saya salah, Pak!",
+       "start": 303.746395,
+       "end": 306.112427
+      }
+     ]
+    },
+    {
+     "start": 308.4366680066473,
+     "end": 311.72371928900793,
+     "lines": [
+      {
+       "id": "s8_3",
+       "speaker": "warga1",
+       "text": "Biar kapok!",
+       "start": 308.5566680066473,
+       "end": 309.58723500664735
+      }
+     ]
+    },
+    {
+     "start": 311.72371928900793,
+     "end": 315.62141173252417,
+     "lines": [
+      {
+       "id": "s8_4",
+       "speaker": "warga2",
+       "text": "Kemarin dompet istri saya juga hilang!",
+       "start": 311.84371928900794,
+       "end": 314.41850428900796
+      }
+     ]
+    },
+    {
+     "start": 315.62141173252417,
+     "end": 320.5745982564816,
+     "lines": [
+      {
+       "id": "s8_5",
+       "speaker": "udin",
+       "text": "Sudah! Sudah! Jangan semuanya ikut mukul!",
+       "start": 315.74141173252417,
+       "end": 319.1109357325242
+      }
+     ]
+    },
+    {
+     "start": 320.5745982564816,
+     "end": 325.5223634700008,
+     "lines": [
+      {
+       "id": "s8_6",
+       "speaker": "bowo",
+       "text": "Orang kayak begini bikin pasar enggak aman!",
+       "start": 320.6945982564816,
+       "end": 324.06004025648156
+      }
+     ]
+    },
+    {
+     "start": 325.5223634700008,
+     "end": 330.7385805016235,
+     "lines": [
+      {
+       "id": "s8_7",
+       "speaker": "doni",
+       "text": "Tolong, Pak! Saya janji enggak mengulangi lagi!",
+       "start": 325.6423634700008,
+       "end": 329.2099374700008
+      }
+     ]
+    },
+    {
+     "start": 330.7385805016235,
+     "end": 334.8819557906433,
+     "lines": [
+      {
+       "id": "s8_8",
+       "speaker": "slamet",
+       "text": "Woy! Sudah! Berhenti!",
+       "start": 330.8585805016235,
+       "end": 333.6183535016235
+      }
+     ]
+    },
+    {
+     "start": 334.8819557906433,
+     "end": 343.34813686945085,
+     "lines": [
+      {
+       "id": "s8_9",
+       "speaker": "slamet",
+       "text": "Kalian mau menyelesaikan masalah atau menambah masalah?!",
+       "start": 335.0019557906433,
+       "end": 338.8904367906433
+      },
+      {
+       "id": "s8_10",
+       "speaker": "bowo",
+       "text": "Tapi dia maling, Pak!",
+       "start": 339.0104367906433,
+       "end": 341.0166047906433
+      }
+     ]
+    },
+    {
+     "start": 343.34813686945085,
+     "end": 351.3733630069582,
+     "lines": [
+      {
+       "id": "s8_11",
+       "speaker": "slamet",
+       "text": "Saya tahu! Tapi bukan berarti kalian boleh menghajarnya sesuka hati!",
+       "start": 343.46813686945086,
+       "end": 349.1507668694509
+      }
+     ]
+    },
+    {
+     "start": 351.3733630069582,
+     "end": 356.6735426171954,
+     "lines": [
+      {
+       "id": "s8_12",
+       "speaker": "siti",
+       "text": "Sudah, Pak. Dompet saya juga sudah kembali.",
+       "start": 351.4933630069582,
+       "end": 355.12415700695817
+      }
+     ]
+    },
+    {
+     "start": 356.6735426171954,
+     "end": 360.0,
+     "lines": [
+      {
+       "id": "s8_13",
+       "speaker": "slamet",
+       "text": "Panggil keamanan pasar!",
+       "start": 356.7935426171954,
+       "end": 358.9382136171954
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "title": "Petugas keamanan datang",
+   "start": 360.0,
+   "end": 405.0,
+   "shots": [
+    {
+     "start": 360.0,
+     "end": 363.97738408730527,
+     "lines": [
+      {
+       "id": "s9_1",
+       "speaker": "joko",
+       "text": "Mundur semuanya! Jangan berkerumun!",
+       "start": 360.12,
+       "end": 363.040952
+      }
+     ]
+    },
+    {
+     "start": 363.97738408730527,
+     "end": 370.46352564610436,
+     "lines": [
+      {
+       "id": "s9_2",
+       "speaker": "bowo",
+       "text": "Ini copetnya, Pak!",
+       "start": 364.0973840873053,
+       "end": 366.0137560873053
+      },
+      {
+       "id": "s9_3",
+       "speaker": "joko",
+       "text": "Iya, sekarang biar saya yang tangani.",
+       "start": 366.1337560873053,
+       "end": 369.0878150873053
+      }
+     ]
+    },
+    {
+     "start": 370.46352564610436,
+     "end": 376.2850379340694,
+     "lines": [
+      {
+       "id": "s9_4",
+       "speaker": "slamet",
+       "text": "Untung cepat datang, Pak. Hampir tambah kacau.",
+       "start": 370.58352564610436,
+       "end": 375.0257026461044
+      }
+     ]
+    },
+    {
+     "start": 376.2850379340694,
+     "end": 380.3103634751054,
+     "lines": [
+      {
+       "id": "s9_5",
+       "speaker": "joko",
+       "text": "Kamu bisa berdiri?",
+       "start": 376.4050379340694,
+       "end": 378.0823619340694
+      },
+      {
+       "id": "s9_6",
+       "speaker": "doni",
+       "text": "Bisa, Pak.",
+       "start": 378.2023619340694,
+       "end": 379.36553693406944
+      }
+     ]
+    },
+    {
+     "start": 380.3103634751054,
+     "end": 385.96281810075806,
+     "lines": [
+      {
+       "id": "s9_7",
+       "speaker": "joko",
+       "text": "Ada yang sakit parah?",
+       "start": 380.4303634751054,
+       "end": 382.2447854751054
+      },
+      {
+       "id": "s9_8",
+       "speaker": "doni",
+       "text": "Badan saya sakit semua, Pak.",
+       "start": 382.3647854751054,
+       "end": 384.7330844751054
+      }
+     ]
+    },
+    {
+     "start": 385.96281810075806,
+     "end": 390.5447406828593,
+     "lines": [
+      {
+       "id": "s9_9",
+       "speaker": "joko",
+       "text": "Udin, ambilkan air minum.",
+       "start": 386.08281810075806,
+       "end": 388.27977910075805
+      },
+      {
+       "id": "s9_10",
+       "speaker": "udin",
+       "text": "Siap, Pak.",
+       "start": 388.39977910075805,
+       "end": 389.502455100758
+      }
+     ]
+    },
+    {
+     "start": 390.5447406828593,
+     "end": 397.98117696893223,
+     "lines": [
+      {
+       "id": "s9_11",
+       "speaker": "joko",
+       "text": "Bu, sampeyan ikut ke pos keamanan. Kita buat laporan.",
+       "start": 390.6647406828593,
+       "end": 395.1901376828593
+      },
+      {
+       "id": "s9_12",
+       "speaker": "siti",
+       "text": "Baik, Pak.",
+       "start": 395.3101376828593,
+       "end": 396.4390716828593
+      }
+     ]
+    },
+    {
+     "start": 397.98117696893223,
+     "end": 405.0,
+     "lines": [
+      {
+       "id": "s9_13",
+       "speaker": "joko",
+       "text": "Warga yang lain silakan kembali beraktivitas. Jangan main hakim sendiri.",
+       "start": 398.10117696893224,
+       "end": 403.53101796893225
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "title": "Pengakuan Doni",
+   "start": 405.0,
+   "end": 465.0,
+   "shots": [
+    {
+     "start": 405.0,
+     "end": 407.68356623073987,
+     "lines": []
+    },
+    {
+     "start": 407.68356623073987,
+     "end": 412.8387858700642,
+     "lines": [
+      {
+       "id": "s10_1",
+       "speaker": "joko",
+       "text": "Namamu siapa?",
+       "start": 407.8035662307399,
+       "end": 409.0654252307399
+      },
+      {
+       "id": "s10_2",
+       "speaker": "doni",
+       "text": "Doni, Pak.",
+       "start": 409.1854252307399,
+       "end": 410.2908672307399
+      },
+      {
+       "id": "s10_3",
+       "speaker": "joko",
+       "text": "Kenapa kamu mencuri?",
+       "start": 410.4108672307399,
+       "end": 412.1981232307399
+      }
+     ]
+    },
+    {
+     "start": 412.8387858700642,
+     "end": 418.22049849926304,
+     "lines": [
+      {
+       "id": "s10_4",
+       "speaker": "doni",
+       "text": "Saya kehabisan uang, Pak. Sudah lama enggak dapat pekerjaan.",
+       "start": 412.9587858700642,
+       "end": 417.56223287006424
+      }
+     ]
+    },
+    {
+     "start": 418.22049849926304,
+     "end": 424.2374302299887,
+     "lines": [
+      {
+       "id": "s10_5",
+       "speaker": "joko",
+       "text": "Sudah berapa kali kamu melakukan ini?",
+       "start": 418.34049849926305,
+       "end": 421.22448949926303
+      },
+      {
+       "id": "s10_6",
+       "speaker": "doni",
+       "text": "Hari ini pertama kali, Pak.",
+       "start": 421.34448949926303,
+       "end": 423.52979549926306
+      }
+     ]
+    },
+    {
+     "start": 424.23743022998866,
+     "end": 428.1751717102893,
+     "lines": [
+      {
+       "id": "s10_7",
+       "speaker": "joko",
+       "text": "Nanti polisi yang akan memeriksa keteranganmu.",
+       "start": 424.35743022998867,
+       "end": 427.6291312299887
+      }
+     ]
+    },
+    {
+     "start": 428.17517171028936,
+     "end": 437.52427624489826,
+     "lines": [
+      {
+       "id": "s10_8",
+       "speaker": "siti",
+       "text": "Mas, uang di dompet itu buat belanja dan beli obat suami saya.",
+       "start": 428.29517171028937,
+       "end": 432.7030627102894
+      },
+      {
+       "id": "s10_9",
+       "speaker": "siti",
+       "text": "Kalau uang itu hilang, saya juga bingung mau bagaimana.",
+       "start": 432.8230627102894,
+       "end": 436.55766571028937
+      }
+     ]
+    },
+    {
+     "start": 437.52427624489826,
+     "end": 441.5475784907884,
+     "lines": [
+      {
+       "id": "s10_10",
+       "speaker": "doni",
+       "text": "Maafkan saya, Bu. Saya benar-benar salah.",
+       "start": 437.64427624489826,
+       "end": 440.9948882448983
+      }
+     ]
+    },
+    {
+     "start": 441.5475784907884,
+     "end": 453.6085356706129,
+     "lines": [
+      {
+       "id": "s10_11",
+       "speaker": "slamet",
+       "text": "Kamu masih muda. Badanmu juga sehat. Kenapa enggak cari kerja serabutan?",
+       "start": 441.6675784907884,
+       "end": 448.3810474907884
+      },
+      {
+       "id": "s10_12",
+       "speaker": "doni",
+       "text": "Saya sudah coba, Pak. Tapi belum ada yang menerima.",
+       "start": 448.5010474907884,
+       "end": 452.4311604907884
+      }
+     ]
+    },
+    {
+     "start": 453.6085356706129,
+     "end": 465.0,
+     "lines": [
+      {
+       "id": "s10_13",
+       "speaker": "slamet",
+       "text": "Susah bukan alasan untuk merugikan orang lain.",
+       "start": 453.7285356706129,
+       "end": 457.45619967061293
+      },
+      {
+       "id": "s10_14",
+       "speaker": "doni",
+       "text": "Saya menyesal, Pak.",
+       "start": 457.57619967061294,
+       "end": 459.26780967061296
+      },
+      {
+       "id": "s10_15",
+       "speaker": "joko",
+       "text": "Menyesal saja tidak cukup. Kamu harus bertanggung jawab.",
+       "start": 459.38780967061297,
+       "end": 463.874657670613
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11",
+   "title": "Kedatangan polisi",
+   "start": 465.0,
+   "end": 510.0,
+   "shots": [
+    {
+     "start": 465.0,
+     "end": 467.51938011237644,
+     "lines": []
+    },
+    {
+     "start": 467.51938011237644,
+     "end": 478.8832339534488,
+     "lines": [
+      {
+       "id": "s11_1",
+       "speaker": "arif",
+       "text": "Selamat pagi. Siapa yang melaporkan pencopetan?",
+       "start": 467.63938011237644,
+       "end": 471.3585641123764
+      },
+      {
+       "id": "s11_2",
+       "speaker": "joko",
+       "text": "Saya, Pak. Ini pelakunya dan ini korban.",
+       "start": 471.47856411237643,
+       "end": 474.9891761123764
+      },
+      {
+       "id": "s11_3",
+       "speaker": "arif",
+       "text": "Baik. Kami akan meminta keterangan semuanya.",
+       "start": 475.1091761123764,
+       "end": 478.44305411237644
+      }
+     ]
+    },
+    {
+     "start": 478.88323395344884,
+     "end": 486.28454160616855,
+     "lines": [
+      {
+       "id": "s11_4",
+       "speaker": "arif",
+       "text": "Kamu terluka?",
+       "start": 479.00323395344884,
+       "end": 480.23126095344884
+      },
+      {
+       "id": "s11_5",
+       "speaker": "doni",
+       "text": "Tadi dipukuli warga, Pak.",
+       "start": 480.35126095344884,
+       "end": 482.4696739534488
+      },
+      {
+       "id": "s11_6",
+       "speaker": "arif",
+       "text": "Nanti kita periksa kondisi kesehatanmu juga.",
+       "start": 482.5896739534488,
+       "end": 485.91416395344885
+      }
+     ]
+    },
+    {
+     "start": 486.28454160616855,
+     "end": 499.8673473701845,
+     "lines": [
+      {
+       "id": "s11_7",
+       "speaker": "arif",
+       "text": "Kalau menangkap pelaku kejahatan, segera serahkan kepada petugas. Jangan melakukan kekerasan.",
+       "start": 486.40454160616855,
+       "end": 493.2068546061686
+      },
+      {
+       "id": "s11_8",
+       "speaker": "bowo",
+       "text": "Maaf, Pak. Saya tadi kebawa emosi.",
+       "start": 493.3268546061686,
+       "end": 496.6683516061686
+      },
+      {
+       "id": "s11_9",
+       "speaker": "arif",
+       "text": "Semua tindakan ada tanggung jawabnya.",
+       "start": 496.7883516061686,
+       "end": 499.3880796061686
+      }
+     ]
+    },
+    {
+     "start": 499.8673473701845,
+     "end": 505.80103314603923,
+     "lines": [
+      {
+       "id": "s11_10",
+       "speaker": "doni",
+       "text": "Bu, sekali lagi saya minta maaf.",
+       "start": 499.9873473701845,
+       "end": 502.5034923701845
+      },
+      {
+       "id": "s11_11",
+       "speaker": "siti",
+       "text": "Semoga kamu benar-benar berubah, Mas.",
+       "start": 502.6234923701845,
+       "end": 505.4565083701845
+      }
+     ]
+    },
+    {
+     "start": 505.80103314603923,
+     "end": 508.0404821348183,
+     "lines": []
+    },
+    {
+     "start": 508.0404821348183,
+     "end": 510.0,
+     "lines": []
+    }
+   ]
+  },
+  {
+   "id": "s12",
+   "title": "Setelah kejadian",
+   "start": 510.0,
+   "end": 555.0,
+   "shots": [
+    {
+     "start": 510.0,
+     "end": 512.8324888595765,
+     "lines": []
+    },
+    {
+     "start": 512.8324888595765,
+     "end": 520.032131931647,
+     "lines": [
+      {
+       "id": "s12_1",
+       "speaker": "udin",
+       "text": "Wo, tadi kamu galak banget. Singa saja mungkin takut.",
+       "start": 512.9524888595765,
+       "end": 516.7194278595765
+      },
+      {
+       "id": "s12_2",
+       "speaker": "bowo",
+       "text": "Aku cuma kesal, Din.",
+       "start": 516.8394278595765,
+       "end": 518.8834638595765
+      }
+     ]
+    },
+    {
+     "start": 520.032131931647,
+     "end": 528.7936631495653,
+     "lines": [
+      {
+       "id": "s12_3",
+       "speaker": "slamet",
+       "text": "Kesal boleh, tapi jangan sampai kehilangan akal.",
+       "start": 520.152131931647,
+       "end": 524.180884931647
+      },
+      {
+       "id": "s12_4",
+       "speaker": "bowo",
+       "text": "Iya, Pak. Saya juga nyesel tadi.",
+       "start": 524.300884931647,
+       "end": 527.447868931647
+      }
+     ]
+    },
+    {
+     "start": 528.7936631495653,
+     "end": 537.5875293736406,
+     "lines": [
+      {
+       "id": "s12_5",
+       "speaker": "udin",
+       "text": "Untung Pak Slamet datang. Kalau enggak, bisa panjang urusannya.",
+       "start": 528.9136631495653,
+       "end": 533.1411911495653
+      },
+      {
+       "id": "s12_6",
+       "speaker": "bowo",
+       "text": "Sudah, sudah. Bantu angkat ini.",
+       "start": 533.2611911495653,
+       "end": 536.2376541495653
+      }
+     ]
+    },
+    {
+     "start": 537.5875293736407,
+     "end": 545.6282442488142,
+     "lines": [
+      {
+       "id": "s12_7",
+       "speaker": "udin",
+       "text": "Lho, kok malah aku yang disuruh kerja?",
+       "start": 537.7075293736407,
+       "end": 540.3799553736407
+      },
+      {
+       "id": "s12_8",
+       "speaker": "bowo",
+       "text": "Anggap saja olahraga setelah lari tadi.",
+       "start": 540.4999553736407,
+       "end": 543.5485263736407
+      },
+      {
+       "id": "s12_9",
+       "speaker": "udin",
+       "text": "Halah!",
+       "start": 543.6685263736407,
+       "end": 544.3734243736407
+      }
+     ]
+    },
+    {
+     "start": 545.6282442488142,
+     "end": 552.7969531092183,
+     "lines": [
+      {
+       "id": "s12_10",
+       "speaker": "siti",
+       "text": "Terima kasih ya, semuanya.",
+       "start": 545.7482442488142,
+       "end": 547.9744572488142
+      },
+      {
+       "id": "s12_11",
+       "speaker": "slamet",
+       "text": "Sama-sama, Bu. Hati-hati di jalan.",
+       "start": 548.0944572488143,
+       "end": 551.6521892488142
+      }
+     ]
+    },
+    {
+     "start": 552.7969531092183,
+     "end": 555.0,
+     "lines": []
+    }
+   ]
+  },
+  {
+   "id": "s13",
+   "title": "Kesempatan kedua",
+   "start": 555.0,
+   "end": 600.0,
+   "shots": [
+    {
+     "start": 555.0,
+     "end": 557.5266469632472,
+     "lines": []
+    },
+    {
+     "start": 557.5266469632472,
+     "end": 560.1176526039385,
+     "lines": [
+      {
+       "id": "s13_1",
+       "speaker": "doni",
+       "text": "Permisi, Pak.",
+       "start": 557.6466469632472,
+       "end": 558.6687789632473
+      },
+      {
+       "id": "s13_2",
+       "speaker": "slamet",
+       "text": "Lho, Doni?",
+       "start": 558.7887789632473,
+       "end": 559.8185749632473
+      }
+     ]
+    },
+    {
+     "start": 560.1176526039384,
+     "end": 565.8536763859537,
+     "lines": [
+      {
+       "id": "s13_3",
+       "speaker": "doni",
+       "text": "Iya, Pak. Saya mau tanya. Apa ada pekerjaan buat saya?",
+       "start": 560.2376526039384,
+       "end": 563.6821426039384
+      },
+      {
+       "id": "s13_4",
+       "speaker": "slamet",
+       "text": "Kamu serius mau bekerja?",
+       "start": 563.8021426039384,
+       "end": 565.4933896039383
+      }
+     ]
+    },
+    {
+     "start": 565.8536763859537,
+     "end": 569.0765040246331,
+     "lines": [
+      {
+       "id": "s13_5",
+       "speaker": "doni",
+       "text": "Serius, Pak. Saya enggak mau mengulangi kesalahan.",
+       "start": 565.9736763859537,
+       "end": 568.7751503859537
+      }
+     ]
+    },
+    {
+     "start": 569.0765040246331,
+     "end": 575.4039964440861,
+     "lines": [
+      {
+       "id": "s13_6",
+       "speaker": "slamet",
+       "text": "Ya sudah. Bantu angkat sayuran itu. Nanti saya kasih upah.",
+       "start": 569.1965040246331,
+       "end": 573.3103360246331
+      },
+      {
+       "id": "s13_7",
+       "speaker": "doni",
+       "text": "Terima kasih banyak, Pak!",
+       "start": 573.4303360246331,
+       "end": 575.0236920246331
+      }
+     ]
+    },
+    {
+     "start": 575.4039964440861,
+     "end": 579.3514639163543,
+     "lines": [
+      {
+       "id": "s13_8",
+       "speaker": "udin",
+       "text": "Nah, begitu! Kalau mau lari sekarang, lari sambil angkat sayuran!",
+       "start": 575.5239964440862,
+       "end": 579.0154474440861
+      }
+     ]
+    },
+    {
+     "start": 579.3514639163543,
+     "end": 582.4098696878364,
+     "lines": [
+      {
+       "id": "s13_9",
+       "speaker": "bowo",
+       "text": "Ayo, sini. Tak ajari kerja yang benar.",
+       "start": 579.4714639163543,
+       "end": 582.0881309163543
+      }
+     ]
+    },
+    {
+     "start": 582.4098696878364,
+     "end": 585.2172552025555,
+     "lines": []
+    },
+    {
+     "start": 585.2172552025554,
+     "end": 589.0460466208118,
+     "lines": [
+      {
+       "id": "s13_10",
+       "speaker": "narrator",
+       "text": "Kesulitan hidup bukan alasan untuk mengambil hak orang lain.",
+       "start": 585.3372552025554,
+       "end": 588.7124022025554
+      }
+     ]
+    },
+    {
+     "start": 589.0460466208118,
+     "end": 594.9562917013297,
+     "lines": [
+      {
+       "id": "s13_11",
+       "speaker": "narrator",
+       "text": "Kejahatan harus dipertanggungjawabkan, tetapi kemarahan juga tidak boleh menghilangkan kemanusiaan.",
+       "start": 589.1660466208118,
+       "end": 594.5786316208118
+      }
+     ]
+    },
+    {
+     "start": 594.9562917013297,
+     "end": 600.0,
+     "lines": [
+      {
+       "id": "s13_12",
+       "speaker": "narrator",
+       "text": "Selama seseorang mau memperbaiki diri, selalu ada kesempatan untuk memulai kembali.",
+       "start": 595.0762917013298,
+       "end": 599.6434797013297
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "s1_1",
+   "scene": "s1",
+   "index": 0,
+   "speaker": "slamet",
+   "text": "Sayur, sayur! Bayam segar, kangkung segar! Monggo, Bu!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 3.604241866821316,
+   "end": 9.593538866821316,
+   "seconds": 5.989297,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s1_1.wav"
+  },
+  {
+   "id": "s1_2",
+   "scene": "s1",
+   "index": 1,
+   "speaker": "udin",
+   "text": "Jeruk manis! Kalau kecut, berarti belum jodoh!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 11.64878238765149,
+   "end": 15.15127638765149,
+   "seconds": 3.502494,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s1_2.wav"
+  },
+  {
+   "id": "s1_3",
+   "scene": "s1",
+   "index": 2,
+   "speaker": "pembeli",
+   "text": "Lho, kok begitu jualannya?",
+   "voice": "id-ID-GadisNeural",
+   "start": 16.542550862250085,
+   "end": 18.753706862250084,
+   "seconds": 2.211156,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s1_3.wav"
+  },
+  {
+   "id": "s1_4",
+   "scene": "s1",
+   "index": 3,
+   "speaker": "udin",
+   "text": "Hehehe, bercanda, Bu. Silakan dicicipi.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 18.873706862250085,
+   "end": 22.349216862250085,
+   "seconds": 3.47551,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s1_4.wav"
+  },
+  {
+   "id": "s1_5",
+   "scene": "s1",
+   "index": 4,
+   "speaker": "bowo",
+   "text": "Minggir sebentar, Din! Ini karung berat!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 24.35569844621501,
+   "end": 27.947353446215008,
+   "seconds": 3.591655,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s1_5.wav"
+  },
+  {
+   "id": "s1_6",
+   "scene": "s1",
+   "index": 5,
+   "speaker": "udin",
+   "text": "Iya, iya. Jangan sampai karungnya jatuh ke daganganku.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 28.06735344621501,
+   "end": 31.76295444621501,
+   "seconds": 3.695601,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s1_6.wav"
+  },
+  {
+   "id": "s2_1",
+   "scene": "s2",
+   "index": 0,
+   "speaker": "penjual",
+   "text": "Mau makan, Mas?",
+   "voice": "id-ID-GadisNeural",
+   "start": 45.02795180998124,
+   "end": 46.69225980998124,
+   "seconds": 1.664308,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s2_1.wav"
+  },
+  {
+   "id": "s2_2",
+   "scene": "s2",
+   "index": 1,
+   "speaker": "doni",
+   "text": "Enggak, Bu. Cuma lihat-lihat.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 46.812259809981235,
+   "end": 49.356658809981234,
+   "seconds": 2.544399,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s2_2.wav"
+  },
+  {
+   "id": "s2_3",
+   "scene": "s2",
+   "index": 2,
+   "speaker": "penjual",
+   "text": "Nasi pecelnya masih hangat, lho.",
+   "voice": "id-ID-GadisNeural",
+   "start": 53.39593290348004,
+   "end": 56.07783790348004,
+   "seconds": 2.681905,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s2_3.wav"
+  },
+  {
+   "id": "s2_4",
+   "scene": "s2",
+   "index": 3,
+   "speaker": "doni",
+   "text": "Nanti saja, Bu.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 56.197837903480035,
+   "end": 57.724232903480036,
+   "seconds": 1.526395,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s2_4.wav"
+  },
+  {
+   "id": "s2_5",
+   "scene": "s2",
+   "index": 4,
+   "speaker": "doni",
+   "text": "Sudah tiga hari belum dapat kerja. Uang juga habis. Gimana ini?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 65.68954906809596,
+   "end": 70.66515006809595,
+   "seconds": 4.975601,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s2_5.wav"
+  },
+  {
+   "id": "s3_1",
+   "scene": "s3",
+   "index": 0,
+   "speaker": "siti",
+   "text": "Pak Slamet, cabainya berapa sekarang?",
+   "voice": "id-ID-GadisNeural",
+   "start": 82.90587189249709,
+   "end": 85.82301489249708,
+   "seconds": 2.917143,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s3_1.wav"
+  },
+  {
+   "id": "s3_2",
+   "scene": "s3",
+   "index": 1,
+   "speaker": "slamet",
+   "text": "Enam puluh ribu sekilo, Bu.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 85.94301489249709,
+   "end": 88.70206289249708,
+   "seconds": 2.759048,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s3_2.wav"
+  },
+  {
+   "id": "s3_3",
+   "scene": "s3",
+   "index": 2,
+   "speaker": "siti",
+   "text": "Lha kok mahal banget? Kemarin masih empat puluh ribu.",
+   "voice": "id-ID-GadisNeural",
+   "start": 89.83531006289851,
+   "end": 93.92075206289852,
+   "seconds": 4.085442,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s3_3.wav"
+  },
+  {
+   "id": "s3_4",
+   "scene": "s3",
+   "index": 3,
+   "speaker": "slamet",
+   "text": "Barangnya lagi sedikit, Bu. Dari sananya sudah mahal.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 94.04075206289852,
+   "end": 98.84927806289852,
+   "seconds": 4.808526,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s3_4.wav"
+  },
+  {
+   "id": "s3_5",
+   "scene": "s3",
+   "index": 4,
+   "speaker": "siti",
+   "text": "Ya sudah, seperempat saja. Sama bayam dua ikat.",
+   "voice": "id-ID-GadisNeural",
+   "start": 100.38669348607715,
+   "end": 104.42832648607715,
+   "seconds": 4.041633,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s3_5.wav"
+  },
+  {
+   "id": "s3_6",
+   "scene": "s3",
+   "index": 5,
+   "speaker": "slamet",
+   "text": "Siap, Bu.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 104.54832648607716,
+   "end": 105.97775948607716,
+   "seconds": 1.429433,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s3_6.wav"
+  },
+  {
+   "id": "s3_7",
+   "scene": "s3",
+   "index": 6,
+   "speaker": "slamet",
+   "text": "Ini kembaliannya, Bu.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 107.08524197084284,
+   "end": 109.31172697084284,
+   "seconds": 2.226485,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s3_7.wav"
+  },
+  {
+   "id": "s3_8",
+   "scene": "s3",
+   "index": 7,
+   "speaker": "siti",
+   "text": "Maturnuwun, Pak.",
+   "voice": "id-ID-GadisNeural",
+   "start": 109.43172697084285,
+   "end": 110.99290597084284,
+   "seconds": 1.561179,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s3_8.wav"
+  },
+  {
+   "id": "s3_9",
+   "scene": "s3",
+   "index": 8,
+   "speaker": "slamet",
+   "text": "Sami-sami. Hati-hati, Bu. Pasar lagi ramai.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 111.88894507557887,
+   "end": 116.64150707557887,
+   "seconds": 4.752562,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s3_9.wav"
+  },
+  {
+   "id": "s4_1",
+   "scene": "s4",
+   "index": 0,
+   "speaker": "doni",
+   "text": "Apa aku minta bantuan saja, ya?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 124.42174826090964,
+   "end": 126.97612426090964,
+   "seconds": 2.554376,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s4_1.wav"
+  },
+  {
+   "id": "s4_2",
+   "scene": "s4",
+   "index": 1,
+   "speaker": "doni",
+   "text": "Ah, malu.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 127.09612426090965,
+   "end": 128.14560226090964,
+   "seconds": 1.049478,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s4_2.wav"
+  },
+  {
+   "id": "s4_3",
+   "scene": "s4",
+   "index": 2,
+   "speaker": "siti",
+   "text": "Bu Marni, bawang merahnya seperempat.",
+   "voice": "id-ID-GadisNeural",
+   "start": 135.82156191265113,
+   "end": 138.58859091265114,
+   "seconds": 2.767029,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s4_3.wav"
+  },
+  {
+   "id": "s4_4",
+   "scene": "s4",
+   "index": 3,
+   "speaker": "marni",
+   "text": "Bawang putih sekalian, Bu?",
+   "voice": "id-ID-GadisNeural",
+   "start": 138.70859091265115,
+   "end": 141.20337591265115,
+   "seconds": 2.494785,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s4_4.wav"
+  },
+  {
+   "id": "s4_5",
+   "scene": "s4",
+   "index": 4,
+   "speaker": "siti",
+   "text": "Iya, sekalian.",
+   "voice": "id-ID-GadisNeural",
+   "start": 141.32337591265116,
+   "end": 142.84160691265117,
+   "seconds": 1.518231,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s4_5.wav"
+  },
+  {
+   "id": "s5_1",
+   "scene": "s5",
+   "index": 0,
+   "speaker": "marni",
+   "text": "Bu Siti, itu tadi siapa yang dekat tas sampeyan?",
+   "voice": "id-ID-GadisNeural",
+   "start": 169.38080812402126,
+   "end": 173.40484412402125,
+   "seconds": 4.024036,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s5_1.wav"
+  },
+  {
+   "id": "s5_2",
+   "scene": "s5",
+   "index": 1,
+   "speaker": "siti",
+   "text": "Siapa, Bu?",
+   "voice": "id-ID-GadisNeural",
+   "start": 173.52484412402126,
+   "end": 174.81981012402125,
+   "seconds": 1.294966,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s5_2.wav"
+  },
+  {
+   "id": "s5_3",
+   "scene": "s5",
+   "index": 2,
+   "speaker": "marni",
+   "text": "Mas-mas pakai topi hitam itu, lho.",
+   "voice": "id-ID-GadisNeural",
+   "start": 174.93981012402125,
+   "end": 177.96098912402124,
+   "seconds": 3.021179,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s5_3.wav"
+  },
+  {
+   "id": "s5_4",
+   "scene": "s5",
+   "index": 3,
+   "speaker": "siti",
+   "text": "Lho! Dompetku mana?",
+   "voice": "id-ID-GadisNeural",
+   "start": 180.96029075828986,
+   "end": 182.92301175828985,
+   "seconds": 1.962721,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s5_4.wav"
+  },
+  {
+   "id": "s5_5",
+   "scene": "s5",
+   "index": 4,
+   "speaker": "siti",
+   "text": "Ya Allah! Dompetku!",
+   "voice": "id-ID-GadisNeural",
+   "start": 183.04301175828985,
+   "end": 184.95385075828986,
+   "seconds": 1.910839,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s5_5.wav"
+  },
+  {
+   "id": "s5_6",
+   "scene": "s5",
+   "index": 5,
+   "speaker": "marni",
+   "text": "Itu orangnya! Mas yang pakai topi!",
+   "voice": "id-ID-GadisNeural",
+   "start": 186.59909968366244,
+   "end": 189.77823768366244,
+   "seconds": 3.179138,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s5_6.wav"
+  },
+  {
+   "id": "s5_7",
+   "scene": "s5",
+   "index": 6,
+   "speaker": "siti",
+   "text": "COPEEET! TOLONG! COPEEET!",
+   "voice": "id-ID-GadisNeural",
+   "start": 189.89823768366244,
+   "end": 192.27819268366244,
+   "seconds": 2.379955,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s5_7.wav"
+  },
+  {
+   "id": "s6_1",
+   "scene": "s6",
+   "index": 0,
+   "speaker": "bowo",
+   "text": "Woy! Berhenti kamu!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 205.89529309612465,
+   "end": 207.87960109612465,
+   "seconds": 1.984308,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_1.wav"
+  },
+  {
+   "id": "s6_2",
+   "scene": "s6",
+   "index": 1,
+   "speaker": "udin",
+   "text": "Copet! Copet! Tangkap!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 207.99960109612465,
+   "end": 210.29579109612465,
+   "seconds": 2.29619,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_2.wav"
+  },
+  {
+   "id": "s6_3",
+   "scene": "s6",
+   "index": 2,
+   "speaker": "doni",
+   "text": "Minggir! Minggir!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 213.03640250742725,
+   "end": 214.74878350742725,
+   "seconds": 1.712381,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_3.wav"
+  },
+  {
+   "id": "s6_4",
+   "scene": "s6",
+   "index": 3,
+   "speaker": "pembeli",
+   "text": "Astaghfirullah! Hati-hati!",
+   "voice": "id-ID-GadisNeural",
+   "start": 217.57413279723946,
+   "end": 220.01984679723947,
+   "seconds": 2.445714,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_4.wav"
+  },
+  {
+   "id": "s6_5",
+   "scene": "s6",
+   "index": 4,
+   "speaker": "ikan",
+   "text": "Lho, ada apa ini?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 221.7829173930577,
+   "end": 223.3094933930577,
+   "seconds": 1.526576,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_5.wav"
+  },
+  {
+   "id": "s6_6",
+   "scene": "s6",
+   "index": 5,
+   "speaker": "udin",
+   "text": "Copet, Pak! Tangkap!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 223.4294933930577,
+   "end": 225.4331213930577,
+   "seconds": 2.003628,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_6.wav"
+  },
+  {
+   "id": "s6_7",
+   "scene": "s6",
+   "index": 6,
+   "speaker": "pedagang",
+   "text": "Woy! Daganganku!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 227.79852868533078,
+   "end": 229.3927686853308,
+   "seconds": 1.59424,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_7.wav"
+  },
+  {
+   "id": "s6_8",
+   "scene": "s6",
+   "index": 7,
+   "speaker": "bowo",
+   "text": "Berhenti! Jangan lari!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 231.9237380397055,
+   "end": 234.03865903970552,
+   "seconds": 2.114921,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_8.wav"
+  },
+  {
+   "id": "s6_9",
+   "scene": "s6",
+   "index": 8,
+   "speaker": "udin",
+   "text": "Wo! Cepetan, Wo! Aku sudah enggak kuat!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 238.93659394214257,
+   "end": 242.49654894214257,
+   "seconds": 3.559955,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_9.wav"
+  },
+  {
+   "id": "s6_10",
+   "scene": "s6",
+   "index": 9,
+   "speaker": "bowo",
+   "text": "Makanya jangan kebanyakan makan gorengan!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 242.61654894214257,
+   "end": 245.75224094214258,
+   "seconds": 3.135692,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_10.wav"
+  },
+  {
+   "id": "s6_11",
+   "scene": "s6",
+   "index": 10,
+   "speaker": "udin",
+   "text": "Lha kok malah ceramah!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 245.87224094214258,
+   "end": 247.4731479421426,
+   "seconds": 1.600907,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s6_11.wav"
+  },
+  {
+   "id": "s7_1",
+   "scene": "s7",
+   "index": 0,
+   "speaker": "bowo",
+   "text": "Mau lari ke mana kamu?!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 263.19767721545196,
+   "end": 264.933867215452,
+   "seconds": 1.73619,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_1.wav"
+  },
+  {
+   "id": "s7_2",
+   "scene": "s7",
+   "index": 1,
+   "speaker": "doni",
+   "text": "Ampun, Pak! Ampun!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 265.053867215452,
+   "end": 267.10878821545197,
+   "seconds": 2.054921,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_2.wav"
+  },
+  {
+   "id": "s7_3",
+   "scene": "s7",
+   "index": 2,
+   "speaker": "bowo",
+   "text": "Dompetnya mana?!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 269.1727231288002,
+   "end": 270.5254211288002,
+   "seconds": 1.352698,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_3.wav"
+  },
+  {
+   "id": "s7_4",
+   "scene": "s7",
+   "index": 3,
+   "speaker": "doni",
+   "text": "Saya enggak tahu, Pak!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 270.6454211288002,
+   "end": 272.58660012880017,
+   "seconds": 1.941179,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_4.wav"
+  },
+  {
+   "id": "s7_5",
+   "scene": "s7",
+   "index": 4,
+   "speaker": "udin",
+   "text": "Enggak tahu bagaimana? Kamu tadi lari kencang banget!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 274.452166427354,
+   "end": 277.989490427354,
+   "seconds": 3.537324,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_5.wav"
+  },
+  {
+   "id": "s7_6",
+   "scene": "s7",
+   "index": 5,
+   "speaker": "warga1",
+   "text": "Periksa barangnya!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 279.9043051891876,
+   "end": 281.3421731891876,
+   "seconds": 1.437868,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_6.wav"
+  },
+  {
+   "id": "s7_7",
+   "scene": "s7",
+   "index": 6,
+   "speaker": "siti",
+   "text": "Mana dompet saya, Mas?",
+   "voice": "id-ID-GadisNeural",
+   "start": 281.4621731891876,
+   "end": 283.4201781891876,
+   "seconds": 1.958005,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_7.wav"
+  },
+  {
+   "id": "s7_8",
+   "scene": "s7",
+   "index": 7,
+   "speaker": "bowo",
+   "text": "Ayo, kembalikan!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 285.32643519922647,
+   "end": 287.0787711992265,
+   "seconds": 1.752336,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_8.wav"
+  },
+  {
+   "id": "s7_9",
+   "scene": "s7",
+   "index": 8,
+   "speaker": "siti",
+   "text": "Ini! Ini dompet saya!",
+   "voice": "id-ID-GadisNeural",
+   "start": 289.17353171854137,
+   "end": 291.3182487185414,
+   "seconds": 2.144717,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_9.wav"
+  },
+  {
+   "id": "s7_10",
+   "scene": "s7",
+   "index": 9,
+   "speaker": "warga2",
+   "text": "Dasar maling!",
+   "voice": "id-ID-GadisNeural",
+   "start": 291.4382487185414,
+   "end": 292.5198357185414,
+   "seconds": 1.081587,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_10.wav"
+  },
+  {
+   "id": "s7_11",
+   "scene": "s7",
+   "index": 10,
+   "speaker": "warga3",
+   "text": "Sudah meresahkan pasar!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 292.6398357185414,
+   "end": 294.4383387185414,
+   "seconds": 1.798503,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s7_11.wav"
+  },
+  {
+   "id": "s8_1",
+   "scene": "s8",
+   "index": 0,
+   "speaker": "bowo",
+   "text": "Orang susah cari uang, kamu malah mencuri!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 300.12,
+   "end": 303.626395,
+   "seconds": 3.506395,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_1.wav"
+  },
+  {
+   "id": "s8_2",
+   "scene": "s8",
+   "index": 1,
+   "speaker": "doni",
+   "text": "Ampun! Saya salah, Pak!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 303.746395,
+   "end": 306.112427,
+   "seconds": 2.366032,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_2.wav"
+  },
+  {
+   "id": "s8_3",
+   "scene": "s8",
+   "index": 2,
+   "speaker": "warga1",
+   "text": "Biar kapok!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 308.5566680066473,
+   "end": 309.58723500664735,
+   "seconds": 1.030567,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_3.wav"
+  },
+  {
+   "id": "s8_4",
+   "scene": "s8",
+   "index": 3,
+   "speaker": "warga2",
+   "text": "Kemarin dompet istri saya juga hilang!",
+   "voice": "id-ID-GadisNeural",
+   "start": 311.84371928900794,
+   "end": 314.41850428900796,
+   "seconds": 2.574785,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_4.wav"
+  },
+  {
+   "id": "s8_5",
+   "scene": "s8",
+   "index": 4,
+   "speaker": "udin",
+   "text": "Sudah! Sudah! Jangan semuanya ikut mukul!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 315.74141173252417,
+   "end": 319.1109357325242,
+   "seconds": 3.369524,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_5.wav"
+  },
+  {
+   "id": "s8_6",
+   "scene": "s8",
+   "index": 5,
+   "speaker": "bowo",
+   "text": "Orang kayak begini bikin pasar enggak aman!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 320.6945982564816,
+   "end": 324.06004025648156,
+   "seconds": 3.365442,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_6.wav"
+  },
+  {
+   "id": "s8_7",
+   "scene": "s8",
+   "index": 6,
+   "speaker": "doni",
+   "text": "Tolong, Pak! Saya janji enggak mengulangi lagi!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 325.6423634700008,
+   "end": 329.2099374700008,
+   "seconds": 3.567574,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_7.wav"
+  },
+  {
+   "id": "s8_8",
+   "scene": "s8",
+   "index": 7,
+   "speaker": "slamet",
+   "text": "Woy! Sudah! Berhenti!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 330.8585805016235,
+   "end": 333.6183535016235,
+   "seconds": 2.759773,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_8.wav"
+  },
+  {
+   "id": "s8_9",
+   "scene": "s8",
+   "index": 8,
+   "speaker": "slamet",
+   "text": "Kalian mau menyelesaikan masalah atau menambah masalah?!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 335.0019557906433,
+   "end": 338.8904367906433,
+   "seconds": 3.888481,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_9.wav"
+  },
+  {
+   "id": "s8_10",
+   "scene": "s8",
+   "index": 9,
+   "speaker": "bowo",
+   "text": "Tapi dia maling, Pak!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 339.0104367906433,
+   "end": 341.0166047906433,
+   "seconds": 2.006168,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_10.wav"
+  },
+  {
+   "id": "s8_11",
+   "scene": "s8",
+   "index": 10,
+   "speaker": "slamet",
+   "text": "Saya tahu! Tapi bukan berarti kalian boleh menghajarnya sesuka hati!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 343.46813686945086,
+   "end": 349.1507668694509,
+   "seconds": 5.68263,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_11.wav"
+  },
+  {
+   "id": "s8_12",
+   "scene": "s8",
+   "index": 11,
+   "speaker": "siti",
+   "text": "Sudah, Pak. Dompet saya juga sudah kembali.",
+   "voice": "id-ID-GadisNeural",
+   "start": 351.4933630069582,
+   "end": 355.12415700695817,
+   "seconds": 3.630794,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_12.wav"
+  },
+  {
+   "id": "s8_13",
+   "scene": "s8",
+   "index": 12,
+   "speaker": "slamet",
+   "text": "Panggil keamanan pasar!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 356.7935426171954,
+   "end": 358.9382136171954,
+   "seconds": 2.144671,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s8_13.wav"
+  },
+  {
+   "id": "s9_1",
+   "scene": "s9",
+   "index": 0,
+   "speaker": "joko",
+   "text": "Mundur semuanya! Jangan berkerumun!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 360.12,
+   "end": 363.040952,
+   "seconds": 2.920952,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_1.wav"
+  },
+  {
+   "id": "s9_2",
+   "scene": "s9",
+   "index": 1,
+   "speaker": "bowo",
+   "text": "Ini copetnya, Pak!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 364.0973840873053,
+   "end": 366.0137560873053,
+   "seconds": 1.916372,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_2.wav"
+  },
+  {
+   "id": "s9_3",
+   "scene": "s9",
+   "index": 2,
+   "speaker": "joko",
+   "text": "Iya, sekarang biar saya yang tangani.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 366.1337560873053,
+   "end": 369.0878150873053,
+   "seconds": 2.954059,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_3.wav"
+  },
+  {
+   "id": "s9_4",
+   "scene": "s9",
+   "index": 3,
+   "speaker": "slamet",
+   "text": "Untung cepat datang, Pak. Hampir tambah kacau.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 370.58352564610436,
+   "end": 375.0257026461044,
+   "seconds": 4.442177,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_4.wav"
+  },
+  {
+   "id": "s9_5",
+   "scene": "s9",
+   "index": 4,
+   "speaker": "joko",
+   "text": "Kamu bisa berdiri?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 376.4050379340694,
+   "end": 378.0823619340694,
+   "seconds": 1.677324,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_5.wav"
+  },
+  {
+   "id": "s9_6",
+   "scene": "s9",
+   "index": 5,
+   "speaker": "doni",
+   "text": "Bisa, Pak.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 378.2023619340694,
+   "end": 379.36553693406944,
+   "seconds": 1.163175,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_6.wav"
+  },
+  {
+   "id": "s9_7",
+   "scene": "s9",
+   "index": 6,
+   "speaker": "joko",
+   "text": "Ada yang sakit parah?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 380.4303634751054,
+   "end": 382.2447854751054,
+   "seconds": 1.814422,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_7.wav"
+  },
+  {
+   "id": "s9_8",
+   "scene": "s9",
+   "index": 7,
+   "speaker": "doni",
+   "text": "Badan saya sakit semua, Pak.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 382.3647854751054,
+   "end": 384.7330844751054,
+   "seconds": 2.368299,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_8.wav"
+  },
+  {
+   "id": "s9_9",
+   "scene": "s9",
+   "index": 8,
+   "speaker": "joko",
+   "text": "Udin, ambilkan air minum.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 386.08281810075806,
+   "end": 388.27977910075805,
+   "seconds": 2.196961,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_9.wav"
+  },
+  {
+   "id": "s9_10",
+   "scene": "s9",
+   "index": 9,
+   "speaker": "udin",
+   "text": "Siap, Pak.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 388.39977910075805,
+   "end": 389.502455100758,
+   "seconds": 1.102676,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_10.wav"
+  },
+  {
+   "id": "s9_11",
+   "scene": "s9",
+   "index": 10,
+   "speaker": "joko",
+   "text": "Bu, sampeyan ikut ke pos keamanan. Kita buat laporan.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 390.6647406828593,
+   "end": 395.1901376828593,
+   "seconds": 4.525397,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_11.wav"
+  },
+  {
+   "id": "s9_12",
+   "scene": "s9",
+   "index": 11,
+   "speaker": "siti",
+   "text": "Baik, Pak.",
+   "voice": "id-ID-GadisNeural",
+   "start": 395.3101376828593,
+   "end": 396.4390716828593,
+   "seconds": 1.128934,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_12.wav"
+  },
+  {
+   "id": "s9_13",
+   "scene": "s9",
+   "index": 12,
+   "speaker": "joko",
+   "text": "Warga yang lain silakan kembali beraktivitas. Jangan main hakim sendiri.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 398.10117696893224,
+   "end": 403.53101796893225,
+   "seconds": 5.429841,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s9_13.wav"
+  },
+  {
+   "id": "s10_1",
+   "scene": "s10",
+   "index": 0,
+   "speaker": "joko",
+   "text": "Namamu siapa?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 407.8035662307399,
+   "end": 409.0654252307399,
+   "seconds": 1.261859,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_1.wav"
+  },
+  {
+   "id": "s10_2",
+   "scene": "s10",
+   "index": 1,
+   "speaker": "doni",
+   "text": "Doni, Pak.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 409.1854252307399,
+   "end": 410.2908672307399,
+   "seconds": 1.105442,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_2.wav"
+  },
+  {
+   "id": "s10_3",
+   "scene": "s10",
+   "index": 2,
+   "speaker": "joko",
+   "text": "Kenapa kamu mencuri?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 410.4108672307399,
+   "end": 412.1981232307399,
+   "seconds": 1.787256,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_3.wav"
+  },
+  {
+   "id": "s10_4",
+   "scene": "s10",
+   "index": 3,
+   "speaker": "doni",
+   "text": "Saya kehabisan uang, Pak. Sudah lama enggak dapat pekerjaan.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 412.9587858700642,
+   "end": 417.56223287006424,
+   "seconds": 4.603447,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_4.wav"
+  },
+  {
+   "id": "s10_5",
+   "scene": "s10",
+   "index": 4,
+   "speaker": "joko",
+   "text": "Sudah berapa kali kamu melakukan ini?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 418.34049849926305,
+   "end": 421.22448949926303,
+   "seconds": 2.883991,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_5.wav"
+  },
+  {
+   "id": "s10_6",
+   "scene": "s10",
+   "index": 5,
+   "speaker": "doni",
+   "text": "Hari ini pertama kali, Pak.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 421.34448949926303,
+   "end": 423.52979549926306,
+   "seconds": 2.185306,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_6.wav"
+  },
+  {
+   "id": "s10_7",
+   "scene": "s10",
+   "index": 6,
+   "speaker": "joko",
+   "text": "Nanti polisi yang akan memeriksa keteranganmu.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 424.35743022998867,
+   "end": 427.6291312299887,
+   "seconds": 3.271701,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_7.wav"
+  },
+  {
+   "id": "s10_8",
+   "scene": "s10",
+   "index": 7,
+   "speaker": "siti",
+   "text": "Mas, uang di dompet itu buat belanja dan beli obat suami saya.",
+   "voice": "id-ID-GadisNeural",
+   "start": 428.29517171028937,
+   "end": 432.7030627102894,
+   "seconds": 4.407891,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_8.wav"
+  },
+  {
+   "id": "s10_9",
+   "scene": "s10",
+   "index": 8,
+   "speaker": "siti",
+   "text": "Kalau uang itu hilang, saya juga bingung mau bagaimana.",
+   "voice": "id-ID-GadisNeural",
+   "start": 432.8230627102894,
+   "end": 436.55766571028937,
+   "seconds": 3.734603,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_9.wav"
+  },
+  {
+   "id": "s10_10",
+   "scene": "s10",
+   "index": 9,
+   "speaker": "doni",
+   "text": "Maafkan saya, Bu. Saya benar-benar salah.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 437.64427624489826,
+   "end": 440.9948882448983,
+   "seconds": 3.350612,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_10.wav"
+  },
+  {
+   "id": "s10_11",
+   "scene": "s10",
+   "index": 10,
+   "speaker": "slamet",
+   "text": "Kamu masih muda. Badanmu juga sehat. Kenapa enggak cari kerja serabutan?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 441.6675784907884,
+   "end": 448.3810474907884,
+   "seconds": 6.713469,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_11.wav"
+  },
+  {
+   "id": "s10_12",
+   "scene": "s10",
+   "index": 11,
+   "speaker": "doni",
+   "text": "Saya sudah coba, Pak. Tapi belum ada yang menerima.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 448.5010474907884,
+   "end": 452.4311604907884,
+   "seconds": 3.930113,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_12.wav"
+  },
+  {
+   "id": "s10_13",
+   "scene": "s10",
+   "index": 12,
+   "speaker": "slamet",
+   "text": "Susah bukan alasan untuk merugikan orang lain.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 453.7285356706129,
+   "end": 457.45619967061293,
+   "seconds": 3.727664,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_13.wav"
+  },
+  {
+   "id": "s10_14",
+   "scene": "s10",
+   "index": 13,
+   "speaker": "doni",
+   "text": "Saya menyesal, Pak.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 457.57619967061294,
+   "end": 459.26780967061296,
+   "seconds": 1.69161,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_14.wav"
+  },
+  {
+   "id": "s10_15",
+   "scene": "s10",
+   "index": 14,
+   "speaker": "joko",
+   "text": "Menyesal saja tidak cukup. Kamu harus bertanggung jawab.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 459.38780967061297,
+   "end": 463.874657670613,
+   "seconds": 4.486848,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s10_15.wav"
+  },
+  {
+   "id": "s11_1",
+   "scene": "s11",
+   "index": 0,
+   "speaker": "arif",
+   "text": "Selamat pagi. Siapa yang melaporkan pencopetan?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 467.63938011237644,
+   "end": 471.3585641123764,
+   "seconds": 3.719184,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_1.wav"
+  },
+  {
+   "id": "s11_2",
+   "scene": "s11",
+   "index": 1,
+   "speaker": "joko",
+   "text": "Saya, Pak. Ini pelakunya dan ini korban.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 471.47856411237643,
+   "end": 474.9891761123764,
+   "seconds": 3.510612,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_2.wav"
+  },
+  {
+   "id": "s11_3",
+   "scene": "s11",
+   "index": 2,
+   "speaker": "arif",
+   "text": "Baik. Kami akan meminta keterangan semuanya.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 475.1091761123764,
+   "end": 478.44305411237644,
+   "seconds": 3.333878,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_3.wav"
+  },
+  {
+   "id": "s11_4",
+   "scene": "s11",
+   "index": 3,
+   "speaker": "arif",
+   "text": "Kamu terluka?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 479.00323395344884,
+   "end": 480.23126095344884,
+   "seconds": 1.228027,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_4.wav"
+  },
+  {
+   "id": "s11_5",
+   "scene": "s11",
+   "index": 4,
+   "speaker": "doni",
+   "text": "Tadi dipukuli warga, Pak.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 480.35126095344884,
+   "end": 482.4696739534488,
+   "seconds": 2.118413,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_5.wav"
+  },
+  {
+   "id": "s11_6",
+   "scene": "s11",
+   "index": 5,
+   "speaker": "arif",
+   "text": "Nanti kita periksa kondisi kesehatanmu juga.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 482.5896739534488,
+   "end": 485.91416395344885,
+   "seconds": 3.32449,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_6.wav"
+  },
+  {
+   "id": "s11_7",
+   "scene": "s11",
+   "index": 6,
+   "speaker": "arif",
+   "text": "Kalau menangkap pelaku kejahatan, segera serahkan kepada petugas. Jangan melakukan kekerasan.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 486.40454160616855,
+   "end": 493.2068546061686,
+   "seconds": 6.802313,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_7.wav"
+  },
+  {
+   "id": "s11_8",
+   "scene": "s11",
+   "index": 7,
+   "speaker": "bowo",
+   "text": "Maaf, Pak. Saya tadi kebawa emosi.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 493.3268546061686,
+   "end": 496.6683516061686,
+   "seconds": 3.341497,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_8.wav"
+  },
+  {
+   "id": "s11_9",
+   "scene": "s11",
+   "index": 8,
+   "speaker": "arif",
+   "text": "Semua tindakan ada tanggung jawabnya.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 496.7883516061686,
+   "end": 499.3880796061686,
+   "seconds": 2.599728,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_9.wav"
+  },
+  {
+   "id": "s11_10",
+   "scene": "s11",
+   "index": 9,
+   "speaker": "doni",
+   "text": "Bu, sekali lagi saya minta maaf.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 499.9873473701845,
+   "end": 502.5034923701845,
+   "seconds": 2.516145,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_10.wav"
+  },
+  {
+   "id": "s11_11",
+   "scene": "s11",
+   "index": 10,
+   "speaker": "siti",
+   "text": "Semoga kamu benar-benar berubah, Mas.",
+   "voice": "id-ID-GadisNeural",
+   "start": 502.6234923701845,
+   "end": 505.4565083701845,
+   "seconds": 2.833016,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s11_11.wav"
+  },
+  {
+   "id": "s12_1",
+   "scene": "s12",
+   "index": 0,
+   "speaker": "udin",
+   "text": "Wo, tadi kamu galak banget. Singa saja mungkin takut.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 512.9524888595765,
+   "end": 516.7194278595765,
+   "seconds": 3.766939,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_1.wav"
+  },
+  {
+   "id": "s12_2",
+   "scene": "s12",
+   "index": 1,
+   "speaker": "bowo",
+   "text": "Aku cuma kesal, Din.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 516.8394278595765,
+   "end": 518.8834638595765,
+   "seconds": 2.044036,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_2.wav"
+  },
+  {
+   "id": "s12_3",
+   "scene": "s12",
+   "index": 2,
+   "speaker": "slamet",
+   "text": "Kesal boleh, tapi jangan sampai kehilangan akal.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 520.152131931647,
+   "end": 524.180884931647,
+   "seconds": 4.028753,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_3.wav"
+  },
+  {
+   "id": "s12_4",
+   "scene": "s12",
+   "index": 3,
+   "speaker": "bowo",
+   "text": "Iya, Pak. Saya juga nyesel tadi.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 524.300884931647,
+   "end": 527.447868931647,
+   "seconds": 3.146984,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_4.wav"
+  },
+  {
+   "id": "s12_5",
+   "scene": "s12",
+   "index": 4,
+   "speaker": "udin",
+   "text": "Untung Pak Slamet datang. Kalau enggak, bisa panjang urusannya.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 528.9136631495653,
+   "end": 533.1411911495653,
+   "seconds": 4.227528,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_5.wav"
+  },
+  {
+   "id": "s12_6",
+   "scene": "s12",
+   "index": 5,
+   "speaker": "bowo",
+   "text": "Sudah, sudah. Bantu angkat ini.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 533.2611911495653,
+   "end": 536.2376541495653,
+   "seconds": 2.976463,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_6.wav"
+  },
+  {
+   "id": "s12_7",
+   "scene": "s12",
+   "index": 6,
+   "speaker": "udin",
+   "text": "Lho, kok malah aku yang disuruh kerja?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 537.7075293736407,
+   "end": 540.3799553736407,
+   "seconds": 2.672426,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_7.wav"
+  },
+  {
+   "id": "s12_8",
+   "scene": "s12",
+   "index": 7,
+   "speaker": "bowo",
+   "text": "Anggap saja olahraga setelah lari tadi.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 540.4999553736407,
+   "end": 543.5485263736407,
+   "seconds": 3.048571,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_8.wav"
+  },
+  {
+   "id": "s12_9",
+   "scene": "s12",
+   "index": 8,
+   "speaker": "udin",
+   "text": "Halah!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 543.6685263736407,
+   "end": 544.3734243736407,
+   "seconds": 0.704898,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_9.wav"
+  },
+  {
+   "id": "s12_10",
+   "scene": "s12",
+   "index": 9,
+   "speaker": "siti",
+   "text": "Terima kasih ya, semuanya.",
+   "voice": "id-ID-GadisNeural",
+   "start": 545.7482442488142,
+   "end": 547.9744572488142,
+   "seconds": 2.226213,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_10.wav"
+  },
+  {
+   "id": "s12_11",
+   "scene": "s12",
+   "index": 10,
+   "speaker": "slamet",
+   "text": "Sama-sama, Bu. Hati-hati di jalan.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 548.0944572488143,
+   "end": 551.6521892488142,
+   "seconds": 3.557732,
+   "speed": 1.0,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s12_11.wav"
+  },
+  {
+   "id": "s13_1",
+   "scene": "s13",
+   "index": 0,
+   "speaker": "doni",
+   "text": "Permisi, Pak.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 557.6466469632472,
+   "end": 558.6687789632473,
+   "seconds": 1.022132,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_1.wav"
+  },
+  {
+   "id": "s13_2",
+   "scene": "s13",
+   "index": 1,
+   "speaker": "slamet",
+   "text": "Lho, Doni?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 558.7887789632473,
+   "end": 559.8185749632473,
+   "seconds": 1.029796,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_2.wav"
+  },
+  {
+   "id": "s13_3",
+   "scene": "s13",
+   "index": 2,
+   "speaker": "doni",
+   "text": "Iya, Pak. Saya mau tanya. Apa ada pekerjaan buat saya?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 560.2376526039384,
+   "end": 563.6821426039384,
+   "seconds": 3.44449,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_3.wav"
+  },
+  {
+   "id": "s13_4",
+   "scene": "s13",
+   "index": 3,
+   "speaker": "slamet",
+   "text": "Kamu serius mau bekerja?",
+   "voice": "id-ID-ArdiNeural",
+   "start": 563.8021426039384,
+   "end": 565.4933896039383,
+   "seconds": 1.691247,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_4.wav"
+  },
+  {
+   "id": "s13_5",
+   "scene": "s13",
+   "index": 4,
+   "speaker": "doni",
+   "text": "Serius, Pak. Saya enggak mau mengulangi kesalahan.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 565.9736763859537,
+   "end": 568.7751503859537,
+   "seconds": 2.801474,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_5.wav"
+  },
+  {
+   "id": "s13_6",
+   "scene": "s13",
+   "index": 5,
+   "speaker": "slamet",
+   "text": "Ya sudah. Bantu angkat sayuran itu. Nanti saya kasih upah.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 569.1965040246331,
+   "end": 573.3103360246331,
+   "seconds": 4.113832,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_6.wav"
+  },
+  {
+   "id": "s13_7",
+   "scene": "s13",
+   "index": 6,
+   "speaker": "doni",
+   "text": "Terima kasih banyak, Pak!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 573.4303360246331,
+   "end": 575.0236920246331,
+   "seconds": 1.593356,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_7.wav"
+  },
+  {
+   "id": "s13_8",
+   "scene": "s13",
+   "index": 7,
+   "speaker": "udin",
+   "text": "Nah, begitu! Kalau mau lari sekarang, lari sambil angkat sayuran!",
+   "voice": "id-ID-ArdiNeural",
+   "start": 575.5239964440862,
+   "end": 579.0154474440861,
+   "seconds": 3.491451,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_8.wav"
+  },
+  {
+   "id": "s13_9",
+   "scene": "s13",
+   "index": 8,
+   "speaker": "bowo",
+   "text": "Ayo, sini. Tak ajari kerja yang benar.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 579.4714639163543,
+   "end": 582.0881309163543,
+   "seconds": 2.616667,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_9.wav"
+  },
+  {
+   "id": "s13_10",
+   "scene": "s13",
+   "index": 9,
+   "speaker": "narrator",
+   "text": "Kesulitan hidup bukan alasan untuk mengambil hak orang lain.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 585.3372552025554,
+   "end": 588.7124022025554,
+   "seconds": 3.375147,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_10.wav"
+  },
+  {
+   "id": "s13_11",
+   "scene": "s13",
+   "index": 10,
+   "speaker": "narrator",
+   "text": "Kejahatan harus dipertanggungjawabkan, tetapi kemarahan juga tidak boleh menghilangkan kemanusiaan.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 589.1660466208118,
+   "end": 594.5786316208118,
+   "seconds": 5.412585,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_11.wav"
+  },
+  {
+   "id": "s13_12",
+   "scene": "s13",
+   "index": 11,
+   "speaker": "narrator",
+   "text": "Selama seseorang mau memperbaiki diri, selalu ada kesempatan untuk memulai kembali.",
+   "voice": "id-ID-ArdiNeural",
+   "start": 595.0762917013298,
+   "end": 599.6434797013297,
+   "seconds": 4.567188,
+   "speed": 1.332,
+   "wav": "/www/wwwroot/clipper/clipforge/productions/copet-pasar/audio/lines/s13_12.wav"
+  }
+ ]
+}
