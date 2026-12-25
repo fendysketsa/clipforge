@@ -6,3 +6,6 @@ segments/
 __pycache__/
 *.log
 dist/
+tools/pylibs/
+tools/voices/*.onnx
+tools/voices/*.onnx.json

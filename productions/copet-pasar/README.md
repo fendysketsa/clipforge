@@ -13,7 +13,8 @@ layanan online** (TTS, musik, dan render semuanya berjalan di mesin sendiri).
 | `naskah.md` | Naskah lengkap, karakter, dan tabel durasi |
 | `stills/` | Cuplikan frame untuk pemeriksaan visual |
 | `audio/` | Hasil TTS lokal per baris (`lines/*.espeak.wav`), envelope RMS + viseme (`envelopes.npz`, `visemes.npz`), `timeline.json`, `mix.wav` |
-| `tools/espeak-ng` | Biner TTS lokal yang ikut dibundel (memakai pustaka & data espeak-ng sistem) |
+| `tools/espeak-ng` | Biner espeak-ng lokal untuk mengambil fonem viseme |
+| `tools/tts_piper.py` | Pekerja TTS Piper lokal (model ONNX di `tools/voices/`, diabaikan dari git) |
 
 ## Gaya visual
 
@@ -27,8 +28,10 @@ pycairo dengan anti-aliasing penuh dan encode H.264 CRF 15 agar gambar tetap taj
   (varian `id+m1..m7` / `id+f1..f5`) dengan tempo, pitch, dan amplitudo berbeda per
   tokoh, tabel 13 scene, dan **108 shot** (4–8 detik) yang durasinya diskalakan agar
   tiap scene tepat sesuai naskah.
-- `audio_build.py` — sintesis **TTS lokal `tools/espeak-ng`** per baris (tanpa
-  jaringan), penyesuaian tempo maksimum 1,42× bila dialog padat (mis. scene 10 & 13),
+- `audio_build.py` — sintesis **TTS lokal Piper** (`piper-tts` + model Indonesia di
+  `tools/voices/`: **Tutur** 4 speaker & **Indo Goreng** pria; 15 tokoh dibedakan lewat
+  model/speaker, pitch, dan tempo, tanpa jaringan), penyesuaian tempo maksimum 1,42×
+  bila dialog padat (mis. scene 10 & 13),
   penyusunan timeline dialog per shot, envelope RMS **dan jadwal viseme dari fonem
   espeak-ng** (`-q -x`) untuk lip-sync, musik latar orisinal per suasana (pagi, sedih,
   tegang, kejar-kejaran, amuk massa yang mereda saat Pak Slamet datang, renung, harapan),
@@ -66,9 +69,23 @@ python3 film.py stills        # cuplikan di stills/
 python3 film.py render 16     # render penuh -> salah-langkah-di-pasar-2d.mp4
 ```
 
-Dependensi: Python 3.12, `pycairo`, `numpy`, `ffmpeg`/`ffprobe`, font Lato, dan biner
-lokal `tools/espeak-ng` (pustaka sistem `libespeak-ng` + data `espeak-ng-data`).
-Tidak perlu koneksi internet maupun paket TTS daring.
+Dependensi: Python 3.12, `pycairo`, `numpy`, `ffmpeg`/`ffprobe`, font Lato, biner
+lokal `tools/espeak-ng` (pustaka sistem `libespeak-ng` + data `espeak-ng-data`), serta
+pustaka & model TTS lokal (tidak di-commit karena ukurannya):
+
+```bash
+python3 -m pip install --target tools/pylibs piper-tts
+mkdir -p tools/voices
+# Tutur (4 speaker Indonesia, 20 MB)
+curl -LO --output-dir tools/voices https://github.com/faisalburhanudin/tutur/releases/download/v1/tutur.onnx
+curl -LO --output-dir tools/voices https://github.com/faisalburhanudin/tutur/releases/download/v1/tutur.onnx.json
+# Indo Goreng (pria Indonesia)
+curl -L -o tools/voices/indo_goreng.onnx https://huggingface.co/psilab/piper-tts-finetune/resolve/main/tts-model/id/indo_goreng.onnx
+curl -L -o tools/voices/indo_goreng.onnx.json https://huggingface.co/psilab/piper-tts-finetune/resolve/main/tts-model/id/indo_goreng.onnx.json
+```
+
+Setelah model terpasang, `python3 audio_build.py` berjalan sepenuhnya offline. Tidak
+perlu koneksi internet maupun paket TTS daring saat produksi/render.
 
 Catatan: form di `http://localhost:3000/#facebook` adalah pemotong video yang sudah ada
 (upload/URL) dan antrean otomasi Reels, bukan form naskah → animasi. Produksi naskah

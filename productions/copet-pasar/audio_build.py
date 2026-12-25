@@ -19,8 +19,9 @@ HERE = Path(__file__).resolve().parent
 AUDIO = HERE / 'audio'
 LINES = AUDIO / 'lines'
 RATE = 44100
-TOOLS = HERE / 'tools' / 'espeak-ng'
-ESPEAK = str(TOOLS) if TOOLS.exists() else (shutil.which('espeak-ng') or 'espeak-ng')
+TOOLS_DIR = HERE / 'tools'
+ESPEAK_BIN = TOOLS_DIR / 'espeak-ng'
+ESPEAK = str(ESPEAK_BIN) if ESPEAK_BIN.exists() else (shutil.which('espeak-ng') or 'espeak-ng')
 VOICE_ALIAS = {'pedagang': 'ikan'}
 
 # Suara lokal espeak-ng (tanpa jaringan): varian, kecepatan (wpm), pitch 0-99, amplitudo 0-200.
@@ -61,21 +62,54 @@ def spoken_text(line) -> str:
     return text
 
 
-def synth_line(line) -> None:
-    raw = LINES / f"{line['id']}.espeak.wav"
-    if raw.exists() and raw.stat().st_size > 2000:
-        return
+PIPER_VOICES = {
+    # speaker: (model, speaker_id, faktor pitch, length_scale)
+    'doni': ('goreng', 0, 1.06, 0.94),
+    'siti': ('tutur', 0, 1.00, 0.96),
+    'slamet': ('tutur', 3, 0.93, 0.98),
+    'bowo': ('tutur', 3, 0.82, 0.99),
+    'udin': ('goreng', 0, 1.13, 0.88),
+    'joko': ('goreng', 0, 0.95, 0.94),
+    'marni': ('tutur', 2, 0.94, 0.98),
+    'arif': ('goreng', 0, 1.00, 0.94),
+    'penjual': ('tutur', 1, 1.04, 0.96),
+    'pembeli': ('tutur', 0, 1.09, 0.96),
+    'ikan': ('tutur', 3, 0.99, 0.92),
+    'warga1': ('goreng', 0, 1.03, 0.90),
+    'warga2': ('tutur', 2, 1.07, 0.92),
+    'warga3': ('tutur', 3, 0.88, 0.90),
+    'narrator': ('tutur', 3, 0.95, 1.00),
+}
+
+
+def piper_job(line) -> dict:
     source = VOICE_ALIAS.get(line['speaker'], line['speaker'])
-    variant, speed, pitch, amp = LOCAL_VOICES[source]
+    voice, speaker, _, length_scale = PIPER_VOICES[source]
     if line['loud'] or line['id'] in LOUD_IDS:
-        speed += 8
-        pitch = min(99, pitch + 10)
-        amp = min(200, amp + 35)
-    tmp = LINES / f"{line['id']}.tmp.wav"
-    subprocess.run([ESPEAK, '-v', variant, '-s', str(speed), '-p', str(pitch), '-a', str(amp),
-                    '-w', str(tmp), '--stdin'], input=spoken_text(line), text=True,
-                   capture_output=True, check=True, timeout=60)
-    decode(tmp, raw)
+        length_scale = max(0.78, length_scale - 0.06)
+    return {
+        'id': line['id'], 'text': spoken_text(line), 'voice': voice, 'speaker': speaker,
+        'length_scale': round(length_scale, 3),
+        'out': str(LINES / f"{line['id']}.tmpvoice.wav"),
+    }
+
+
+def finish_line(line) -> None:
+    """Pitch-shift ringan + volume per tokoh, lalu simpan raw 44,1 kHz mono."""
+    source = VOICE_ALIAS.get(line['speaker'], line['speaker'])
+    _, _, pitch, _ = PIPER_VOICES[source]
+    tmp = LINES / f"{line['id']}.tmpvoice.wav"
+    raw = LINES / f"{line['id']}.raw.wav"
+    filters = []
+    if abs(pitch - 1.0) > 0.004:
+        filters += [f'asetrate=22050*{pitch:.4f}', f'atempo={1.0 / pitch:.5f}']
+    if line['loud'] or line['id'] in LOUD_IDS:
+        filters.append('volume=1.35')
+    cmd = ['ffmpeg', '-v', 'error', '-y', '-i', str(tmp)]
+    if filters:
+        cmd += ['-filter:a', ','.join(filters)]
+    cmd += ['-ac', '1', '-ar', str(RATE), '-c:a', 'pcm_s16le', str(raw)]
+    run(cmd)
     tmp.unlink(missing_ok=True)
 
 
@@ -127,15 +161,35 @@ def atempo_filter(factor: float) -> str:
 
 
 def synthesize_all(lines):
-    """TTS lokal espeak-ng -> WAV 44,1 kHz mono. Tidak memakai jaringan."""
+    """TTS lokal Piper (model ONNX di tools/voices, tanpa jaringan) -> raw WAV 44,1 kHz mono."""
     LINES.mkdir(parents=True, exist_ok=True)
-    # buang sisa cache provider lama bila ada
-    for old in list(LINES.glob('*.mp3')) + list(LINES.glob('*.raw.wav')):
+    for old in list(LINES.glob('*.mp3')) + list(LINES.glob('*.espeak.wav')):
         old.unlink(missing_ok=True)
+    jobs = []
+    by_id = {}
     for line in lines:
-        synth_line(line)
-        raw = LINES / f"{line['id']}.espeak.wav"
-        line['raw_seconds'] = duration(raw)
+        raw = LINES / f"{line['id']}.raw.wav"
+        if not (raw.exists() and raw.stat().st_size > 2000):
+            job = piper_job(line)
+            jobs.append(job)
+            by_id[line['id']] = line
+        else:
+            line['raw_seconds'] = duration(raw)
+    if jobs:
+        jobfile = LINES / '_jobs.json'
+        jobfile.write_text(json.dumps(jobs, ensure_ascii=False))
+        import os
+        env = dict(os.environ)
+        env['PYTHONPATH'] = str(TOOLS_DIR / 'pylibs') + (':' + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
+        subprocess.run([sys.executable, str(TOOLS_DIR / 'tts_piper.py'), str(jobfile)], check=True, env=env)
+        jobfile.unlink(missing_ok=True)
+        for job in jobs:
+            line = by_id[job['id']]
+            finish_line(line)
+            line['raw_seconds'] = duration(LINES / f"{line['id']}.raw.wav")
+    for line in lines:
+        if 'raw_seconds' not in line:
+            line['raw_seconds'] = duration(LINES / f"{line['id']}.raw.wav")
 
 
 def prepare_timeline(lines):
@@ -168,7 +222,7 @@ def prepare_timeline(lines):
             factor = min(1.42, factor * (total / (target * 0.94)) * 1.01)
         for line in scene_lines:
             final = LINES / f"{line['id']}.wav"
-            raw = LINES / f"{line['id']}.espeak.wav"
+            raw = LINES / f"{line['id']}.raw.wav"
             if factor > 1.004:
                 run(['ffmpeg', '-v', 'error', '-y', '-i', str(raw), '-filter:a', atempo_filter(factor),
                      '-ac', '1', '-ar', str(RATE), '-c:a', 'pcm_s16le', str(final)])
