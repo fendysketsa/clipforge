@@ -32,6 +32,7 @@ import facebook_production as production
 import facebook_film as film
 import facebook_screenplay as screenplay
 import facebook_storytelling as storytelling
+import facebook_documentary as documentary
 from audio_mix import normalize_narration
 import long_video_qc as qc
 from llm import AIConfig,chat_completion,extract_json
@@ -215,6 +216,13 @@ def author(source_plan,previous=(),*,production_version=None,progress=None,story
     Missing author access may use an unused reviewed baseline, never replay it.
     """
     previous=set(previous)
+    if 'documentary' in source_plan:
+        try:
+            return documentary.author(source_plan,previous,director_config(),progress or (lambda *_:None))
+        except HTTPError as exc:
+            if exc.code == 422:
+                raise SourceRejected('Provider menolak rencana informatif; sumber tidak dialihkan.') from None
+            raise
     if production_version is not None:
         if production_version not in (production.VERSION,film.VERSION) or not source_plan.get('story'):
             raise ValueError('Versi engine produksi Facebook tidak didukung.')
@@ -781,7 +789,10 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         if strategy.media_issues(probe,storytelling_plan=plan):raise ValueError('Format atau durasi FB tidak valid.')
         subprocess.run(['ffmpeg','-v','error','-xerror','-threads','1','-i',str(media),'-f','null','-'],capture_output=True,check=True,timeout=180)
         gates['media_integrity']=True
-        if plan.get('story'):
+        if 'documentary' in plan:
+            production.validate(plan['production'],plan)
+            gates['meaning_preserved'] = True
+        elif plan.get('story'):
             if plan.get('render_engine') != film.ENGINE:
                 stories.verify_plan(plan)
             if plan.get('production'):production.validate(plan['production'],plan)
@@ -819,7 +830,8 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         # suitability floor, not an invented viral/monetization prediction.
         profile=storytelling.settings(plan)
         minimum,maximum=storytelling.bounds(plan)
-        context['score_floor_met']=bool(cues and len(plan['stages'])==(profile['scene_count'] if profile else 4)
+        scene_count = len(plan['production']['scenes']) if 'documentary' in plan else profile['scene_count'] if profile else 4
+        context['score_floor_met']=bool(cues and len(plan['stages'])==scene_count
                                        and minimum<=length<=maximum)
         frames=[]
         timestamps={.5,1.8,length/2,length-.8,*[s['start']+.5 for s in plan['stages']],

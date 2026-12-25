@@ -427,6 +427,11 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
                     'shows a concrete event, later beats follow from the character’s actions, and the last '
                     'reaction or image makes the consequence clear. Listen for natural spoken Indonesian. '
                     'Do not pass an ending the narration describes if the illustrated events contradict it. ')
+            if (evidence.get('plan') or {}).get('documentary'):
+                prompt += ('This is a short factual documentary. Compare spoken claims and depicted physical or '
+                    'historical relationships to the saved source excerpts. Watch for explanations that sound plausible '
+                    'but are unsupported, misleading animated diagrams, and a final answer that overgeneralizes. '
+                    'A factual or narration error cannot be fixed by a visual-only repair. ')
         else:
             prompt += ('Verify the declared '
             'actions and object interactions actually occur, identity stays stable and scene end states '

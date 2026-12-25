@@ -72,6 +72,7 @@ class FacebookOriginalInput(BaseModel):
     style: str | None = Field(default=None,max_length=32)
     destination_id: str | None = Field(default=None,pattern=r'^[a-z][a-z0-9_-]{0,31}$')
     shot_count: Literal[6,7] | None = None
+    format: Literal['informative'] | None = None
 
 
 class FacebookDestinationInput(BaseModel):
@@ -463,11 +464,16 @@ def install(app, api):
             for clip in enriched.clips:
                 payload=api.clip_sidecar_payload(clip)
                 item=dict(clip_url=clip.url,caption=str((payload.get('facebook') or {}).get('caption') or ''))
-                if payload.get('screenplay_file')=='naskah-shot.txt':
+                has_screenplay = payload.get('screenplay_file') == 'naskah-shot.txt'
+                has_sources = bool((payload.get('original_demo') or {}).get('documentary'))
+                if has_screenplay or has_sources:
                     media=api.output_path_from_url(clip.url)
-                    script=media.with_name('naskah-shot.txt') if media else None
-                    if script and script.is_file() and script.resolve().parent == media.parent.resolve():
-                        item['screenplay_url']=api.clip_url(script)
+                    if media:
+                        for enabled, filename, field in ((has_screenplay,'naskah-shot.txt','screenplay_url'),
+                                                         (has_sources,'source-plan.json','source_plan_url')):
+                            artifact = media.with_name(filename)
+                            if enabled and artifact.is_file() and artifact.resolve().parent == media.parent.resolve():
+                                item[field] = api.clip_url(artifact)
                 clips.append(item)
             result.append(dict(job=enriched,results=clips))
         return result
@@ -817,7 +823,8 @@ def install(app, api):
         try:
             row=runner.request_original(request.request_id,request.topic,request.series,
                 request.custom_topic,request.style,
-                **{key:value for key,value in dict(destination_id=request.destination_id,shot_count=request.shot_count).items()
+                **{key:value for key,value in dict(destination_id=request.destination_id,shot_count=request.shot_count,
+                                                   format=request.format).items()
                    if value is not None})
         except ValueError as exc:raise HTTPException(409,str(exc)) from exc
         start_background(runner.process_requested,row['key'])

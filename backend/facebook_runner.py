@@ -12,6 +12,7 @@ import facebook_activity as activity
 import facebook_autopilot as policy
 import facebook_originals as originals
 import facebook_creative as creative
+import facebook_documentary as documentary
 import facebook_stories as stories
 import facebook_browser as browser
 import facebook_monetization as monetization
@@ -77,7 +78,8 @@ class Runner:
         data=self.store()
         with data.lock:return policy.config(data.data.get('autopilot'))['enabled'] and not self.stop.is_set()
 
-    def request_original(self,request_id,topic=None,series=None,custom_topic=None,style=None,destination_id=None,shot_count=None):
+    def request_original(self,request_id,topic=None,series=None,custom_topic=None,style=None,
+                         destination_id=None,shot_count=None,format=None):
         """Reserve one new source; repeated HTTP requests keep the same identity."""
         key='requested:'+request_id
         data=self.store()
@@ -85,6 +87,11 @@ class Runner:
         if destination_id is not None:intent['destination_id']=destination_id
         if shot_count not in (None,*storytelling.SHOT_COUNTS):raise ValueError('Pilih enam atau tujuh shot.')
         if shot_count is not None:intent['shot_count']=shot_count
+        if format is not None:
+            if format != documentary.FORMAT or style is not None or shot_count is not None:
+                raise ValueError('Cerita informatif memakai storyboard dan durasi yang mengikuti narasi.')
+            intent['format'] = format
+            custom_topic = documentary.topic_text(custom_topic)
         fingerprint=hashlib.sha256(json.dumps(intent,sort_keys=True).encode()).hexdigest()
         def existing():
             row=data.data.setdefault('autopilot_runs',{}).get(key)
@@ -114,7 +121,8 @@ class Runner:
                     raise ValueError('Jeda tiga jam antarunggahan Facebook belum selesai.')
                 recent_rows=sorted(rows.values(),key=lambda r:r.get('created_at',''))[-7:]
                 if custom_topic is not None:
-                    custom_topic=stories.normalize_topic(custom_topic)
+                    if format is None:
+                        custom_topic=stories.normalize_topic(custom_topic)
                     series=stories.SERIES_KEY
                 if series is None:
                     saved_policy=data.data.get('autopilot') or {}
@@ -130,7 +138,10 @@ class Runner:
                 available=originals.topic_keys(series)
                 seed=key
                 picked=None
-                if series==stories.SERIES_KEY:
+                if format == documentary.FORMAT:
+                    plan = documentary.draft(seed, custom_topic)
+                    topic = plan['topic']
+                elif series==stories.SERIES_KEY:
                     if custom_topic is None:
                         if topic is not None and topic not in available:
                             raise ValueError('Topik tidak tersedia pada bank otomatis.')
@@ -160,7 +171,8 @@ class Runner:
                 current=policy.local_now();start,end=policy.week(current)
                 row=dict(key=key,kind='reel',due_at=current.isoformat(),day=current.date().isoformat(),
                     week_start=start,week_end=end,due=True,content_seed=seed,title=plan['title'],topic=topic,series=series,
-                    production_version=plan.get('production_version') if plan.get('story') else None,
+                     production_version=production.CURRENT_VERSION if format else
+                         plan.get('production_version') if plan.get('story') else None,
                     custom_topic=plan.get('custom_topic'),style=(plan.get('story') or {}).get('style'),
                     editorial=plan.get('editorial'),
                     storytelling=plan.get('storytelling'),
@@ -168,6 +180,8 @@ class Runner:
                     progress_percent=0,message='Reel cerita topik baru dicatat; menunggu worker Facebook.'
                     if plan.get('story') else 'Reel animasi baru dicatat; menunggu worker Facebook.')
                 row['request_fingerprint']=fingerprint
+                if format:
+                    row.update(format=format, message='Pertanyaan informatif dicatat; menunggu pencarian sumber.')
                 destinations.reserve(data.data,row,target)
                 rows[key]=row;data.save()
                 return dict(row)
@@ -193,7 +207,8 @@ class Runner:
                 if len(path.stem)!=32 or uuid.UUID(path.stem).hex!=path.stem:continue
                 request=json.loads(path.read_text())
                 row=self.request_original(path.stem,request.get('topic'),request.get('series'),
-                    request.get('custom_topic'),request.get('style'))
+                    request.get('custom_topic'),request.get('style'),
+                    **({'format':request['format']} if request.get('format') else {}))
             except ValueError as exc:
                 self.note(str(exc));return
             # Reservation is already durable. If interrupted here, tick()
@@ -372,14 +387,16 @@ class Runner:
                     with data.lock:
                         history=list(data.data['autopilot_runs'].values())
                     previous=[r['script_sha256'] for r in history if r.get('script_sha256')]
-                    draft=originals.plan(row['content_seed'],row['kind'],
-                        topic=row.get('topic'),series=row.get('series','digital'),
-                        custom_topic=row.get('custom_topic'),style=row.get('style'))
+                    informative = row.get('format') == documentary.FORMAT
+                    draft = (documentary.draft(row['content_seed'],row.get('custom_topic')) if informative else
+                        originals.plan(row['content_seed'],row['kind'],
+                            topic=row.get('topic'),series=row.get('series','digital'),
+                            custom_topic=row.get('custom_topic'),style=row.get('style')))
                     if row.get('editorial'):draft['editorial']=row['editorial']
                     if row.get('storytelling'):draft['storytelling']=row['storytelling']
                     source_plan=originals.author(draft,
                         previous,**({'production_version':row['production_version']} if row.get('production_version') else {}),
-                        **(dict(progress=progress,story_history=history) if row.get('storytelling') else {}))
+                         **(dict(progress=progress,story_history=history) if informative or row.get('storytelling') else {}))
                     with data.lock:history=list(data.data['autopilot_runs'].values())
                     fiction.validate_plan(source_plan,history)
                     self.update(key,authored_plan=source_plan,script_sha256=source_plan['script_sha256'],title=source_plan['title'])

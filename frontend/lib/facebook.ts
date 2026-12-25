@@ -11,8 +11,9 @@ export type FacebookConfig = {
   shared_browser: boolean; session: FacebookSession; login_note: string;
   niches: {key: string; label: string; brief: string; queries: string[]}[];
   story_styles?: FacebookStoryStyle[]; topic_bank?: FacebookTopicBankRow[];
+  production_engine?: {default_story_engine?: {documentary_version?: number}};
 };
-export type FacebookProduction = {job: ClipJob; results: {clip_url: string; caption: string; screenplay_url?: string}[]};
+export type FacebookProduction = {job: ClipJob; results: {clip_url: string; caption: string; screenplay_url?: string; source_plan_url?: string}[]};
 export type FacebookUpload = {
   id: string; job_id: string; clip_url: string; clip_name: string;
   kind?: 'reel' | 'story';

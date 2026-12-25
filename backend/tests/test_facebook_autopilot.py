@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from copy import deepcopy
 from datetime import datetime,timedelta,timezone
 import base64
 import json
@@ -215,6 +216,35 @@ def test_new_custom_topic_enters_directed_production_without_replacing_old_runs(
     assert result['production_version']==originals.production.CURRENT_VERSION
     assert result['custom_topic']=='berbagi buku dengan teman di sekolah'
     assert 'production_version' not in store.data['autopilot_runs'][key]
+
+
+def test_informative_request_is_durable_and_does_not_change_the_fiction_schedule(runner,monkeypatch):
+    worker,store,key,queued=runner
+    store.data['autopilot_runs'][key]['status']='dropped'
+    topic='Mengapa ada celah di jembatan?'
+    config=deepcopy(store.data.get('autopilot'))
+    row=worker.request_original('c'*32,custom_topic=topic,format='informative')
+    assert row['format']=='informative' and row['custom_topic']==topic
+    assert row['production_version']==originals.production.CURRENT_VERSION
+    assert not row['storytelling'] and not row['editorial']
+    assert worker.request_original('c'*32,custom_topic=topic,format='informative')['job_id']==row['job_id']
+    with pytest.raises(ValueError,match='Identitas permintaan'):
+        worker.request_original('c'*32,custom_topic=topic)
+    assert store.data.get('autopilot')==config
+
+    def author(draft,previous,**kwargs):
+        assert draft['documentary']['version']==1 and draft['custom_topic']==topic
+        assert kwargs['production_version']==originals.production.CURRENT_VERSION
+        kwargs['progress'](3,'research','Mencari sumber.')
+        return dict(draft,caption='Mengenal sambungan muai jembatan.',script_sha256='informative-fixture')
+
+    monkeypatch.setattr(originals.film,'require_provider',lambda:None)
+    monkeypatch.setattr(originals,'author',author)
+    monkeypatch.setattr(originals,'audit',lambda *_a,**_kw:dict(status='pending',message='QC menunggu.',audit=None))
+    worker.process_requested(row['key'])
+    saved=store.data['autopilot_runs'][row['key']]
+    assert saved['status']=='qc_wait' and not queued
+    assert saved['authored_plan']['documentary']['version']==1
 
 
 def test_repeated_build_returns_reserved_identity_even_while_worker_is_busy(runner):
