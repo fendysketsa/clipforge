@@ -33,6 +33,7 @@ import facebook_film as film
 import facebook_screenplay as screenplay
 import facebook_storytelling as storytelling
 import facebook_documentary as documentary
+import facebook_adaptive as adaptive
 from audio_mix import normalize_narration
 import long_video_qc as qc
 from llm import AIConfig,chat_completion,extract_json
@@ -206,6 +207,8 @@ def plan(seed: str, kind='reel', *, topic=None, series='digital', custom_topic=N
 
 def script_identity(plan):
     text=' '.join(stage['text'] for stage in plan['stages']).casefold()
+    if not text.strip() and 'adaptive' in plan:
+        text=plan['adaptive']['manuscript'].casefold()
     return hashlib.sha256(re.sub(r'\W+',' ',text).strip().encode()).hexdigest()
 
 
@@ -216,12 +219,13 @@ def author(source_plan,previous=(),*,production_version=None,progress=None,story
     Missing author access may use an unused reviewed baseline, never replay it.
     """
     previous=set(previous)
-    if 'documentary' in source_plan:
+    if 'adaptive' in source_plan or 'documentary' in source_plan:
         try:
-            return documentary.author(source_plan,previous,director_config(),progress or (lambda *_:None))
+            planner = adaptive if 'adaptive' in source_plan else documentary
+            return planner.author(source_plan,previous,director_config(),progress or (lambda *_:None))
         except HTTPError as exc:
             if exc.code == 422:
-                raise SourceRejected('Provider menolak rencana informatif; sumber tidak dialihkan.') from None
+                raise SourceRejected('Provider menolak rencana; sumber tidak dialihkan.') from None
             raise
     if production_version is not None:
         if production_version not in (production.VERSION,film.VERSION) or not source_plan.get('story'):
@@ -364,6 +368,16 @@ def voice(stages,folder,progress,*,voice_name='id-ID-ArdiNeural',rate='+3%',
         path=folder/f'voice_{i}.mp3';subtitle=folder/f'voice_{i}.srt'
         decoded=folder/f'voice_{i}.wav'
         receipt=folder/f'voice_{i}.json'
+        if stage.get('speaker') == screenplay.SILENT:
+            import wave
+
+            samples = round(stage['silent_seconds'] * 48000)
+            with wave.open(str(decoded), 'wb') as stream:
+                stream.setparams((1, 2, 48000, 0, 'NONE', 'not compressed'))
+                stream.writeframes(bytes(2 * samples))
+            stage.update(start=cursor, end=cursor+samples/48000)
+            cursor=stage['end'];audio.append(decoded)
+            continue
         speaker_voice=stage.get('voice',voice_name)
         identity=dict(text=stage['text'],voice=speaker_voice,rate=rate,provider='edge_tts')
         if word_timing:identity['boundary']='word'
@@ -789,7 +803,7 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         if strategy.media_issues(probe,storytelling_plan=plan):raise ValueError('Format atau durasi FB tidak valid.')
         subprocess.run(['ffmpeg','-v','error','-xerror','-threads','1','-i',str(media),'-f','null','-'],capture_output=True,check=True,timeout=180)
         gates['media_integrity']=True
-        if 'documentary' in plan:
+        if 'documentary' in plan or 'adaptive' in plan:
             production.validate(plan['production'],plan)
             gates['meaning_preserved'] = True
         elif plan.get('story'):
@@ -830,8 +844,9 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         # suitability floor, not an invented viral/monetization prediction.
         profile=storytelling.settings(plan)
         minimum,maximum=storytelling.bounds(plan)
-        scene_count = len(plan['production']['scenes']) if 'documentary' in plan else profile['scene_count'] if profile else 4
-        context['score_floor_met']=bool(cues and len(plan['stages'])==scene_count
+        silent = screenplay.silent_film(plan.get('production') or {})
+        scene_count = len(plan['production']['scenes']) if 'documentary' in plan or 'adaptive' in plan else profile['scene_count'] if profile else 4
+        context['score_floor_met']=bool((not cues if silent else cues) and len(plan['stages'])==scene_count
                                        and minimum<=length<=maximum)
         frames=[]
         timestamps={.5,1.8,length/2,length-.8,*[s['start']+.5 for s in plan['stages']],
@@ -869,12 +884,15 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
             education=plan.get('education'),
             story=plan.get('story'),
             film_motion_kind=film_motion_kind,
-            originality_scope='Original stylized 3D artwork with local image-conditioned character/object animation and synthetic narration.' if film.legacy_motion(plan) else
+            originality_scope='Original 2D illustrations and independently authored ambience, without speech.' if silent else
+                'Original stylized 3D artwork with local image-conditioned character/object animation and synthetic narration.' if film.legacy_motion(plan) else
                 'Original cel-shaded 2D artwork with local raster keyframe edits, camera motion and synthetic narration.' if film_motion_kind == film.MOTION_KIND else
                 'Original cinematic illustrated story, generated raster artwork and synthetic narration; camera motion over still images, no character animation.' if plan.get('render_engine') == film.ENGINE else
                 'Original character-led cartoon story, vector cast and synthetic narration.' if plan.get('story') else
                 'Original educational cartoon, vector characters and synthetic narration.' if plan.get('education') else
                 'Original script and animated demonstration; labelled simulation with synthetic narration.')
+        if silent:
+            evidence['audio_intent']='original ambience only; no spoken narration or dialogue'
         if screenplay.enabled(plan.get('production') or {}):
             evidence['shot_timing']=[{key:asset[key] for key in ('scene_id','shot_id','speaker','dialogue_turn',
                 'start_frame','end_frame','angle','blocking','motion_tracks','motion_regions','delivery') if key in asset}
@@ -882,7 +900,8 @@ def audit(media: Path,job_id: str,clip_url: str,*,reviewer=None,repair_attempted
         phase='provider'
         config=provider_config()
         if config['audio_review_mode']=='local_whisper' and reviewer is None:
-            evidence['local_audio_review']=local_audio_review_cached(media,samples,subtitles)
+            if not silent:
+                evidence['local_audio_review']=local_audio_review_cached(media,samples,subtitles)
             evidence['audio_samples']=[]
         if reviewer:result=reviewer(evidence,frames)
         else:result,config=review_with_recovery(evidence,frames)

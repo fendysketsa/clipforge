@@ -13,6 +13,7 @@ import facebook_autopilot as policy
 import facebook_originals as originals
 import facebook_creative as creative
 import facebook_documentary as documentary
+import facebook_adaptive as adaptive
 import facebook_stories as stories
 import facebook_browser as browser
 import facebook_monetization as monetization
@@ -79,7 +80,7 @@ class Runner:
         with data.lock:return policy.config(data.data.get('autopilot'))['enabled'] and not self.stop.is_set()
 
     def request_original(self,request_id,topic=None,series=None,custom_topic=None,style=None,
-                         destination_id=None,shot_count=None,format=None):
+                         destination_id=None,shot_count=None,format=None,references=()):
         """Reserve one new source; repeated HTTP requests keep the same identity."""
         key='requested:'+request_id
         data=self.store()
@@ -88,10 +89,16 @@ class Runner:
         if shot_count not in (None,*storytelling.SHOT_COUNTS):raise ValueError('Pilih enam atau tujuh shot.')
         if shot_count is not None:intent['shot_count']=shot_count
         if format is not None:
-            if format != documentary.FORMAT or style is not None or shot_count is not None:
-                raise ValueError('Cerita informatif memakai storyboard dan durasi yang mengikuti narasi.')
+            if format not in (documentary.FORMAT,adaptive.FORMAT) or style is not None or shot_count is not None:
+                raise ValueError('Jenis video ini memakai storyboard dan durasi yang mengikuti isi naskah.')
             intent['format'] = format
-            custom_topic = documentary.topic_text(custom_topic)
+            custom_topic = (adaptive.idea_text(custom_topic) if format == adaptive.FORMAT
+                            else documentary.topic_text(custom_topic))
+        if references:
+            if format != adaptive.FORMAT:
+                raise ValueError('Pilih Otomatis dari ide untuk memakai referensi video.')
+            references = adaptive.reference_urls(references)
+            intent['references'] = references
         fingerprint=hashlib.sha256(json.dumps(intent,sort_keys=True).encode()).hexdigest()
         def existing():
             row=data.data.setdefault('autopilot_runs',{}).get(key)
@@ -138,7 +145,10 @@ class Runner:
                 available=originals.topic_keys(series)
                 seed=key
                 picked=None
-                if format == documentary.FORMAT:
+                if format == adaptive.FORMAT:
+                    plan = adaptive.draft(seed, custom_topic, references)
+                    topic = plan['topic']
+                elif format == documentary.FORMAT:
                     plan = documentary.draft(seed, custom_topic)
                     topic = plan['topic']
                 elif series==stories.SERIES_KEY:
@@ -182,6 +192,8 @@ class Runner:
                 row['request_fingerprint']=fingerprint
                 if format:
                     row.update(format=format, message='Pertanyaan informatif dicatat; menunggu pencarian sumber.')
+                if format == adaptive.FORMAT:
+                    row.update(references=list(references),message='Ide dicatat; menunggu penulisan naskah utuh.')
                 destinations.reserve(data.data,row,target)
                 rows[key]=row;data.save()
                 return dict(row)
@@ -208,7 +220,7 @@ class Runner:
                 request=json.loads(path.read_text())
                 row=self.request_original(path.stem,request.get('topic'),request.get('series'),
                     request.get('custom_topic'),request.get('style'),
-                    **({'format':request['format']} if request.get('format') else {}))
+                    **{field:request[field] for field in ('format','references') if request.get(field)})
             except ValueError as exc:
                 self.note(str(exc));return
             # Reservation is already durable. If interrupted here, tick()
@@ -387,16 +399,20 @@ class Runner:
                     with data.lock:
                         history=list(data.data['autopilot_runs'].values())
                     previous=[r['script_sha256'] for r in history if r.get('script_sha256')]
-                    informative = row.get('format') == documentary.FORMAT
-                    draft = (documentary.draft(row['content_seed'],row.get('custom_topic')) if informative else
-                        originals.plan(row['content_seed'],row['kind'],
+                    format = row.get('format')
+                    if format == adaptive.FORMAT:
+                        draft = adaptive.draft(row['content_seed'],row.get('custom_topic'),row.get('references',()))
+                    elif format == documentary.FORMAT:
+                        draft = documentary.draft(row['content_seed'],row.get('custom_topic'))
+                    else:
+                        draft = originals.plan(row['content_seed'],row['kind'],
                             topic=row.get('topic'),series=row.get('series','digital'),
-                            custom_topic=row.get('custom_topic'),style=row.get('style')))
+                            custom_topic=row.get('custom_topic'),style=row.get('style'))
                     if row.get('editorial'):draft['editorial']=row['editorial']
                     if row.get('storytelling'):draft['storytelling']=row['storytelling']
                     source_plan=originals.author(draft,
                         previous,**({'production_version':row['production_version']} if row.get('production_version') else {}),
-                         **(dict(progress=progress,story_history=history) if informative or row.get('storytelling') else {}))
+                         **(dict(progress=progress,story_history=history) if format or row.get('storytelling') else {}))
                     with data.lock:history=list(data.data['autopilot_runs'].values())
                     fiction.validate_plan(source_plan,history)
                     self.update(key,authored_plan=source_plan,script_sha256=source_plan['script_sha256'],title=source_plan['title'])

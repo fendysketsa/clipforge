@@ -125,7 +125,8 @@ def review_key(plan):
 
     info = {key:value for key,value in plan['documentary'].items() if key != 'review'}
     return identity(dict(research=info, production=plan['production'], title=plan['title'], caption=plan['caption'],
-                         narration=[stage['text'] for stage in plan['stages']]))
+                         narration=[stage['text'] for stage in plan['stages']],
+                         **({'adaptive':plan['adaptive']} if 'adaptive' in plan else {})))
 
 
 def verify_review(plan):
@@ -147,7 +148,7 @@ def reply(config, instructions, data, temperature=.3):
         dict(role='user', content=json.dumps(data, ensure_ascii=False)),
     ], temperature=temperature))
     if not isinstance(raw, dict):
-        raise ValueError('Director informatif belum mengembalikan objek JSON.')
+        raise ValueError('Director belum mengembalikan objek JSON.')
     return raw
 
 
@@ -254,7 +255,7 @@ def author(source, previous, config, progress):
                 motion_kind=film.MOTION_KIND, direction_version=direction.VERSION, meaning=script['answer'],
                 art_bible=visual['art_bible'],location_bible=visual['location_bible'],
                 characters=visual['characters'],scenes=scenes)
-            film.validate(plan['production'], plan, require_documentary_review=False)
+            film.validate(plan['production'], plan, require_editorial_review=False)
             progress(9, 'story_script', 'Memeriksa fakta, alur, dan kesesuaian storyboard.')
             review(plan, config)
             film.validate(plan['production'], plan)

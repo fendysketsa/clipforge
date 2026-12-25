@@ -68,11 +68,12 @@ class FacebookOriginalInput(BaseModel):
     request_id: str = Field(pattern=r'^[a-f0-9]{32}$')
     topic: str | None = Field(default=None,max_length=140)
     series: str | None = Field(default=None,max_length=32)
-    custom_topic: str | None = Field(default=None,max_length=140)
+    custom_topic: str | None = Field(default=None,max_length=900)
     style: str | None = Field(default=None,max_length=32)
     destination_id: str | None = Field(default=None,pattern=r'^[a-z][a-z0-9_-]{0,31}$')
     shot_count: Literal[6,7] | None = None
-    format: Literal['informative'] | None = None
+    format: Literal['informative','adaptive'] | None = None
+    references: list[str] | None = Field(default=None,max_length=6)
 
 
 class FacebookDestinationInput(BaseModel):
@@ -465,7 +466,8 @@ def install(app, api):
                 payload=api.clip_sidecar_payload(clip)
                 item=dict(clip_url=clip.url,caption=str((payload.get('facebook') or {}).get('caption') or ''))
                 has_screenplay = payload.get('screenplay_file') == 'naskah-shot.txt'
-                has_sources = bool((payload.get('original_demo') or {}).get('documentary'))
+                original = payload.get('original_demo') or {}
+                has_sources = bool(original.get('documentary') or (original.get('adaptive') or {}).get('references'))
                 if has_screenplay or has_sources:
                     media=api.output_path_from_url(clip.url)
                     if media:
@@ -824,7 +826,7 @@ def install(app, api):
             row=runner.request_original(request.request_id,request.topic,request.series,
                 request.custom_topic,request.style,
                 **{key:value for key,value in dict(destination_id=request.destination_id,shot_count=request.shot_count,
-                                                   format=request.format).items()
+                                                   format=request.format,references=request.references).items()
                    if value is not None})
         except ValueError as exc:raise HTTPException(409,str(exc)) from exc
         start_background(runner.process_requested,row['key'])

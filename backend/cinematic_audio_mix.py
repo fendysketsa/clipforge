@@ -50,7 +50,7 @@ def effect(description, seconds, seed):
     return sound.astype(np.float32), kind
 
 
-def mix(narration, output, shots, expected_frames, *, music=True, mood='warm'):
+def mix(narration, output, shots, expected_frames, *, music=True, mood='warm', allow_silent=False):
     narration, output = Path(narration).resolve(), Path(output).resolve()
     if narration == output or output.exists():
         raise ValueError('Audio narasi asli dilindungi; pilih output mix baru.')
@@ -59,7 +59,7 @@ def mix(narration, output, shots, expected_frames, *, music=True, mood='warm'):
     raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(narration),
         '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-'], timeout=180)
     voice = np.frombuffer(raw, dtype='<f4').copy()
-    if not len(voice) or not np.isfinite(voice).all() or np.max(np.abs(voice)) < .001:
+    if not len(voice) or not np.isfinite(voice).all() or (not allow_silent and np.max(np.abs(voice)) < .001):
         raise ValueError('Narasi kosong atau tidak valid.')
     samples = expected_frames*1600
     # Preserve every speech sample, including subframe rounding at the tail.

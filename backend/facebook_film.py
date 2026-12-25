@@ -29,6 +29,7 @@ import facebook_story_editor as story_editor
 import facebook_timeline as scene_tracks
 import facebook_dialogue_motion as facial
 import facebook_documentary as documentary
+import facebook_adaptive as adaptive
 import facebook_eye_blink as eyelids
 import facebook_lip_contour as lips
 import facebook_shot_motion as shot_motion
@@ -53,6 +54,9 @@ PREVIOUS_STILL_SOURCE = '2eacf624de06fa0df0108627cb598ea3c9505ade043dbfff1c55768
 PREVIOUS_FILM_SOURCE = '55a47f86872a71c812b10834ae955834f54b04f7a6da0fbff49d7b8ecd2df0a6'
 PREVIOUS_MOTION_2D_SOURCE = '418311852b515c39e52d9036e0becc44a292aa6763b5da3fe2bfd11329eb323f'
 PREVIOUS_NARRATION_SOURCE = '133358583d255b80e3671ba7748d8310e579f212ff43fd8b5093495fa6d0c6d8'
+PREVIOUS_DOCUMENTARY_SOURCE = '4fee5343b3bc43a2f20bf58355a5769ee104da264450825d059b50400fc1f456'
+PREVIOUS_SCREENPLAY_SOURCE = '689949ee76fb8fb2b2f7e0db41e2af604d97e8eda8b9077450c3b5f6d6fd9b8b'
+PREVIOUS_FILM_BUILDS = (PREVIOUS_FILM_SOURCE, PREVIOUS_NARRATION_SOURCE, PREVIOUS_DOCUMENTARY_SOURCE)
 NARRATION_DIRECTION_VERSION = 1
 MOTION_AUTHORING = (
     'Isi motion_2d dengan none, blink, speak atau hair_sway. Pilih gerak jika aksinya benar-benar terlihat '
@@ -117,6 +121,7 @@ def capabilities():
                 local_story_editor_version=story_editor.VERSION, expressive_delivery=['shout'],
                 narration_direction_version=NARRATION_DIRECTION_VERSION,
                 documentary_version=documentary.VERSION,
+                adaptive_version=adaptive.VERSION, adaptive_reference_limit=adaptive.MAX_REFERENCES,
                 motion_2d_version=motion_2d.VERSION, motion_2d_actions=list(motion_2d.VARIANTS),
                 screenplay_version=screenplay.VERSION, measured_dialogue_timing=True,
                 shot_motion_version=shot_motion.VERSION,shot_seconds=storytelling.SHOT_SECONDS,
@@ -173,7 +178,7 @@ def motion_key(shot):
     return identity([shot[key] for key in ('shot_id', 'visible_moment')])
 
 
-def validate(contract, plan, *, require_documentary_review=True):
+def validate(contract, plan, *, require_editorial_review=True):
     import facebook_stories as stories
     if not isinstance(contract, dict) or contract.get('version') != VERSION or contract.get('engine') != ENGINE:
         raise ValueError('Kontrak film sinematik tidak dikenal.')
@@ -190,12 +195,18 @@ def validate(contract, plan, *, require_documentary_review=True):
     for key in ('art_bible', 'location_bible', 'meaning'):
         _text(contract.get(key))
     documentary_mode = 'documentary' in plan
+    adaptive_version = contract.get('adaptive_version')
+    adaptive_mode = adaptive_version is not None
+    if adaptive_mode and (type(adaptive_version) is not int or adaptive_version != adaptive.VERSION
+            or 'adaptive' not in plan or documentary_mode or not screenplay.enabled(contract)
+            or contract.get('direction_version') != direction.VERSION or contract.get('motion_kind') != MOTION_KIND):
+        raise ValueError('Versi storyboard adaptif belum valid.')
     if documentary_mode:
         documentary.verify_story(plan)
         if contract.get('direction_version') != direction.VERSION or contract.get('motion_kind') != MOTION_KIND:
             raise ValueError('Cerita informatif memerlukan arahan visual dan gerak 2D.')
     cast = contract.get('characters')
-    if not isinstance(cast, list) or not (0 if documentary_mode else 1) <= len(cast) <= 4:
+    if not isinstance(cast, list) or not (0 if documentary_mode or adaptive_mode else 1) <= len(cast) <= 4:
         raise ValueError('Character Bible film belum lengkap.')
     ids = []
     for index, actor in enumerate(cast):
@@ -213,17 +224,19 @@ def validate(contract, plan, *, require_documentary_review=True):
             type(narration_direction) is not int or narration_direction != NARRATION_DIRECTION_VERSION
             or profile or contract.get('direction_version') != direction.VERSION):
         raise ValueError('Versi arahan cerita bernarasi tidak didukung.')
-    count = len(plan['stages']) if documentary_mode else profile['scene_count'] if profile else 4
     stages, scenes = plan.get('stages'), contract.get('scenes')
+    if adaptive_mode and (not isinstance(stages,list) or not 3 <= len(stages) <= 5):
+        raise ValueError('Video adaptif memerlukan tiga sampai lima adegan.')
+    count = len(stages) if documentary_mode or adaptive_mode else profile['scene_count'] if profile else 4
     if not isinstance(stages, list) or len(stages) != count or not isinstance(scenes, list) or len(scenes) != count:
         raise ValueError(f'Film memerlukan {count} babak yang utuh.')
-    lines = [_text(s.get('text'), 800) for s in stages]
+    lines = [s.get('text') if adaptive_mode and s.get('text') == '' else _text(s.get('text'), 800) for s in stages]
     if 'screenplay_version' in contract:
-        if not screenplay.enabled(contract) or not (profile == storytelling.PROFILE or fixed):
+        if not screenplay.enabled(contract) or not (profile == storytelling.PROFILE or fixed or adaptive_mode):
             raise ValueError('Versi naskah dialog tidak sesuai profil film.')
         screenplay.validate_script(contract, (plan.get('editorial') or {}).get('previous_character_bible', ()))
     minimum,maximum=(profile['min_words'],profile['max_words']) if profile else (65,100)
-    if not minimum <= sum(len(line.split()) for line in lines) <= maximum:
+    if not adaptive_mode and not minimum <= sum(len(line.split()) for line in lines) <= maximum:
         raise ValueError(f'Narasi film memerlukan {minimum}-{maximum} kata.')
     storytelling.validate_narrative(plan)
     if narration_direction:
@@ -237,7 +250,8 @@ def validate(contract, plan, *, require_documentary_review=True):
         raise ValueError('Judul atau caption film memuat klaim atau tautan.')
     previous = None
     total_shots = 0
-    documentary_motion = False
+    regional_motion = False
+    facial_motion = False
     previous_shots = set()
     for index, (scene, line) in enumerate(zip(scenes, lines)):
         if not isinstance(scene, dict) or scene.get('scene_id') != f'SCENE_{index+1:03}' or scene.get('narration') != line:
@@ -263,6 +277,7 @@ def validate(contract, plan, *, require_documentary_review=True):
             if not isinstance(visible, list) or len(set(visible)) != len(visible) or not set(visible) <= set(ids):
                 raise ValueError('Shot menyebut tokoh yang tidak ada dalam Bible.')
             validate_motion_shot(shot, contract['motion_kind'])
+            facial_motion |= shot.get('motion_2d', 'none') != 'none'
             if narration_direction and shot.get('motion_2d') == 'speak':
                 raise ValueError('Cerita dengan narator tidak boleh menggerakkan mulut seolah tokoh sedang berbicara.')
             if fixed:
@@ -271,7 +286,12 @@ def validate(contract, plan, *, require_documentary_review=True):
                 if visible or 'reuse_shot' in shot:
                     raise ValueError('Gerak demonstrasi memerlukan shot baru dengan objek yang terbaca jelas.')
                 shot_motion.validate_tracks(shot)
-                documentary_motion = True
+                regional_motion = True
+            if adaptive_mode and 'motion_tracks' in shot:
+                if 'reuse_shot' in shot:
+                    raise ValueError('Gerak adaptif perlu komposisi baru agar area geraknya bisa diperiksa.')
+                shot_motion.validate_tracks(shot)
+                regional_motion = True
             if documentary_mode and shot.get('motion_2d', 'none') != 'none':
                 raise ValueError('Cerita informatif memakai gerak objek, bukan dialog atau pose wajah.')
             # Weights are relative to measured TTS, never invented seconds.
@@ -298,8 +318,10 @@ def validate(contract, plan, *, require_documentary_review=True):
     low,high=(profile['min_shots'],profile['max_shots']) if profile else (6,10)
     if not low <= total_shots <= high:
         raise ValueError(f'Film memerlukan {low}-{high} shot bermotivasi.')
-    if documentary_mode and not documentary_motion:
+    if documentary_mode and not regional_motion:
         raise ValueError('Storyboard informatif perlu memperlihatkan sedikitnya satu objek bergerak.')
+    if adaptive_mode and not (regional_motion or facial_motion):
+        raise ValueError('Storyboard adaptif perlu sedikitnya satu aksi visual selain gerak kamera.')
     if fixed and not screenplay.enabled(contract):
         raise ValueError('Shot 10 detik membutuhkan naskah dengan giliran suara dan arahan visual.')
     if profile == storytelling.PROFILE and (not moving_scene(scenes[0])
@@ -315,8 +337,10 @@ def validate(contract, plan, *, require_documentary_review=True):
     # engine: no teleport, no silent handover, no floating release, no prop
     # sunk into a body. Plans without object records are unaffected.
     object_interaction.validate_contract(contract, plan)
-    if documentary_mode and require_documentary_review:
+    if documentary_mode and require_editorial_review:
         documentary.verify_review(plan)
+    if 'adaptive' in plan:
+        adaptive.verify_plan(plan,require_review=require_editorial_review)
     return contract
 
 
@@ -716,9 +740,9 @@ def shot_prompt(contract, shot, aspect,genre=''):
         style = ('Original cinematic 2D documentary illustration. Draw the physical relationships accurately, '
                  'clean geometry, readable cutaway depth, coherent perspective, no text, labels or decorative clutter, '
                  'one visual focus. Use the viewpoint specified for this moment.')
-        if not cast:
-            framing = {'wide':'wide environmental composition', 'medium':'medium view of objects in context',
-                       'close':'close-up on the mechanism', 'insert':'tight insert of the relevant detail'}[shot['framing']]
+    if genre in (documentary.FORMAT,adaptive.FORMAT) and not cast:
+        framing = {'wide':'wide environmental composition', 'medium':'medium view of objects in context',
+                   'close':'close-up on the mechanism', 'insert':'tight insert of the relevant detail'}[shot['framing']]
     # Describe the scene before the cast. List-like character sheets and repeated
     # negated portrait instructions can produce inset heads on distilled models.
     lighting = (shot.get('performance') or {}).get('lighting', '')
@@ -731,7 +755,7 @@ def shot_prompt(contract, shot, aspect,genre=''):
     actor_direction = ('Keep the specified ages, hair and clothing consistent within this single camera view. '
         'Hands: five separated fingers with a visible thumb, natural knuckles and palm volume, '
         'resting or holding the prop naturally; never frame a close-up of hands or wrists. '
-        if genre != documentary.FORMAT or cast else '')
+        if genre not in (documentary.FORMAT,adaptive.FORMAT) or cast else '')
     return (f'FILM SHOT COMPOSITION: {aspect} {framing}. '
             + screenplay.picture_direction(contract,shot) +
             f"{moment} {style} "
@@ -1103,7 +1127,7 @@ def timeline(plan, length):
                         for a,b in turn['speech_windows']]
                 spoken=dict(speaker=turn['speaker'],voice=turn['voice'],speech=speech,
                             addressee=turn['addressee'],scene_place=scene['place'])
-                if 'face_poses' in turn or ('words' in turn and turn['speaker']!=screenplay.NARRATOR):
+                if 'face_poses' in turn or ('words' in turn and turn['speaker'] not in (screenplay.NARRATOR,screenplay.SILENT)):
                     facial.verify_poses(turn.get('face_poses'),stop-previous)
                     spoken.update(face_poses=turn['face_poses'],delivery=turn.get('delivery','neutral'))
             elif minute or documentary_mode:
@@ -1149,7 +1173,7 @@ def shot_timeline(shots):
                 actors.append(character)
         for key in ('speaker', 'addressee'):
             value = shot.get(key)
-            if isinstance(value, str) and value and value != screenplay.NARRATOR and value not in actors:
+            if isinstance(value, str) and value and value not in (screenplay.NARRATOR,screenplay.SILENT) and value not in actors:
                 actors.append(value)
         for item in shot.get('objects') or shot.get('object_states') or []:
             if isinstance(item, dict) and isinstance(item.get('id'), str) and item['id'] not in objects:
@@ -1174,7 +1198,7 @@ def shot_timeline(shots):
             payload=dict(shot_id=shot.get('shot_id'), scene_id=shot.get('scene_id'),
                          framing=shot.get('framing'), lead=lead if lead in actors else None))
         speaker = shot.get('speaker')
-        if isinstance(speaker, str) and speaker:
+        if isinstance(speaker, str) and speaker and speaker != screenplay.SILENT:
             kind = 'narration' if speaker == screenplay.NARRATOR else 'dialogue'
             row = ensure(kind)
             scene_tracks.add_event(
@@ -1483,7 +1507,8 @@ def render_picture(plan, cues, length, folder, progress):
         image = directory/f"{shot['shot_id']}.png"
         video = directory/f"{shot['shot_id']}.mp4"
         receipt = directory/f"{shot['shot_id']}.json"
-        genre = documentary.FORMAT if 'documentary' in plan else (plan.get('editorial') or {}).get('genre','')
+        genre = (documentary.FORMAT if 'documentary' in plan else adaptive.FORMAT if 'adaptive' in plan
+                 else (plan.get('editorial') or {}).get('genre',''))
         prompt = shot_prompt(plan['production'], shot, aspect, genre)
         reference=shot_identity_reference(directory,shot,assets,series,masters)
         picture_key = identity(dict(prompt=prompt, seed=seed, aspect=aspect, endpoint=endpoint(),
@@ -1620,7 +1645,7 @@ def verify_evidence(folder, stamp, plan=None):
     actual = json.loads((directory/'manifest.json').read_text())
     layered = stamp.get('motion_kind') == MOTION_KIND
     source = stamp.get('source_sha256')
-    source_ok = (source in (sha(Path(__file__)), PREVIOUS_FILM_SOURCE, PREVIOUS_NARRATION_SOURCE) or
+    source_ok = (source in (sha(Path(__file__)), *PREVIOUS_FILM_BUILDS) or
                  (stamp.get('motion_kind') == STILL_MOTION_KIND and source == PREVIOUS_STILL_SOURCE))
     if actual != stamp or not source_ok:
         raise ValueError('Bukti renderer film sudah berubah.')
@@ -1629,13 +1654,15 @@ def verify_evidence(folder, stamp, plan=None):
     if stamp.get('caption_sha256') != sha(directory/'captions.ass') or stamp.get('silent_sha256') != sha(directory/'silent.mp4'):
         raise ValueError('Bukti timeline film berubah.')
     documentary_mode = plan is not None and 'documentary' in plan
+    adaptive_mode = plan is not None and bool(plan['production'].get('adaptive_version'))
     if plan is not None:
         expected = [shot.get('motion_2d','none') for scene in plan['production']['scenes'] for shot in scene['shots']]
         if expected != [asset.get('motion_2d','none') for asset in stamp.get('assets',[])]:
             raise ValueError('Jejak varian 2D tidak sesuai dengan storyboard.')
         if screenplay.enabled(plan['production']):
+            screenplay_source = PREVIOUS_SCREENPLAY_SOURCE if source in PREVIOUS_FILM_BUILDS else sha(Path(screenplay.__file__))
             if (stamp.get('screenplay_version') != screenplay.VERSION or
-                    stamp.get('screenplay_source_sha256') != sha(Path(screenplay.__file__))):
+                    stamp.get('screenplay_source_sha256') != screenplay_source):
                 raise ValueError('Bukti versi naskah dialog belum valid.')
             shots=timeline(plan,stamp['frame_count']/FPS)
             keys=('shot_id','scene_id','dialogue_turn','speaker','voice','addressee','speech',
@@ -1714,7 +1741,7 @@ def verify_evidence(folder, stamp, plan=None):
             visual_quality.verify_image(directory/preview,face.get('visual_quality'),face_qc_prompt(asset),
                                         directory/asset['image'])
         if (plan is not None and (storytelling.settings(plan) or {}).get('shot_seconds')
-                or documentary_mode and asset.get('motion_tracks')):
+                or (documentary_mode or adaptive_mode) and asset.get('motion_tracks')):
             if (stamp.get('shot_motion_version') != shot_motion.VERSION or
                     stamp.get('shot_motion_source_sha256') != sha(Path(shot_motion.__file__))):
                 raise ValueError('Bukti versi gerak shot 10 detik belum valid.')
@@ -1787,6 +1814,7 @@ def render(plan, folder, progress):
     folder = Path(folder); folder.mkdir(parents=True, exist_ok=True)
     profile=storytelling.settings(plan)
     dialogue=screenplay.enabled(plan['production'])
+    silent = screenplay.silent_film(plan['production'])
     voiced=screenplay.spoken_stages(plan['production']) if dialogue else plan['stages']
     voice, segments, length = originals.voice(voiced,folder,progress,rate='-5%',
         **({'word_timing':True} if dialogue else {}),
@@ -1794,13 +1822,15 @@ def render(plan, folder, progress):
            if profile else {}))
     if dialogue:
         screenplay.bind_timing(plan,voiced,segments,word_timing=True)
-        facial.bind_audio_motion(plan,voice,FPS)
+        speaking = [turn for turn in plan['dialogue_timing'] if turn['speaker'] != screenplay.SILENT]
+        if speaking:
+            facial.bind_audio_motion({'dialogue_timing':speaking},voice,FPS)
         segments=screenplay.caption_segments(plan,labels=False)
         display_segments=screenplay.caption_segments(plan,labels=True)
     else:
         display_segments=segments
     cues = strategy.phrase_cues(display_segments,0,length)
-    if not cues:
+    if not cues and not silent:
         raise ValueError('Caption film belum tersedia.')
     script=folder/'naskah-shot.txt' if dialogue else None
     if script:
@@ -1814,7 +1844,7 @@ def render(plan, folder, progress):
         if audio_source.exists():audio_source.unlink()  # Derived mix; original narration is immutable.
         genre=(plan.get('editorial') or {}).get('genre')
         audio_mix=mix(voice,audio_source,timeline(plan,length),stamp['frame_count'],
-            mood='suspense' if genre in {'horror','mystery'} else 'warm')
+            mood='suspense' if genre in {'horror','mystery'} else 'warm',allow_silent=silent)
     media = folder/'facebook_original.mp4'
     subtitle = media.with_suffix('.srt')
     subtitle.write_text('\n\n'.join(f'{i}\n{originals.srt_time(a)} --> {originals.srt_time(b)}\n{t}'
@@ -1824,7 +1854,7 @@ def render(plan, folder, progress):
     # A relative constant file name keeps untrusted paths out of the filter parser.
     graph = f"[0:v]ass=filename=captions.ass,{watermark}[v]"
     audio_filter = 'loudnorm=I=-16:TP=-1.5:LRA=9'
-    if 'documentary' in plan:
+    if 'documentary' in plan or 'adaptive' in plan:
         samples = stamp['frame_count'] * (48000 // FPS)
         audio_filter += f',aresample=48000,apad=whole_len={samples},atrim=end_sample={samples},asetpts=N/SR/TB'
     subprocess.run(['ffmpeg','-v','error','-y','-filter_complex_threads','2','-i','silent.mp4','-i',str(audio_source.resolve()),
@@ -1856,7 +1886,7 @@ def render(plan, folder, progress):
         render_source_sha256=sha(folder/'source-plan.json'),media_sha256=sha(media),
         output_duration_seconds=float(media_info['format']['duration']),
         source_provenance=dict(kind='authored_cinematic_illustrations',original_script_and_visuals=True,
-            third_party_video=False,music=bool(audio_mix and audio_mix['original_music']),neural_narration=True,
+            third_party_video=False,music=bool(audio_mix and audio_mix['original_music']),neural_narration=not silent,
             **({'references':[{key:source[key] for key in ('title','url')} for source in plan['documentary']['sources']]}
                if 'documentary' in plan else {})),
         audio_mix=audio_mix,
@@ -1909,6 +1939,8 @@ def repair(plan, scene_ids, instructions, config):
         result['production']['scenes'][index]=new
     if 'documentary' in result:
         documentary.review(result, config)
+    elif 'adaptive' in result:
+        adaptive.review(result, config)
     validate(result['production'],result)
     result.update(repair_attempted=True,repaired_scene_ids=sorted(wanted))
     if local_receipt:

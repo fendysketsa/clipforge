@@ -247,6 +247,17 @@ def test_informative_request_is_durable_and_does_not_change_the_fiction_schedule
     assert saved['authored_plan']['documentary']['version']==1
 
 
+def test_adaptive_reservation_preserves_canonical_references_before_worker_runs(runner):
+    worker,store,key,_=runner
+    store.data['autopilot_runs'][key]['status']='dropped'
+    kwargs=dict(custom_topic='Buat cerita pendek tentang suasana toko yang hampir tutup.',format='adaptive')
+    first=worker.request_original('c'*32,**kwargs,references=['https://youtu.be/PnuMzI6bFZM'])
+    saved=worker.request_original('c'*32,**kwargs,references=['https://youtube.com/shorts/PnuMzI6bFZM'])
+    assert first['job_id']==saved['job_id']
+    assert saved['references']==['https://www.youtube.com/watch?v=PnuMzI6bFZM']
+    assert saved['production_version']==originals.production.CURRENT_VERSION and not saved['editorial']
+
+
 def test_repeated_build_returns_reserved_identity_even_while_worker_is_busy(runner):
     worker,store,key,_=runner
     store.data['autopilot_runs'][key]['status']='dropped'

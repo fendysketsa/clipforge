@@ -432,6 +432,11 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
                     'historical relationships to the saved source excerpts. Watch for explanations that sound plausible '
                     'but are unsupported, misleading animated diagrams, and a final answer that overgeneralizes. '
                     'A factual or narration error cannot be fixed by a visual-only repair. ')
+            elif (evidence.get('plan') or {}).get('adaptive'):
+                prompt += ('Use the original manuscript to judge the progression and ending, not a preset fiction '
+                    'formula. For shots marked SILENT, judge whether the action communicates its part of the story; '
+                    'do not require a speaking mouth or a subtitle. For actual dialogue, verify character attribution '
+                    'and intelligibility. If audio_intent is ambience-only, no voice and no subtitle are expected.')
         else:
             prompt += ('Verify the declared '
             'actions and object interactions actually occur, identity stays stable and scene end states '

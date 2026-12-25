@@ -197,7 +197,7 @@ def backend_payloads(monkeypatch):
         'version':2,'action_driven_animation':False,'motion_direction_version':1,'generated_raster_keyframes':True,
         'default_production_version':2,'default_story_engine':{'engine':'cinematic_illustrated_film',
             'motion_kind':'layered_2d_keyframes','motion_2d_version':1,'screenplay_version':1,'shot_motion_version':1,'dialogue_motion_version':4,
-            'local_story_editor_version':1,'documentary_version':1,
+            'local_story_editor_version':1,'documentary_version':1,'adaptive_version':1,
             'visual_preflight_version':1,'graphics_finishing_version':2}}
     monkeypatch.setattr(deploy,'get_json',lambda url:payloads[url.removeprefix('http://local')])
     payloads['/api/long-animate/horror']=dict(horror_capabilities(), motion='canvas_2d', lip_sync=True,

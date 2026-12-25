@@ -79,7 +79,7 @@ export function FacebookWorkspace() {
       <strong>{target.label}</strong><span>{target.niche}</span><small>{target.verified&&target.enabled?'Terverifikasi':'Belum siap upload'}</small>
     </li>)}</ul></details>:null}
     <div className="fbBuildGrid"><div className="fbCreationColumn">
-      <FacebookAutopilotPanel data={automatic||null} styles={config?.story_styles||[]} targetSeconds={config?.target_seconds} shotSeconds={config?.shot_seconds} documentaryEnabled={config?.production_engine?.default_story_engine?.documentary_version===1} onRefresh={refresh}/>
+      <FacebookAutopilotPanel data={automatic||null} styles={config?.story_styles||[]} targetSeconds={config?.target_seconds} shotSeconds={config?.shot_seconds} documentaryEnabled={config?.production_engine?.default_story_engine?.documentary_version===1} adaptiveLimit={config?.production_engine?.default_story_engine?.adaptive_reference_limit} onRefresh={refresh}/>
       <details className="fbManual" id="facebook-manual"><summary><span className="fbManualIcon"><Upload size={18}/></span><span><strong>Gunakan video sendiri</strong><small>Potong rekaman menjadi Reel siap upload</small></span><ChevronRight size={17}/></summary>
       <form className="fbComposer" id="facebook-composer" onSubmit={create}>
         <header><Clapperboard size={19}/><h2>Produksi khusus Facebook</h2></header>

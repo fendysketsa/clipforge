@@ -317,6 +317,7 @@ def backend_contract(base: str) -> dict:
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('visual_preflight_version') != 1
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('graphics_finishing_version') != 2
             or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('documentary_version') != 1
+            or ((facebook.get('production_engine') or {}).get('default_story_engine') or {}).get('adaptive_version') != 1
             or facebook.get('target_seconds') != 60 or facebook.get('max_seconds') != 70 or facebook.get('shot_seconds') != 10
             or facebook.get('target_email') != 'fendysketsa@gmail.com'):
         raise RuntimeError('Facebook workspace or duration policy is stale')
