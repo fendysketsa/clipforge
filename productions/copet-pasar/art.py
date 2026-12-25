@@ -103,6 +103,9 @@ def path(*pts):
     for p in pts[1:]:
         if len(p) == 2:
             C.line_to(*p)
+        elif len(p) == 4:
+            x0, y0 = C.get_current_point()
+            C.curve_to(x0, y0, p[0], p[1], p[2], p[3])
         else:
             C.curve_to(*p)
 
@@ -161,6 +164,85 @@ def capsule(x0, y0, x1, y1, w, col, edge=None):
         C.stroke()
     else:
         C.new_path()
+
+
+
+
+def mix(c1, c2, u):
+    a, b = rgba(c1), rgba(c2)
+    return '#%02x%02x%02x' % tuple(int(round((a[i] + (b[i] - a[i]) * u) * 255)) for i in range(3))
+
+
+def darken(c, u):
+    return mix(c, '#1e1218', u)
+
+
+def lighten(c, u):
+    return mix(c, '#fff4de', u)
+
+
+def limb(x0, y0, x1, y1, w0, w1, col, edge=None, lw=2.2):
+    dx, dy = x1 - x0, y1 - y0
+    if hypot(dx, dy) < 0.01:
+        oval(x0, y0, w0 / 2, w0 / 2, col, edge, lw)
+        return
+    a = atan2(dy, dx)
+    r0, r1 = w0 / 2, w1 / 2
+    nx, ny = cos(a + pi / 2), sin(a + pi / 2)
+    C.new_path()
+    C.move_to(x0 + nx * r0, y0 + ny * r0)
+    C.line_to(x1 + nx * r1, y1 + ny * r1)
+    C.arc(x1, y1, r1, a + pi / 2, a + 3 * pi / 2)
+    C.line_to(x0 - nx * r0, y0 - ny * r0)
+    C.arc_negative(x0, y0, r0, a - pi / 2, a + pi / 2)
+    C.close_path()
+    draw(col, edge, lw)
+
+
+def draw_shoe(x, y, g=1.0, col='#2a2a30', kind='sneaker'):
+    edge = INK
+    hi, lo = lighten(col, 0.22), darken(col, 0.3)
+    with at(x, y):
+        round_rect(-10 * g, 2.5, 46 * g, 7.5, 3.5, lo if kind != 'flat' else '#4a3a30', edge=edge, lw=1.8)
+        if kind == 'flat':
+            shape(grad(0, -4, 0, 5, hi, col), (-9 * g, -2), (-5 * g, -8, 8 * g, -9, 18 * g, -5),
+                  (28 * g, -2, 34 * g, 1, 33 * g, 4), (-9 * g, 4), edge=edge, w=2.0)
+            line(hi, 1.5, (-5 * g, -5), (10 * g, -6))
+            line(lo, 1.6, (8 * g, -4), (12 * g, 2))
+            oval(20 * g, 1.2, 4.5 * g, 1.7 * g, lighten(col, 0.35))
+        else:
+            shape(grad(0, -10, 0, 5, hi, col, lo), (-10 * g, -2), (-8 * g, -9 * g, 4 * g, -11 * g, 14 * g, -8 * g),
+                  (25 * g, -5 * g, 35 * g, -1, 34 * g, 4), (-9 * g, 4), edge=edge, w=2.1)
+            shape(lighten(col, 0.14), (19 * g, -3 * g), (28 * g, -1.5 * g, 35 * g, 0.5, 33.5 * g, 4),
+                  (20 * g, 4), (17 * g, 2), edge=edge, w=1.4)
+            if kind == 'sneaker':
+                for i in range(3):
+                    line('#e8e2d6cc', 1.9, (4 * g + i * 5 * g, -8 * g + i * 1.6 * g),
+                         (10 * g + i * 5 * g, -5 * g + i * 1.5 * g))
+                line(hi, 1.5, (-6 * g, -6 * g), (2 * g, -8.5 * g))
+            else:
+                line(hi, 1.6, (-6 * g, -6 * g), (8 * g, -8 * g))
+            oval(22 * g, -1.5 * g, 5 * g, 1.6 * g, lighten(col, 0.4) + '99')
+            line(lo, 1.5, (-8 * g, 3.6), (32 * g, 3.6))
+        shape(col, (-12 * g, -3), (-8 * g, -8, -2 * g, -8, 0, -3), (-4 * g, 5), (-12 * g, 5), edge=edge, w=1.7)
+
+
+def draw_leg(hx, hy, kx, ky, ax, ay, th, ca, pant_col, bare, skin, shoe_col, shoe_kind='sneaker', g=1.0):
+    edge = INK
+    if bare:
+        limb(hx, hy, kx, ky, th * g * 0.85, ca * g * 1.15, skin, edge, 2.2)
+        limb(kx, ky, ax, ay - 3, ca * g * 1.12, ca * g * 0.68, skin, edge, 2.2)
+        oval(kx, ky, ca * g * 0.4, ca * g * 0.34, lighten(skin, 0.12), edge=None)
+        line(darken(skin, 0.22) + '88', 1.8, (kx - 4 * g, ky - 6), (kx + 4 * g, ky + 2))
+        oval(ax, ay - 4, ca * g * 0.32, ca * g * 0.28, skin, edge, 1.8)
+    else:
+        limb(hx, hy, kx, ky, th * g, ca * g * 1.12, pant_col, edge, 2.3)
+        limb(kx, ky, ax, ay - 4, ca * g * 1.08, ca * g * 0.78, pant_col, edge, 2.3)
+        line(darken(pant_col, 0.22) + '99', 1.9, (kx - 6 * g, ky + 4), (kx + 6 * g, ky + 13))
+        line(lighten(pant_col, 0.22) + '66', 1.8, (hx + 4 * g, hy + 16), (kx - 2 * g, ky - 12))
+        line(darken(pant_col, 0.3), 2.2, (ax - 9 * g, ay - 10), (ax + 9 * g, ay - 10))
+        oval(ax, ay - 3, ca * g * 0.42, ca * g * 0.3, pant_col, edge, 2.0)
+    draw_shoe(ax, ay, g, shoe_col, shoe_kind)
 
 
 def text(x, y, txt, size, col, centered=True, bold=True, italic=False):
@@ -296,21 +378,100 @@ EMO = {
 }
 
 
-def draw_eye(x, y, side, blink_amt, look, wide, squint, lid):
-    open_y = 9.7 * (1 - 0.86 * max(blink_amt, lid)) + 1.8 * wide - 2.2 * squint
-    open_x = 12.0 + 1.3 * wide - 1.0 * squint
-    if blink_amt > 0.82 or open_y < 2.0:
-        line('#3a262c', 3.0, (x - open_x, y + 1), (x - 4, y + 3, x + 4, y + 3, x + open_x, y + 1))
+def draw_eye(x, y, side, blink_amt, look, wide, squint, lid, female=False):
+    open_y = 10.6 * (1 - 0.86 * max(blink_amt, lid)) + 2.0 * wide - 2.3 * squint
+    open_x = 12.6 + 1.3 * wide - 1.0 * squint
+    lash = '#2c1c24'
+    if blink_amt > 0.82 or open_y < 2.2:
+        line(lash, 3.4 if female else 2.8, (x - open_x, y + 1),
+             (x - open_x * 0.35, y + 2.6, x + open_x * 0.35, y + 2.6, x + open_x * 1.02, y - 0.4))
+        if female:
+            line(lash, 2.0, (x + side * open_x * 0.72, y - 1.0), (x + side * (open_x + 4.2), y - 4.0))
         return
-    oval(x, y, open_x, open_y, '#fffdf4', '#3a262c', 1.8)
-    ix = x + look * 4.6
-    iy = y + (0.6 if blink_amt < 0.3 else 0)
-    oval(ix, iy, 7.1, 7.4, '#5a3826', '#2e1d1b', 1.3)
-    oval(ix, iy, 3.4, 3.8, '#1b1318')
-    oval(ix - 2.6, iy - 2.8, 1.8, 1.9, '#fffbe8')
-    line('#3a262c', 2.8, (x - open_x - 1, y - open_y * 0.72), (x - open_x * 0.4, y - open_y * 1.18,
-                                                              x + open_x * 0.5, y - open_y * 1.15,
-                                                              x + open_x + 1, y - open_y * 0.62))
+    # putih mata berbentuk almond
+    shape('#fffaf0', (x - open_x, y + 0.6),
+          (x - open_x * 0.58, y - open_y * 1.08, x + open_x * 0.58, y - open_y * 1.08, x + open_x, y + 0.2),
+          (x + open_x * 0.6, y + open_y * 0.98, x - open_x * 0.6, y + open_y * 0.98, x - open_x, y + 0.6),
+          edge='#4a3238', w=1.5)
+    ix = x + look * 4.8
+    iy = y + 0.5
+    irx = min(open_x * 0.58, 7.2)
+    iry = min(open_y * 0.84, 7.8)
+    oval(ix, iy, irx, iry, grad(ix, iy - iry, ix, iy + iry, '#96643c', '#573424', '#2a1716'))
+    oval(ix, iy + 0.4, irx * 0.47, iry * 0.5, '#141014')
+    oval(ix - irx * 0.32, iy - iry * 0.36, irx * 0.27, iry * 0.27, '#fffdf2')
+    oval(ix + irx * 0.3, iy + iry * 0.3, irx * 0.13, iry * 0.13, '#fff2d4cc')
+    # kelopak atas tebal, bulu mata, lipatan, dan garis bawah tipis
+    line(lash, 3.6 if female else 3.0, (x - open_x - 1, y - open_y * 0.34),
+         (x - open_x * 0.5, y - open_y * 1.18, x + open_x * 0.5, y - open_y * 1.18, x + open_x + 1, y - open_y * 0.22))
+    if female:
+        line(lash, 2.0, (x + side * open_x * 0.66, y - open_y * 0.86),
+             (x + side * (open_x + 4.4), y - open_y * 0.66 - 2.0))
+    line('#c88e6ae0', 1.1, (x - open_x * 0.66, y - open_y - 3.2),
+         (x - open_x * 0.14, y - open_y - 5.2, x + open_x * 0.46, y - open_y - 5.0))
+    line('#a86a52aa', 1.0, (x - open_x * 0.42, y + open_y * 0.96), (x + open_x * 0.42, y + open_y * 0.96))
+
+
+def draw_hair_back(cast, shy, gear):
+    hair_c = cast.get('hair')
+    if not hair_c or gear == 'hijab':
+        return
+    hi, lo = lighten(hair_c, 0.16), darken(hair_c, 0.3)
+    if gear == 'bun':
+        shape(grad(0, -72, 0, 16, lighten(hair_c, 0.22), hair_c),
+              (-shy - 4, 2), (-shy - 2, -42, -shy * 0.62, -68, 2, -70),
+              (shy * 0.68, -70, shy + 5, -44, shy + 4, -4),
+              (shy - 6, -26, shy - 26, -40, 4, -44), (-shy * 0.56, -40, -shy + 8, -36, -shy - 4, 2),
+              edge=INK, w=2.2)
+        oval(-shy - 9, -30, 21, 22, grad(-shy - 20, -48, -shy, -10, lighten(hair_c, 0.18), hair_c),
+             edge=INK, w=2.1)
+        line(darken(hair_c, 0.25), 1.7, (-shy - 20, -38), (-shy - 8, -42, -shy - 2, -32, -shy - 6, -22))
+        line(hi, 1.7, (-shy - 22, -24), (-shy - 16, -38, -shy - 8, -42, -shy - 4, -34))
+    else:
+        shape(grad(0, -70, 0, 34, hair_c, lo),
+              (-shy - 3, 12), (-shy - 5, -34, -shy * 0.72, -64, -6, -67),
+              (shy * 0.75, -67, shy + 4, -38, shy + 3, 10),
+              (shy + 2, 24, shy - 8, 34, shy - 16, 36), (shy - 30, 22, shy - 38, -8, shy - 36, -26),
+              (-shy + 34, -26, shy - 34, -26, shy - 34, -26),
+              (-shy + 32, -24, -shy + 28, 20, -shy + 10, 36), (-shy - 2, 30),
+              edge=INK, w=2.4)
+
+
+def draw_hair_front(cast, shy, gear, t, seedv):
+    hair_c = cast.get('hair')
+    if not hair_c or gear == 'hijab':
+        return
+    hi, lo = lighten(hair_c, 0.24), darken(hair_c, 0.28)
+    if gear == 'bun':
+        shape(grad(0, -70, 0, -8, lighten(hair_c, 0.28), hair_c),
+              (-shy - 2, -2), (-shy - 2, -40, -shy * 0.55, -70, 6, -72),
+              (shy * 0.55, -72, shy + 6, -46, shy + 4, -8),
+              (shy * 0.3, -34, 16, -52, -2, -56), (-shy * 0.45, -56, -shy + 6, -40, -shy - 2, -2),
+              edge=INK, w=2.1)
+        line(hi, 1.7, (-shy + 4, -44), (-shy * 0.3, -62, 8, -70, shy - 2, -56))
+        line(lo, 1.5, (shy - 8, -38), (shy - 4, -22, shy + 2, -10, shy + 1, -2))
+        line(hi, 1.5, (-shy + 12, -34), (-shy + 4, -18, -shy + 2, -8, -shy, -2))
+        return
+    if gear in ('cap', 'peci', 'security_cap', 'police_cap'):
+        # potongan rambut samping & cambang di bawah topi
+        for d in (-1, 1):
+            shape(hair_c, (d * (shy - 2), -18), (d * (shy + 2), -24), (d * (shy + 4), 2),
+                  (d * (shy - 2), 12), (d * (shy - 7), 2), edge=None)
+        return
+    # rambut pria pendek bergaya, belah samping dengan jambul lembut
+    wav = 1.4 * sin(t * 0.9 + seedv)
+    shape(grad(-shy * 0.5, -82, shy * 0.5, -28, hi, hair_c, lo),
+          (-shy - 2, -24), (-shy - 6, -52, -shy * 0.56, -78, -4, -80),
+          (shy * 0.4, -82, shy + 8, -64, shy + 4, -32),
+          (shy * 0.62, -46, shy * 0.34, -38, 6, -40),
+          (-8 + wav, -48, -shy * 0.6, -46, -shy - 2, -24),
+          edge=INK, w=2.3)
+    line(hi, 2.0, (-shy * 0.7, -58), (-shy * 0.28, -72, 12, -76, shy * 0.42, -64))
+    line(lo, 1.6, (-2, -52), (12, -60, shy * 0.32, -62, shy * 0.52, -50))
+    line(lo, 1.4, (18, -50), (42, -54, 58, -48, 66, -36))
+    for d in (-1, 1):
+        shape(hair_c, (d * (shy - 3), -22), (d * (shy + 3), -16), (d * (shy + 4), 4),
+              (d * (shy - 2), 14), (d * (shy - 8), 4), edge=None)
 
 
 def draw_head(cast, t, name, jaw=0.0, emo='neutral', look=0.0, turn=0.0, tilt=0.0, variant=''):
@@ -321,139 +482,214 @@ def draw_head(cast, t, name, jaw=0.0, emo='neutral', look=0.0, turn=0.0, tilt=0.
     brow_lift = E['brow']
     seedv = sum(ord(ch) for ch in name) * 0.11
     if jaw < 0.06 and emo in ('neutral', 'smile', 'firm', 'worry', 'sad', 'talk'):
-        # respons mendengarkan: alis naik-turun halus dan tatapan hidup
         brow_lift += 1.6 * (0.5 + 0.5 * sin(t * 0.62 + seedv))
         look += 0.07 * sin(t * 0.47 + seedv * 1.7) if abs(look) < 0.45 else 0.0
     vis = SPEECH.get(name)
     shape_w, shape_r, shape_o = (vis[1], vis[2], vis[3]) if vis else (1.0, 0.0, 1.0)
-    face = grad(-40, -50, 40, 55, '#ffd3a4', cast['skin'], cast['shade'])
-    shy = 62 if cast.get('build') == 'big' else 52
+    female = cast.get('build') == 'female' or name == 'beggar'
+    sky_big = cast.get('build') == 'big'
+    shy = 61 if sky_big else (48 if female else 53)
+    if cast.get('age', 0) > 0.6:
+        shy -= 1.5
+    gear = 'none' if (name == 'doni' and variant == 'late') else cast.get('headgear')
+    skin, shade = cast['skin'], cast['shade']
+    brow_col = cast.get('brow', INK)
+    face = grad(-36, -54, 38, 56, lighten(skin, 0.32), skin, darken(shade, 0.06))
     with at(0, 0, 1, tilt):
-        # rambut belakang / kain penutup kepala
-        gear = 'none' if (name == 'doni' and variant == 'late') else cast.get('headgear')
-        if cast.get('hair'):
-            shape(grad(0, -70, 0, 20, cast['hair'], '#141218'),
-                  (-shy - 4, 10), (-shy - 6, -40, -shy + 8, -68, -18, -66),
-                  (12, -78, shy - 6, -58, shy + 4, -10), (shy + 2, 24, shy - 8, 42, shy - 18, 48),
-                  (shy - 30, 10, shy - 38, -18, shy - 34, -40),
-                  (-shy + 34, -40, shy - 34, -40, shy - 34, -40),
-                  (-shy + 34, -40, -shy + 30, 14, -shy + 12, 44), (-shy - 4, 30), edge='#1a151c', w=1.8)
+        # rambut belakang / kain penutup kepala belakang
+        draw_hair_back(cast, shy, gear)
         if gear == 'hijab':
-            shape(grad(0, -85, 20, 95, cast['hijab2'], cast['hijab']),
-                  (-shy - 20, 96), (-shy - 24, 4, -shy - 22, -64, -6, -76),
-                  (shy - 12, -80, shy + 18, -50, shy + 18, 6),
-                  (shy + 22, 56, shy + 16, 86, shy + 10, 104), (0, 116, -shy - 8, 110, -shy - 20, 96),
-                  edge=INK, w=2.2)
-        # telinga
-        if gear not in ('hijab',):
+            hij, hij2 = cast['hijab'], cast['hijab2']
+            shape(grad(0, -86, 18, 96, darken(hij2, 0.12), hij2, hij),
+                  (-shy - 21, 96), (-shy - 26, 8, -shy - 22, -64, -6, -77),
+                  (shy - 10, -81, shy + 19, -50, shy + 19, 8),
+                  (shy + 23, 58, shy + 17, 88, shy + 9, 105), (0, 117, -shy - 11, 111, -shy - 21, 96),
+                  edge=INK, w=2.3)
+            shape(darken(hij2, 0.16), (-shy - 4, 70), (-shy + 2, 96), (0, 108), (shy - 4, 94), (shy, 68),
+                  (shy * 0.45, 88, -shy * 0.45, 88, -shy - 4, 70), edge=None)
+        # telinga dengan detail lengkung
+        if gear != 'hijab':
             for d in (-1, 1):
-                oval(d * (shy + 2), 8, 9, 13, cast['shade'], INK, 1.6)
-        # leher
-        box(-15, 44, 30, 30, cast['shade'])
-        shape(face, (-shy, 2), (-shy + 2, -34, -28, -54, 0, -56),
-              (28, -56, shy - 2, -34, shy, 2), (shy, 32, 30, 60, 0, 62),
-              (-30, 62, -shy, 32, -shy, 2), edge=INK, w=2.3)
-        if cast.get('build') == 'female':
-            for d in (-1, 1):
-                oval(d * 28, 26, 12, 7, '#e8786a55')
+                oval(d * (shy + 1), 9, 9.0, 13.0, grad(d * shy, -4, d * (shy + 8), 20, lighten(shade, 0.1), shade),
+                     edge=INK, w=2.0)
+                line(darken(shade, 0.22), 1.5, (d * (shy + 2), 2), (d * (shy + 6), 7, d * (shy + 6), 13, d * (shy + 2), 17))
+        # leher dengan bayangan dagu
+        shape(grad(0, 42, 0, 82, shade, darken(shade, 0.16)),
+              (-15, 40), (15, 40), (19, 72), (0, 81), (-19, 72), edge=INK, w=2.0)
+        shape(darken(shade, 0.22), (-14, 46), (14, 46), (12, 56), (-12, 56), edge=None)
+        # bentuk wajah: dagu membulat lembut, pipi sedikit penuh
+        chin = shy * (0.42 if female else 0.5)
+        shape(face, (-shy, -4),
+              (-shy * 0.99, -34, -shy * 0.62, -53, -shy * 0.18, -57),
+              (shy * 0.22, -57, shy * 0.64, -53, shy * 0.99, -32),
+              (shy, -4), (shy * 0.96, 20, shy * 0.84, 40, chin + 8, 52),
+              (chin * 0.6, 63, -chin * 0.6, 63, -chin - 8, 52),
+              (-shy * 0.84, 40, -shy * 0.96, 20, -shy, -4), edge=INK, w=2.5)
+        # bayangan lembut sisi kanan & bawah bibir, kilau dahi
+        oval(shy * 0.42, 8, shy * 0.52, 36, glow(shy * 0.42, 8, shy * 0.52, '#8a4a3a2e', '#8a4a3a00'))
+        if not sky_big:
+            oval(-shy * 0.34, -34, 17, 8, glow(-shy * 0.34, -34, 17, '#fff4dc55', '#fff4dc00'))
+        for d in (-1, 1):
+            if female or cast.get('age', 0) > 0.4:
+                oval(d * 28, 25, 13, 7, glow(d * 28, 25, 14, '#ef786655', '#ef786600'))
         if cast.get('age', 0) > 0.5:
-            line(cast['shade'], 1.6, (-30, 18), (-24, 22))
-            line(cast['shade'], 1.6, (30, 18), (24, 22))
-            line(cast['shade'], 1.5, (-20, 44), (-12, 46))
-            line(cast['shade'], 1.5, (20, 44), (12, 46))
+            line(shade, 1.5, (-30, 16), (-24, 19))
+            line(shade, 1.5, (30, 16), (24, 19))
+            line(shade, 1.5, (-22, 41), (-13, 44))
+            line(shade, 1.5, (22, 41), (13, 44))
+            line(darken(shade, 0.1), 1.3, (-21, -43), (0, -45), (21, -43))
+        # rambut depan / poni sebelum mata
+        draw_hair_front(cast, shy, gear, t, seedv)
         with at(turn * 8, 0):
             # mata
             for d in (-1, 1):
-                draw_eye(d * 22, -8, d, blink_amt, look, wide, squint, lid)
-            # alis
-            by = -30 - brow_lift * 0.55 + (4 if angry else 0)
+                draw_eye(d * 22, -6, d, blink_amt, look, wide, squint, lid, female=female)
+            # alis menyerupai bulu mata berbentuk meruncing
+            by = -29 - brow_lift * 0.55 + (4 if angry else 0)
             for d in (-1, 1):
                 inner_y = by + (7 if angry else 0) - (6 if worry and not angry else 0) - (4 if sad and not worry else 0)
                 outer_y = by + (2 if angry else 0) + (3 if worry and not angry else 0)
-                line(cast.get('brow', INK), 4.6, (d * 10, inner_y), (d * 22, (inner_y + outer_y) / 2 - 1),
-                     (d * 35, outer_y))
-            # hidung
-            line('#a55f44', 2.2, (0, 10), (3, 18, 6, 21, 4, 24), (-2, 25, -5, 23, -6, 21))
-            # kumis
+                mid_y = (inner_y + outer_y) / 2 - 1.5
+                shape(brow_col, (d * 9, inner_y - 2.6), (d * 21, mid_y - 3.4),
+                      (d * 36, outer_y - 0.6), (d * 36, outer_y + 1.6),
+                      (d * 21, mid_y + 1.2), (d * 9, inner_y + 2.5),
+                      edge=None)
+            # hidung: batang lembut, ujung membulat, lubang tipis
+            line(lighten(skin, 0.24), 1.8, (-2.5, 4), (-3.0, 12))
+            shape(mix(shade, '#8a4a36', 0.22), (0, 17), (6, 18), (8, 22), (5, 26),
+                  (-1, 27), (-6, 24), (-6, 21), (0, 20), edge=None)
+            line('#8a4a36', 1.6, (-4, 25), (-1, 27, 2, 27, 4, 25))
+            oval(1.5, 19.5, 2.4, 1.8, lighten(skin, 0.5))
+            # kumis tebal bergaya
             if cast.get('mustache'):
-                shape(cast['mustache'], (-22, 27), (-8, 21, 8, 21, 22, 27), (12, 33, -12, 33, -22, 27),
-                      edge='#6a645e', w=1.2)
+                mcol = cast['mustache']
+                for d in (-1, 1):
+                    shape(mcol, (d * 2, 26), (d * 11, 22.5), (d * 21, 26), (d * 20, 29.5),
+                          (d * 11, 29.5), (d * 2, 30.5), edge=darken(mcol, 0.25), w=1.1)
+                    line(lighten(mcol, 0.25), 1.2, (d * 8, 25.5), (d * 14, 26.5))
             # mulut
-            my = 37
+            my = 36
             open_jaw = max(0.0, min(1.0, jaw))
             if open_jaw > 0.12:
-                mw = (12.5 + 5.0 * wide + 2.0 * smile + (4 if emo == 'shout' else 0)) * shape_w
+                mw = (12.0 + 4.2 * wide + 1.8 * smile + (2.5 if emo == 'shout' else 0)) * shape_w
                 if shape_r > 0.55:
                     mw *= 0.84
-                mh = (3.5 + (27 if emo != 'shout' else 33) * open_jaw) * shape_o * (1.0 + 0.24 * shape_r)
-                shape('#4c1c24', (-mw, my), (-mw * 0.72, my - mh * 0.38, mw * 0.72, my - mh * 0.38, mw, my),
+                mw = min(mw, 21.5)
+                mh = (2.4 + (16 if emo != 'shout' else 19.5) * open_jaw) * shape_o * (1.0 + 0.16 * shape_r)
+                mh = min(mh, 19.5)
+                # bibir luar tipis
+                shape('#b4584e', (-mw - 1.4, my),
+                      (-mw * 0.72, my - mh * 0.44 - 1.2, mw * 0.72, my - mh * 0.44 - 1.2, mw + 1.4, my),
+                      (mw * 0.66, my + mh * 0.64, 0, my + mh + 1.4, -mw * 0.66, my + mh * 0.64),
+                      edge='#6f2a2c', w=1.4)
+                shape('#4c1c24', (-mw, my),
+                      (-mw * 0.72, my - mh * 0.38, mw * 0.72, my - mh * 0.38, mw, my),
                       (mw * 0.66, my + mh * 0.62, 0, my + mh, -mw * 0.66, my + mh * 0.62),
-                      edge='#7d313a', w=2.0)
-                if open_jaw > 0.2 and shape_r < 0.55:
-                    shape('#fff4e2', (-mw * 0.62, my - mh * 0.24), (mw * 0.62, my - mh * 0.24),
-                          (mw * 0.5, my - mh * 0.04, -mw * 0.5, my - mh * 0.04, -mw * 0.62, my - mh * 0.24))
+                      edge='#7d313a', w=1.2)
+                if open_jaw > 0.2:
+                    shape('#fff4e2', (-mw * 0.66, my - mh * 0.2), (-mw * 0.35, my - mh * 0.3),
+                          (mw * 0.35, my - mh * 0.3), (mw * 0.66, my - mh * 0.2),
+                          (mw * 0.52, my - mh * 0.02, -mw * 0.52, my - mh * 0.02, -mw * 0.66, my - mh * 0.2),
+                          edge=None)
                 if open_jaw > 0.3:
-                    oval(0, my + mh * 0.62, mw * 0.42, mh * 0.26, '#d9655e')
+                    oval(0, my + mh * 0.6, mw * 0.42, mh * 0.26, '#d9655e')
+                    oval(-mw * 0.18, my + mh * 0.52, mw * 0.16, mh * 0.1, '#ef8a80')
             else:
-                corner = -smile * 5.5 - sad * 4 + worry * 2.5
+                corner = -smile * 5.8 - sad * 4 + worry * 2.5
                 mid = my + (4.5 * smile) - (worry + sad) * 2.0
-                line('#7d313a', 3.2, (-15, my + corner), (-6, mid, 6, mid, 15, my + corner))
-                if smile > 0.5:
-                    line('#a3474c', 1.8, (-9, my + corner + 2.2), (-3, mid + 2.4, 3, mid + 2.4, 9, my + corner + 2.2))
+                # bibir bawah lembut
+                shape(mix(skin, '#b9584f', 0.55 + 0.15 * smile),
+                      (-12, my + corner + 1), (-5, mid + 2.6, 5, mid + 2.6, 12, my + corner + 1),
+                      (6, mid + 6.8, -6, mid + 6.8, -12, my + corner + 1), edge=None)
+                line('#6f2c34', 3.0, (-15, my + corner), (-6, mid, 6, mid, 15, my + corner))
+                if smile > 0.45:
+                    line('#a3474c', 1.7, (-8, my + corner + 2.4), (-2.5, mid + 3.0, 2.5, mid + 3.0, 8, my + corner + 2.4))
+                    for d in (-1, 1):
+                        line(shade, 1.5, (d * 17, my + corner - 3), (d * 19, my + corner - 7))
+                if sad > 0.4 or worry > 0.4:
+                    line(shade, 1.4, (-14, my - 3), (-17, my - 6))
+                    line(shade, 1.4, (14, my - 3), (17, my - 6))
         # penutup kepala depan
         if gear == 'hijab':
-            shape(grad(0, -80, 10, 30, cast['hijab'], cast['hijab2']),
-                  (-shy - 8, -10), (-shy + 2, -50, -30, -66, -4, -66),
-                  (28, -68, shy - 4, -48, shy + 6, -8),
-                  (shy - 8, -18, 34, -44, 4, -46), (-30, -44, shy - 4, -48, -shy + 8, -18),
-                  edge=INK, w=2.0)
-            for i in range(4):
-                line(cast['hijab2'], 1.8, (-shy + 4 + i * 4, -18 - i * 8),
-                     (-shy + 26 + i * 6, -46 - i * 5, 20, -58 - i * 3, shy - 6, -34 - i * 6))
+            hij, hij2 = cast['hijab'], cast['hijab2']
+            shape(grad(-shy * 0.5, -82, shy * 0.6, -18, lighten(hij, 0.14), hij, darken(hij2, 0.08)),
+                  (-shy - 10, -8), (-shy - 2, -50, -30, -67, -4, -67),
+                  (28, -69, shy - 2, -50, shy + 8, -8),
+                  (shy - 10, -22, 32, -46, 2, -47), (-30, -46, -shy + 2, -48, -shy - 10, -8),
+                  edge=INK, w=2.2)
+            # lipatan kain di sekitar wajah & hiasan tepi
+            line(hij2, 2.0, (-shy - 2, -14), (-shy + 20, -46), (-8, -58), (22, -52), (shy - 4, -16))
+            line(darken(hij2, 0.2), 1.7, (-shy + 2, -4), (-shy + 18, -32), (-10, -44))
+            line(darken(hij2, 0.2), 1.7, (shy - 4, -4), (shy - 18, -32), (14, -44))
+            line(lighten(hij, 0.3), 1.6, (-shy + 8, -40), (-18, -58, 8, -62, 34, -52))
+            for i in range(5):
+                px = -shy + 4 + i * (shy * 2 - 8) / 4
+                py = -8 - 22 * sin(pi * i / 4)
+                oval(px * 0.82, py - 4, 2.3, 2.3, mix(hij, '#f0d08a', 0.55))
         elif gear == 'cap':
-            c1, c2 = cast.get('cap', '#22242a'), '#111218'
-            shape(grad(0, -76, 0, -34, c1, c2), (-shy - 6, -40),
-                  (-shy - 2, -66, -22, -78, 4, -78), (28, -78, shy - 2, -62, shy + 2, -40),
-                  (20, -36, -20, -36, -shy - 6, -40), edge='#14141a', w=2.0)
-            shape(c2, (shy - 18, -44), (shy + 34, -42), (shy + 46, -34), (shy + 40, -26),
-                  (shy, -34), (shy - 20, -36), edge='#14141a', w=1.8)
-            line(c1, 2.2, (-shy - 2, -42), (-12, -47, 22, -45, shy, -40))
-            oval(0, -76, 5, 4, c1, '#14141a', 1.4)
+            c1, c2 = cast.get('cap', '#22242a'), darken(cast.get('cap', '#22242a'), 0.45)
+            shape(grad(0, -86, 0, -34, lighten(c1, 0.16), c1, c2), (-shy - 5, -38),
+                  (-shy - 6, -64, -shy * 0.5, -86, 4, -86), (shy * 0.65, -86, shy + 8, -64, shy + 6, -40),
+                  (20, -36, -20, -36, -shy - 5, -38), edge=darken(c1, 0.42), w=2.2)
+            # panel & jahitan
+            line(c2, 1.6, (4, -84), (-6, -60, -14, -46, -20, -37))
+            line(c2, 1.6, (4, -84), (18, -62, 26, -48, 28, -38))
+            line(lighten(c1, 0.3), 1.8, (-shy + 4, -64), (-24, -78, 4, -82, 30, -74))
+            oval(4, -86, 5.2, 4.2, grad(0, -90, 4, -82, lighten(c1, 0.25), c1), edge=c2, w=1.3)
+            # brim melengkung dengan bayangan bawah
+            shape(c2, (shy - 16, -44), (shy + 22, -46), (shy + 48, -38), (shy + 54, -30),
+                  (shy + 46, -25), (shy + 16, -33), (shy - 8, -36), edge=darken(c1, 0.5), w=2.0)
+            shape(c1, (shy - 10, -43), (shy + 24, -43), (shy + 44, -36), (shy + 26, -35), (shy, -39),
+                  edge=None)
+            line(lighten(c1, 0.32), 1.7, (shy + 4, -39), (shy + 24, -40), (shy + 40, -34))
+            line(c2, 1.8, (-shy - 4, -40), (-16, -46, 22, -46, shy + 4, -40))
+            for i in range(2):
+                oval(-14 + i * 12, -50, 1.8, 1.8, c2)
         elif gear == 'peci':
             c1 = cast.get('cap', '#1f1f24')
-            shape(grad(0, -90, 0, -48, '#30303a', c1), (-shy + 6, -46),
-                  (-shy + 10, -78, -28, -86, 0, -86), (28, -86, shy - 10, -78, shy - 6, -46),
-                  (20, -42, -20, -42, -shy + 6, -46), edge='#121216', w=2.0)
+            shape(grad(-shy, -86, shy, -46, lighten(c1, 0.24), c1, darken(c1, 0.25)),
+                  (-shy + 5, -46), (-shy + 8, -78, -26, -87, 0, -87),
+                  (26, -87, shy - 8, -78, shy - 5, -46),
+                  (20, -42, -20, -42, -shy + 5, -46), edge='#121216', w=2.2)
+            shape(darken(c1, 0.3), (-shy + 5, -50), (shy - 5, -50), (shy - 6, -44),
+                  (20, -40, -20, -40, -shy + 6, -44), edge=None)
+            line(lighten(c1, 0.34), 1.8, (-shy + 12, -74), (-20, -82, 18, -82, shy - 12, -74))
             for i in range(3):
-                line('#3c3c48', 1.5, (-shy + 14, -54 - i * 10), (0, -57 - i * 10), (shy - 14, -54 - i * 10))
+                line(lighten(c1, 0.18), 1.3, (-shy + 12, -56 - i * 8), (0, -59 - i * 8), (shy - 12, -56 - i * 8))
         elif gear in ('security_cap', 'police_cap'):
-            c1, c2 = cast.get('cap', '#2c374e'), '#162034'
-            shape(grad(0, -96, 0, -42, '#3c4a68', c2), (-shy - 8, -42),
-                  (-shy - 20, -60, -shy - 16, -88, -6, -90), (16, -94, shy + 4, -84, shy + 8, -58),
-                  (shy + 2, -44, 0, -40, -shy - 8, -42), edge='#10141e', w=2.0)
-            shape(c1, (-shy - 8, -56), (shy + 6, -56), (shy + 6, -42), (-shy - 8, -42), edge='#10141e', w=1.8)
-            shape('#12161f', (-shy + 4, -43), (shy - 2, -43), (shy + 24, -33), (shy + 16, -27),
-                  (-shy + 14, -31), (-shy + 2, -34), edge='#0c0f16', w=1.6)
-            oval(0, -62, 9, 10, '#e0b04a', '#8a6a24', 1.6)
-            oval(0, -62, 4, 5, '#fff2b8')
+            c1, c2 = cast.get('cap', '#2c374e'), darken(cast.get('cap', '#2c374e'), 0.5)
+            shape(grad(0, -100, 0, -44, lighten(c1, 0.22), c1, c2), (-shy - 7, -44),
+                  (-shy - 22, -62, -shy - 18, -92, -6, -94), (16, -98, shy + 6, -88, shy + 8, -62),
+                  (shy + 4, -46, 0, -40, -shy - 7, -44), edge='#10141e', w=2.2)
+            shape(grad(0, -72, 0, -48, lighten(c1, 0.14), c1), (-shy - 4, -54),
+                  (shy + 6, -54), (shy + 4, -42), (-shy - 4, -42), edge='#10141e', w=1.8)
+            shape('#12161f', (-shy + 4, -43), (shy - 2, -43), (shy + 28, -32), (shy + 20, -26),
+                  (-shy + 12, -30), (-shy + 2, -34), edge='#0c0f16', w=1.8)
+            line(lighten(c1, 0.3), 2.0, (-shy + 6, -42), (0, -40), (shy + 2, -41))
+            oval(0, -66, 9.5, 10.5, grad(0, -76, 0, -56, '#f2cb66', '#c89632'), edge='#7a5c20', w=1.6)
+            oval(0, -66, 4.6, 5.2, '#fff2b8')
+            line(lighten(c1, 0.28), 1.7, (-shy + 8, -86), (-20, -94, 16, -95, shy - 6, -86))
         elif gear == 'bun':
             hair_c = cast.get('hair', '#8f8a87')
-            shape(grad(0, -72, 0, 20, '#b5b0ac', hair_c), (-shy - 4, 0),
-                  (-shy - 2, -54, -22, -70, 4, -70), (34, -70, shy + 6, -44, shy + 4, -4),
-                  (shy - 10, -32, 20, -44, -shy + 16, -38), edge=INK, w=1.8)
-            oval(-shy - 8, -44, 20, 22, hair_c, '#5e5854', 1.8)
-            line('#d0cbc6', 2.0, (-shy - 20, -54), (-shy - 12, -64, -shy - 4, -58, -shy - 2, -50))
+            # garis rambut rapi di dahi
+            shape(grad(0, -70, 0, -44, lighten(hair_c, 0.2), hair_c),
+                  (-shy + 2, -38), (-shy * 0.5, -68, 2, -70), (shy * 0.6, -68, shy - 2, -44, shy - 8, -30),
+                  (shy - 18, -50, 16, -58, -2, -54), (-shy * 0.5, -56, -shy + 12, -44, -shy + 2, -38),
+                  edge=None)
         # kacamata
         if cast.get('glasses'):
             for d in (-1, 1):
                 C.new_path()
-                C.arc(d * 22 + turn * 8, -8, 17, 0, tau)
-                C.set_source_rgba(*rgba('#3a3038'))
+                C.arc(d * 22 + turn * 8, -6, 17.5, 0, tau)
+                fill('#cfe6f03a')
+                C.fill_preserve()
+                fill('#3a3038')
                 C.set_line_width(2.4)
                 C.stroke()
-            line('#3a3038', 2.2, (turn * 8 - 5, -8), (turn * 8 + 5, -8))
-            line('#3a3038', 1.8, (-39 + turn * 8, -10), (-shy, -14))
-            line('#3a3038', 1.8, (39 + turn * 8, -10), (shy, -14))
+                line('#6a6068', 1.2, (d * 22 + turn * 8 - 10, -16), (d * 22 + turn * 8 - 2, -20))
+            line('#3a3038', 2.2, (turn * 8 - 5, -6), (turn * 8 + 5, -6))
+            line('#3a3038', 1.8, (-39 + turn * 8, -9), (-shy, -14))
+            line('#3a3038', 1.8, (39 + turn * 8, -9), (shy, -14))
 
 
 def draw_torso(cast, name, g=1.0, variant=''):
@@ -461,91 +697,180 @@ def draw_torso(cast, name, g=1.0, variant=''):
     sw, hw = 58 * g, 45 * g
     top = -172
     shirt, shirt2 = cast['shirt'], cast['shirt2']
+    body_edge = INK
+    # siluet tubuh: bahu melandai, pinggang sedikit mengecil
+    def torso_path():
+        return ((-hw - 1, 16),
+                (-hw - 2, 0, -sw + 8, top + 16, -sw, top + 6),
+                (-sw + 5, top - 3, -30, top - 11, -21, top - 12),
+                (0, top - 8, 21, top - 12, 30, top - 11),
+                (sw - 5, top - 3, sw, top + 6, sw, top + 6),
+                (sw - 8, top + 16, hw + 2, 0, hw + 1, 16))
     if style == 'dress':
-        shape(grad(-sw, top, sw, 130, shirt2, shirt, shirt2),
-              (-sw, top + 14), (-sw + 16, top, -20, top - 5, 20, top - 5), (sw - 16, top, sw, top + 6, sw, top + 14),
-              (sw + 4, -40), (sw + 26, 118), (-sw - 26, 118), (-sw - 4, -40), edge=INK, w=2.2)
+        shape(grad(-sw, top, sw, 130, shirt2, shirt, shirt2), *torso_path()[:-1],
+              (hw + 2, 30), (sw + 10, 80), (sw + 30, 122), (10, 132, -10, 132, -sw - 30, 122),
+              (-sw - 10, 80), (-hw - 2, 30), edge=body_edge, w=2.5)
+        # bayangan sisi & lipatan kain
+        shape(darken(shirt2, 0.08) + '55', (sw * 0.35, top + 2), (sw - 2, top + 16), (hw + 2, 34),
+              (sw + 12, 86), (sw + 20, 120), (sw * 0.55, 124), (sw * 0.4, 60), edge=None)
+        for fx, fy, lenx in ((-sw * 0.45, 60, -14), (sw * 0.42, 78, 12), (-8, 96, -4)):
+            line(darken(shirt2, 0.2) + '88', 1.8, (fx, fy), (fx + lenx * 0.4, fy + 24, fx + lenx, fy + 52))
+        # garis pinggang / ikat pinggang kain
+        shape(shirt2, (-hw - 3, 20), (hw + 3, 20), (hw + 5, 35), (4, 38, -4, 38, -hw - 5, 35),
+              edge=body_edge, w=1.8)
+        oval(0, 28, 8, 6, lighten(shirt, 0.3), edge=darken(shirt2, 0.25), w=1.3)
         if cast.get('pattern'):
-            rng = random.Random(4)
-            for i in range(16):
-                px = rng.uniform(-sw - 14, sw + 10)
-                py = rng.uniform(top + 28, 108)
-                oval(px, py, 4.2, 4.2, '#e8c07a99')
-                oval(px + 5, py + 5, 2.2, 2.2, '#f5d9a6aa')
+            cols = ['#e8c07a99', '#f5d9a6aa', '#c96a5a99']
+            for row_i, py in enumerate(range(int(top + 42), 116, 26)):
+                half_w = sw * (0.45 + 0.55 * (py - top) / 155)
+                n = 4 if row_i % 2 == 0 else 3
+                for k in range(n):
+                    px = (-half_w + (k + 0.5 + (0.0 if row_i % 2 == 0 else 0.25)) * 2 * half_w / n) * 0.82
+                    colp = cols[(row_i + k) % 3]
+                    for a in range(5):
+                        ang = a * tau / 5 + row_i * 0.5
+                        oval(px + cos(ang) * 5.2, py + sin(ang) * 5.2, 3.4, 3.4, colp)
+                    oval(px, py, 2.6, 2.6, '#f7efd0cc')
+        # kerah
+        shape(lighten(shirt, 0.12), (-20, top - 8), (0, top + 14), (20, top - 8),
+              (9, top - 2, -9, top - 2, -20, top - 8), edge=body_edge, w=1.8)
     elif style == 'kebaya':
-        shape(grad(-sw, top, sw, 70, shirt2, shirt, shirt2),
-              (-sw, top + 14), (-sw + 16, top, -20, top - 5, 20, top - 5), (sw - 16, top, sw, top + 6, sw, top + 14),
-              (sw - 2, 20), (sw + 4, 62), (-sw - 4, 62), (-sw + 2, 20), edge=INK, w=2.2)
-        shape(grad(0, 40, 0, 150, '#8a5a3a', '#6a4630'), (-sw + 2, 46), (sw - 2, 46), (sw + 8, 146), (-sw - 8, 146),
-              edge=INK, w=2.2)
-        for i in range(7):
-            line('#d9a46866', 1.8, (-sw + 8 + i * 14, 52), (-sw + 16 + i * 15, 100), (-sw + 8 + i * 16, 140))
-        line('#d9a46866', 1.6, (-sw + 4, 84), (sw - 4, 84))
-        line(shirt2, 2.4, (0, top - 2), (0, 44))
+        shape(grad(-sw, top, sw, 70, shirt2, shirt, shirt2), *torso_path()[:-1],
+              (hw + 2, 30), (sw + 2, 62), (0, 68, -sw - 2, 62, -hw - 2, 30), edge=body_edge, w=2.5)
+        # kain batik bawah
+        shape(grad(0, 44, 0, 152, '#8a5a3a', '#6a4630'), (-sw + 2, 46), (sw - 2, 46),
+              (sw + 10, 148), (0, 154, -sw - 10, 148, -sw + 2, 46), edge=body_edge, w=2.3)
+        for i in range(8):
+            x0 = -sw + 8 + i * 15
+            line('#d9a46877', 1.8, (x0, 52), (x0 + 10, 82, x0 - 8, 112, x0 + 6, 146))
+            line('#a8784888', 1.4, (x0 + 6, 52), (x0 - 6, 82, x0 + 10, 112, x0 - 4, 146))
+        line('#e0b47a55', 1.5, (-sw + 4, 84), (sw - 4, 84))
+        # bukaan kebaya & kancing bros
+        line(body_edge, 2.4, (0, top - 4), (0, 48))
         for k in range(3):
-            oval(0, -130 + k * 44, 3.4, 5.0, '#f0c478', '#8a6a30', 1.0)
+            oval(0, -130 + k * 44, 3.6, 5.2, '#f0c478', edge='#8a6a30', w=1.0)
+            oval(-1, -131 + k * 44, 1.2, 1.6, '#fff4c8')
+        # kerah kebaya
+        shape(lighten(shirt, 0.16), (-22, top - 8), (-4, top + 16), (4, top + 16), (22, top - 8),
+              (10, top - 2, -10, top - 2, -22, top - 8), edge=body_edge, w=1.8)
+        line(shirt2, 1.5, (-sw + 8, top + 24), (-sw + 14, 26))
+        line(shirt2, 1.5, (sw - 8, top + 24), (sw - 14, 26))
     else:
-        shape(grad(-sw, top, sw, 40, shirt, shirt2),
-              (-sw, top + 14), (-sw + 16, top, -20, top - 5, 20, top - 5), (sw - 16, top, sw, top + 6, sw, top + 14),
-              (hw + 4, 0), (hw, 36), (-hw, 36), (-hw - 4, 0), edge=INK, w=2.2)
+        shape(grad(-sw, top, sw, 40, lighten(shirt, 0.06), shirt, shirt2),
+              *torso_path()[:-1], (hw + 1, 16), (0, 21, -hw * 0.55, 19, -hw - 1, 16), edge=body_edge, w=2.5)
+        # bayangan sisi kanan, lipatan, dan kilau bahu
+        shape(darken(shirt2, 0.06) + '44', (sw * 0.36, top + 2), (sw - 2, top + 14), (hw + 1, 34),
+              (hw * 0.6, 38), (sw * 0.5, 0), (sw * 0.42, top + 30), edge=None)
+        line(darken(shirt2, 0.2) + '88', 1.7, (-sw + 9, top + 18), (-sw + 14, 4))
+        line(darken(shirt2, 0.2) + '88', 1.7, (sw - 9, top + 18), (sw - 14, 4))
+        line(lighten(shirt, 0.25) + '66', 2.0, (-sw * 0.55, top + 2), (-sw * 0.2, top - 4))
         if style == 'tshirt':
-            shape(shirt2, (-22, top - 2), (-10, top + 12, 10, top + 12, 22, top - 2),
-                  (8, top + 4, -8, top + 4, -22, top - 2), edge='#4e5158', w=1.4)
-            line(shirt2, 2.0, (-sw + 8, top + 20), (-sw + 16, 22))
-            line(shirt2, 2.0, (sw - 8, top + 20), (sw - 16, 22))
+            shape(shirt2, (-23, top - 5), (-11, top + 12), (11, top + 12), (23, top - 5),
+                  (12, top + 18, -12, top + 18, -23, top - 5), edge=body_edge, w=1.7)
+            line(lighten(shirt, 0.25) + '88', 1.5, (-sw + 8, top + 20), (-sw + 15, 24))
+            line(lighten(shirt, 0.25) + '88', 1.5, (sw - 8, top + 20), (sw - 15, 24))
+            line(darken(shirt2, 0.15) + '77', 1.5, (-hw + 4, 11), (hw - 4, 11))
+            line(darken(shirt2, 0.2) + '88', 1.6, (-14, 6), (18, 10))
             if variant == 'late':
-                oval(0, -118, 15, 15, '#f5efe0', edge='#c9c0ad', w=1.5)
+                oval(0, -118, 15.5, 15.5, '#f5efe0', edge='#c9c0ad', w=1.5)
                 line('#5a9a5a', 2.2, (-8, -118), (-2, -112, 4, -112, 9, -122))
+                line('#8aa8c0', 1.4, (-8, -124), (0, -128, 8, -124))
         elif style == 'collared':
-            shape(shirt2, (-22, top - 6), (-4, top + 16), (-18, top + 22), (-30, top + 2), edge=INK, w=1.4)
-            shape(shirt2, (22, top - 6), (4, top + 16), (18, top + 22), (30, top + 2), edge=INK, w=1.4)
-            line(shirt2, 2.0, (0, top + 16), (0, 32))
+            # kerah santai berlipat
+            shape(lighten(shirt, 0.14), (-23, top - 7), (-4, top + 17), (-18, top + 25), (-32, top + 3),
+                  edge=body_edge, w=1.7)
+            shape(lighten(shirt, 0.08), (23, top - 7), (4, top + 17), (18, top + 25), (32, top + 3),
+                  edge=body_edge, w=1.7)
+            line(body_edge, 1.8, (0, top + 17), (0, 34))
             for k in range(4):
-                oval(0, top + 40 + k * 32, 3.2, 3.6, '#f5efdc', edge='#8f8060', w=1.0)
-            shape(shirt2, (sw - 34, -110), (sw - 6, -110), (sw - 6, -78), (sw - 34, -78), edge=shirt2, w=1.5)
+                oval(0, top + 42 + k * 31, 3.3, 3.7, grad(-2, top + 38 + k * 31, 2, top + 46 + k * 31, '#fff8e8', '#d9cfb4'),
+                     edge='#8f8060', w=1.0)
+            shape(shirt2, (sw - 36, -112), (sw - 4, -112), (sw - 4, -76), (sw - 36, -76),
+                  edge=body_edge, w=1.6)
+            line(lighten(shirt, 0.2) + '99', 1.5, (sw - 32, -108), (sw - 8, -108))
+            line(darken(shirt2, 0.2) + '88', 1.7, (-20, 18), (18, 16))
         elif style == 'apron':
             ap_col = cast.get('apron', '#6b4a30')
-            shape(grad(0, -110, 0, 80, ap_col, '#4e3524'), (-30, -112), (30, -112), (40, 60), (-40, 60), edge=INK, w=1.8)
-            line(ap_col, 7, (-26, -110), (-34, -168))
-            line(ap_col, 7, (26, -110), (34, -168))
-            shape('#00000022', (-30, -70), (30, -70), (31, -48), (-31, -48))
+            ap2 = darken(ap_col, 0.25)
+            # tali leher & ikat pinggang
+            line(ap2, 8, (-27, -112), (-35, -170))
+            line(ap2, 8, (27, -112), (35, -170))
+            shape(grad(-34, -112, 38, 72, lighten(ap_col, 0.1), ap_col, ap2),
+                  (-31, -112), (31, -112), (40, 34), (36, 66), (-38, 66), (-40, 34),
+                  edge=body_edge, w=2.3)
+            # lipatan & kantong
+            line(ap2 + '99', 1.8, (-26, -88), (-31, 10))
+            line(lighten(ap_col, 0.28) + '88', 1.8, (22, -104), (27, -60))
+            shape(darken(ap_col, 0.12), (-23, -16), (24, -16), (26, 32), (-25, 32), edge=body_edge, w=1.7)
+            line('#f0e2c488', 1.4, (-21, -12), (22, -12))
+            # label kecil di kantong
+            box(-9, 2, 18, 13, '#f2e8d0', edge='#9a8868', lw=1.1)
+            line('#8a7a5a', 1.2, (-5, 7), (5, 7))
+            line('#8a7a5a', 1.2, (-4, 11), (4, 11))
+            # ikat pinggang
+            line(ap2, 7, (-39, 14), (39, 14))
+            shape(ap2, (30, 8), (50, 6), (49, 20), (32, 22), edge=body_edge, w=1.4)
+            line(ap2, 4, (12, 16), (4, 34), (14, 42))
+            line(ap2, 4, (16, 16), (26, 34), (16, 44))
+            line(darken(ap_col, 0.35) + '77', 1.6, (-30, 48), (30, 48))
         elif style == 'tank':
-            shape(cast['shade'], (-sw + 12, top - 2), (-sw + 34, top + 8, -24, top + 22, -10, top + 26),
-                  (-26, top - 12), edge=INK, w=1.8)
-            shape(cast['shade'], (sw - 12, top - 2), (sw - 34, top + 8, 24, top + 22, 10, top + 26),
-                  (26, top - 12), edge=INK, w=1.8)
-            line(shirt2, 2.2, (-20, top + 70), (-14, -80))
-            line(shirt2, 2.2, (20, top + 70), (14, -80))
+            shape(cast['shade'], (-sw + 10, top - 3), (-sw + 32, top + 8, -24, top + 22, -10, top + 25),
+                  (-26, top - 13), edge=body_edge, w=2.0)
+            shape(cast['shade'], (sw - 10, top - 3), (sw - 32, top + 8, 24, top + 22, 10, top + 25),
+                  (26, top - 13), edge=body_edge, w=2.0)
+            # rib perut & lipatan
+            line(shirt2, 2.2, (-20, top + 68), (-14, -80))
+            line(shirt2, 2.2, (20, top + 68), (14, -80))
+            line(darken(shirt2, 0.15) + '99', 1.6, (-16, top + 44), (0, top + 48), (16, top + 44))
+            line(lighten(shirt, 0.25) + '66', 2.0, (-sw * 0.55, top + 2), (-sw * 0.2, top - 4))
         elif style in ('uniform_joko', 'uniform_arif'):
-            shape(shirt2, (-24, top - 6), (-6, top + 16), (-20, top + 24), (-34, top + 2), edge=INK, w=1.4)
-            shape(shirt2, (24, top - 6), (6, top + 16), (20, top + 24), (34, top + 2), edge=INK, w=1.4)
-            line(shirt2, 2.0, (0, top + 16), (0, 34))
+            shape(lighten(shirt, 0.14), (-25, top - 7), (-6, top + 16), (-20, top + 26), (-35, top + 3),
+                  edge=body_edge, w=1.7)
+            shape(lighten(shirt, 0.08), (25, top - 7), (6, top + 16), (20, top + 26), (35, top + 3),
+                  edge=body_edge, w=1.7)
+            line(body_edge, 1.8, (0, top + 17), (0, 34))
             for k in range(3):
-                oval(0, top + 46 + k * 38, 3.2, 3.6, '#e0b84a', edge='#7a6024', w=1.0)
-            # epaulet & badge
-            shape(shirt2, (-sw + 4, top + 4), (-sw + 34, top - 2), (-sw + 36, top + 10), (-sw + 8, top + 16), edge=INK, w=1.2)
-            shape(shirt2, (sw - 4, top + 4), (sw - 34, top - 2), (sw - 36, top + 10), (sw - 8, top + 16), edge=INK, w=1.2)
-            shape('#e0b04a', (sw - 44, top + 44), (sw - 22, top + 40), (sw - 16, top + 64), (sw - 32, top + 74),
-                  (sw - 46, top + 64), edge='#8a6a24', w=1.4)
-            oval(sw - 32, top + 56, 4, 5, '#fff0b0')
-            box(-hw - 8, 24, (hw + 8) * 2, 15, '#1f2028', edge=INK, lw=1.6)
-            box(-9, 22, 18, 19, '#d0b054', edge='#7a6024', lw=1.4)
+                oval(0, top + 48 + k * 37, 3.3, 3.8, grad(-2, top + 44 + k * 37, 2, top + 52 + k * 37, '#f5d470', '#c89a34'),
+                     edge='#7a6024', w=1.0)
+            # epaulet, badge, dan papan nama
+            shape(shirt2, (-sw + 4, top + 4), (-sw + 34, top - 2), (-sw + 36, top + 10), (-sw + 8, top + 16),
+                  edge=body_edge, w=1.5)
+            shape(shirt2, (sw - 4, top + 4), (sw - 34, top - 2), (sw - 36, top + 10), (sw - 8, top + 16),
+                  edge=body_edge, w=1.5)
+            line(lighten(shirt, 0.3) + '88', 1.4, (-sw + 12, top + 6), (-sw + 28, top + 3))
+            shape(grad(sw - 46, top + 40, sw - 16, top + 74, '#f0c65c', '#b88a2c'),
+                  (sw - 44, top + 43), (sw - 22, top + 39), (sw - 16, top + 63), (sw - 32, top + 74),
+                  (sw - 47, top + 64), edge='#7a6024', w=1.5)
+            oval(sw - 32, top + 56, 4.4, 5.4, '#fff0b0')
+            box(-hw - 8, 2, (hw + 8) * 2, 14, '#1f2028', edge=body_edge, lw=1.7)
+            box(-9, 0, 18, 18, grad(-9, 0, 9, 18, '#e8c25c', '#b89034'), edge='#7a6024', lw=1.5)
+            oval(-3, 5, 2.4, 2.4, '#fff0b0')
             if style == 'uniform_arif':
-                shape('#1f2a3a', (-9, top + 14), (0, top + 26), (9, top + 14), (11, top + 64), (0, top + 78),
-                      (-11, top + 64), edge=INK, w=1.4)
+                shape('#1f2a3a', (-9, top + 13), (0, top + 25), (9, top + 13), (11, top + 63), (0, top + 77),
+                      (-11, top + 63), edge=body_edge, w=1.5)
+                for k in range(3):
+                    line('#e0b84a', 2.0, (-5, top + 34 + k * 10), (0, top + 40 + k * 10), (5, top + 34 + k * 10))
             else:
-                box(sw - 44, -30, 34, 22, '#d8d2c0', edge=shirt2, lw=1.4)
-                box(sw - 40, -26, 26, 8, '#30343c')
+                box(sw - 46, -32, 36, 24, '#e2dcc8', edge=shirt2, lw=1.5)
+                box(sw - 42, -28, 28, 8, '#3a3e46')
+                line('#8a8474', 1.3, (sw - 40, -14), (sw - 16, -14))
+            line(darken(shirt2, 0.2) + '88', 1.7, (-hw + 6, 11), (hw - 6, 11))
     # drape hijab di bahu
     if cast.get('headgear') == 'hijab':
         hij, hij2 = cast['hijab'], cast['hijab2']
-        shape(grad(-sw, top, sw, -40, hij, hij2),
+        shape(grad(-sw, top, sw, -40, lighten(hij, 0.08), hij, hij2),
               (-sw - 10, top + 24), (-sw + 6, top + 4, -26, top - 12, 0, top - 12),
               (26, top - 12, sw - 6, top + 4, sw + 10, top + 24),
-              (sw - 6, top + 74, 22, top + 104, 0, top + 108),
-              (-22, top + 104, -sw + 6, top + 74, -sw - 10, top + 24), edge=INK, w=2.0)
-        line(hij2, 2.0, (-sw + 8, top + 36), (-30, top + 64, -20, top + 86, -6, top + 100))
-        line(hij2, 2.0, (sw - 8, top + 36), (30, top + 64, 20, top + 86, 6, top + 100))
+              (sw - 6, top + 72, 24, top + 102, 0, top + 104),
+              (-22, top + 102, -sw + 6, top + 72, -sw - 10, top + 24), edge=body_edge, w=2.3)
+        # lipatan drape
+        line(hij2, 2.0, (-sw + 10, top + 38), (-32, top + 64, -22, top + 84, -8, top + 98))
+        line(hij2, 2.0, (sw - 10, top + 38), (32, top + 64, 22, top + 84, 8, top + 98))
+        line(lighten(hij, 0.26) + '88', 1.8, (-sw + 20, top + 16), (-16, top + 36, 6, top + 46))
+        line(darken(hij2, 0.2) + '88', 1.6, (20, top + 18), (36, top + 40, 44, top + 66))
+        for i in range(5):
+            oval(-sw + 18 + i * 22, top + 96 - 8 * sin(pi * i / 4), 2.2, 2.2,
+                 mix(hij, '#f0d08a', 0.45))
 
 
 def draw_arm(cast, side, sx, sy, mode, s=0.0, g=1.0, phase=0.0):
@@ -591,24 +916,77 @@ def draw_arm(cast, side, sx, sy, mode, s=0.0, g=1.0, phase=0.0):
     wx, wy = sx + side * wrist[0], sy + wrist[1]
     upper_col = skin if sleeve == 'none' else shirt
     fore_col = shirt if sleeve == 'long' else skin
-    # edge outline lalu isi
-    capsule(sx, sy, ex, ey, 26 * g, upper_col, INK)
-    capsule(ex, ey, wx, wy, 22 * g, fore_col, INK)
-    if sleeve == 'short':
-        capsule(sx, sy, ex, ey, 27 * g, shirt, INK)
-        capsule(sx + (ex - sx) * 0.55, sy + (ey - sy) * 0.55, ex, ey, 27.5 * g, shirt2, None)
-    elif sleeve == 'long':
-        capsule(ex, ey, wx, wy, 23 * g, shirt, INK)
-        capsule(ex, ey, wx - (wx - ex) * 0.2, wy - (wy - ey) * 0.2, 23.5 * g, shirt2, None)
-        line(shirt2, 1.8, (wx - (wx - ex) * 0.12, wy - (wy - ey) * 0.12),
-             (wx - (wx - ex) * 0.05 + 9, wy - (wy - ey) * 0.05 - 4))
-    if mode in ('swing', 'run', 'work', 'down'):
-        hand_a = 0
-    elif mode == 'point':
-        hand_a = 0.1
+    edge = INK
+    # pangkal lengan masuk ke dalam siluet tubuh agar tanpa sambungan bola
+    sx0 = sx - side * 7 * g
+    sy0 = sy + 8
+    # lengan atas & bawah bertaper (bukan pipa)
+    limb(sx0, sy0, ex, ey, 27 * g, 21.5 * g, upper_col, edge, 2.4)
+    limb(ex, ey, wx, wy, 20.5 * g, 14.5 * g, fore_col, edge, 2.4)
+    # bayangan & kilau otot/lengan
+    if sleeve == 'none' or sleeve == 'short':
+        line(darken(shade, 0.16) + '88', 2.2, (ex - side * 5, ey + 4), (wx - side * 4, wy - 6))
     else:
-        hand_a = 0.4
-    oval(wx, wy, 11.5 * g, 12 * g, grad(wx - 6, wy - 8, wx + 6, wy + 8, '#ffd0a0', skin), '#a85a40', 1.8)
+        line(darken(shirt2, 0.18) + '88', 2.0, (ex - side * 4, ey + 6), (wx - side * 4, wy - 8))
+        line(lighten(shirt, 0.28) + '66', 1.8, (sx0 + side * 6, sy0 + 12), (ex - side * 8, ey - 10))
+    if sleeve == 'short':
+        # lengan baju sampai tengah lengan atas dengan ujung manset
+        ux, uy = sx0 + (ex - sx0) * 0.66, sy0 + (ey - sy0) * 0.66
+        limb(sx0, sy0, ux, uy, 29.5 * g, 25.5 * g, shirt, edge, 2.4)
+        limb(ux - side * 2, uy - 2, ux + side * 3, uy + 3, 26.5 * g, 26 * g,
+             lighten(shirt, 0.08), None)
+        line(shirt2, 2.2, (ux - side * 10, uy - 5), (ux + side * 4, uy + 9))
+        line(lighten(shirt, 0.25) + '77', 1.6, (sx0 + side * 2, sy0 + 10), (sx0 + side * 14, sy0 + 24))
+    elif sleeve == 'long':
+        # manset lengan panjang menyatu, tanpa cincin berlebih
+        bx, by = ex + (wx - ex) * 0.86, ey + (wy - ey) * 0.86
+        limb(bx, by, wx, wy, 16 * g, 15 * g, shirt2, None)
+        line(darken(shirt2, 0.28), 1.9, (bx - side * 8 * g, by), (bx + side * 8 * g, by + 1))
+        line(lighten(shirt, 0.28) + '77', 1.6, (sx0 + side * 6, sy0 + 14), (bx - side * 2, by - 12))
+        line(darken(shirt2, 0.2) + '88', 1.8, (ex - side * 3, ey + 10), (bx, by))
+        if cast.get('style', '').startswith('uniform'):
+            oval(wx, wy + 1, 2.2, 2.2, '#e0b84a', edge='#7a6024', w=0.8)
+    # tutup garis sambungan bahu agar lengan menyatu dengan tubuh
+    if sleeve == 'short':
+        oval(sx0, sy0, 15.0 * g, 15.0 * g, shirt, None)
+    elif sleeve == 'long':
+        oval(sx0, sy0, 13.8 * g, 13.8 * g, shirt, None)
+    else:
+        oval(sx0, sy0, 13.8 * g, 13.8 * g, skin, None)
+    # tangan: telapak montok, jempol, dan jari menyatu bergaya kartun
+    ang = atan2(wy - ey, wx - ex)
+    grip = mode in ('bag', 'basket', 'lap', 'hold', 'work', 'pick', 'water', 'radio', 'carry_sack', 'up')
+    point = mode in ('point', 'give', 'push')
+    with at(wx, wy, g, ang - pi / 2):
+        # lokal: +y searah lengan
+        palm = grad(-8, -2, 8, 26, lighten(skin, 0.24), skin, shade)
+        if point:
+            oval(0, 12.5, 10.8, 11.2, palm, edge, 2.2)
+            limb(0, 16, 1, 34, 7.0, 5.6, skin, edge, 2.0)
+            for off in (-5.4, 0.0, 5.4):
+                line(darken(shade, 0.24) + 'cc', 1.4, (off, 19), (off + 0.6, 23))
+            limb(-8.5, 7, -10, 16, 6.8, 5.6, skin, edge, 1.9)
+            line(darken(shade, 0.22), 1.4, (6, 13), (8, 18))
+            oval(1.2, 34, 2.2, 1.8, lighten(skin, 0.24))
+        elif grip:
+            shape(palm, (-10, 3), (-11.4, 12, -10.4, 21, -7, 25.5),
+                  (-2, 29, 4, 29, 7.6, 25), (10.8, 20, 10.8, 10, 9.6, 3),
+                  (4, 8.5, -4, 8.5, -10, 3), edge=edge, w=2.2)
+            for yy in (16.5, 21.0, 25.0):
+                line(darken(shade, 0.24) + 'cc', 1.5, (-6.6, yy), (0, yy + 2.0, 6.4, yy - 0.4))
+            limb(-9.0, 6.5, -4.5, 17, 7.2, 5.8, skin, edge, 1.9)
+            oval(-2, 13, 3.6, 1.6, lighten(skin, 0.22) + '99')
+        else:
+            shape(palm, (-9.8, 2), (-10.6, 10, -11.2, 18, -8.4, 25.5),
+                  (-3.6, 30, 4.6, 30, 8.2, 25.2), (11.2, 18.6, 10.4, 10, 9.8, 2),
+                  (4, 7.5, -4, 7.5, -9.8, 2), edge=edge, w=2.2)
+            limb(-8.6, 7, -13, 15, 7.2, 5.8, skin, edge, 1.9)
+            for off in (-4.8, -0.8, 3.2):
+                line(darken(shade, 0.24) + 'cc', 1.5, (off, 20), (off + 0.4, 28))
+            line(darken(shade, 0.2) + '88', 1.5, (-5, 12), (5.5, 12.4))
+            oval(-2.2, 23.5, 3.8, 1.8, lighten(skin, 0.22) + '99')
+        # tutup bekas sambungan pergelangan lengan
+        oval(0, 2.2, 8.4, 5.4, skin, None)
     return (wx, wy)
 
 
@@ -716,17 +1094,18 @@ def draw_person(name, t, x, y, s=1.0, facing=1, act='stand', emo='neutral', jaw=
             s_l = (sin(phase + pi) if act == 'walk' else (sin(phase + pi) if act == 'run' else 0))
             lw = draw_arm(cast, -1, sx, shoulder_y, left_mode, s_l, g, phase)
             # kaki
+            pant_col = cast['pants'] if style not in ('dress', 'kebaya') else cast['skirt']
+            bare = style in ('dress', 'kebaya')
+            shoe_kind = 'flat' if bare else ('dress' if style.startswith('uniform') else 'sneaker')
             if act == 'sit':
-                for d, lift in ((-1, 0), (1, 0)):
+                for d in (-1, 1):
                     hx = d * 24 * g
                     kx = 74 + d * 6
                     ky = hip_y + 14
-                    ax = 70 + d * 8
+                    ax = 72 + d * 8
                     ay = -10
-                    pant = cast['skirt'] if style == 'kebaya' else (cast.get('shirt2') if style == 'dress' else cast['pants'])
-                    capsule(hx, hip_y, kx, ky, 30 * g, pant, INK)
-                    capsule(kx, ky, ax, ay, 25 * g, (cast['skin'] if style in ('dress', 'kebaya') else pant), INK)
-                    oval(ax + 12, ay + 6, 21, 9, cast['shoes'], edge=INK, w=1.8)
+                    pc = cast['skirt'] if style == 'kebaya' else (cast.get('shirt2') if bare else pant_col)
+                    draw_leg(hx, hip_y, kx, ky, ax, ay, 32, 25, pc, bare, cast['skin'], cast['shoes'], shoe_kind, g)
             elif act in ('crouch', 'kneel'):
                 for d in (-1, 1):
                     hx = d * 24 * g
@@ -734,14 +1113,13 @@ def draw_person(name, t, x, y, s=1.0, facing=1, act='stand', emo='neutral', jaw=
                     ky = -42 if act == 'crouch' else -22
                     ax = 62 + d * 12
                     ay = -8
-                    pant = cast['pants'] if style not in ('dress', 'kebaya') else cast['skirt']
-                    capsule(hx, hip_y, kx, ky, 30 * g, pant, INK)
-                    capsule(kx, ky, ax, ay, 24 * g, cast['skin'] if style in ('dress', 'kebaya') else pant, INK)
-                    oval(ax + 10, ay + 5, 20, 8, cast['shoes'], edge=INK, w=1.8)
+                    draw_leg(hx, hip_y, kx, ky, ax, ay, 31, 24, pant_col, bare, cast['skin'], cast['shoes'], shoe_kind, g)
             else:
-                stride = 0.0
-                lift = 0.0
+                if bare:
+                    shape(darken(cast['skin'], 0.18), (-23 * g - 8, hip_y - 14), (23 * g + 8, hip_y - 14),
+                          (23 * g + 6, hip_y + 12), (-23 * g - 6, hip_y + 12), edge=None)
                 for d in (-1, 1):
+                    stride, lift = 0.0, 0.0
                     if act == 'walk':
                         sw = sin(phase + (0 if d > 0 else pi))
                         stride, lift = sw * 34, max(0.0, cos(phase + (0 if d > 0 else pi))) * 18
@@ -755,17 +1133,13 @@ def draw_person(name, t, x, y, s=1.0, facing=1, act='stand', emo='neutral', jaw=
                     ay = -10 - lift
                     kx = (hx + ax) / 2 + (14 if act in ('walk', 'run') else 2) + (stride * 0.22)
                     ky = (hip_y + ay) / 2 - (10 if act == 'walk' else (20 if act == 'run' else 0))
-                    pant = cast['pants'] if style not in ('dress', 'kebaya') else cast['skin']
-                    if style in ('dress', 'kebaya'):
-                        capsule(hx, hip_y, kx, ky, 28 * g, '#e6c8a8', INK)
-                        capsule(kx, ky, ax, ay, 22 * g, cast['skin'], INK)
-                    else:
-                        capsule(hx, hip_y, kx, ky, 35 * g, pant, INK)
-                        capsule(kx, ky, ax, ay, 28 * g, pant, INK)
-                    leg_col = '#5a3a2a' if style not in ('dress', 'kebaya') else '#d9b48f'
-                    line(leg_col, 2.0, (kx - 6, ky + 8), (kx + 4, ky + 16))
-                    oval(ax + 11, ay + 5, 23 * g, 10, cast['shoes'], edge=INK, w=2.0)
-                    line('#00000030', 2.4, (ax - 8, ay + 9), (ax + 26, ay + 9))
+                    draw_leg(hx, hip_y, kx, ky, ax, ay, 36 if not bare else 27, 27 if not bare else 21,
+                             pant_col, bare, cast['skin'], cast['shoes'], shoe_kind, g)
+                if not bare:
+                    phw = 45 * g * 0.88
+                    shape(pant_col, (-phw, hip_y - 20), (phw, hip_y - 20), (phw + 1, hip_y + 30),
+                          (0, hip_y + 36, -phw - 1, hip_y + 30, -phw, hip_y - 20), edge=INK, w=2.2)
+                    line(darken(pant_col, 0.28) + 'cc', 1.8, (0, hip_y - 4), (0, hip_y + 30))
             # tubuh
             with at(0, hip_y, 1):
                 draw_torso(cast, name, g, variant)
@@ -838,15 +1212,49 @@ def houses_row(t, base_y=700, seed=3, scale=1.0):
         wall = rng.choice(['#d9b98a', '#c9a878', '#e0c49a', '#b99a78'])
         roof = rng.choice(['#a8523a', '#8a4636', '#b5613f', '#7a4a40'])
         box(x, base_y - h, w, h, grad(0, base_y - h, 0, base_y, wall, '#9a7a58'))
-        shape(roof, (x - 16, base_y - h), (x + w * 0.5, base_y - h - 62 * scale), (x + w + 16, base_y - h),
+        # bayangan bawah atap & dasar dinding
+        box(x, base_y - h, w, 14 * scale, '#5a3a2422')
+        box(x, base_y - 16 * scale, w, 16 * scale, '#5a3a2422')
+        shape(grad(x, base_y - h - 62 * scale, x, base_y - h, lighten(roof, 0.18), roof, darken(roof, 0.16)),
+              (x - 18, base_y - h), (x + w * 0.5, base_y - h - 64 * scale), (x + w + 18, base_y - h),
+              (x + w + 10, base_y - h + 6), (x + w * 0.5, base_y - h - 55 * scale), (x - 10, base_y - h + 6),
               edge='#5e2f24', w=2)
+        for t_i in range(1, 4):
+            y_t = base_y - h - 64 * scale + t_i * 15 * scale
+            half = (w * 0.5 + 18) * t_i / 4.3
+            line('#5e2f2433', 1.3, (x + w * 0.5 - half, y_t), (x + w * 0.5 + half, y_t))
+        # jendela berbingkai dengan kaca & tirai
         for k in range(2):
-            box(x + w * (0.18 + k * 0.46), base_y - h + 28 * scale, w * 0.2, 30 * scale, '#6a5440')
+            wx = x + w * (0.16 + k * 0.46)
+            wy = base_y - h + 26 * scale
+            ww, wh = w * 0.22, 34 * scale
+            box(wx - 3, wy - 3, ww + 6, wh + 6, '#d8c49c', edge='#6a4a32', lw=1.4)
+            box(wx, wy, ww, wh, grad(0, wy, 0, wy + wh, '#ffe6b4', '#9ab8c0'))
+            line('#6a4a32', 1.6, (wx + ww / 2, wy), (wx + ww / 2, wy + wh))
+            line('#6a4a32', 1.4, (wx, wy + wh * 0.5), (wx + ww, wy + wh * 0.5))
+            shape('#b85a4233', (wx, wy), (wx + ww * 0.26, wy), (wx + ww * 0.14, wy + wh), (wx, wy + wh), edge=None)
+        # pintu & kanopi kecil
+        dw = w * 0.2
+        dx = x + w * 0.68
+        box(dx, base_y - 70 * scale, dw, 70 * scale, grad(0, base_y - 70 * scale, 0, base_y, '#6e4a32', '#4a2f20'),
+            edge='#3e2816', lw=1.6)
+        oval(dx + dw * 0.78, base_y - 36 * scale, 2.2 * scale, 2.2 * scale, '#e0b84a')
+        shape('#8a5a3a', (dx - 8, base_y - 78 * scale), (dx + dw + 8, base_y - 78 * scale),
+              (dx + dw + 14, base_y - 68 * scale), (dx - 14, base_y - 68 * scale), edge='#4a2f20', w=1.4)
+        # pot kecil / semak di depan
+        if rng.random() < 0.6:
+            px0 = x + w * 0.34
+            oval(px0, base_y - 12 * scale, 16 * scale, 12 * scale, '#4f7a52')
+            box(px0 - 8 * scale, base_y - 8 * scale, 16 * scale, 12 * scale, '#a86a48', edge='#6a4028', lw=1.2)
         x += w + rng.randint(12, 46)
     for i in range(12):
         tx = 40 + i * 168 + (i % 3) * 24
-        oval(tx, 590 - (i % 4) * 14, 62, 54, ['#4d7a56', '#3f6a4e', '#5e8a5e'][i % 3])
-        box(tx - 7, 590 - (i % 4) * 10, 14, 110, '#5a4030')
+        ty = 590 - (i % 4) * 14
+        oval(tx, ty, 64, 56, '#3a5a4033')
+        oval(tx - 4, ty - 4, 58, 50, ['#4d7a56', '#3f6a4e', '#5e8a5e'][i % 3])
+        oval(tx + 16, ty - 20, 30, 24, '#6a9a6644')
+        oval(tx - 22, ty + 8, 26, 20, '#2e4e3a44')
+        box(tx - 7, ty + 10, 14, 100, grad(tx - 7, 0, tx + 7, 0, '#6a4a34', '#46301f'))
 
 
 def produce_pile(x, y, kind, seed=1, w=150):
@@ -933,11 +1341,13 @@ def stall_table(x, base_y, w, kind='veg', awning='#c94f3a', canopy=True, cloth='
             produce_pile(x - w * 0.32 + i * w * 0.2, top, ['spice', 'chili', 'spice', 'sacks'][i], seed=i, w=w * 0.2)
         else:
             produce_pile(x - w * 0.3 + i * w * 0.2, top, 'veg', seed=i, w=w * 0.18)
-    # lampu gantung
-    line('#2a2028', 3, (x, base_y - 500), (x, base_y - 452))
-    shape(grad(x - 24, base_y - 452, x + 24, base_y - 420, '#e8b04a', '#8a5a28'),
-          (x - 26, base_y - 452), (x + 26, base_y - 452), (x + 14, base_y - 420), (x - 14, base_y - 420), edge=INK, w=1.8)
-    oval(x, base_y - 420, 14, 6, '#fff2b8')
+    # lampu gantung di sisi kanan lapak agar tidak menutupi wajah penjual
+    lx = x + w * 0.34
+    line('#2a2028', 3, (lx, base_y - 545), (lx, base_y - 505))
+    shape(grad(lx - 24, base_y - 505, lx + 24, base_y - 473, '#e8b04a', '#8a5a28'),
+          (lx - 26, base_y - 505), (lx + 26, base_y - 505), (lx + 14, base_y - 473), (lx - 14, base_y - 473),
+          edge=INK, w=1.8)
+    oval(lx, base_y - 473, 14, 6, '#fff2b8')
 
 
 def bg_crowd(t, seed=1, y=780, scale=0.52, count=7, x0=60, x1=1860, walk=True):
@@ -1031,7 +1441,7 @@ def set_gate(t, crowd=True, warung=True):
     shape(grad(0, 240, 0, 340, '#c94f3a', '#8e3324'), (790, 280), (960, 220), (1380, 270), (1390, 350),
           (960, 300), (780, 360), edge=INK, w=2.6)
     shape('#f7e9c8', (900, 268), (1240, 276), (1236, 328), (900, 322), edge='#6a3a24', w=2.2)
-    text(1070, 312, 'PASAR TRADISIONAL', 38, '#7a2c1e')
+    text(1070, 310, 'PASAR TRADISIONAL', 31, '#7a2c1e')
     for i in range(7):
         oval(810 + i * 88, 376 + sin(i) * 8, 12, 16, ['#e0b04a', '#c94f3a', '#4f8a5a'][i % 3])
     # warung makan kiri
@@ -1068,9 +1478,44 @@ def corridor_wall(left_cols=('#c94f3a', '#3f6f9a', '#c98a3a'), stalls=('veg', 'f
         line('#1e364e66', 2.2, (2120 - i * 110, 20 + i * 2), (2120 - i * 110, 250))
     # langit & kejauhan di tengah
     box(560, 180, 800, 520, grad(0, 180, 0, 660, '#ffe6b8', '#f2c690'))
+    # siluet pohon jauh
+    for i in range(4):
+        gx = 600 + i * 195
+        oval(gx, 400, 46, 40, '#7a9a6a55')
+        box(gx - 5, 400, 10, 90, '#7a6a4a55')
+    # deretan rumah toko kecil di kejauhan dengan jendela, pintu, tenda
     for i in range(5):
-        box(640 + i * 150, 420, 120, 200, ['#c9a878', '#b99a78', '#d9b98a'][i % 3])
-        shape(['#8a4636', '#a8523a'][i % 2], (630 + i * 150, 420), (700 + i * 150, 386), (770 + i * 150, 420))
+        hx = 630 + i * 150
+        hy = 400 + (i % 2) * 14
+        hw_, hh = 122, 250
+        wall = ['#d9b98a', '#c9a878', '#e0c49a', '#cfae84', '#d4b48c'][i % 5]
+        box(hx, hy, hw_, hh, grad(0, hy, 0, hy + hh, wall, '#9a7a58'))
+        shape(grad(0, hy - 40, 0, hy + 4, ['#b5613f', '#8a4636'][i % 2], '#6e3326'),
+              (hx - 10, hy), (hx + hw_ / 2, hy - 42), (hx + hw_ + 10, hy),
+              (hx + hw_ + 5, hy + 5), (hx + hw_ / 2, hy - 34), (hx - 5, hy + 5),
+              edge='#5e2f24', w=1.8)
+        # jendela atas
+        for k in range(2):
+            wx0 = hx + 16 + k * 54
+            box(wx0, hy + 36, 34, 42, '#6a5440', edge='#4a3424', lw=1.3)
+            box(wx0 + 4, hy + 40, 26, 34, grad(0, hy + 40, 0, hy + 74, '#ffe8b8', '#9ab8c0'))
+            line('#4a3424', 1.4, (wx0 + 17, hy + 40), (wx0 + 17, hy + 74))
+        # tenda warung
+        shape(['#c94f3a', '#4f8a5a', '#c98a3a', '#3f6f9a', '#a85a8a'][i % 5],
+              (hx + 6, hy + 104), (hx + hw_ - 6, hy + 104), (hx + hw_ + 4, hy + 130), (hx - 4, hy + 130),
+              edge='#5a2a20', w=1.6)
+        for s_i in range(4):
+            sx0 = hx + 12 + s_i * 30
+            line('#ffffff33', 3, (sx0, hy + 108), (sx0 - 2, hy + 128))
+        # pintu gelap + etalase
+        box(hx + 18, hy + 136, 42, 94, grad(0, hy + 136, 0, hy + 230, '#5a3e2a', '#3c281a'), edge='#3e2816', lw=1.4)
+        box(hx + 68, hy + 142, 38, 56, '#8a6a4a', edge='#4a3424', lw=1.3)
+        for k in range(2):
+            oval(hx + 72 + k * 16, hy + 170, 5, 6, ['#e0b04a', '#c94f3a'][k], edge='#6a4a24', w=0.9)
+        # pot & bayangan alas
+        box(hx, hy + hh - 10, hw_, 10, '#5a3a2433')
+        oval(hx + 106, hy + hh - 10, 12, 10, '#4f7a52')
+        box(hx + 98, hy + hh - 8, 16, 10, '#a86a48', edge='#6a4028', lw=1.0)
 
 
 def set_corridor(t, crowd=True, left_kind='veg', right_kind='fruit', extras=7):
@@ -1322,6 +1767,22 @@ def dust_puff(x, y, phase, scale=1.0):
         py = y - 26 * u - k * 6
         r = (16 + 26 * u) * scale
         oval(px, py, r, r * 0.55, '#e8d2b0%02x' % int(150 * (1 - u)))
+
+
+def morning_grade(t):
+    """Lapisan hangat, berkas cahaya, dan debu halus di atas frame."""
+    box(0, 0, W, H, grad(0, 0, W, H, '#ffdf9e1c', '#ffcf8a08', '#5a3a5a14'))
+    with at(W * 0.86, -40, 1):
+        for i in range(4):
+            sway = 0.035 * sin(t * 0.35 + i * 1.3)
+            with at(0, 0, 1, 0.52 + i * 0.09 + sway):
+                shape('#fff2c00b', (0, 0), (-220 - i * 60, 0), (-900 - i * 140, 1400), (-520 - i * 90, 1400),
+                      edge=None)
+    oval(W * 0.78, 160, 640, 520, glow(W * 0.78, 160, 640, '#fff4d02a', '#fff4d000'))
+    for i in range(7):
+        px = (i * 317 + 24 * sin(t * 0.45 + i)) % W
+        py = (i * 151 + 14 * sin(t * 0.32 + i * 2)) % H
+        oval(px, py, 2.4, 2.4, '#fff6d030')
 
 
 # <<ART-APPEND>>

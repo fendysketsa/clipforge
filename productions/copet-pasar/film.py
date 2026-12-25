@@ -1280,6 +1280,7 @@ def draw_frame(tg):
         box(0, 0, W, H, '#140e1a%02x' % int(185 * (1 - ease(tl, 0, 0.26))))
     if idx < len(SCENE_ORDER) - 1 and tl > dur - 0.26:
         box(0, 0, W, H, '#140e1a%02x' % int(185 * ease(tl, dur - 0.26, dur)))
+    art.morning_grade(tg)
     draw_vignette()
     draw_subtitle(tg)
     if tg < 0.7:

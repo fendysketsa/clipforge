@@ -22,11 +22,16 @@ Gaya yang dituju adalah **2D cel yang bersih dan jernih** (garis tegas, warna fl
 pencahayaan hangat, komposisi terbaca), bukan fotorealistis. Render memakai
 pycairo dengan anti-aliasing penuh dan encode H.264 CRF 15 agar gambar tetap tajam.
 
+Karakter tampil kartun natural (bukan manekin): wajah bermata ekspresif dengan
+kelopak, alis meruncing, hidung dan bibir lembut; rambut, hijab, peci, dan topi
+bertekstur; pakaian dengan siluet bahu-pinggang, lipatan, kerah, kancing, kantong,
+dan motif batik teratur; lengan bertaper dengan tangan berjari dan sepatu rinci.
+Latar kampung dilengkapi atap, jendela, pintu, tenda, pohon, dan lapisan cahaya pagi.
+
 ## Pipeline (semua lokal)
 
-- `story.py` — 129 baris dialog per karakter, konfigurasi suara lokal espeak-ng
-  (varian `id+m1..m7` / `id+f1..f5`) dengan tempo, pitch, dan amplitudo berbeda per
-  tokoh, tabel 13 scene, dan **108 shot** (4–8 detik) yang durasinya diskalakan agar
+- `story.py` — 129 baris dialog per karakter, konfigurasi suara lokal Piper
+  (model/speaker, pitch, tempo, dan panjang ucapan berbeda per tokoh), tabel 13 scene, dan **108 shot** (4–8 detik) yang durasinya diskalakan agar
   tiap scene tepat sesuai naskah.
 - `audio_build.py` — sintesis **TTS lokal Piper** (`piper-tts` + model Indonesia di
   `tools/voices/`: **Tutur** 4 speaker, **Indo Goreng** pria, & **News TTS** perempuan; 15 tokoh dibedakan lewat
@@ -39,7 +44,8 @@ pycairo dengan anti-aliasing penuh dan encode H.264 CRF 15 agar gambar tetap taj
 - `art.py` — rig karakter sel 2D: tokoh utama + pendukung dengan kostum, tinggi, warna
   kulit/rambut, ekspresi (12 emosi), kedipan, gerak jalan/lari/duduk/jongkok/tersandung,
   serta properti (tas belanja, dompet, karung beras, radio, keranjang, sayur). Latar
-  pasar: gapura, lorong pasar, lapak bumbu, pos keamanan, halaman pos + mobil polisi.
+  pasar: gapura, lorong pasar, lapak bumbu, pos keamanan, halaman pos + mobil polisi,
+  ditambah rumah kampung berjendela/pintu, pohon, dan lampu lapak di sisi warung.
   Animasi hidup: kepala menoleh/menunduk halus saat diam, alis dan tatapan pendengar
   bereaksi, lampu & debu bergerak di lorong, terengah + keringat saat berlari, debu
   kaki di adegan kejar-kejaran, gelombang massa dengan guncangan & guling kamera di
@@ -64,7 +70,7 @@ pycairo dengan anti-aliasing penuh dan encode H.264 CRF 15 agar gambar tetap taj
 
 ```bash
 cd productions/copet-pasar
-python3 audio_build.py        # TTS lokal espeak-ng (cache audio/lines) + timeline + viseme + mix
+python3 audio_build.py        # TTS lokal Piper (cache audio/lines) + timeline + viseme + mix
 python3 film.py stills        # cuplikan di stills/
 python3 film.py render 16     # render penuh -> salah-langkah-di-pasar-2d.mp4
 ```
