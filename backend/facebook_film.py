@@ -46,6 +46,12 @@ STILL_MOTION_KIND = 'camera_over_still_artwork'
 LEGACY_3D_MOTION = 'image_conditioned_3d_video'
 # Trusted immediately preceding renderer, for verifying completed camera-only films.
 PREVIOUS_STILL_SOURCE = '2eacf624de06fa0df0108627cb598ea3c9505ade043dbfff1c55768ee66ce3cf'
+# Completed films remain verifiable after a renderer upgrade. New renders
+# always stamp the current source hash; only these exact known prior builds
+# are accepted as historical evidence.
+PREVIOUS_FILM_SOURCE = '55a47f86872a71c812b10834ae955834f54b04f7a6da0fbff49d7b8ecd2df0a6'
+PREVIOUS_MOTION_2D_SOURCE = '418311852b515c39e52d9036e0becc44a292aa6763b5da3fe2bfd11329eb323f'
+NARRATION_DIRECTION_VERSION = 1
 MOTION_AUTHORING = (
     'Isi motion_2d dengan none, blink, speak atau hair_sway. Pilih gerak jika aksinya benar-benar terlihat '
     'dan bermakna pada shot medium/close dengan satu tokoh. Blink untuk reaksi dengan mata jelas, '
@@ -107,6 +113,7 @@ def capabilities():
                 dialogue_motion_version=facial.VERSION,lip_sync_alignment='neural_word_timing_and_pcm',
                 eyelid_blink_version=eyelids.VERSION,
                 local_story_editor_version=story_editor.VERSION, expressive_delivery=['shout'],
+                narration_direction_version=NARRATION_DIRECTION_VERSION,
                 motion_2d_version=motion_2d.VERSION, motion_2d_actions=list(motion_2d.VARIANTS),
                 screenplay_version=screenplay.VERSION, measured_dialogue_timing=True,
                 shot_motion_version=shot_motion.VERSION,shot_seconds=storytelling.SHOT_SECONDS,
@@ -158,6 +165,11 @@ def moving_scene(scene):
     return any(shot.get('motion_2d', 'none') != 'none' for shot in scene['shots'])
 
 
+def motion_key(shot):
+    """Deterministic per-shot seed for varied 2D timing, stored in evidence."""
+    return identity([shot[key] for key in ('shot_id', 'visible_moment')])
+
+
 def validate(contract, plan):
     import facebook_stories as stories
     if not isinstance(contract, dict) or contract.get('version') != VERSION or contract.get('engine') != ENGINE:
@@ -188,6 +200,11 @@ def validate(contract, plan):
             raise ValueError('Gender tokoh film harus female, male atau neutral.')
     profile=storytelling.settings(plan)
     fixed=bool(profile and profile.get('shot_seconds'))
+    narration_direction = contract.get('narration_direction_version')
+    if narration_direction is not None and (
+            type(narration_direction) is not int or narration_direction != NARRATION_DIRECTION_VERSION
+            or profile or contract.get('direction_version') != direction.VERSION):
+        raise ValueError('Versi arahan cerita bernarasi tidak didukung.')
     count=profile['scene_count'] if profile else 4
     stages, scenes = plan.get('stages'), contract.get('scenes')
     if not isinstance(stages, list) or len(stages) != count or not isinstance(scenes, list) or len(scenes) != count:
@@ -201,6 +218,10 @@ def validate(contract, plan):
     if not minimum <= sum(len(line.split()) for line in lines) <= maximum:
         raise ValueError(f'Narasi film memerlukan {minimum}-{maximum} kata.')
     storytelling.validate_narrative(plan)
+    if narration_direction:
+        storytelling.validate_story_beats(contract.get('narrative'))
+        if not 5 <= len(lines[0].split()) <= 14:
+            raise ValueError('Pembuka cerita harus berupa satu kejadian singkat (5–14 kata).')
     if stories.CLAIMS.search(' '.join(lines)) or stories.URL_OR_HANDLE.search(' '.join(lines)):
         raise ValueError('Narasi film memuat klaim atau tautan yang belum terverifikasi.')
     _text(plan.get('title'), 80); _text(plan.get('caption'), 220)
@@ -231,6 +252,8 @@ def validate(contract, plan):
             if not isinstance(visible, list) or len(set(visible)) != len(visible) or not set(visible) <= set(ids):
                 raise ValueError('Shot menyebut tokoh yang tidak ada dalam Bible.')
             validate_motion_shot(shot, contract['motion_kind'])
+            if narration_direction and shot.get('motion_2d') == 'speak':
+                raise ValueError('Cerita dengan narator tidak boleh menggerakkan mulut seolah tokoh sedang berbicara.')
             if fixed:
                 shot_motion.validate_tracks(shot)
             # Weights are relative to measured TTS, never invented seconds.
@@ -334,8 +357,7 @@ def author_story(source_plan,previous,config,progress=None,*,history=()):
             art_bible='English original 2D anime cel-shaded line work, palette and background style',
             location_bible='English recurring architecture, materials and spatial layout',
             characters=[dict(id='CHAR_001',name='Nama tokoh',gender='female|male|neutral',appearance='English exact age, gender, face, hair, immutable clothes')],
-            narrative={k:'Keterangan konkret, bukan janji kualitas' for k in
-                ('dramatic_question','opening_clue','reveal','meaningful_payoff','ending_echo')},
+            narrative={key:'Keterangan konkret, bukan janji kualitas' for key in storytelling.NARRATIVE_FIELDS},
             scenes=[dict(scene_id=f'SCENE_{i+1:03}',narration='Narasi Indonesia',initial_state='Keadaan awal',
                          end_state='Keadaan akhir') for i in range(len(beats))])
     if dialogue:
@@ -547,9 +569,13 @@ def author(source_plan, previous, config,progress=None,*,history=()):
     if not config.get('base_url') or not config.get('model'):
         raise ValueError('Director film belum tersedia.')
     if storytelling.settings(source_plan):return author_story(source_plan,previous,config,progress,history=history)
+    framing_pattern = (('medium',), ('wide', 'close'), ('medium', 'insert'), ('close',))
     schema = dict(title='Judul Indonesia 8-80 karakter', caption='Deskripsi profesional 10-220 karakter',
         production=dict(version=VERSION, engine=ENGINE, topic=source_plan['custom_topic'],
-            motion_kind=MOTION_KIND, meaning='Makna sesuai topik',direction_version=direction.VERSION,
+            motion_kind=MOTION_KIND, meaning='Makna yang lahir dari pilihan tokoh',direction_version=direction.VERSION,
+            narrative=dict(dramatic_question='Pertanyaan konkret dari masalah tokoh',
+                opening_clue='Detail yang terlihat pada pembuka', reveal='Apa yang kemudian diketahui tokoh',
+                meaningful_payoff='Pilihan tokoh dan akibatnya', ending_echo='Gambar terakhir yang menggemakan pembuka'),
             art_bible='English: coherent 2D anime cel-shaded line work, palette and background style',
             location_bible='English: recurring architecture, time of day, layout and materials',
             characters=[dict(id='CHAR_001', name='Nama', gender='female|male|neutral', appearance='English: precise age, gender, face, hair, clothes and color; immutable')],
@@ -557,13 +583,13 @@ def author(source_plan, previous, config,progress=None,*,history=()):
                 initial_state='Keadaan yang diteruskan dari babak sebelumnya', end_state='Keadaan akhir',
                 shots=[dict(visible_moment='English: one concrete illustrated moment grounded in narration',
                             characters=['CHAR_001'], framing=framing, camera='push_in', weight=1)
-                       for framing in (('close',) if i==0 else ('wide','medium') if i<3 else ('close',))]) for i in range(4)]))
+                       for framing in framing_pattern[i]]) for i in range(4)]))
     for scene in schema['production']['scenes']:
         for shot in scene['shots']:
             shot['performance'] = direction.schema()
-            shot['motion_2d'] = 'none|blink|speak|hair_sway'
+            shot['motion_2d'] = 'none|blink|hair_sway'
     length_instruction=(
-        'Empat babak dengan total 65-100 kata Indonesia: pembuka konkret, konteks, perubahan, akibat. '
+        'Empat babak dengan total 65-100 kata Indonesia: pembuka konkret, konflik, perubahan, akibat. '
         'Babak pertama 7-10 kata, kedua 14-20, ketiga dan keempat 22-34. '
         'Tepat 6-10 shot total, masing-masing babak 1-3 shot. ')
     messages = [dict(role='system', content=(
@@ -580,17 +606,33 @@ def author(source_plan, previous, config,progress=None,*,history=()):
         'sertakan tokoh utama yang tercantum dalam cast sejak episode pertama. '
         'jangan merangkum ulang episode lama. Cerita tunggal harus selesai dalam video ini. '
         'Pocong boleh menjadi tokoh horor fiksi. Hindari tokoh Pak RT atau ronda. Variasikan konflik dan akhir, bukan hanya nama. '
+        'Rangkai empat babak sebagai cerita utuh dan sinematik: pembuka memperlihatkan momen spesifik yang memancing rasa ingin tahu; '
+        'babak kedua tokoh menghadapi masalah atau dilema dan mencoba mengatasinya; '
+        'babak ketiga usaha itu memunculkan twist atau akibat yang mengejutkan tetapi logis; '
+        'babak keempat pilihan tokoh membawa konsekuensi jelas dan penutup yang menggemakan pembuka. '
+        'Setiap babak harus bergerak maju secara sebab-akibat, tanpa melompat atau mengulang informasi. '
+        'Tulis bahasa Indonesia yang natural, lisan, ringkas, dengan kalimat aktif yang enak dibacakan. '
+        'Biarkan gambar membawa informasi yang sudah terlihat; pakai narasi untuk memberi konteks, niat atau akibat. '
+        'Jangan jelaskan punchline; beri ruang bagi reaksi tokoh dan akhiri pada tindakan atau gambar yang bisa dilihat. '
+        'Judul dan caption juga natural, bukan clickbait. '
         'Medium: anime 2D cel-shaded detail, garis bersih, warna flat dengan shading cel, desain karakter konsisten. '
         'Untuk gerak kamera pilih push_in, pull_out, pan_left, pan_right atau hold '
         'sesuai momen, dan susun komposisi yang layak di-zoom atau di-pan. '
-        + MOTION_AUTHORING + 'Wajib performance sesuai schema: tujuan, emosi, satu aksi, pose awal/akhir, kontak benda, '
+        'Wajib performance sesuai schema: tujuan, emosi, satu aksi, pose awal/akhir, kontak benda, '
         'gerak lingkungan, cahaya tetap dan SFX singkat: none, fabric rustle, sewing machine, footsteps, wind, rain atau water. '
+        'Isi performance.emotion dengan ekspresi wajah konkret yang berbeda dan berkembang antar shot, bukan kata netral berulang, '
+        'sehingga perubahan perasaan tokoh terlihat jelas. visible_moment harus menyebut ekspresi, tatapan, atau gerak tubuh yang tampak; '
+        'tampilkan wajah tokoh pada beberapa shot reaksi medium atau close, terutama saat perubahan dan penutup. '
+        'Untuk film bernarasi ini, pakai motion_2d="blink" pada shot reaksi medium/close satu tokoh '
+        'jika mata terbuka natural dan terbaca jelas (bukan wajah tertutup, membelakangi kamera, atau wajah dalam layar). '
+        'Pilih hair_sway hanya jika angin benar-benar menggerakkan rambut; sisanya none. '
         'Salin lighting persis untuk semua shot dalam scene yang sama. transition hanya cut atau match_cut. '
         'Performance keseluruhan di bawah 1300 karakter. '
         'Tidak mengklaim lipsync. Narator membawa kejadian. '
         + length_instruction + 'Jangan mengisi durasi dengan kata berulang. '
         'Variasikan wide lingkungan, medium interaksi, close emosi, insert properti; hindari '
-        'mengulang satu pose atau potret. visible_moment harus English dan menyebut hanya tokoh '
+        'mengulang satu pose atau potret. Shot close terakhir sebaiknya memperlihatkan wajah atau ekspresi tokoh yang menanggung akibat, '
+        'bukan sekadar tangan atau benda. visible_moment harus English dan menyebut hanya tokoh '
         'yang hadir di shot, benda, keadaan, komposisi serta cahaya. Tetapkan karakter rinci dengan '
         'usia, ciri wajah, rambut, warna pakaian tetap. Tidak semua tokoh harus hadir di setiap shot. '
         'Jangan minta kolase, panel, teks, logo atau UI. Gunakan latar kaya detail, bukan kotak kosong. '
@@ -605,12 +647,37 @@ def author(source_plan, previous, config,progress=None,*,history=()):
         response = chat_completion(AIConfig(enabled=True, base_url=config['base_url'], model=config['model'],
             api_key=config.get('api_key', ''), timeout=120), messages, temperature=.55)
         try:
-            return directed_plan(assemble(source_plan, extract_json(response), previous))
+            raw = extract_json(response)
+            if not isinstance(raw, dict) or not isinstance(raw.get('production'), dict):
+                raise ValueError('Rencana film AI bukan JSON produksi.')
+            raw['production']['narration_direction_version'] = NARRATION_DIRECTION_VERSION
+            return directed_plan(assemble(source_plan, raw, previous))
         except (ValueError, TypeError, KeyError) as exc:
             if attempt:
                 raise ValueError('Director film belum menghasilkan rencana valid; slot ditahan.') from exc
             messages.extend([dict(role='assistant', content=response),
                              dict(role='user', content='Perbaiki JSON lengkap satu kali: ' + str(exc))])
+
+
+def performance_prompt(shot):
+    """Expose authored emotion and action so facial expressions vary per shot."""
+    performance = shot.get('performance')
+    if not isinstance(performance, dict):
+        return ''
+    def clean(name, limit=180):
+        value = performance.get(name)
+        if not isinstance(value, str):
+            return ''
+        value = ' '.join(re.sub(r'[\x00-\x1f<>]', ' ', value).split())
+        return value[:limit].rstrip('. ')
+    parts = []
+    emotion = clean('emotion') if shot['characters'] and shot['framing'] != 'insert' else ''
+    if emotion:
+        parts.append(f'Facial expression and emotion: {emotion}.')
+    action = clean('action')
+    if action:
+        parts.append(f'Visible action: {action}.')
+    return ' '.join(parts)
 
 
 def shot_prompt(contract, shot, aspect,genre=''):
@@ -626,13 +693,15 @@ def shot_prompt(contract, shot, aspect,genre=''):
     # Describe the scene before the cast. List-like character sheets and repeated
     # negated portrait instructions can produce inset heads on distilled models.
     lighting = (shot.get('performance') or {}).get('lighting', '')
+    performance = performance_prompt(shot) if contract.get('narration_direction_version') else ''
     location = ' '.join(filter(None,(shot.get('scene_place'),contract['location_bible'])))
     initial = {'blink':'The character has both eyes naturally open in this starting cel. ',
                'speak':'The character has relaxed lips together, just before speaking. ',
                'hair_sway':'The tips of the character’s hair rest naturally in this starting cel. '}
+    moment = ' '.join(filter(None, (shot['visible_moment'], performance)))
     return (f'FILM SHOT COMPOSITION: {aspect} {framing}. '
             + screenplay.picture_direction(contract,shot) +
-            f"{shot['visible_moment']} {style} "
+            f"{moment} {style} "
             f"The people present in this scene: {'; '.join(cast) or 'none'}. "
             f"Setting: {location}. Art direction: {contract['art_bible']}. "
             + (f'Locked scene lighting: {lighting}. ' if lighting else '')
@@ -743,11 +812,14 @@ def generate_motion_variant(prompt, target, seed, aspect, *, reference, change):
     motion_2d.patch_variant(base, variant, verdict.get('boxes')).save(target)
 
 
-def motion_variant_prompt(action, cel):
+def motion_variant_prompt(action, cel, *, local_blink=False):
     prompt=(f'{motion_2d.VARIANTS[action][cel]} '
             '2D Japanese anime cel, same character, same viewpoint, body pose, outfit, props, linework and light.')
     if action=='speak':
         prompt+=' Open along the original lip contour and keep both visible corners fixed, with a single mouth opening.'
+    if local_blink:
+        prompt += (' Check at the original eye positions: the pupil is no longer visible, '
+                   'and the glasses, brows, mouth, pose and surrounding artwork stay the same.')
     return prompt
 
 
@@ -784,7 +856,7 @@ def locate_mouth(image):
     raise ValueError('Mulut penutur belum terlihat jelas untuk animasi dialog.')
 
 
-def locate_open_eyes(image):
+def locate_open_eyes(image, *, foreground_only=False):
     from gpu_lease import generation_gpu
     from llm import extract_json
 
@@ -797,6 +869,8 @@ def locate_open_eyes(image):
         'On a side angle label only the open visible parts even if the far eye is narrow. '
         'Return the eyes list and confidence 0 to 1.'
     )
+    if foreground_only:
+        instructions += ' Mark only the foreground character; ignore faces on screens, in reflections or in the background.'
     schema=dict(type='object',required=['eyes','confidence'],properties=dict(confidence=dict(type='number'),
         eyes=dict(type='array',items=dict(type='array',items=dict(type='integer'),minItems=4,maxItems=4))))
     try:
@@ -808,13 +882,32 @@ def locate_open_eyes(image):
                 options=dict(temperature=0,seed=42,num_ctx=4096,num_predict=140,num_thread=3)),timeout=360)
         verdict=extract_json(response['message']['content'])
         confidence,eyes=verdict['confidence'],verdict['eyes']
-        if (type(confidence) not in (int,float) or not .85<=confidence<=1 or not isinstance(eyes,list) or len(eyes)>2
-                or any(not isinstance(box,list) or len(box)!=4 or any(type(value) is not int for value in box)
-                       or not (0<=box[0]<box[2]<=1000 and 0<=box[1]<box[3]<=1000) for box in eyes)):
-            raise ValueError('Koordinat kelopak tidak bisa dikonfirmasi.')
-        return sorted(eyes)
     except (OSError,KeyError,TypeError,ValueError) as error:
         raise visual_quality.VisualInspectionUnavailable('Pemeriksa posisi kelopak lokal belum siap.') from error
+    if (type(confidence) not in (int,float) or not .85<=confidence<=1 or not isinstance(eyes,list) or len(eyes)>2
+            or any(not isinstance(box,list) or len(box)!=4 or any(type(value) is not int for value in box)
+                   or not (0<=box[0]<box[2]<=1000 and 0<=box[1]<box[3]<=1000) for box in eyes)):
+        if foreground_only:
+            return []
+        raise visual_quality.VisualInspectionUnavailable('Koordinat kelopak tidak bisa dikonfirmasi.')
+    return sorted(eyes)
+
+
+def closed_eyelid_cel(image, aspect):
+    """Close the existing illustrated eyes without regenerating the face."""
+    boxes = locate_open_eyes(image, foreground_only=True)
+    if not boxes:
+        raise ValueError('Mata terbuka tidak terlihat pada ilustrasi.')
+    size = (576, 1024) if aspect == '9:16' else (1024, 576)
+    with Image.open(image) as original:
+        base = original.convert('RGB').resize(size, Image.Resampling.LANCZOS)
+    closed = base.copy()
+    for box in boxes:
+        eye = eyelids.EyeBlink(base, box)
+        closed.paste(eye.patch(1.), eye.region[:2], eye.footprint)
+    if closed.tobytes() == base.tobytes():
+        raise ValueError('Tidak ada perubahan kelopak mata yang terlihat.')
+    return closed
 
 
 def locate_speaker_face(image,shot):
@@ -904,10 +997,19 @@ def checked_motion_variants(directory, image, shot, seed, aspect, progress):
     mouth_box = None
     for cel in motion_2d.VARIANTS[action]:
         path = directory/f'{image.stem}.{cel}.png'
-        prompt = motion_variant_prompt(action, cel)
+        local_blink = action == 'blink' and bool(shot.get('motion_key'))
+        prompt = motion_variant_prompt(action, cel, local_blink=local_blink)
 
-        def generate(text, target, _seed, ratio):
+        def generate(text, target, candidate_seed, ratio):
             nonlocal mouth_box
+            if local_blink and candidate_seed == seed:
+                try:
+                    closed = closed_eyelid_cel(image, ratio)
+                except ValueError:
+                    pass  # Artwork without traceable eyelids still needs the normal scored edit.
+                else:
+                    closed.save(target)
+                    return
             if action == 'speak' and shot.get('speaker'):
                 if mouth_box is None:
                     mouth_box=locate_mouth(image)
@@ -916,8 +1018,10 @@ def checked_motion_variants(directory, image, shot, seed, aspect, progress):
                     mouth_cel=motion_2d.mouth_cel(base.resize(size,Image.Resampling.LANCZOS),mouth_box,cel)
                     mouth_cel.save(target)
                 return
-            # Same shot seed on the initial generation and the QC repair.
-            generate_motion_variant(text, target, seed, ratio, reference=image, change=motion_2d.VARIANTS[action][cel])
+            # For authored blinks, the second QC candidate is an independent
+            # edit when local eyelid tracking cannot supply approved artwork.
+            generate_motion_variant(text, target, candidate_seed if local_blink else seed, ratio,
+                                    reference=image, change=motion_2d.VARIANTS[action][cel])
 
         qc = visual_quality.checked_image(path, prompt, seed, aspect, generate,
                                           progress=progress, reference=image)
@@ -1199,7 +1303,8 @@ def encode_shot(image, video, shot, frames, width, height, variants, *, regions=
                 try:
                     with encoder.stdin as stream:
                         pictures=(motion_2d.shot_frames(cels[0],cels[1:],shot['motion_2d'],frames,
-                                  speech=shot.get('speech')) if variants else (cels[0] for _ in range(frames)))
+                                  speech=shot.get('speech'), key=shot.get('motion_key'))
+                                  if variants else (cels[0] for _ in range(frames)))
                         for index,frame in enumerate(pictures):
                             if expression:
                                 frame=expression.frame(frame,poses[index],index,previous=poses[index-1] if index else 0,
@@ -1341,6 +1446,8 @@ def render_picture(plan, cues, length, folder, progress):
     assets, paths = [], []
     for index, shot in enumerate(shots):
         shot = resolved_shot(shot_tracks, shot)
+        if plan['production'].get('narration_direction_version') and shot.get('motion_2d') == 'blink':
+            shot['motion_key'] = motion_key(shot)
         image = directory/f"{shot['shot_id']}.png"
         video = directory/f"{shot['shot_id']}.mp4"
         receipt = directory/f"{shot['shot_id']}.json"
@@ -1423,6 +1530,8 @@ def render_picture(plan, cues, length, folder, progress):
             asset.update({key:shot[key] for key in ('dialogue_turn','speaker','voice','addressee','speech','angle','blocking')})
         if variants:
             asset.update(motion_2d=shot['motion_2d'], variants=variants)
+            if 'motion_key' in shot:
+                asset['motion_key'] = shot['motion_key']
         if face:
             asset.update(motion_2d=shot.get('motion_2d','none'),face_key=face_key,face=face,
                          face_poses=shot['face_poses'],delivery=shot['delivery'])
@@ -1477,8 +1586,9 @@ def verify_evidence(folder, stamp, plan=None):
     directory = Path(folder)/'film_project'
     actual = json.loads((directory/'manifest.json').read_text())
     layered = stamp.get('motion_kind') == MOTION_KIND
-    source_ok = (stamp.get('source_sha256') == sha(Path(__file__)) or
-                 (stamp.get('motion_kind') == STILL_MOTION_KIND and stamp.get('source_sha256') == PREVIOUS_STILL_SOURCE))
+    source = stamp.get('source_sha256')
+    source_ok = (source in (sha(Path(__file__)), PREVIOUS_FILM_SOURCE) or
+                 (stamp.get('motion_kind') == STILL_MOTION_KIND and source == PREVIOUS_STILL_SOURCE))
     if actual != stamp or not source_ok:
         raise ValueError('Bukti renderer film sudah berubah.')
     if stamp.get('motion_kind') not in (MOTION_KIND, STILL_MOTION_KIND):
@@ -1504,13 +1614,19 @@ def verify_evidence(folder, stamp, plan=None):
             if any(shot.get('face_poses')!=asset.get('face_poses') or shot.get('delivery')!=asset.get('delivery')
                     for shot,asset in zip(shots,stamp['assets'])):
                 raise ValueError('Bukti mimik dan pose mulut berbeda dari timing percakapan.')
-        if 'continuity' in stamp and isinstance(stamp.get('frame_count'), int):
+        narration_direction = plan['production'].get('narration_direction_version')
+        if narration_direction or ('continuity' in stamp and isinstance(stamp.get('frame_count'), int)):
             ordered = timeline(plan, stamp['frame_count']/FPS)
+        if 'continuity' in stamp and isinstance(stamp.get('frame_count'), int):
             scenes = {scene['scene_id']: scene for scene in plan['production']['scenes']}
             expected_continuity = continuity.sequence(
                 ordered, [scenes.get(shot['scene_id']) for shot in ordered], plan['production'])
             if continuity.manifest(expected_continuity) != stamp['continuity']:
                 raise ValueError('Bukti kesinambungan shot tidak cocok dengan storyboard.')
+        if narration_direction:
+            expected_keys = [motion_key(shot) if shot.get('motion_2d') == 'blink' else None for shot in ordered]
+            if expected_keys != [asset.get('motion_key') for asset in stamp['assets']]:
+                raise ValueError('Bukti ritme kedipan berbeda dari storyboard.')
     if 'continuity' in stamp:
         continuity.restore(stamp['continuity'])
     if 'timeline' in stamp:
@@ -1518,8 +1634,9 @@ def verify_evidence(folder, stamp, plan=None):
     assets = stamp.get('assets',[])
     if layered != any('motion_2d' in asset or 'motion_regions' in asset for asset in assets):
         raise ValueError('Bukti varian gerak film 2D hilang atau tidak konsisten.')
+    motion_source = PREVIOUS_MOTION_2D_SOURCE if source == PREVIOUS_FILM_SOURCE else sha(Path(motion_2d.__file__))
     if layered and (stamp.get('motion_2d_version') != motion_2d.VERSION or
-                    stamp.get('motion_2d_source_sha256') != sha(Path(motion_2d.__file__))):
+                    stamp.get('motion_2d_source_sha256') != motion_source):
         raise ValueError('Bukti compositor gerak 2D sudah berubah.')
     approved_images=set()
     for asset in assets:
@@ -1567,6 +1684,9 @@ def verify_evidence(folder, stamp, plan=None):
             shot_motion.verify_motion(asset['motion_tracks'],asset.get('motion_proof'))
         action = asset.get('motion_2d')
         variants = asset.get('variants', [])
+        if asset.get('motion_key') is not None and (action != 'blink' or source == PREVIOUS_FILM_SOURCE
+                or not isinstance(asset['motion_key'], str) or not re.fullmatch(r'[0-9a-f]{64}',asset['motion_key'])):
+            raise ValueError('Bukti ritme kedipan tidak valid.')
         if (action in (None,'none') or (action=='speak' and face)) and not variants:
             continue
         if action not in motion_2d.VARIANTS or [record.get('cel') for record in variants] != list(motion_2d.VARIANTS[action]):
@@ -1575,7 +1695,7 @@ def verify_evidence(folder, stamp, plan=None):
             name = f'{Path(asset["image"]).stem}.{variant["cel"]}.png'
             if variant.get('image') != name or variant.get('image_sha256') != sha(directory/name):
                 raise ValueError('Aset bukti varian 2D berubah.')
-            prompt = motion_variant_prompt(action, variant['cel'])
+            prompt = motion_variant_prompt(action, variant['cel'], local_blink=bool(asset.get('motion_key')))
             visual_quality.verify_image(directory/name, variant.get('visual_quality'), prompt, directory/asset['image'])
     profile=stamp.get('storytelling')
     if profile is not None and not storytelling.known(profile):
@@ -1602,7 +1722,8 @@ def review_timestamps(stamp,length):
                     seen.add(shape)
                     samples.add((start+index)/FPS)
         if action in motion_2d.VARIANTS and not (action=='speak' and asset.get('face_poses')):
-            cues = motion_2d.keyframes(action, end-start, speech=asset.get('speech'))
+            cues = motion_2d.keyframes(action, end-start, speech=asset.get('speech'),
+                                       key=asset.get('motion_key') if action=='blink' else None)
             samples.add(start/FPS)
             seen = set()
             for (first, _), (peak, cel) in zip(cues, cues[1:]):

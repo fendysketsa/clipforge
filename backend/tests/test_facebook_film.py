@@ -110,6 +110,64 @@ def test_character_gender_is_validated_and_used_in_shot_prompt(film_plan):
     with pytest.raises(ValueError):film.validate(plan['production'],plan)
 
 
+def test_short_story_author_keeps_legacy_prompts_and_uses_expression_for_new_plans(film_plan, monkeypatch):
+    import llm
+
+    contract = deepcopy(film_plan['production'])
+    contract.update(motion_kind=film.MOTION_KIND, direction_version=film.direction.VERSION,
+                    narrative={key:f'Kejadian konkret: {key}.' for key in film.storytelling.NARRATIVE_FIELDS})
+    for scene in contract['scenes']:
+        for shot in scene['shots']:
+            shot['performance'] = film.direction.schema()
+            shot['performance']['emotion'] = 'Raised brows and a hesitant smile'
+            shot['performance']['action'] = 'Slides the book closer'
+    first = contract['scenes'][0]['shots'][0]
+    first['motion_2d'] = 'blink'
+    calls = []
+
+    def reply(_client, messages, **_kwargs):
+        calls.append(messages[0]['content'])
+        return json.dumps(dict(title=film_plan['title'],caption=film_plan['caption'],production=contract))
+
+    monkeypatch.setattr(llm, 'chat_completion', reply)
+    result = film.author(film_plan, (), dict(base_url='http://configured', model='director'))
+    authored = result['production']
+    assert authored['narration_direction_version'] == film.NARRATION_DIRECTION_VERSION
+    assert len(calls) == 1 and 'Jangan jelaskan punchline' in calls[0]
+    assert 'Raised brows and a hesitant smile' not in film.shot_prompt(contract, first, '9:16')
+    prompt = film.shot_prompt(authored, authored['scenes'][0]['shots'][0], '9:16')
+    assert all(text in prompt for text in ('Raised brows and a hesitant smile', 'Slides the book closer'))
+    authored['scenes'][0]['shots'][0]['motion_2d'] = 'speak'
+    with pytest.raises(ValueError, match='narator'):
+        film.validate(authored, result)
+
+
+def test_new_blink_uses_local_eyelid_art_and_a_distinct_qc_repair(tmp_path, monkeypatch):
+    image = tmp_path/'SHOT_001.png'
+    Image.new('RGB', (20, 30), 'white').save(image)
+    closed = Image.new('RGB', (20, 30), 'tan')
+    monkeypatch.setattr(film, 'closed_eyelid_cel', lambda *_: closed)
+    repairs = []
+
+    def repair(_prompt, target, seed, _aspect, **_kwargs):
+        repairs.append(seed)
+        closed.save(target)
+
+    def check(path, prompt, seed, aspect, generator, **kwargs):
+        assert kwargs['reference'] == image
+        assert 'the pupil is no longer visible' in prompt
+        generator(prompt, path, seed, aspect)
+        assert Image.open(path).tobytes() == closed.tobytes()
+        generator(prompt, path, seed+104729, aspect)
+        return {'result': {'accepted': True}}
+
+    monkeypatch.setattr(film, 'generate_motion_variant', repair)
+    monkeypatch.setattr(film.visual_quality, 'checked_image', check)
+    records = film.checked_motion_variants(tmp_path, image, dict(motion_2d='blink', motion_key='story'), 42, '9:16', None)
+    assert [record['cel'] for record in records] == ['eyes_closed']
+    assert repairs == [104771]
+
+
 def test_new_contract_does_not_migrate_existing_vectors(film_plan):
     assert film_plan['render_engine'] == film.ENGINE
     assert 'motion_version' not in film_plan and 'creative_policy' not in film_plan

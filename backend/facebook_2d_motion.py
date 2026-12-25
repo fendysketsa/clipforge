@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from hashlib import sha256
 from pathlib import Path
 
 import cv2
@@ -108,7 +109,32 @@ def compose(base: Image.Image, variant: Image.Image, frames: int, *,
     return [base, *transition(base, target, frames - 1)]
 
 
-def keyframes(action: str, frames: int, *, speech=None) -> tuple[tuple[int, int], ...]:
+def _keyed_blink_marks(frames: int, key: str) -> list[tuple[int, int]]:
+    """Vary blink timing, hold length and the odd double blink per shot."""
+    digest = sha256(key.encode()).digest()
+    count = max(1, round(frames / 75))
+    margin = max(14, round(frames * .07))
+    span = max(1, frames - 1 - 2 * margin)
+    events = []
+    for index in range(count):
+        base = margin + span * (index + .5) / count
+        jitter = (digest[index % len(digest)] / 255 - .5) * (span / count) * .48
+        hold = 2 + digest[(index * 5 + 7) % len(digest)] % 3
+        events.append((round(base + jitter) - 2, hold))
+    if frames >= 140 and digest[19] % 3 == 0:
+        start, hold = events[0]
+        double = start + hold + 3 + digest[20] % 3
+        following = events[1][0] if len(events) > 1 else frames - margin
+        if double + 12 < following:
+            events.insert(1, (double, 2 + digest[21] % 2))
+    marks = []
+    for start, hold in events:
+        end = start + hold
+        marks.extend(((start - 1, 0), (start, 1), (end - 1, 1), (end, 0)))
+    return marks
+
+
+def keyframes(action: str, frames: int, *, speech=None, key=None) -> tuple[tuple[int, int], ...]:
     """Frame offsets and cel indices in a 30 FPS shot; cel zero is neutral."""
     middle = frames // 2
     if action == 'speak' and speech is not None:
@@ -122,9 +148,10 @@ def keyframes(action: str, frames: int, *, speech=None) -> tuple[tuple[int, int]
                 marks.append((min(start+8,stop),0))
         return tuple(sorted(dict(((0,0),*marks,(frames-1,0))).items()))
     if action == 'blink':
-        # A ten-second shot with a single blink reads as a frozen picture.
-        # Blink roughly every three seconds; a 30-frame shot keeps exactly the
-        # original single blink so short shots stay unchanged.
+        if key:
+            return ((0, 0), *_keyed_blink_marks(frames, key), (frames-1, 0))
+        # Legacy unkeyed shots keep the original even cadence for evidence
+        # compatibility; film renders pass a per-shot key for varied blinks.
         marks = ()
         for index in range(max(1, frames // 90)):
             center = round(frames * (index + 1) / (max(1, frames // 90) + 1))
@@ -137,24 +164,25 @@ def keyframes(action: str, frames: int, *, speech=None) -> tuple[tuple[int, int]
     return ((0, 0), *marks, (frames-1, 0))
 
 
-def shot_frames(base: Image.Image, variants: list[Image.Image], action: str, frames: int, *, speech=None) -> Iterator[Image.Image]:
+def shot_frames(base: Image.Image, variants: list[Image.Image], action: str, frames: int, *, speech=None, key=None) -> Iterator[Image.Image]:
     if frames < 30 or len(variants) != len(VARIANTS[action]):
         raise ValueError('Keyframe gerak 2D tidak lengkap.')
     base = base.convert('RGB')
-    depth = depth_hint(base)
+    keep_cel = action == 'speak' or (action == 'blink' and key is not None)
+    depth = None if keep_cel else depth_hint(base)
     cels = [base]
     for variant in variants:
         variant = variant.convert('RGB')
         if variant.size != base.size:
             raise ValueError('Varian shot harus berukuran sama dengan dasarnya.')
-        if action == 'speak':
+        if keep_cel:
             cels.append(variant)
             continue
         difference = ImageChops.difference(base, variant)
         change = difference.convert('L').filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3))
         local_depth = depth * np.clip(np.asarray(change, dtype=np.float32)/32, 0, 1)
         cels.append(displaced(variant, local_depth, 2.5, 1.0))
-    cues = keyframes(action, frames, speech=speech)
+    cues = keyframes(action, frames, speech=speech, key=key)
     yield base
     for (start, first), (end, second) in zip(cues, cues[1:]):
         if first == second or action in ('blink', 'speak'):

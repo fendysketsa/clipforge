@@ -14,6 +14,7 @@ BEATS=('Kejadian pembuka','Tokoh dan masalah','Tekanan dan petunjuk',
 FIXED_BEATS=('Kejadian pembuka dan masalah','Tindakan, petunjuk, dan pilihan','Pengungkapan dan akibat')
 QC_CHECKS=('hook_clarity','story_complete','earned_reveal','meaningful_payoff',
            'rewatch_clue','genre_fit','natural_pacing')
+NARRATIVE_FIELDS=('dramatic_question','opening_clue','reveal','meaningful_payoff','ending_echo')
 LEGACY_PROFILE=dict(version=1,format='original_story_120',target_seconds=120,
              min_seconds=110,max_seconds=130,scene_count=8,min_words=290,max_words=350,
              min_shots=16,max_shots=24)
@@ -58,14 +59,17 @@ def bounds(plan):
     return (selected['min_seconds'],selected['max_seconds']) if selected else (26,55)
 
 
+def validate_story_beats(narrative):
+    if not isinstance(narrative,dict) or any(not isinstance(narrative.get(k),str)
+            or not 5<=len(narrative[k].strip())<=500 for k in
+            NARRATIVE_FIELDS):
+        raise ValueError('Cerita perlu pertanyaan, petunjuk, pengungkapan, makna dan gema pembuka.')
+
+
 def validate_narrative(plan):
     profile=settings(plan)
     if not profile:return
-    narrative=(plan.get('production') or {}).get('narrative')
-    if not isinstance(narrative,dict) or any(not isinstance(narrative.get(k),str)
-            or not 5<=len(narrative[k].strip())<=500 for k in
-            ('dramatic_question','opening_clue','reveal','meaningful_payoff','ending_echo')):
-        raise ValueError('Cerita perlu pertanyaan, petunjuk, pengungkapan, makna dan gema pembuka.')
+    validate_story_beats((plan.get('production') or {}).get('narrative'))
     stages=plan.get('stages') or []
     opening_limit=11 if profile == PROFILE else 14
     if len(stages)!=profile['scene_count'] or (not profile.get('shot_seconds')

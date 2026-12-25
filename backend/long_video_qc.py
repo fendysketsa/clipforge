@@ -422,6 +422,11 @@ def vision_review(evidence: dict, frames: list[dict], *, config: dict | None = N
             prompt += ('Reject floating or superimposed heads, portrait insets, collage, repeated faces and heads '
                        'without a naturally connected neck and body, even when the image is otherwise detailed. '
                        'Also reject split elbows, detached skin scraps, cutout seams at arm joints and jagged sleeve edges. ')
+            if evidence['production_contract'].get('narration_direction_version'):
+                prompt += ('For the hook, payoff and meaning checks, use the actual short fiction: its opening '
+                    'shows a concrete event, later beats follow from the character’s actions, and the last '
+                    'reaction or image makes the consequence clear. Listen for natural spoken Indonesian. '
+                    'Do not pass an ending the narration describes if the illustrated events contradict it. ')
         else:
             prompt += ('Verify the declared '
             'actions and object interactions actually occur, identity stays stable and scene end states '

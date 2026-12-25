@@ -206,6 +206,23 @@ def test_long_shot_blinks_three_times_instead_of_freezing():
     assert sum(1 for frame in frames if frame.tobytes() == closed.tobytes()) == 12
 
 
+def test_keyed_blinks_vary_between_shots_and_keep_the_approved_cel():
+    first = motion.keyframes('blink', 150, key='SHOT_001')
+    assert first == motion.keyframes('blink', 150, key='SHOT_001')
+    assert first != motion.keyframes('blink', 150, key='SHOT_002')
+    assert first[0] == (0, 0) and first[-1] == (149, 0)
+    intervals = [(start, end) for (start, cel), (end, after) in zip(first, first[1:])
+                 if cel == 1 and after == 0]
+    assert len(intervals) >= 2
+    neutral = Image.new('RGB', (48, 48), 'gray')
+    closed = neutral.copy()
+    ImageDraw.Draw(closed).line((18, 24, 30, 24), fill='black', width=2)
+    frames = list(motion.shot_frames(neutral, [closed], 'blink', 150, key='SHOT_001'))
+    assert len(frames) == 150
+    assert all(frames[start].tobytes() == closed.tobytes() and
+               frames[end].tobytes() == neutral.tobytes() for start, end in intervals)
+
+
 def test_motion_regions_match_by_subject_not_model_order():
     import pytest
     import facebook_shot_motion as shot_motion
