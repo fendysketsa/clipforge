@@ -18,6 +18,7 @@ VOICES = HERE / 'voices'
 MODELS = {
     'tutur': 'tutur.onnx',        # 4 speaker Indonesia (0-2 perempuan, 3 laki-laki)
     'goreng': 'indo_goreng.onnx',  # laki-laki Indonesia
+    'news': 'news.onnx',           # berita perempuan Indonesia (rhasspy)
 }
 
 

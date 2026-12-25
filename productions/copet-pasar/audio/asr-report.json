@@ -1,0 +1,905 @@
+[
+ {
+  "sim": -0.368,
+  "id": "s6_2",
+  "speaker": "udin",
+  "ref": "Copet! Copet! Tangkap!",
+  "asr": "kembali, kembali, kembali, kembali"
+ },
+ {
+  "sim": 0.0,
+  "id": "s9_6",
+  "speaker": "doni",
+  "ref": "Bisa, Pak.",
+  "asr": "Kita kembali."
+ },
+ {
+  "sim": 0.059,
+  "id": "s6_6",
+  "speaker": "udin",
+  "ref": "Copet, Pak! Tangkap!",
+  "asr": "Coba kembali dan kembali."
+ },
+ {
+  "sim": 0.125,
+  "id": "s10_2",
+  "speaker": "doni",
+  "ref": "Doni, Pak.",
+  "asr": "The only pack."
+ },
+ {
+  "sim": 0.25,
+  "id": "s9_12",
+  "speaker": "siti",
+  "ref": "Baik, Pak.",
+  "asr": "Bye bye"
+ },
+ {
+  "sim": 0.364,
+  "id": "s5_7",
+  "speaker": "siti",
+  "ref": "COPEEET! TOLONG! COPEEET!",
+  "asr": "Chopak Tom, Chopak"
+ },
+ {
+  "sim": 0.375,
+  "id": "s13_2",
+  "speaker": "slamet",
+  "ref": "Lho, Doni?",
+  "asr": "lo dan ini"
+ },
+ {
+  "sim": 0.4,
+  "id": "s12_9",
+  "speaker": "udin",
+  "ref": "Halah!",
+  "asr": "kela"
+ },
+ {
+  "sim": 0.4,
+  "id": "s3_2",
+  "speaker": "slamet",
+  "ref": "Enam puluh ribu sekilo, Bu.",
+  "asr": "1 puluri bus ke logbook"
+ },
+ {
+  "sim": 0.429,
+  "id": "s3_6",
+  "speaker": "slamet",
+  "ref": "Siap, Bu.",
+  "asr": "seapun"
+ },
+ {
+  "sim": 0.429,
+  "id": "s6_7",
+  "speaker": "pedagang",
+  "ref": "Woy! Daganganku!",
+  "asr": "Wow, tak kanan aku."
+ },
+ {
+  "sim": 0.486,
+  "id": "s1_4",
+  "speaker": "udin",
+  "ref": "Hehehe, bercanda, Bu. Silakan dicicipi.",
+  "asr": "Cahayan yang bersandam bu, silakan DCCB."
+ },
+ {
+  "sim": 0.5,
+  "id": "s10_1",
+  "speaker": "joko",
+  "ref": "Namamu siapa?",
+  "asr": "Namah mesti apa?"
+ },
+ {
+  "sim": 0.5,
+  "id": "s3_8",
+  "speaker": "siti",
+  "ref": "Maturnuwun, Pak.",
+  "asr": "Mata nungguan pah."
+ },
+ {
+  "sim": 0.526,
+  "id": "s7_9",
+  "speaker": "siti",
+  "ref": "Ini! Ini dompet saya!",
+  "asr": "Ya, ini doa pecah ya."
+ },
+ {
+  "sim": 0.588,
+  "id": "s5_4",
+  "speaker": "siti",
+  "ref": "Lho! Dompetku mana?",
+  "asr": "Wow, tumpet aku mana?"
+ },
+ {
+  "sim": 0.588,
+  "id": "s5_5",
+  "speaker": "siti",
+  "ref": "Ya Allah! Dompetku!",
+  "asr": "Ya, alah, dalam bitku"
+ },
+ {
+  "sim": 0.588,
+  "id": "s6_1",
+  "speaker": "bowo",
+  "ref": "Woy! Berhenti kamu!",
+  "asr": "wabren di kamu"
+ },
+ {
+  "sim": 0.6,
+  "id": "s8_3",
+  "speaker": "warga1",
+  "ref": "Biar kapok!",
+  "asr": "di akapok"
+ },
+ {
+  "sim": 0.621,
+  "id": "s12_4",
+  "speaker": "bowo",
+  "ref": "Iya, Pak. Saya juga nyesel tadi.",
+  "asr": "Ya apa? Saya tiba-nya saya tadi."
+ },
+ {
+  "sim": 0.625,
+  "id": "s1_1",
+  "speaker": "slamet",
+  "ref": "Sayur, sayur! Bayam segar, kangkung segar! Monggo, Bu!",
+  "asr": "Sayu, sayu, Pak I'm segar, kankung segar, mau bawa pung"
+ },
+ {
+  "sim": 0.625,
+  "id": "s9_10",
+  "speaker": "udin",
+  "ref": "Siap, Pak.",
+  "asr": "seapak"
+ },
+ {
+  "sim": 0.625,
+  "id": "s9_2",
+  "speaker": "bowo",
+  "ref": "Ini copetnya, Pak!",
+  "asr": "ini coba nyeapah"
+ },
+ {
+  "sim": 0.638,
+  "id": "s13_5",
+  "speaker": "doni",
+  "ref": "Serius, Pak. Saya enggak mau mengulangi kesalahan.",
+  "asr": "See you Spock, Saya ingat ma-ming lani ke Zalahan."
+ },
+ {
+  "sim": 0.643,
+  "id": "s8_6",
+  "speaker": "bowo",
+  "ref": "Orang kayak begini bikin pasar enggak aman!",
+  "asr": "Orang ke yang putih ini bikin pasar yang dah aman"
+ },
+ {
+  "sim": 0.65,
+  "id": "s6_10",
+  "speaker": "bowo",
+  "ref": "Makanya jangan kebanyakan makan gorengan!",
+  "asr": "Faham ini jangan tubuh banyakkan makan gorengan."
+ },
+ {
+  "sim": 0.65,
+  "id": "s6_8",
+  "speaker": "bowo",
+  "ref": "Berhenti! Jangan lari!",
+  "asr": "di antik, tangan lari"
+ },
+ {
+  "sim": 0.657,
+  "id": "s6_9",
+  "speaker": "udin",
+  "ref": "Wo! Cepetan, Wo! Aku sudah enggak kuat!",
+  "asr": "Gua, sebatan Gua, aku sudah dengar kuat."
+ },
+ {
+  "sim": 0.667,
+  "id": "s11_4",
+  "speaker": "arif",
+  "ref": "Kamu terluka?",
+  "asr": "Kamu dah luka?"
+ },
+ {
+  "sim": 0.667,
+  "id": "s3_3",
+  "speaker": "siti",
+  "ref": "Lha kok mahal banget? Kemarin masih empat puluh ribu.",
+  "asr": "Kau mahal banget kemarin masih 40 ribu."
+ },
+ {
+  "sim": 0.688,
+  "id": "s5_3",
+  "speaker": "marni",
+  "ref": "Mas-mas pakai topi hitam itu, lho.",
+  "asr": "mas-mas paket opiitami tulu"
+ },
+ {
+  "sim": 0.688,
+  "id": "s5_6",
+  "speaker": "marni",
+  "ref": "Itu orangnya! Mas yang pakai topi!",
+  "asr": "itu orangnya masih ambaknya topi"
+ },
+ {
+  "sim": 0.708,
+  "id": "s1_3",
+  "speaker": "pembeli",
+  "ref": "Lho, kok begitu jualannya?",
+  "asr": "Loh, kok bagi tuju alainnya?"
+ },
+ {
+  "sim": 0.714,
+  "id": "s4_2",
+  "speaker": "doni",
+  "ref": "Ah, malu.",
+  "asr": "Pat malu"
+ },
+ {
+  "sim": 0.714,
+  "id": "s6_11",
+  "speaker": "udin",
+  "ref": "Lha kok malah ceramah!",
+  "asr": "Lakok malah Sharama."
+ },
+ {
+  "sim": 0.722,
+  "id": "s8_8",
+  "speaker": "slamet",
+  "ref": "Woy! Sudah! Berhenti!",
+  "asr": "1, sudah beranti"
+ },
+ {
+  "sim": 0.727,
+  "id": "s8_13",
+  "speaker": "slamet",
+  "ref": "Panggil keamanan pasar!",
+  "asr": "Pandu kamanan pasah."
+ },
+ {
+  "sim": 0.731,
+  "id": "s2_2",
+  "speaker": "doni",
+  "ref": "Enggak, Bu. Cuma lihat-lihat.",
+  "asr": "hingga bu, summa liat liha"
+ },
+ {
+  "sim": 0.74,
+  "id": "s9_11",
+  "speaker": "joko",
+  "ref": "Bu, sampeyan ikut ke pos keamanan. Kita buat laporan.",
+  "asr": "Buang sampai yang ikut ketol skamanan, kita buat laparan."
+ },
+ {
+  "sim": 0.743,
+  "id": "s13_9",
+  "speaker": "bowo",
+  "ref": "Ayo, sini. Tak ajari kerja yang benar.",
+  "asr": "Saya sini, tak saya jari kerja yang pernah."
+ },
+ {
+  "sim": 0.744,
+  "id": "s3_9",
+  "speaker": "slamet",
+  "ref": "Sami-sami. Hati-hati, Bu. Pasar lagi ramai.",
+  "asr": "Sami-sami nanti atikpok pasar nanti ramai."
+ },
+ {
+  "sim": 0.75,
+  "id": "s4_4",
+  "speaker": "marni",
+  "ref": "Bawang putih sekalian, Bu?",
+  "asr": "bawa kutis kalian bu."
+ },
+ {
+  "sim": 0.75,
+  "id": "s4_5",
+  "speaker": "siti",
+  "ref": "Iya, sekalian.",
+  "asr": "iya sekali ya"
+ },
+ {
+  "sim": 0.75,
+  "id": "s5_2",
+  "speaker": "siti",
+  "ref": "Siapa, Bu?",
+  "asr": "Siapa bok?"
+ },
+ {
+  "sim": 0.757,
+  "id": "s1_5",
+  "speaker": "bowo",
+  "ref": "Minggir sebentar, Din! Ini karung berat!",
+  "asr": "ini saja sebeantar dan ini karung berat"
+ },
+ {
+  "sim": 0.763,
+  "id": "s12_8",
+  "speaker": "bowo",
+  "ref": "Anggap saja olahraga setelah lari tadi.",
+  "asr": "Anggap saja oleh randras setelah lari panik."
+ },
+ {
+  "sim": 0.769,
+  "id": "s2_4",
+  "speaker": "doni",
+  "ref": "Nanti saja, Bu.",
+  "asr": "nanti saya jabu."
+ },
+ {
+  "sim": 0.778,
+  "id": "s12_7",
+  "speaker": "udin",
+  "ref": "Lho, kok malah aku yang disuruh kerja?",
+  "asr": "Lengkup mala aku yang misuru kerja."
+ },
+ {
+  "sim": 0.783,
+  "id": "s11_5",
+  "speaker": "doni",
+  "ref": "Tadi dipukuli warga, Pak.",
+  "asr": "tadi di kulih wagapak"
+ },
+ {
+  "sim": 0.786,
+  "id": "s7_3",
+  "speaker": "bowo",
+  "ref": "Dompetnya mana?!",
+  "asr": "Bumpennya mana?"
+ },
+ {
+  "sim": 0.788,
+  "id": "s9_1",
+  "speaker": "joko",
+  "ref": "Mundur semuanya! Jangan berkerumun!",
+  "asr": "Mundo semannya, jangan lo kerumun."
+ },
+ {
+  "sim": 0.789,
+  "id": "s8_10",
+  "speaker": "bowo",
+  "ref": "Tapi dia maling, Pak!",
+  "asr": "api dia malem pak"
+ },
+ {
+  "sim": 0.8,
+  "id": "s10_6",
+  "speaker": "doni",
+  "ref": "Hari ini pertama kali, Pak.",
+  "asr": "Tari ini peta makali pah."
+ },
+ {
+  "sim": 0.8,
+  "id": "s10_7",
+  "speaker": "joko",
+  "ref": "Nanti polisi yang akan memeriksa keteranganmu.",
+  "asr": "nanti polisi yang akan memerik sikit terang kamu."
+ },
+ {
+  "sim": 0.8,
+  "id": "s11_10",
+  "speaker": "doni",
+  "ref": "Bu, sekali lagi saya minta maaf.",
+  "asr": "Bersekali lagi sayang minta ma"
+ },
+ {
+  "sim": 0.8,
+  "id": "s9_7",
+  "speaker": "joko",
+  "ref": "Ada yang sakit parah?",
+  "asr": "Ada yang sedikit para."
+ },
+ {
+  "sim": 0.806,
+  "id": "s11_8",
+  "speaker": "bowo",
+  "ref": "Maaf, Pak. Saya tadi kebawa emosi.",
+  "asr": "Maha-paha, saya tadi ke bawah emosi."
+ },
+ {
+  "sim": 0.82,
+  "id": "s12_1",
+  "speaker": "udin",
+  "ref": "Wo, tadi kamu galak banget. Singa saja mungkin takut.",
+  "asr": "Bum tadi kamu galak banyak, sehingga saja mungkin takut."
+ },
+ {
+  "sim": 0.824,
+  "id": "s7_5",
+  "speaker": "udin",
+  "ref": "Enggak tahu bagaimana? Kamu tadi lari kencang banget!",
+  "asr": "Enggata ubarah mana, kamu tadi lari ken sang banget?"
+ },
+ {
+  "sim": 0.826,
+  "id": "s13_7",
+  "speaker": "doni",
+  "ref": "Terima kasih banyak, Pak!",
+  "asr": "cari makasih banyak pak"
+ },
+ {
+  "sim": 0.826,
+  "id": "s9_9",
+  "speaker": "joko",
+  "ref": "Udin, ambilkan air minum.",
+  "asr": "Pudin ambil kan A minum."
+ },
+ {
+  "sim": 0.833,
+  "id": "s6_4",
+  "speaker": "pembeli",
+  "ref": "Astaghfirullah! Hati-hati!",
+  "asr": "Astaga firula, hati-hati."
+ },
+ {
+  "sim": 0.838,
+  "id": "s11_2",
+  "speaker": "joko",
+  "ref": "Saya, Pak. Ini pelakunya dan ini korban.",
+  "asr": "Seyapah, ini pelakuna dan ini keban."
+ },
+ {
+  "sim": 0.846,
+  "id": "s9_8",
+  "speaker": "doni",
+  "ref": "Badan saya sakit semua, Pak.",
+  "asr": "Badan saya sakit sempat."
+ },
+ {
+  "sim": 0.848,
+  "id": "s5_1",
+  "speaker": "marni",
+  "ref": "Bu Siti, itu tadi siapa yang dekat tas sampeyan?",
+  "asr": "Gu City itu tadi siapa yang dekat asam peyan."
+ },
+ {
+  "sim": 0.857,
+  "id": "s4_3",
+  "speaker": "siti",
+  "ref": "Bu Marni, bawang merahnya seperempat.",
+  "asr": "umar ini bawang merahnya seperimpat"
+ },
+ {
+  "sim": 0.857,
+  "id": "s9_3",
+  "speaker": "joko",
+  "ref": "Iya, sekarang biar saya yang tangani.",
+  "asr": "Ya, sekarang biasa yang tangani."
+ },
+ {
+  "sim": 0.86,
+  "id": "s1_2",
+  "speaker": "udin",
+  "ref": "Jeruk manis! Kalau kecut, berarti belum jodoh!",
+  "asr": "Jarruk Manis, kalau ketuk berarti belum joda."
+ },
+ {
+  "sim": 0.867,
+  "id": "s11_7",
+  "speaker": "arif",
+  "ref": "Kalau menangkap pelaku kejahatan, segera serahkan kepada petugas. Jangan melakukan kekerasan.",
+  "asr": "Kalau menangkan pelakuk yang jahatan, sigerasi rakan kepada petugas, jangan melakukan kekerasan."
+ },
+ {
+  "sim": 0.867,
+  "id": "s12_5",
+  "speaker": "udin",
+  "ref": "Untung Pak Slamet datang. Kalau enggak, bisa panjang urusannya.",
+  "asr": "Untung baksa metatam, kalau enggak bisa panjang urusannya."
+ },
+ {
+  "sim": 0.867,
+  "id": "s2_3",
+  "speaker": "penjual",
+  "ref": "Nasi pecelnya masih hangat, lho.",
+  "asr": "Nasi pejailnya masih hangat loho."
+ },
+ {
+  "sim": 0.867,
+  "id": "s6_3",
+  "speaker": "doni",
+  "ref": "Minggir! Minggir!",
+  "asr": "Minggi, Minggi"
+ },
+ {
+  "sim": 0.867,
+  "id": "s7_2",
+  "speaker": "doni",
+  "ref": "Ampun, Pak! Ampun!",
+  "asr": "ambun pak, tampun."
+ },
+ {
+  "sim": 0.869,
+  "id": "s13_8",
+  "speaker": "udin",
+  "ref": "Nah, begitu! Kalau mau lari sekarang, lari sambil angkat sayuran!",
+  "asr": "nabai itu, kalam malari sekarang, lari sambil angkat sayuran."
+ },
+ {
+  "sim": 0.882,
+  "id": "s1_6",
+  "speaker": "udin",
+  "ref": "Iya, iya. Jangan sampai karungnya jatuh ke daganganku.",
+  "asr": "tiap iya, jangan sampai karunnya jatuh kedakanganku."
+ },
+ {
+  "sim": 0.882,
+  "id": "s7_6",
+  "speaker": "warga1",
+  "ref": "Periksa barangnya!",
+  "asr": "Periksa Baranya"
+ },
+ {
+  "sim": 0.883,
+  "id": "s10_8",
+  "speaker": "siti",
+  "ref": "Mas, uang di dompet itu buat belanja dan beli obat suami saya.",
+  "asr": "Masuang didompat itu buat bulanjah dan berliobat suami saya."
+ },
+ {
+  "sim": 0.891,
+  "id": "s12_3",
+  "speaker": "slamet",
+  "ref": "Kesal boleh, tapi jangan sampai kehilangan akal.",
+  "asr": "kesal buale tapi jangan sampai kegelangan akal"
+ },
+ {
+  "sim": 0.893,
+  "id": "s12_6",
+  "speaker": "bowo",
+  "ref": "Sudah, sudah. Bantu angkat ini.",
+  "asr": "sudah sudah bentuang kat ini"
+ },
+ {
+  "sim": 0.895,
+  "id": "s10_3",
+  "speaker": "joko",
+  "ref": "Kenapa kamu mencuri?",
+  "asr": "Kenapa kamu minculi?"
+ },
+ {
+  "sim": 0.895,
+  "id": "s10_4",
+  "speaker": "doni",
+  "ref": "Saya kehabisan uang, Pak. Sudah lama enggak dapat pekerjaan.",
+  "asr": "Saya kehabisan wangpah sudah lama ingat dapat pekerjaan."
+ },
+ {
+  "sim": 0.896,
+  "id": "s10_12",
+  "speaker": "doni",
+  "ref": "Saya sudah coba, Pak. Tapi belum ada yang menerima.",
+  "asr": "Saya sudah sebab pak, tapi berum ada yang menurima."
+ },
+ {
+  "sim": 0.899,
+  "id": "s10_11",
+  "speaker": "slamet",
+  "ref": "Kamu masih muda. Badanmu juga sehat. Kenapa enggak cari kerja serabutan?",
+  "asr": "Kamu masih mudah, badan mu juga seharp. Kenapa yang gak cari kerja serabutan?"
+ },
+ {
+  "sim": 0.9,
+  "id": "s7_4",
+  "speaker": "doni",
+  "ref": "Saya enggak tahu, Pak!",
+  "asr": "Saya enggak tau pas."
+ },
+ {
+  "sim": 0.9,
+  "id": "s8_2",
+  "speaker": "doni",
+  "ref": "Ampun! Saya salah, Pak!",
+  "asr": "tambun, saya salah pak."
+ },
+ {
+  "sim": 0.903,
+  "id": "s12_11",
+  "speaker": "slamet",
+  "ref": "Sama-sama, Bu. Hati-hati di jalan.",
+  "asr": "Sama-sama buh, tati-tati di jalan."
+ },
+ {
+  "sim": 0.909,
+  "id": "s13_1",
+  "speaker": "doni",
+  "ref": "Permisi, Pak.",
+  "asr": "Pemisi pak"
+ },
+ {
+  "sim": 0.909,
+  "id": "s3_5",
+  "speaker": "siti",
+  "ref": "Ya sudah, seperempat saja. Sama bayam dua ikat.",
+  "asr": "ya sudah sepermpat saja, sama bayam 2 ikat."
+ },
+ {
+  "sim": 0.909,
+  "id": "s8_7",
+  "speaker": "doni",
+  "ref": "Tolong, Pak! Saya janji enggak mengulangi lagi!",
+  "asr": "Tolong tak, saya jani enggak mengelani lagi."
+ },
+ {
+  "sim": 0.911,
+  "id": "s11_1",
+  "speaker": "arif",
+  "ref": "Selamat pagi. Siapa yang melaporkan pencopetan?",
+  "asr": "selamat baik siapa yang melaporkan pensopetan"
+ },
+ {
+  "sim": 0.914,
+  "id": "s9_13",
+  "speaker": "joko",
+  "ref": "Warga yang lain silakan kembali beraktivitas. Jangan main hakim sendiri.",
+  "asr": "warga yang lain silakan, kembali beraktivitas, yang kan mangakim sendiri."
+ },
+ {
+  "sim": 0.917,
+  "id": "s12_10",
+  "speaker": "siti",
+  "ref": "Terima kasih ya, semuanya.",
+  "asr": "Terima kasih asemuanya."
+ },
+ {
+  "sim": 0.917,
+  "id": "s7_10",
+  "speaker": "warga2",
+  "ref": "Dasar maling!",
+  "asr": "Dasar malin."
+ },
+ {
+  "sim": 0.919,
+  "id": "s8_4",
+  "speaker": "warga2",
+  "ref": "Kemarin dompet istri saya juga hilang!",
+  "asr": "kemarin bombat istri saya juga hilang."
+ },
+ {
+  "sim": 0.92,
+  "id": "s13_3",
+  "speaker": "doni",
+  "ref": "Iya, Pak. Saya mau tanya. Apa ada pekerjaan buat saya?",
+  "asr": "iya pak, saya mau tanya, apa ada tekel jalan buat saya?"
+ },
+ {
+  "sim": 0.921,
+  "id": "s8_5",
+  "speaker": "udin",
+  "ref": "Sudah! Sudah! Jangan semuanya ikut mukul!",
+  "asr": "Sudah, Sudah, Jangan Semenya ikut muku."
+ },
+ {
+  "sim": 0.923,
+  "id": "s2_1",
+  "speaker": "penjual",
+  "ref": "Mau makan, Mas?",
+  "asr": "Maumakan mas"
+ },
+ {
+  "sim": 0.925,
+  "id": "s8_1",
+  "speaker": "bowo",
+  "ref": "Orang susah cari uang, kamu malah mencuri!",
+  "asr": "Orang susah cari huam kamu malah mencuri."
+ },
+ {
+  "sim": 0.933,
+  "id": "s10_13",
+  "speaker": "slamet",
+  "ref": "Susah bukan alasan untuk merugikan orang lain.",
+  "asr": "susah bukan alasan untuk meruntitan orang lain"
+ },
+ {
+  "sim": 0.933,
+  "id": "s6_5",
+  "speaker": "ikan",
+  "ref": "Lho, ada apa ini?",
+  "asr": "lo ada apa ini?"
+ },
+ {
+  "sim": 0.938,
+  "id": "s13_11",
+  "speaker": "narrator",
+  "ref": "Kejahatan harus dipertanggungjawabkan, tetapi kemarahan juga tidak boleh menghilangkan kemanusiaan.",
+  "asr": "Kejahatan harus dipertanggungjawab tan, tetapi kemarahan juga tidak boleh mengilantan ke manusiaan."
+ },
+ {
+  "sim": 0.938,
+  "id": "s13_12",
+  "speaker": "narrator",
+  "ref": "Selama seseorang mau memperbaiki diri, selalu ada kesempatan untuk memulai kembali.",
+  "asr": "selama sesuatu orang mau memperbaiki diri selalu ada kesempatan untuk memulai kembali"
+ },
+ {
+  "sim": 0.943,
+  "id": "s3_1",
+  "speaker": "siti",
+  "ref": "Pak Slamet, cabainya berapa sekarang?",
+  "asr": "Pak Selamat, cabainya berapa sekarang?"
+ },
+ {
+  "sim": 0.943,
+  "id": "s10_9",
+  "speaker": "siti",
+  "ref": "Kalau uang itu hilang, saya juga bingung mau bagaimana.",
+  "asr": "Kalau uang itu hilang, saya juga penguang mau bagaimana?"
+ },
+ {
+  "sim": 0.944,
+  "id": "s12_2",
+  "speaker": "bowo",
+  "ref": "Aku cuma kesal, Din.",
+  "asr": "aku cuma keseal din"
+ },
+ {
+  "sim": 0.944,
+  "id": "s8_9",
+  "speaker": "slamet",
+  "ref": "Kalian mau menyelesaikan masalah atau menambah masalah?!",
+  "asr": "kalian mau menelasai kan masalah atau menambah masalah"
+ },
+ {
+  "sim": 0.945,
+  "id": "s13_6",
+  "speaker": "slamet",
+  "ref": "Ya sudah. Bantu angkat sayuran itu. Nanti saya kasih upah.",
+  "asr": "Ya sudah, bantuan angkat sayuran itu.  Nanti saya kasihupah."
+ },
+ {
+  "sim": 0.947,
+  "id": "s10_10",
+  "speaker": "doni",
+  "ref": "Maafkan saya, Bu. Saya benar-benar salah.",
+  "asr": "Makan saya bu, saya benar-benar salah."
+ },
+ {
+  "sim": 0.949,
+  "id": "s13_10",
+  "speaker": "narrator",
+  "ref": "Kesulitan hidup bukan alasan untuk mengambil hak orang lain.",
+  "asr": "kesulitan itu bukan alasan untuk mengambil hak orang lain"
+ },
+ {
+  "sim": 0.95,
+  "id": "s2_5",
+  "speaker": "doni",
+  "ref": "Sudah tiga hari belum dapat kerja. Uang juga habis. Gimana ini?",
+  "asr": "Sudah tiga hari belum datang kerja, uang juga habis, gimana ini?"
+ },
+ {
+  "sim": 0.95,
+  "id": "s8_12",
+  "speaker": "siti",
+  "ref": "Sudah, Pak. Dompet saya juga sudah kembali.",
+  "asr": "Sudah pak, dapet saya juga sudah kembali"
+ },
+ {
+  "sim": 0.952,
+  "id": "s11_3",
+  "speaker": "arif",
+  "ref": "Baik. Kami akan meminta keterangan semuanya.",
+  "asr": "baik, kami akan meminta ke derangan semuanya."
+ },
+ {
+  "sim": 0.952,
+  "id": "s7_1",
+  "speaker": "bowo",
+  "ref": "Mau lari ke mana kamu?!",
+  "asr": "Mau lari kemana kamu?"
+ },
+ {
+  "sim": 0.953,
+  "id": "s11_6",
+  "speaker": "arif",
+  "ref": "Nanti kita periksa kondisi kesehatanmu juga.",
+  "asr": "nanti kita periksa kondisi, kesehatan mujuga."
+ },
+ {
+  "sim": 0.955,
+  "id": "s8_11",
+  "speaker": "slamet",
+  "ref": "Saya tahu! Tapi bukan berarti kalian boleh menghajarnya sesuka hati!",
+  "asr": "Saya tahu, tapi bukan berarti kalian boleh mau hajarnya sesuka hati."
+ },
+ {
+  "sim": 0.96,
+  "id": "s3_4",
+  "speaker": "slamet",
+  "ref": "Barangnya lagi sedikit, Bu. Dari sananya sudah mahal.",
+  "asr": "Farangnya lagi sedikit buk, dari sananya sudah mahal."
+ },
+ {
+  "sim": 0.981,
+  "id": "s10_15",
+  "speaker": "joko",
+  "ref": "Menyesal saja tidak cukup. Kamu harus bertanggung jawab.",
+  "asr": "Menyesal saja tidak kukup, kamu harus bertanggung jawab."
+ },
+ {
+  "sim": 1.0,
+  "id": "s10_14",
+  "speaker": "doni",
+  "ref": "Saya menyesal, Pak.",
+  "asr": "Saya menyesal pak."
+ },
+ {
+  "sim": 1.0,
+  "id": "s10_5",
+  "speaker": "joko",
+  "ref": "Sudah berapa kali kamu melakukan ini?",
+  "asr": "Sudah berapa kali kamu melakukan ini?"
+ },
+ {
+  "sim": 1.0,
+  "id": "s11_11",
+  "speaker": "siti",
+  "ref": "Semoga kamu benar-benar berubah, Mas.",
+  "asr": "Semoga kamu benar-benar berubah, mas."
+ },
+ {
+  "sim": 1.0,
+  "id": "s11_9",
+  "speaker": "arif",
+  "ref": "Semua tindakan ada tanggung jawabnya.",
+  "asr": "Semua tindakan ada tanggung jawabnya."
+ },
+ {
+  "sim": 1.0,
+  "id": "s13_4",
+  "speaker": "slamet",
+  "ref": "Kamu serius mau bekerja?",
+  "asr": "Kamu serius mau bekerja."
+ },
+ {
+  "sim": 1.0,
+  "id": "s3_7",
+  "speaker": "slamet",
+  "ref": "Ini kembaliannya, Bu.",
+  "asr": "ini kembaliannya bu"
+ },
+ {
+  "sim": 1.0,
+  "id": "s4_1",
+  "speaker": "doni",
+  "ref": "Apa aku minta bantuan saja, ya?",
+  "asr": "Apa aku minta bantuan saja, ya?"
+ },
+ {
+  "sim": 1.0,
+  "id": "s7_11",
+  "speaker": "warga3",
+  "ref": "Sudah meresahkan pasar!",
+  "asr": "Sudah meresahkan pasar?"
+ },
+ {
+  "sim": 1.0,
+  "id": "s7_7",
+  "speaker": "siti",
+  "ref": "Mana dompet saya, Mas?",
+  "asr": "Mana dompet saya mas?"
+ },
+ {
+  "sim": 1.0,
+  "id": "s7_8",
+  "speaker": "bowo",
+  "ref": "Ayo, kembalikan!",
+  "asr": "ayo kembalikan"
+ },
+ {
+  "sim": 1.0,
+  "id": "s9_4",
+  "speaker": "slamet",
+  "ref": "Untung cepat datang, Pak. Hampir tambah kacau.",
+  "asr": "Untung cepat datang pak, hampir tambah kacau."
+ },
+ {
+  "sim": 1.0,
+  "id": "s9_5",
+  "speaker": "joko",
+  "ref": "Kamu bisa berdiri?",
+  "asr": "Kamu bisa berdiri?"
+ }
+]

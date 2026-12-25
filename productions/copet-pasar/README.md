@@ -29,7 +29,7 @@ pycairo dengan anti-aliasing penuh dan encode H.264 CRF 15 agar gambar tetap taj
   tokoh, tabel 13 scene, dan **108 shot** (4–8 detik) yang durasinya diskalakan agar
   tiap scene tepat sesuai naskah.
 - `audio_build.py` — sintesis **TTS lokal Piper** (`piper-tts` + model Indonesia di
-  `tools/voices/`: **Tutur** 4 speaker & **Indo Goreng** pria; 15 tokoh dibedakan lewat
+  `tools/voices/`: **Tutur** 4 speaker, **Indo Goreng** pria, & **News TTS** perempuan; 15 tokoh dibedakan lewat
   model/speaker, pitch, dan tempo, tanpa jaringan), penyesuaian tempo maksimum 1,42×
   bila dialog padat (mis. scene 10 & 13),
   penyusunan timeline dialog per shot, envelope RMS **dan jadwal viseme dari fonem
@@ -79,6 +79,9 @@ mkdir -p tools/voices
 # Tutur (4 speaker Indonesia, 20 MB)
 curl -LO --output-dir tools/voices https://github.com/faisalburhanudin/tutur/releases/download/v1/tutur.onnx
 curl -LO --output-dir tools/voices https://github.com/faisalburhanudin/tutur/releases/download/v1/tutur.onnx.json
+# News TTS (perempuan Indonesia resmi rhasspy)
+curl -L -o tools/voices/news.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/id/id_ID/news_tts/medium/id_ID-news_tts-medium.onnx
+curl -L -o tools/voices/news.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/id/id_ID/news_tts/medium/id_ID-news_tts-medium.onnx.json
 # Indo Goreng (pria Indonesia)
 curl -L -o tools/voices/indo_goreng.onnx https://huggingface.co/psilab/piper-tts-finetune/resolve/main/tts-model/id/indo_goreng.onnx
 curl -L -o tools/voices/indo_goreng.onnx.json https://huggingface.co/psilab/piper-tts-finetune/resolve/main/tts-model/id/indo_goreng.onnx.json
