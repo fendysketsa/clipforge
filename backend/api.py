@@ -4618,12 +4618,25 @@ def output_top_level_dir_from_url(url: str | None) -> Path | None:
     return candidate if candidate.parent == root else None
 
 
+STANDALONE_OUTPUT_REVIEW_FILES = (
+    "delivery.json",
+    "review.json",
+    "qc.json",
+    "verification.json",
+    "browser-playback.json",
+    "optimized-render.json",
+    "studio-browser.json",
+)
+
+
 def cleanup_orphan_output_roots(*, min_age_seconds: int | None = None) -> int:
     """Remove unreferenced output roots while protecting every known job/upload.
 
     Empty orphan directories are always safe to prune. Non-empty roots receive
     an age grace period so a newly spawned process cannot be mistaken for stale
-    output before its job record becomes visible.
+    output before its job record becomes visible. Standalone reviewed demos
+    keep their review/QC evidence beside the media, not in jobs.json, so a
+    top-level review marker permanently protects the whole root.
     """
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
     root = OUTPUTS_DIR.resolve()
@@ -4667,7 +4680,7 @@ def cleanup_orphan_output_roots(*, min_age_seconds: int | None = None) -> int:
                 continue
             # Standalone previews/deliveries are deliberately retained for
             # review and may have no scheduler job. Age is not discard consent.
-            if any((item / name).is_file() for name in ('delivery.json', 'review.json')):
+            if any((item / name).is_file() for name in STANDALONE_OUTPUT_REVIEW_FILES):
                 continue
             if not any(item.iterdir()):
                 item.rmdir()

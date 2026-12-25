@@ -144,7 +144,10 @@ RUN cd /app/motlab \
     && node --check film-cartoon.mjs \
     && node --check film-stage.mjs
 
-RUN chmod 0755 /app/docker-entrypoint.sh \
+# HyperFrames doctor verifies /dev/shm; the runtime service sets shm_size 1gb,
+# so give the build-only readiness probe a tmpfs as well.
+RUN --mount=type=tmpfs,target=/dev/shm \
+    chmod 0755 /app/docker-entrypoint.sh \
     && chmod 0755 /app/cinematic/hyperframes/chrome-local.sh \
     && mkdir -p outputs uploads data \
     && python /app/deployment_runtime.py build \

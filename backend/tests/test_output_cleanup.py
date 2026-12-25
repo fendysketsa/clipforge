@@ -80,11 +80,13 @@ def test_startup_orphan_cleanup_preserves_shared_storyboard_library(monkeypatch,
 
 def test_startup_preserves_standalone_deliveries_and_pending_facebook_media(monkeypatch,tmp_path):
     import api
-    examples=['example-delivery','example-review','pending-facebook']
+    examples=['example-delivery','example-review','pending-facebook','demo-qc','demo-verification']
     for name in examples:
         folder=tmp_path/name;folder.mkdir();(folder/'video.mp4').write_bytes(b'keep')
     (tmp_path/examples[0]/'delivery.json').write_text('{"publication_allowed":false}')
     (tmp_path/examples[1]/'review.json').write_text('{"decision":"HOLD"}')
+    (tmp_path/examples[3]/'qc.json').write_text('{"passed":true}')
+    (tmp_path/examples[4]/'verification.json').write_text('{"passed":true}')
     for path in [tmp_path,*tmp_path.rglob('*')]:os.utime(path,(time.time()-7200,)*2)
     monkeypatch.setattr(api,'OUTPUTS_DIR',tmp_path)
     monkeypatch.setattr(api,'jobs',{})
