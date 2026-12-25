@@ -156,7 +156,6 @@ def scene_s1(tl, tg):
             text(W / 2 + 4, 170, 'DI PASAR', 96, '#120e1a%02x' % int(160 * fade))
             text(W / 2, 166, 'DI PASAR', 96, 'ffd98a%02x' % int(255 * fade))
             line('ffd98a%02x' % int(200 * fade), 3, (W / 2 - 180, 200), (W / 2 + 180, 200))
-            text(W / 2, 240, 'Film pendek animasi 2D', 30, 'fff2d8%02x' % int(220 * fade))
 
 
 def scene_s2(tl, tg):
@@ -379,7 +378,7 @@ def scene_s5(tl, tg):
             draw_cart(cx, 1010, 0.95, 1, goods=True)
             for k in range(3):
                 ex = 420 + k * 190 + sin(tg * 2 + k) * 6
-                draw_person('extra', tg, ex, 965 + k * 8, 0.98, 1, act='walk', cast=art.EXTRA_CASTS[k],
+                draw_person(f'extra_a{k}', tg, ex, 965 + k * 8, 0.98, 1, act='walk', cast=art.EXTRA_CASTS[k % len(art.EXTRA_CASTS)],
                             phase=tg * 3.2 + k)
             dx = 1640 - e * 380
             draw_person('doni', tg, dx, 952, 1.08, -1, act='walk', emo='worry', look=-0.35, phase=tg * 4.0)
@@ -555,7 +554,7 @@ def scene_s6(tl, tg):
             for k in range(4):
                 ex = 420 + k * 260 - e * 120 + sin(tg + k) * 20
                 draw_person('extra', tg, ex, 960 + (k % 2) * 20, 0.95, 1, act='run', emo='surprised',
-                            cast=art.EXTRA_CASTS[k], phase=tg * 10 + k)
+                            cast=art.EXTRA_CASTS[(k + 3) % len(art.EXTRA_CASTS)], phase=tg * 10 + k, seed=k * 1.1)
             draw_person('doni', tg, 1520 + e * 160, 946, 1.0, 1, act='run', emo='panic', phase=tg * 12)
     else:
         with cam(1280, 700 - e * 20, 1.36 + e * 0.12, 1.2, tg):
@@ -680,14 +679,14 @@ def scene_s8(tl, tg):
                         jaw=jaw, look=0.3, arm_r='give')
             draw_person('warga3', tg, 900 - sway, 955, 1.0, 1, act='stand', emo='angry', look=0.3, arm_r='point')
             for k in range(2):
-                ex = 1230 + k * 96 + sin(tg * 5.2 + k * 1.4) * 16
-                draw_person('extra', tg, ex, 965 + k * 8, 1.0, -1, act='stand', emo='angry', look=-0.3,
-                            cast=art.EXTRA_CASTS[(k + 1) % 4], arm_r='up' if k == 0 else 'point',
-                            arm_l='give', phase=tg * 7 + k)
+                ex = 1250 + k * 86 + sin(tg * 5.2 + k * 1.4) * 16
+                draw_person(f'extra_b{k}', tg, ex, 965 + k * 8, 1.0, -1, act='stand', emo='angry', look=-0.3,
+                            cast=art.EXTRA_CASTS[(k + 3) % len(art.EXTRA_CASTS)],
+                            arm_r='up' if k == 0 else 'point', arm_l='give', phase=tg * 7 + k, seed=k * 1.7)
             art.dust_puff(1060, 960, (tg * 1.7) % 1, 1.2)
             draw_person('doni', tg, 1210, 950, 1.04, -1, act='crouch', emo='hurt', look=0.2,
                         arm_l='shield', arm_r='shield')
-            draw_person('udin', tg, 1360, 948, 0.98, -1, act='stand', emo='panic', look=-0.35, arm_r='give')
+            draw_person('udin', tg, 1450, 948, 0.98, -1, act='stand', emo='panic', look=-0.35, arm_r='give')
     elif idx == 2:
         with cam(1290, 645 + shake, 1.5 + e * 0.04, 1.6, tg, roll=sin(tg * 7.7 + 1) * 0.012):
             set_corridor(tg, extras=5)
@@ -696,10 +695,10 @@ def scene_s8(tl, tg):
                         jaw=jaw, look=-0.3, arm_r='point')
             draw_person('warga3', tg, 1540, 952, 1.0, -1, act='stand', emo='angry', look=-0.3)
             wv = sin(tg * 5.5) * 18
-            draw_person('extra', tg, 1270 + wv, 960, 1.0, -1, act='stand', emo='angry', look=-0.3,
-                        cast=art.EXTRA_CASTS[2], arm_r='up')
-            draw_person('extra', tg, 1480 - wv, 958, 1.0, -1, act='stand', emo='angry', look=-0.3,
-                        cast=art.EXTRA_CASTS[0], arm_r='point')
+            draw_person('extra_c0', tg, 1270 + wv, 960, 1.0, -1, act='stand', emo='angry', look=-0.3,
+                        cast=art.EXTRA_CASTS[5], arm_r='up', seed=2.1)
+            draw_person('extra_c1', tg, 1480 - wv, 958, 1.0, -1, act='stand', emo='angry', look=-0.3,
+                        cast=art.EXTRA_CASTS[6], arm_r='point', seed=3.4)
             art.dust_puff(1180, 970, (tg * 1.9) % 1, 1.3)
             draw_person('doni', tg, 1190, 950, 1.04, -1, act='crouch', emo='hurt', look=0.2,
                         arm_l='shield', arm_r='shield')
@@ -797,8 +796,8 @@ def scene_s9(tl, tg):
                         arm_l='give', arm_r='radio', props=('radio',))
             for k in range(4):
                 ex = 620 + k * 190 + e * 40
-                draw_person('extra', tg, ex, 965 + (k % 2) * 10, 0.98, 1 if k % 2 else -1, act='stand', emo='surprised',
-                            cast=art.EXTRA_CASTS[k], look=0.3)
+                draw_person(f'extra_j{k}', tg, ex, 965 + (k % 2) * 10, 0.98, 1 if k % 2 else -1, act='stand', emo='surprised',
+                            cast=art.EXTRA_CASTS[(k + 4) % len(art.EXTRA_CASTS)], look=0.3, seed=k * 1.3)
             draw_person('doni', tg, 1215, 950, 1.02, -1, act='crouch', emo='hurt', look=0.2,
                         arm_l='shield', arm_r='shield')
             draw_person('bowo', tg, 1450, 955, 1.12, -1, act='stand', emo='angry', look=-0.3)
@@ -867,8 +866,9 @@ def scene_s9(tl, tg):
             draw_person('doni', tg, 1200, 950, 1.0, -1, act='kneel', emo='sad', look=0.2)
             for k in range(5):
                 ex = 300 + k * 320 + e * (60 if k % 2 else -60)
-                draw_person('extra', tg, ex, 975 + (k % 2) * 12, 0.96, 1 if k % 2 else -1, act='walk',
-                            emo='neutral', cast=art.EXTRA_CASTS[k % 4], phase=tg * 5 + k)
+                draw_person(f'extra_e{k}', tg, ex, 975 + (k % 2) * 12, 0.96, 1 if k % 2 else -1, act='walk',
+                            emo='neutral', cast=art.EXTRA_CASTS[(k + 2) % len(art.EXTRA_CASTS)],
+                            phase=tg * 5 + k, seed=k * 0.9)
 
 
 def post_cast(tg, joko_mode='sit', doni_act='sit', doni_emo='sad', arif=None, bowo=None,
@@ -1215,6 +1215,46 @@ SCENE_ORDER = [row['id'] for row in TIMELINE['scenes']]
 SCENE_STARTS = [row['start'] for row in TIMELINE['scenes']]
 
 
+_PAPER = None
+
+
+def paper_texture():
+    """Tekstur kertas/kanvas halus agar gambar tidak terasa vektor datar."""
+    global _PAPER
+    if _PAPER is None:
+        n = 256
+        rng = np.random.default_rng(17)
+        v = rng.normal(0.0, 1.0, (n, n))
+        v = (v + np.roll(v, 1, 0) + np.roll(v, 1, 1) + np.roll(v, -1, 0) + np.roll(v, -1, 1)) / 3.0
+        ad = np.clip(v, 0, None) * 12.0
+        al = np.clip(-v, 0, None) * 10.0
+        arr = np.zeros((n, n, 4), dtype=np.uint8)
+        dark = (ad >= al)
+        a = np.where(dark, ad, al)
+        b = np.where(dark, 30 * a / 255, 242 * a / 255)
+        g = np.where(dark, 22 * a / 255, 232 * a / 255)
+        r = np.where(dark, 20 * a / 255, 220 * a / 255)
+        arr[..., 0] = b.astype(np.uint8)
+        arr[..., 1] = g.astype(np.uint8)
+        arr[..., 2] = r.astype(np.uint8)
+        arr[..., 3] = a.astype(np.uint8)
+        surface = cairo.ImageSurface.create_for_data(memoryview(arr), cairo.FORMAT_ARGB32, n, n, n * 4)
+        pat = cairo.SurfacePattern(surface)
+        pat.set_extend(cairo.EXTEND_REPEAT)
+        pat.set_filter(cairo.FILTER_BILINEAR)
+        _PAPER = (pat, surface, arr)
+    return _PAPER[0]
+
+
+def draw_paper():
+    ctx = C
+    ctx.save()
+    ctx.scale(2.0, 2.0)
+    ctx.set_source(paper_texture())
+    ctx.paint()
+    ctx.restore()
+
+
 def draw_vignette():
     box(0, 0, W, 110, grad(0, 0, 0, 110, '#1a122266', '#1a122200'))
     box(0, H - 170, W, 170, grad(0, H - 170, 0, H, '#1a122200', '#1a122277'))
@@ -1280,6 +1320,7 @@ def draw_frame(tg):
         box(0, 0, W, H, '#140e1a%02x' % int(185 * (1 - ease(tl, 0, 0.26))))
     if idx < len(SCENE_ORDER) - 1 and tl > dur - 0.26:
         box(0, 0, W, H, '#140e1a%02x' % int(185 * ease(tl, dur - 0.26, dur)))
+    draw_paper()
     art.morning_grade(tg)
     draw_vignette()
     draw_subtitle(tg)

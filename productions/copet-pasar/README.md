@@ -22,11 +22,20 @@ Gaya yang dituju adalah **2D cel yang bersih dan jernih** (garis tegas, warna fl
 pencahayaan hangat, komposisi terbaca), bukan fotorealistis. Render memakai
 pycairo dengan anti-aliasing penuh dan encode H.264 CRF 15 agar gambar tetap tajam.
 
-Karakter tampil kartun natural (bukan manekin): wajah bermata ekspresif dengan
-kelopak, alis meruncing, hidung dan bibir lembut; rambut, hijab, peci, dan topi
-bertekstur; pakaian dengan siluet bahu-pinggang, lipatan, kerah, kancing, kantong,
-dan motif batik teratur; lengan bertaper dengan tangan berjari dan sepatu rinci.
-Latar kampung dilengkapi atap, jendela, pintu, tenda, pohon, dan lapisan cahaya pagi.
+Karakter tampil bergaya komik ilustrasi 2D dengan proporsi dewasa (~5,5–6 kepala):
+wajah bermata tenang dengan kelopak dan alis meruncing, hidung dan bibir lembut;
+rambut, hijab, peci, dan topi bertekstur; pakaian dengan siluet bahu-pinggang,
+lipatan kain, kerah, kancing, kantong, dan motif batik teratur; lengan bertaper
+dengan shading lembut, tangan berjari, dan sepatu rinci. Pose berdiri memakai
+kontraposto (satu kaki tumpuan), lengan belakang dan kaki belakang diberi tint
+bayangan, serta gerak diam yang hidup. Latar kampung dilengkapi atap, jendela,
+pintu, tenda, pohon; lapisan cahaya pagi, berkas sinar, bayangan lembut, dan
+tekstur kertas halus membuat gambar tidak terasa vektor datar.
+
+Judul pembuka hanya menampilkan "SALAH LANGKAH DI PASAR" tanpa label genre.
+Istilah Islam dilafalkan benar lewat ejaan fonetik di `audio_build.py`
+(`Ya Allah` → "Yaa All-laah", `Astaghfirullah` → "Astaghfirul-laah") sementara
+subtitle tetap memakai ejaan asli.
 
 ## Pipeline (semua lokal)
 

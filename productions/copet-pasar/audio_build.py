@@ -56,9 +56,19 @@ def run(cmd, **kw):
     return subprocess.run(cmd, check=True, capture_output=True, **kw)
 
 
+# Pelafalan istilah Islam: ejaan fonetik agar model Indonesia membacanya benar
+# (Allah = "Al-laah" dengan l ganda & a panjang; astaghfirullah = "astagh-fir-ul-laah").
+ISLAMIC_SAY = {
+    'Ya Allah': 'Yaa All-laah',
+    'Astaghfirullah': 'Astaghfirul-laah',
+}
+
+
 def spoken_text(line) -> str:
     text = TTS_TEXT.get(line['id'], line['text'])
     text = text.replace('Hehehe', 'He he he').replace('COPEEET', 'Copet')
+    for old, new in ISLAMIC_SAY.items():
+        text = text.replace(old, new)
     return text
 
 
