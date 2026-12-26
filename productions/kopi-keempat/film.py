@@ -253,7 +253,7 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
         guide = elbow(shoulder, pose.wrist)
         if pose.scratch > 0.:
             low = elbow(shoulder, resting_wrist)
-            high = (shoulder[0] + 61, shoulder[1] + 14)
+            high = (shoulder[0] + 74, shoulder[1] + 16)
             guide = tuple(art.lerp(a, b, pose.scratch) for a, b in zip(low, high))
         joint = cinema.constrained_elbow(shoulder, pose.wrist, guide, sip=sip)
         if sample_only:
@@ -264,7 +264,7 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
         neck_anchors = None
         if man and natural:
             neck_anchors = [body.inverse_point(head.point((turn * 7 + x, down * 5 + h)))
-                            for x, h in ((-53-5*shy, 48), (52+6*shy, 84))]
+                            for x, h in ((-25, 105), (25, 105))]
         elif follow_neck:
             # The top follows the jaw; the bottom stays attached to the shirt collar.
             with at(dx, y + dy, 1, tilt), at(turn * 7, down * 5):
