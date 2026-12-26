@@ -247,20 +247,102 @@ def validate_rigs_and_scene(rigs: Mapping[str, Rig], scene: SceneGraph) -> list[
 
 def two_bone_ik(root: tuple[float, float], target: tuple[float, float],
                 upper: float, lower: float, bend: float = 1.0,
-                extension: float = 1.0) -> tuple[tuple[float, float], tuple[float, float]]:
-    """Solve a 2-bone chain. Returns (joint, end) positions."""
-    import math
+                extension: float = 1.0, *, hinge=None
+                ) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Solve a two-bone chain with optional (minimum, maximum) hinge flexion in radians."""
+    if upper <= 0 or lower <= 0 or not 0 < extension <= 1:
+        raise ValueError("Panjang tulang dan batas ekstensi IK tidak valid.")
     dx = target[0] - root[0]
     dy = target[1] - root[1]
-    length = max(0.001, math.hypot(dx, dy))
-    vx, vy = dx / length, dy / length
-    reach = max(abs(upper - lower) + 4.0, min(length, (upper + lower) * extension))
+    length = math.hypot(dx, dy)
+    vx, vy = (dx / length, dy / length) if length > 1e-8 else (1., 0.)
+    far = (upper + lower) * extension
+    near = min(far, abs(upper - lower) + min(4., min(upper, lower)))
+    if hinge is not None:
+        minimum, maximum = hinge
+        if not 0 <= minimum <= maximum < math.pi:
+            raise ValueError("Batas tekukan IK tidak valid.")
+        radii = [math.sqrt(upper**2 + lower**2 + 2 * upper * lower * math.cos(a))
+                 for a in (maximum, minimum)]
+        near, far = max(near, radii[0]), min(far, radii[1])
+        if near > far:
+            raise ValueError("Batas ekstensi dan tekukan IK tidak beririsan.")
+    reach = max(near, min(length, far))
     along = (upper * upper - lower * lower + reach * reach) / (2.0 * reach)
-    across = math.sqrt(max(0.0, upper * upper - along * along)) * bend
+    across = math.copysign(math.sqrt(max(0.0, upper * upper - along * along)), bend)
     joint = (root[0] + vx * along - vy * across,
              root[1] + vy * along + vx * across)
     end = (root[0] + vx * reach, root[1] + vy * reach)
     return joint, end
+
+
+@dataclass(frozen=True)
+class Transform2D:
+    x: float = 0.
+    y: float = 0.
+    angle: float = 0.
+
+    def point(self, point):
+        x, y = point
+        cosine, sine = math.cos(self.angle), math.sin(self.angle)
+        return self.x + x * cosine - y * sine, self.y + x * sine + y * cosine
+
+    def inverse_point(self, point):
+        x, y = point[0] - self.x, point[1] - self.y
+        cosine, sine = math.cos(self.angle), math.sin(self.angle)
+        return x * cosine + y * sine, -x * sine + y * cosine
+
+    def compose(self, child):
+        return Transform2D(*self.point((child.x, child.y)), self.angle + child.angle)
+
+
+class Skeleton2D:
+    """Solve local offsets in parent order, then skin rest vertices in world space."""
+
+    def __init__(self, rig: Rig, limits=None):
+        if errors := rig.validate():
+            raise ValueError("; ".join(errors))
+        self.parents = {name: bone.parent for name, bone in rig.bones.items()}
+        self.limits = dict(limits or {})
+        order = {}
+
+        def visit(name):
+            if name in order:
+                return
+            parent = self.parents[name]
+            if parent is not None:
+                visit(parent)
+            order[name] = parent
+
+        for name in self.parents:
+            visit(name)
+        self.order = tuple(order.items())
+
+    def forward(self, local):
+        result = {}
+        for name, parent in self.order:
+            relative = local.get(name, Transform2D())
+            if name in self.limits:
+                low, high = self.limits[name]
+                relative = Transform2D(relative.x, relative.y, clamp(relative.angle, low, high))
+            result[name] = relative if parent is None else result[parent].compose(relative)
+        return result
+
+    @staticmethod
+    def deform(vertices, bind, pose):
+        """Each vertex specifies a normalized set of (bone, weight) influences."""
+        result = []
+        for vertex, influences in vertices:
+            x = y = total = 0.
+            for bone, weight in influences:
+                u, v = pose[bone].point(bind[bone].inverse_point(vertex))
+                x += u * weight
+                y += v * weight
+                total += weight
+            if abs(total - 1.) > 1e-6:
+                raise ValueError("Bobot skinning harus berjumlah satu.")
+            result.append((x, y))
+        return result
 
 
 # ---------------------------------------------------------------------------

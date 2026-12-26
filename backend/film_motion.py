@@ -9,12 +9,10 @@ import re
 import facebook_motion_library as motion_library
 import facebook_object_interaction as interaction
 import facebook_timeline as scene_tracks
+from animation_rig import PropertyMetadata, two_bone_ik
+from cinematic.acting import ActingTrack, Beat
 from local_character_motion import ANIMATION_FPS, ease, walking_pose
 from story_performance import REACTIONS
-try:
-    from animation_rig import PropertyMetadata
-except Exception:  # pragma: no cover
-    PropertyMetadata = None
 
 WIDTH, HEIGHT, GROUND = 1600, 900, 742
 TABLE_TOP = 558
@@ -255,15 +253,7 @@ def _transfer(stage, bodies, at, duration):
 
 def _ik(root, desired, first, second, bend, extension=1.):
     """Find a two-bone turn with a joint angle limit and a stable elbow side."""
-    dx,dy = desired[0]-root[0], desired[1]-root[1]
-    length = max(.001, hypot(dx,dy))
-    vx,vy = dx/length, dy/length
-    reach = max(abs(first-second)+4, min(length, (first+second)*extension))
-    along = (first*first-second*second+reach*reach)/(2*reach)
-    across = sqrt(max(0., first*first-along*along))*bend
-    joint = (root[0]+vx*along-vy*across,root[1]+vy*along+vx*across)
-    end = (root[0]+vx*reach,root[1]+vy*reach)
-    return joint,end
+    return two_bone_ik(root, desired, first, second, bend, extension)
 
 
 def follow_hand(prop, draw):
@@ -312,7 +302,7 @@ def _blink(seed, at):
 
 
 def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, beat, memory, seed,
-          gesture='still', cinematic=False):
+          gesture='still', cinematic=False, acting=None):
     speaker, opening, rounding, spread = speech
     talking = actor['speaker']==speaker
     hearing = speaker not in (0,actor['speaker'])
@@ -383,10 +373,14 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
         accent = 0.
     if cinematic:
         body += 2.0*accent
-    elif talking:
+    if cinematic and acting is not None:
+        body += .85 * acting.breath + 1.6 * acting.reaction - 1.15 * acting.anticipation
+        tilt += direction * (1.45 * acting.reaction - .65 * acting.anticipation)
+        stress = max(-1., min(1., stress - acting.smile * .53 - acting.brow * .36))
+    elif not cinematic and talking:
         body += (1.6 + 1.8*emphasis)*speech_pulse + 1.8*accent
         tilt += sin(film_time*4.1 + seed*7)*1.8*speech_drive
-    elif hearing:
+    elif not cinematic and hearing:
         body += sin(film_time*2.3 + seed*5)*1.2*reaction
     contacts = {item['side']: item for item in prop['contact'] if item['actor']==actor['id']}
     grip_side = max(contacts, key=lambda side: contacts[side]['weight']) if contacts else None
@@ -409,7 +403,7 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
         accent = 0.
     if action == 'hand_to_chest':
         accent = envelope * (.83 + .17 * emphasis)
-    wave = wave_swing = 0.
+    wave = wave_swing = indicate = shrug = handshake = shake_y = 0.
     for kind, start, accent_at, end in actor.get('gesture_windows', ()) if cinematic else ():
         if kind == 'wave':
             wave = interval(at, start, accent_at)*(1-interval(at, max(accent_at+.38, end-.45), end))
@@ -419,6 +413,18 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
             nod = interval(at, start, accent_at)*(1-interval(at, accent_at, end))
             tilt += direction*7.4*nod
             torso_lean += direction*3.4*nod
+        elif kind in ('point', 'shrug'):
+            pose_weight = interval(at, start, accent_at)*(1-interval(at, max(accent_at+.13, end-.31), end))
+            if kind == 'point':
+                indicate = pose_weight
+                torso_lean += direction * 5. * indicate
+            else:
+                shrug = pose_weight
+                tilt -= direction * 2.5 * shrug
+        elif kind == 'handshake' and partner is not None:
+            handshake = interval(at, start, accent_at)*(1-interval(at, end-.19, end))
+            shake_y = 5. * sin(2*pi*(at-accent_at)*2.45) * handshake
+            torso_lean += direction * 6. * handshake
         elif kind == 'finish':
             release = interval(at, start, accent_at)*(1-interval(at, accent_at, end))
             tilt -= direction*4.2*release
@@ -463,7 +469,7 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
             body = max(body, 161-lift-vertical_reach)
     arms, legs = [], []
     for arm,(step_x,step_y) in zip((-1,1),feet,strict=True):
-        root = (x+arm*shoulder+weight+torso_lean,GROUND+body-292+arm*shoulder_roll)
+        root = (x+arm*shoulder+weight+torso_lean,GROUND+body-292+arm*shoulder_roll-5*shrug)
         # Rest pose: softly bent elbow, palm at waist height. Each character
         # settles a little differently and a step counterbalances the foot
         # without ever straightening the arm into a passive dangle.
@@ -509,7 +515,11 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
         # in the same direction as its shoulder. A conversational gesture
         # lifts the forearm without swinging the whole upper arm outwards.
         elbow, hand = _ik(root, hand, ARM, FOREARM, -arm, .995)
-        if wave and arm == gesture_arm and not contact:
+        if handshake and arm == lead_arm and not contact:
+            target = (blend(hand[0], (x+partner)/2, handshake),
+                      blend(hand[1], GROUND-214+shake_y, handshake))
+            elbow, hand = _ik(root, target, ARM, FOREARM, -arm, .995)
+        elif wave and arm == gesture_arm and not contact:
             # Take the elbow out to the side and lift the palm above it. A
             # single IK target overhead folds the elbow back over the shoulder.
             upper = atan2(arm*(elbow[0]-root[0]), elbow[1]-root[1])
@@ -518,6 +528,14 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
             lower = blend(lower, 2.90+wave_swing, wave)
             elbow = (root[0]+arm*ARM*sin(upper), root[1]+ARM*cos(upper))
             hand = (elbow[0]+arm*FOREARM*sin(lower), elbow[1]+FOREARM*cos(lower))
+        elif cinematic and not contact and (indicate and arm == gesture_arm or shrug):
+            weight_to_gesture = max(indicate, shrug*.7)
+            reach = 103. if indicate else 80.
+            height = -26. if indicate else 61.
+            target_x = root[0]+(direction or arm)*reach if indicate else root[0]+arm*reach
+            target = (blend(hand[0], target_x, weight_to_gesture),
+                      blend(hand[1], root[1]+height, weight_to_gesture))
+            elbow, hand = _ik(root, target, ARM, FOREARM, -arm, .995)
         elif not cinematic and not contact and (arm != gesture_arm or action in ('still', 'listen', 'nod')):
             elbow = (root[0]+arm*13, root[1]+64)
             if forward:
@@ -533,8 +551,13 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
         elif not cinematic and not contact and action == 'hand_to_chest':
             elbow = (blend(root[0]+arm*13, x+arm*72, accent),
                      blend(root[1]+64, root[1]+56, accent))
-        arms.append(dict(side=arm,root=root,joint=elbow,end=hand,attached=touched,
-                         target=grip if touched else None))
+        limb = dict(side=arm,root=root,joint=elbow,end=hand,attached=touched,
+                    target=grip if touched else None)
+        if cinematic and not contact and indicate and arm == gesture_arm:
+            limb.update(point=indicate)
+        if handshake and arm == lead_arm and not contact:
+            limb.update(handshake=handshake)
+        arms.append(limb)
     for arm,(dx,dy),pitch in zip((-1,1),feet,foot_pitch,strict=True):
         # The plant is a world coordinate. IK never moves it to compensate for a hip shift.
         foot = (x+dx,GROUND-12-dy)
@@ -566,6 +589,10 @@ def _pose(actor, x, partner, prop, at, film_time, movement, speech, expression, 
                  anticipation=ease(min(at*3.4,1.)), reacting=reaction, breathing=breathing)
     if cinematic:
         pose.update(facing=facing, torso_turn=torso_turn, head_turn=head_turn)
+    if cinematic and acting is not None:
+        pose.update(blink=1.-.95*acting.blink,
+                    acting_state=acting.state, intention=acting.intention, emotion=acting.emotion,
+                    attention_target=acting.target)
     return pose
 
 
@@ -665,6 +692,17 @@ def bake_scene(stage, speech, timings, shots, *, index, time_offset=0., timeline
     turn_end, turn_start = 0, 0
     frames=[]
     cinematic = bool(stage.get('cinematic'))
+    acting_tracks = {}
+    if cinematic:
+        emotions = {'worried': 'concerned', 'focused': 'focused', 'relieved': 'warm'}
+        beats = [Beat(speakers[turn['speaker']], turn['start']/ANIMATION_FPS, turn['end']/ANIMATION_FPS,
+                      emotions.get(REACTIONS.get(turn.get('delivery')), 'curious'),
+                      turn.get('gesture') or 'converse')
+                 for turn in timings if turn['speaker'] in speakers and turn['end'] > turn['start']]
+        for actor in actors:
+            identity = actor['id']
+            partner = next((candidate['id'] for candidate in actors if candidate['id'] != identity), '')
+            acting_tracks[identity] = ActingTrack(identity, partner, beats, seed=stage.get('acting_seed', 1842))
     for frame_index, row in enumerate(speech):
         at=frame_index/ANIMATION_FPS
         state=scene_tracks.resolve(plan, at)
@@ -718,7 +756,8 @@ def bake_scene(stage, speech, timings, shots, *, index, time_offset=0., timeline
                 expression = actor.get('expression', 'relieved')
             performance=_pose(actor,bodies[identity],bodies.get(friend),prop,at,time_offset+at,travel[identity],
                               row,expression,beat,memory[identity],seeds[identity],
-                              gesture if speaker==identity else 'still', cinematic=cinematic)
+                              gesture if speaker==identity else 'still', cinematic=cinematic,
+                              acting=acting_tracks[identity].at(at) if cinematic else None)
             draw.append(dict(actor,x=bodies[identity],body_pose=performance))
         prop=follow_hand(prop,draw)
         direction=dict(lead=(camera.get('state',{}).get('lead') if camera.get('active') else None) or shot['lead'],
@@ -765,6 +804,12 @@ def inspect_world(frames, speech):
                     totals['contact_frames']+=1
                     if hypot(*(a-b for a,b in zip(arm['end'],arm['target'])))>1.5:
                         issue='Titik pegang berada di luar jangkauan tangan.'
+        handshake = [arm['end'] for character in actors for arm in character['body_pose']['arms']
+                     if arm.get('handshake', 0.) >= .999]
+        if handshake:
+            if len(handshake) != 2 or hypot(*(a-b for a,b in zip(*handshake))) > 1.5:
+                issue = 'Jabat tangan tidak mencapai satu titik kontak.'
+            totals['handshake_frames'] += 1
         if prop['kind']!='none':
             owner=by_id.get(prop['owner'])
             if prop['owner'] and (not owner or not any(arm['attached'] for arm in owner['body_pose']['arms'])):

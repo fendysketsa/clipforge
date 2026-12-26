@@ -1,0 +1,42 @@
+# Kopi Keempat
+
+[Putar V5](http://localhost:8010/outputs/kopi-keempat-v5/Kopi-Keempat-v5.mp4) · [V4 vs V5](http://localhost:8010/outputs/kopi-keempat-v5/Kopi-Keempat-v4-vs-v5.mp4) · [Naskah](naskah.md) · [QC per shot](outputs/qc-v5.json) · [Timeline V5](outputs/timeline-v5.json)
+
+Di warung pinggir sawah, Pak Harun sibuk membantah hitungan kopi. Nisa melayani pesanan di ponselnya. Baru saat Bapak salah hitung sendiri, Nisa sadar sudah berapa lama beliau menunggu.
+
+## Revisi gerak dan genggaman
+
+Pada 00:18 Nisa membaca pesanan sambil memegang HP. Di 00:34 ia memutar ponsel, menaruhnya di meja, lalu melepas genggamannya. Di 00:51 Pak Harun mengangkat dua jari saat menyebut jumlah putaran. Versi 3 merapikan ruas jari, lipatan ibu jari, dan siluet siku saat lengan bertumpu atau terangkat. Posisi jari, kemiringan ponsel dan hubungan gagang cangkir dengan tangan dikendalikan oleh `performance.py` dan digambar di `actors.py`. Trek suara versi pertama tetap sama.
+
+Pada 00:22, ketika Pak Harun bilang “Aduh, lupa”, versi 4 membuat bagian atas leher mengikuti rahang sementara pangkalnya tetap menempel pada kerah.
+
+Versi 5 mempertahankan pemeran dan dialog. Pada 00:22 Pak Harun menggaruk sisi kepala sambil melirik ke bawah dengan senyum canggung saat bilang “Aduh, lupa”. Perhatikan juga Nisa membaca pesanan di 00:18, HP ditaruh di 00:34, dan Pak Harun mengangkat cangkir, menyeruput, lalu meletakkannya kembali pada 00:57–00:59. [Baseline V4](outputs/Kopi-Keempat-v4.mp4) tetap tersedia.
+
+Jalankan dari root repo: `python3 productions/kopi-keempat/render.py --v5`. Naskah, model/aset suara lokal, dan cache produksi yang sudah ada digunakan kembali. Tambahkan `--shot shot-20` untuk merender ulang hanya penutup; `--encoder cpu` memilih fallback software. Detail audit ada di [laporan V5](../../docs/CLIPFORGE-V5.md).
+
+Jalankan `python check_contacts.py` untuk menguji posisi sendi, kontak jari tengah dengan bidang HP sebelum dilepas, kestabilan HP di meja dan jarak pergelangan ke cangkir saat diangkat. Pemeriksaan visual tetap diperlukan untuk menilai bentuk jari dan tumpang tindihnya. Versi awal tersimpan di `outputs/Kopi-Keempat-v1.mp4`.
+
+## Catatan penyutradaraan
+
+Saya memakai [video Ruang Cerita Animasi](https://youtu.be/0JEEu7AlmbY) untuk mempelajari komposisi dan struktur percakapan. Bahan yang bisa diperiksa meliputi lembar pratinjau pemutar pada interval sepuluh detik dan takarir otomatis bahasa Indonesia. Stream penuh tidak dapat diputar. Tempo suara dan detail gerak antargambar rujukan belum terukur.
+
+| Bagian rujukan | Yang terlihat atau terbaca | Penerapan di warung |
+| --- | --- | --- |
+| 00:00–00:30 | Konsekuensi muncul sebelum latar peristiwa dijelaskan. | Langsung masuk ke perdebatan tiga atau empat gelas. |
+| 01:00–01:30 | Pakaian dan postur membedakan orang yang sedang bercakap di satu lokasi. | Uban, kumis dan batik Pak Harun berhadapan dengan kerudung hijau, celemek dan ponsel Nisa. |
+| 07:00–07:36 | Sebuah pertanyaan harfiah soal alat pancing memberi celah untuk humor. | Bapak menganggap kopi pertama cuma cicipan. Nisa mengingat tambahan gulanya. |
+| 14:50–15:40 | Obrolan bergeser dari pengalaman di kolam ke kebiasaan di rumah. | Nisa memotong pembicaraan untuk membaca pesanan. Kamera bertahan pada Nisa saat Bapak mengeluh. |
+| 28:50–30:00 | Hubungan ayah dan anak memberi arti lain pada kegiatan sehari-hari. | Nisa menaruh ponsel, mendengarkan cerita kucing, lalu mengundang Bapak datang lagi. |
+
+Gambar, dialog dan suara dibuat terpisah dari karya acuan. Kamera mempertahankan Bapak di kiri dan Nisa di kanan. Perubahan sudut kepala, bukaan mulut, kedipan, alis, posisi bahu dan siku mengikuti waktu dialog. Bukaan mulut menggunakan energi rekaman dan perkiraan bentuk vokal. Gerak tangan dan pose disutradarai untuk adegan ini.
+
+## Produksi lokal
+
+Proyek mandiri di folder produksi ClipForge. Tidak ada perubahan pada jadwal, pengaturan operator, jalur penerbitan atau mode bawaan Studio. File lokal ada di `outputs/`. Tautan putar menggunakan salinan bertaut di folder media backend.
+
+- `story.py` menyimpan peran, jeda dan dialog. Urutan dialog juga menentukan gerak dan potongan kamera di `film.py`.
+- `pocket.py` memakai dua profil suara Indonesia dari `backend/cinematic/local_voice.py`. Model dan prompt suara tersedia secara lokal. Penggantian baris yang belum direkam memerlukan lingkungan Pocket TTS ClipForge melalui `FREE_ANIMATION_PYTHON` serta aset di `CLIPFORGE_CINEMATIC_VOICE_MODELS` atau `backend/data/local-voice/pocket-id`.
+- `actors.py`, `village.py` dan `insert.py` menggambar tokoh, warung dan Oyen dengan Pycairo. Primitif gambar diambil dari `../copet-pasar/art.py`. Render menggunakan Python 3.12, NumPy, SciPy, OpenCV, FFmpeg, FFprobe dan font Lato.
+- Di folder produksi ini, `python voice.py` menyusun audio dan waktu dialog. `python render.py` menghasilkan MP4 dari audio yang sudah disiapkan. `python verify.py` memeriksa file akhir dan membuat lembar cuplikan. Ketiganya hanya memproses file lokal.
+
+Pemeriksaan teknis menghitung frame, memeriksa durasi audio dan gambar, mengukur sinyal setiap giliran bicara dan membandingkan sampel area gambar di luar takarir pada frame berurutan. Penilaian ekspresi dan kewajaran gerak tetap memerlukan tinjauan visual.

@@ -412,7 +412,7 @@ def write_project(folder: Path, frames: list, title: str, size: tuple[int, int],
     return page
 
 
-def audio_mix(voice, staging, index):
+def audio_mix(voice, staging, index, *, footfalls=None):
     # Build original room tone and local foley on the speech clock.
     rng = np.random.default_rng(index)
     seconds = len(voice)/RATE
@@ -421,7 +421,17 @@ def audio_mix(voice, staging, index):
     ambience = np.interp(times, np.arange(math.ceil(seconds*150)+1)/150,
                          rng.uniform(-.008, .008, math.ceil(seconds*150)+1))
     action = staging['action']
-    if action in ('walk', 'walk_together'):
+    if footfalls is not None:
+        step = foley('langkah', .18)
+        # Under speech, reduce physical details without changing its PCM timing.
+        for at in footfalls:
+            start = min(count, round(at*RATE))
+            window = voice[start:start+len(step)]
+            if not len(window):
+                continue
+            duck = 1. / (1. + 8.*np.sqrt(np.mean(window**2)))
+            ambience[start:start+len(window)] += step[:len(window)] * (.22*duck)
+    elif action in ('walk', 'walk_together'):
         steps = foley('langkah', min(seconds, 2.57))[:count]
         ambience[:len(steps)] += steps*.16
     if action in ('pick_up','give','put_down') and staging['object']['kind'] in ('book','cards'):

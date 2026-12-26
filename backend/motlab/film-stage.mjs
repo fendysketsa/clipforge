@@ -50,12 +50,15 @@ function camera(model) {
   const positions = actors.map(actor=>actor.x);
   const left=Math.min(...positions), right=Math.max(...positions);
   const group = (left+right)/2;
-  const close = direction.camera==='close'||direction.camera==='reaction';
+  const extreme = direction.camera==='extreme_close';
+  const pov = direction.camera==='pov';
+  const wide = direction.camera==='wide'||direction.camera==='establishing';
+  const close = direction.camera==='close'||direction.camera==='reaction'||extreme||pov;
   const partner = actors.filter(actor=>actor.id!==lead.id)
     .sort((a,b)=>Math.abs(a.x-lead.x)-Math.abs(b.x-lead.x))[0];
   const shoulder = direction.camera==='over_shoulder'&&partner;
   const insert = direction.camera==='insert'&&prop.kind!=='none';
-  let zoom=direction.camera==='wide'?1.0:portrait?1.09:1.27;
+  let zoom=wide?1.0:portrait?1.09:1.27;
   let x=group, y=portrait?506:489, visible=actors;
   if (portrait && actors.some(actor=>actor.motion==='walk_together')) {
     y=479;
@@ -67,12 +70,12 @@ function camera(model) {
     if (data.cinematic && portrait) visible=[lead];
   }
   if(close||shoulder){
-    zoom=portrait?1.86:2.20;
+    zoom=extreme?(portrait?2.36:2.8):pov?(portrait?1.53:1.83):portrait?1.86:2.20;
     x=lead.x + (group-lead.x)*(shoulder?.19:portrait?.22:.12);
-    y=portrait?421:453;
+    y=extreme?391:portrait?421:453;
     // Do not present a fragment of the second face as a second subject.
     // The shadow, background and lead are still drawn in the same viewport.
-    if(shoulder||portrait) visible=[lead];
+    if(shoulder||portrait||pov||extreme) visible=[lead];
   }
   if (insert) {
     // A silent insert composes the object and table as their own shot.
@@ -81,7 +84,7 @@ function camera(model) {
     visible=[];
   }
   const t=easeInOutCubic(limit(direction.shot_progress,0,1));
-  if(data.cinematic && direction.camera==='wide' && !portrait) {
+  if(data.cinematic && wide && !portrait) {
     x = 800;
     zoom = 1;
   }
@@ -95,7 +98,7 @@ function camera(model) {
   if(direction.move==='drift_up') y-=t*23;
   if(direction.move==='tilt_down') y+=t*23;
   // Preserve the headroom and side margins for conversation coverage on both ratios.
-  if (['wide','two_shot'].includes(direction.camera) && right-left < 560) {
+  if ((wide||direction.camera==='two_shot') && right-left < 560) {
     const margin=102;
     const maxZoom=width/(base*(right-left+margin*2));
     zoom=Math.min(zoom,Math.max(1,maxZoom));
@@ -103,7 +106,8 @@ function camera(model) {
     if(space>=(right-left)/2+margin) x=limit(x,right+margin-space,left-margin+space);
   }
   const scale=base*zoom, halfW=width/scale/2, halfH=height/scale/2;
-  return {scale,x:limit(x,halfW,WIDTH-halfW),y:limit(y,halfH,HEIGHT-halfH),visible,shoulder};
+  const blur=direction.move==='rack_focus'?1.8*t:0;
+  return {scale,x:limit(x,halfW,WIDTH-halfW),y:limit(y,halfH,HEIGHT-halfH),visible,shoulder,blur};
 }
 
 function dust(seconds) {
@@ -120,12 +124,13 @@ function dust(seconds) {
 function draw(second) {
   const frameIndex=limit(Math.round((second+(data.cinematic?.poseOffset ?? 0))*data.fps),0,data.frames.length-1);
   const model=data.frames[frameIndex].production_scene;
-  const {x,y,scale,visible,shoulder}=camera(model);
+  const {x,y,scale,visible,shoulder,blur}=camera(model);
   const seconds=second+data.timelineOffsetSeconds;
   ctx.resetTransform();
   ctx.fillStyle='#383952';ctx.fillRect(0,0,width,height);
   ctx.save();
   ctx.setTransform(scale,0,0,scale,width/2-x*scale,height/2-y*scale);
+  if(blur) ctx.filter=`blur(${blur}px)`;
   if(layers){
     ctx.drawImage(layers.far, (800-x)*.036-45, 0);
     ctx.drawImage(layers.middle, (800-x)*.016-26, 0);
@@ -152,6 +157,7 @@ function draw(second) {
   } else {
     ctx.drawImage(backdrop.canvas,0,0);
   }
+  if(blur) ctx.filter='none';
   drawTable(ctx,model.object);
   for(const actor of visible) {
     if(data.cinematic) drawCartoonActor(ctx,actor);

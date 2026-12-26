@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 
 import numpy as np
@@ -17,7 +18,7 @@ from deployment_runtime import write_json
 from film_motion import bake_scene, inspect_world, scene_timeline
 from scripted_story_2d import (ANIMATION_FPS, RENDERER_ARTWORK, RENDERER_DIR,
                                RENDERER_MODULES, SAMPLES_PER_FRAME, SHIRTS,
-                              _write_wav, speaker_key, stage_scene, synthesize_scene, write_project)
+                               _write_wav, audio_mix, speaker_key, stage_scene, synthesize_scene, write_project)
 
 VERSION = 1
 PROFILES = {'low': ((640, 360), 'draft'), 'balanced': ((1280, 720), 'looks'),
@@ -29,8 +30,9 @@ def source_revision():
     root = Path(__file__).resolve().parents[1]
     paths = [
         Path(__file__), Path(local_capture.__file__), Path(local_voice.__file__), Path(media_qc.__file__),
+        Path(__file__).with_name('acting.py'),
         *(local_capture.RUNTIME / name for name in ('clock.js', 'chrome-local.sh', 'package-lock.json')),
-        *(root / name for name in ('scripted_story_2d.py', 'film_motion.py', 'local_character_motion.py',
+        *(root / name for name in ('scripted_story_2d.py', 'film_motion.py', 'local_character_motion.py', 'cinematic/audio.py',
                                    'facebook_timeline.py', 'facebook_motion_library.py',
                                    'facebook_object_interaction.py', 'animation_rig.py')),
         *(RENDERER_DIR / name for name in (*RENDERER_ARTWORK, *RENDERER_MODULES)),
@@ -46,11 +48,31 @@ def scene_plan(options: Settings, direction: Direction):
     # performance on that same clock, including at 24 fps where ticks alternate.
     total = options.seconds * options.fps
     boundaries = [0, round(total*.22), round(total*.50), round(total*.74), total]
+    if not options.demo:
+        # Protect the walking/blocking half, and give more screen time to the
+        # denser line within each pair of shots. An authored camera stays intact.
+        for cut, pair in ((1, direction.beats[:2]), (3, direction.beats[2:])):
+            left, right = boundaries[cut - 1], boundaries[cut + 1]
+            weights = [base + (len(beat.dialogue.text.split()) / 3. if beat.dialogue else 0.)
+                       for base, beat in zip((2.0, 2.35) if cut == 1 else (2.1, 2.3), pair, strict=True)]
+            share = max(.31, min(.69, weights[0] / sum(weights)))
+            boundaries[cut] = left + round((right-left) * share)
     shots = [dict(id=f'shot-{i+1:02}', start=start, count=end-start,
                   source_start=round(start*ANIMATION_FPS/options.fps), **beat.model_dump(mode='json'))
              for i, (start, end, beat) in enumerate(zip(boundaries[:-1], boundaries[1:], direction.beats, strict=True))]
     return {'version': VERSION, 'size': list(size), 'quality': quality, 'fps': options.fps,
-            'expected_frames': total, 'source_revision': source_revision(), 'shots': shots}
+             'expected_frames': total, 'source_revision': source_revision(), 'shots': shots}
+
+
+def gesture_for(action, default):
+    return next((gesture for pattern, gesture in (
+        (r'\b(?:salaman|bersalaman|berjabat\s+tangan|jabat\s+tangan)\b', 'handshake'),
+        (r'\b(?:menunjuk|tunjuk|menuding)\b', 'point'),
+        (r'\b(?:angkat|mengangkat)\s+bahu\b', 'shrug'),
+        (r'\b(?:melambai|lambaikan|lambaian|melambaikan)\b', 'wave'),
+        (r'\b(?:angguk|anggukan|mengangguk)\b', 'nod'),
+        (r'\b(?:diam|mendengarkan|menyimak)\b', 'listen'),
+    ) if re.search(pattern, action, re.IGNORECASE)), default)
 
 
 def performance(options, direction, plan, *, folder=None, check_cancel=lambda: None):
@@ -62,7 +84,7 @@ def performance(options, direction, plan, *, folder=None, check_cancel=lambda: N
     stage = stage_scene({'title': direction.title, 'director_direction':
                          f'set={direction.setting};time={TIMES[options.style]}'},
                         [{'speaker': actor['name']} for actor in actors], cast, None)
-    stage.update(cinematic=True, action='walk')
+    stage.update(cinematic=True, action='walk', acting_seed=options.seed)
     scale = options.seconds / 15
     # Compact the opening in portrait so both silhouettes fit on the shared stage.
     portrait = options.aspect == '9:16'
@@ -122,10 +144,30 @@ def performance(options, direction, plan, *, folder=None, check_cancel=lambda: N
     responder = (reply['dialogue'] or {}).get('actor', reply['lead'])
     for index, actor in enumerate(stage['actors'], 1):
         actor['look_window'] = (wave_on-.87, wave_on-.29) if index == greeter else (wave_on-.05, wave_on+.47)
-    stage['actors'][greeter-1]['gesture_windows'].append(
-        ('wave', wave_on-.40, wave_on+.06, min(nod_on-.13, max(wave_on+1.04, wave_off+.12))))
-    stage['actors'][responder-1]['gesture_windows'].append(
-        ('nod', nod_on-.16, nod_on+.23, nod_on+.74))
+    if options.demo:
+        stage['actors'][greeter-1]['gesture_windows'].append(
+            ('wave', wave_on-.40, wave_on+.06, min(nod_on-.13, max(wave_on+1.04, wave_off+.12))))
+        stage['actors'][responder-1]['gesture_windows'].append(
+            ('nod', nod_on-.16, nod_on+.23, nod_on+.74))
+    else:
+        for index, shot in enumerate(plan['shots']):
+            start, end = (shot['start']/plan['fps'], (shot['start']+shot['count'])/plan['fps'])
+            on, off = spoken.get(shot['id'], (start+.57, min(end-.22, start+1.36)))
+            moment = min(end-.46, max(start+.36, on+.13))
+            gesture = gesture_for(shot['action'], {2: 'wave', 3: 'nod'}.get(index, 'listen'))
+            if gesture == 'listen':
+                continue
+            if gesture == 'handshake':
+                settle = max(actor['walk_window'][-1] for actor in stage['actors'])
+                moment = max(moment, settle+.38)
+                if moment+.38 < end:
+                    for actor in stage['actors']:
+                        actor['gesture_windows'].append(
+                            (gesture, moment-.36, moment, min(end-.02, max(moment+.48, off+.18))))
+                continue
+            leader = (shot['dialogue'] or {}).get('actor', shot['lead'])
+            stage['actors'][leader-1]['gesture_windows'].append(
+                (gesture, max(start, moment-.36), moment, min(end-.08, max(moment+.45, off+.18))))
     finish = max(nod_on+.86, reply_off-.34)
     if finish+.38 < options.seconds:
         stage['actors'][responder-1]['gesture_windows'].append(
@@ -134,7 +176,11 @@ def performance(options, direction, plan, *, folder=None, check_cancel=lambda: N
     frames = bake_scene(stage, speech, timings, shots, index=1, timeline=timeline)
     report = inspect_world(frames, speech)
     if folder is not None and track is not None:
-        _write_wav(folder / 'voice.wav', track)
+        footsteps = [index/ANIMATION_FPS for index, (old, new) in enumerate(zip(frames, frames[1:]), 1)
+                     for a, b in zip(old['production_scene']['actors'], new['production_scene']['actors'], strict=True)
+                     for fa, fb in zip(a['body_pose']['legs'], b['body_pose']['legs'], strict=True)
+                     if not fa['planted'] and fb['planted']]
+        _write_wav(folder / 'voice.wav', audio_mix(track, stage, options.seed, footfalls=footsteps))
     return frames, timeline, report, cues
 
 
@@ -249,7 +295,8 @@ def assemble(options, plan, rendered, folder, check_cancel):
     local_capture.run_process([
         shutil.which('ffmpeg') or 'ffmpeg', '-nostdin', '-hide_banner', '-v', 'error', '-y',
         '-f', 'concat', '-safe', '1', '-i', 'concat.txt',
-        *(['-i', 'voice.wav', '-map', '1:a:0', '-c:a', 'aac', '-ar', '48000', '-ac', '2'] if voice else []),
+        *(['-i', 'voice.wav', '-map', '1:a:0', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9',
+           '-c:a', 'aac', '-ar', '48000', '-ac', '2'] if voice else []),
         '-map', '0:v:0', '-c:v', 'copy', '-movflags', '+faststart', str(candidate),
     ], cwd=folder, log=folder / 'assemble.log', check_cancel=check_cancel, timeout=90)
     return {'version': VERSION, 'media_sha256': media_qc.digest(candidate)}

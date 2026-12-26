@@ -46,8 +46,9 @@ class Dialogue(Contract):
 class Beat(Contract):
     title: str = Field(min_length=1, max_length=80)
     action: str = Field(min_length=1, max_length=240)
-    camera: Literal['wide', 'tracking', 'two_shot', 'medium', 'close', 'reaction', 'over_shoulder']
-    move: Literal['hold', 'push_in', 'pull_out', 'pan_left', 'pan_right', 'drift_up', 'tilt_down']
+    camera: Literal['establishing', 'wide', 'tracking', 'two_shot', 'medium', 'close',
+                    'extreme_close', 'reaction', 'over_shoulder', 'pov']
+    move: Literal['hold', 'push_in', 'pull_out', 'pan_left', 'pan_right', 'drift_up', 'tilt_down', 'rack_focus']
     lead: Literal[1, 2]
     dialogue: Dialogue | None = None
 
@@ -155,9 +156,11 @@ def author(options: Settings, check_cancel=lambda: None) -> tuple[Direction, dic
     system = (
         'Anda director film fiksi berbahasa Indonesia. Tulis hanya JSON sesuai skema. Dua tokoh '
         'dalam satu lokasi. Empat beat fisik yang sudah tersedia: pengenalan ruang, berjalan lalu '
-        'berhenti, menoleh dan melambai, kemudian reaksi dan balasan. Jangan rancang aksi lain. '
+        'berhenti, menoleh dan memberi gestur percakapan (melambai, mengangguk, menunjuk, mengangkat bahu, '
+        'atau berjabat tangan setelah berhenti), '
+        'kemudian reaksi dan balasan. Jangan rancang aksi fisik lain. '
         'Sesuaikan judul, lokasi, nama, emosi dan dialog sangat pendek dengan ide. '
-        'Narasi aksi adalah catatan editor; kamera, lead, emosi dan angin dipakai renderer. '
+        'Pakai kata kerja gestur yang eksplisit. Kamera, lead, gestur, emosi dan angin dipakai renderer. '
         'Jangan keluarkan kode, link, path atau perintah.'
     )
     if options.audio == 'local_voice':

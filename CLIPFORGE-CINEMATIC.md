@@ -2,6 +2,8 @@
 
 ClipForge memisahkan produksi sinematik lokal dari pengambilan video referensi, scheduler, dan publikasi. Dokumen ini mencatat jalur penggunaan, bukti pengujian, dan batas kemampuan masing-masing jalur.
 
+Lihat [audit V5 dan regresi Kopi Keempat](docs/CLIPFORGE-V5.md) untuk perubahan rig, acting, kamera, serta perbandingan dengan baseline V4.
+
 ## Motion Comic · sampai 5 menit
 
 1. Di **Studio Inspirasi → Sumber**, pilih **Naskah lokal · Motion Comic**. Klik **Muat demo · Dua Belas Bungkus Sebelum Hujan**, atau tulis naskah sendiri.

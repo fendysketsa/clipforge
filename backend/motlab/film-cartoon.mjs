@@ -46,15 +46,16 @@ function leg(ctx, limb, facing, paint, far) {
   });
 }
 
-function palm(ctx, x, y, elbow, side, paint, spread) {
+function palm(ctx, x, y, elbow, side, paint, spread, point=0, clasp=0) {
   color(ctx, ()=>{
     ctx.translate(x,y);
     ctx.rotate(Math.atan2(x-elbow[0],elbow[1]-y));
     ctx.scale(side,1);
     // A rounded palm plus a thumb, kept as one silhouette.
-    path(ctx, `M-9 6 Q-12 0 -10 -7 L-9 ${-14-spread*3} Q-7 ${-19-spread*4} -4 -15
-      L-4 ${-16-spread*6} Q-1 ${-21-spread*7} 2 ${-17-spread*5} L2 -15
-      Q5 ${-19-spread*6} 8 ${-13-spread*4} L10 -7 Q14 -10 16 -6
+    const indexTip = -17 - 5*spread - 16*point + 5*clasp;
+    path(ctx, `M-9 6 Q-12 0 -10 -7 L-9 ${-14-spread*3+4*point} Q-7 ${-19-spread*4+7*point} -4 -15
+      L-4 ${indexTip+2} Q-1 ${indexTip-4} 2 ${indexTip} L2 -15
+      Q5 ${-19-spread*6+6*point} 8 ${-13-spread*4+5*point} L10 -7 Q14 -10 16 -6
       Q16 -3 11 1 L8 7Z`, paint.skin, OUTLINE, 2.6);
     path(ctx, 'M6 -5 Q5 -1 8 1', null, paint.shade, 1.6);
   });
@@ -79,7 +80,7 @@ function arm(ctx, limb, paint, far) {
     stroke(ctx, cuff, 28, fabric);
   }
   const spread = Math.max(0,Math.min(1,(sy-wy)/23));
-  palm(ctx, wx, wy, limb.joint, limb.side, paint, spread);
+  palm(ctx, wx, wy, limb.joint, limb.side, paint, spread, limb.point ?? 0, limb.handshake ?? 0);
 }
 
 function torso(ctx, pose, paint) {
@@ -126,12 +127,18 @@ function expression(ctx, pose, paint) {
   const smile = pose.stress < 0 ? 7 : 3;
   for (const x of [-15,16]) {
     path(ctx, `M${x-10} ${-14+pose.stress*4} Q${x} -20 ${x+9} -14`, null, OUTLINE, 3);
-    if (pose.blink < .45) {
+    const lid = Math.max(.25, 6.1*pose.blink);
+    if (lid < .6) {
       path(ctx, `M${x-8} ${eyeY} q8 5 16 0`, null, OUTLINE, 2.6);
     } else {
-      oval(ctx, x,eyeY,8.4,6.1,'#ffe9d2');
-      oval(ctx, x+focus*2.9,eyeY,3.5,5.2,OUTLINE);
-      oval(ctx, x+focus*2.9+.9,eyeY-2,1.15,1.2,'#fff1dc');
+      color(ctx, ()=>{
+        ctx.beginPath();
+        ctx.ellipse(x,eyeY,8.4,lid,0,0,Math.PI*2);
+        ctx.clip();
+        oval(ctx, x,eyeY,8.4,lid,'#ffe9d2');
+        oval(ctx, x+focus*2.9,eyeY,3.5,5.2,OUTLINE);
+        oval(ctx, x+focus*2.9+.9,eyeY-2,1.15,1.2,'#fff1dc');
+      });
     }
   }
   path(ctx, 'M4 4 Q11 11 10 15 Q8 18 3 16', null, paint.shade, 2.3);
