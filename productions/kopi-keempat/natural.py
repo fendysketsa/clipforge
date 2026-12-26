@@ -95,8 +95,8 @@ def upper_body(actor, dx, dy, y, body_angle, tilt, acting, *, steadiness=0.):
 
 def scratch_head(t, onset, head, hand):
     """Reach around the ear, curl two fingertips, then peel away before lowering."""
-    release = ramp(t, onset-.49, onset-.25) * (1-ramp(t, onset+2.06, onset+2.23))
-    lift = ramp(t, onset-.48, onset+.44) * (1-ramp(t, onset+.98, onset+2.04))
+    release = ramp(t, onset-.52, onset-.26) * (1-ramp(t, onset+2.06, onset+2.23))
+    lift = ramp(t, onset-.51, onset+.48) * (1-ramp(t, onset+.99, onset+2.04))
     if release == 0:
         return hand, None
 
@@ -104,17 +104,17 @@ def scratch_head(t, onset, head, hand):
         return ramp(t, onset+start, onset+start+.075) * (1-ramp(t, onset+start+.075, onset+end))
 
     # Two uneven pulls against the hair, each with its own release.
-    curl = flex(.40, .62) + .84*flex(.68, .92)
-    target = head.point((-77.5, -40. + .8*curl))
-    angle = head.angle - 1.46 - .033*curl
-    offset = Transform2D(angle=angle).point((67., 1.))
+    curl = flex(.46, .65) + .84*flex(.71, .94)
+    target = head.point((-93. + 2.0*curl, -28. + 2.6*curl))
+    angle = head.angle - 1.07 - .07*curl
+    offset = Transform2D(angle=angle).point((57., 6.))
     end = target[0] - offset[0], target[1] - offset[1]
     wx, wy = hand.wrist
     # The hand is already turned as it passes the cheek, and withdraws a
     # little farther outward than on the way up.
     retreat = ramp(t, onset+.91, onset+1.23)
     lateral = lift**1.40
-    clearance = (16+5*retreat) * sin(pi*ramp(lift, .55, 1.))
+    clearance = (11+4*retreat) * sin(pi*ramp(lift, .55, 1.))
     turn_out = .80 * sin(pi*ramp(lift, .26, 1.))
     return replace(
         hand,

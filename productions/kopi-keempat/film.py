@@ -253,7 +253,7 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
         guide = elbow(shoulder, pose.wrist)
         if pose.scratch > 0.:
             low = elbow(shoulder, resting_wrist)
-            high = (shoulder[0] + 74, shoulder[1] + 16)
+            high = (shoulder[0] + 61, shoulder[1] + 14)
             guide = tuple(art.lerp(a, b, pose.scratch) for a, b in zip(low, high))
         joint = cinema.constrained_elbow(shoulder, pose.wrist, guide, sip=sip)
         if sample_only:

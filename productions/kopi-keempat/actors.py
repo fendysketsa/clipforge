@@ -517,10 +517,10 @@ TWO = (
     ((28, 16), (41, 16), (46, 22), (42, 26)),
 )
 SCRATCH = (
-    ((32, -17), (49, -20), (59, -17), (62, -11)),
-    ((34, -5), (53, -7), (63, -4), (65, 2)),
-    ((33, 6), (47, 5), (54, 11), (51, 17)),
-    ((28, 15), (41, 15), (45, 21), (41, 25)),
+    ((30, -15), (45, -18), (53, -13), (50, -4)),
+    ((32, -5), (48, -8), (57, -3), (55, 6)),
+    ((31, 5), (45, 5), (52, 9), (48, 17)),
+    ((27, 13), (39, 14), (44, 18), (39, 23)),
 )
 
 
@@ -534,14 +534,15 @@ def blend_fingers(man, pose):
         for d in range(4)
     ]
     if pose.scratch_curl:
-        # The middle finger leads the index; the curled ring and little
-        # fingers stay quiet, as does the heel of the palm.
+        # Rotate the distal joints without shrinking the fingertips.
         for index, amount in enumerate((pose.scratch_curl**1.55, pose.scratch_curl)):
             digit = fingers[index]
             x, y = digit[-2]
-            digit[-2] = x-2.7*amount, y+.65*amount
-            x, y = digit[-1]
-            digit[-1] = x-(7.+2.1*index)*amount, y+4.1*amount
+            u, v = digit[-1][0]-x, digit[-1][1]-y
+            angle = (.56+.16*index)*amount
+            digit[-2] = x-1.6*amount, y+.7*amount
+            bx, by = digit[-2]
+            digit[-1] = bx+u*cos(angle)-v*sin(angle), by+u*sin(angle)+v*cos(angle)
     return fingers
 
 
@@ -627,7 +628,7 @@ def hand(man, pose):
         for i in range(3, -1, -1):
             folded = max(grip if man else 0.35 * grip, pose.two if i > 1 else 0,
                          pose.point if i > 0 else 0,
-                         pose.scratch*(.91 if i > 1 else .31+.22*pose.scratch_curl))
+                         pose.scratch*(.82+.12*pose.scratch_curl))
             digit(fingers[i], i, folded, fill, shade)
         p(fill, *palm)
         l(INK, 2, *palm[:2])
