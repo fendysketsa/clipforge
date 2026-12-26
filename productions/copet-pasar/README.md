@@ -15,6 +15,7 @@ layanan online** (TTS, musik, dan render semuanya berjalan di mesin sendiri).
 | `audio/` | Hasil TTS lokal per baris (`lines/*.espeak.wav`), envelope RMS + viseme (`envelopes.npz`, `visemes.npz`), `timeline.json`, `mix.wav` |
 | `tools/espeak-ng` | Biner espeak-ng lokal untuk mengambil fonem viseme |
 | `tools/tts_piper.py` | Pekerja TTS Piper lokal (model ONNX di `tools/voices/`, diabaikan dari git) |
+| `tools/asr_verify.py` | Verifikasi ASR lokal (faster-whisper) atas 129 baris audio final -> `audio/asr-report.json` |
 
 ## Gaya visual
 
@@ -82,7 +83,13 @@ cd productions/copet-pasar
 python3 audio_build.py        # TTS lokal Piper (cache audio/lines) + timeline + viseme + mix
 python3 film.py stills        # cuplikan di stills/
 python3 film.py render 16     # render penuh -> salah-langkah-di-pasar-2d.mp4
+python3 tools/asr_verify.py   # opsional: verifikasi ASR lokal -> audio/asr-report.json
 ```
+
+`tools/asr_verify.py` memakai `faster-whisper` dari `backend/data/long_qc_python`
+dan model `Systran/faster-whisper-small` di cache Hugging Face lokal (offline).
+Nilai `sim` = 1 - jarak edit karakter / panjang teks referensi; laporan diurutkan
+dari kemiripan terendah (rata-rata 0,823 pada audio final).
 
 Dependensi: Python 3.12, `pycairo`, `numpy`, `ffmpeg`/`ffprobe`, font Lato, biner
 lokal `tools/espeak-ng` (pustaka sistem `libespeak-ng` + data `espeak-ng-data`), serta
