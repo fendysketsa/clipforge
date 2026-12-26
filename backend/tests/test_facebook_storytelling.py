@@ -305,6 +305,47 @@ def test_editor_holds_a_repeated_reveal_and_payoff_even_when_model_marks_pass(di
     assert not result['checks']['novelty'] and 'Premis sebelumnya' in result['note']
 
 
+def test_local_editor_reasks_once_when_checks_fail_without_any_correction(dialogue_plan,monkeypatch):
+    editor=film.story_editor
+    script=dialogue_plan['production']
+    calls=[]
+    def model(system,data,schema):
+        calls.append(data)
+        checks={name:len(calls)>1 for name in editor.CHECKS}
+        return dict(checks=checks,note='Naskah sudah sesuai.',turns=[],states=[],beats={},shouts=[]),'local-digest'
+    monkeypatch.setattr(editor,'local_reply',model)
+    result,_=editor.review(script,dialogue_plan['editorial'],[],recheck=False)
+    assert len(calls)==2 and all(result['checks'].values())
+
+
+def test_local_editor_skips_invalid_proposal_and_keeps_valid_one(dialogue_plan):
+    editor=film.story_editor
+    script=dialogue_plan['production']
+    scene=script['scenes'][0]
+    index=next(i for i,turn in enumerate(scene['dialogue_turns'],1) if turn['speaker']!=screenplay.NARRATOR)
+    valid=dict(scene_id=scene['scene_id'],turn=index,text='Kalimat baru yang tetap singkat dan jelas.',delivery='firm')
+    invalid=dict(scene_id='SCENE_999',turn=1,text='Tidak valid.',delivery='neutral')
+    def validate(replacement):
+        for item in replacement['scenes']:
+            item['narration']=screenplay.spoken_text(item)
+        screenplay.validate_script(replacement)
+    out=editor.apply_valid_edits(script,dict(turns=[invalid,valid],states=[],beats={}),validate)
+    after=out['scenes'][0]['dialogue_turns'][index-1]
+    assert after['text']=='Kalimat baru yang tetap singkat dan jelas.' and after['delivery']=='firm'
+    assert script['scenes'][0]['dialogue_turns'][index-1] is not after
+
+
+def test_local_editor_state_edit_keeps_scene_continuity(dialogue_plan):
+    editor=film.story_editor
+    script=dialogue_plan['production']
+    first,second=script['scenes'][:2]
+    assert first['end_state']==second['initial_state']
+    revised=editor.apply_edits(script,dict(turns=[],states=[dict(scene_id=first['scene_id'],
+        initial_state=first['initial_state'],end_state='Keadaan baru yang menyambung ke babak berikutnya.')],beats={}))
+    assert revised['scenes'][1]['initial_state']=='Keadaan baru yang menyambung ke babak berikutnya.'
+    assert script['scenes'][0]['end_state']==first['end_state']
+
+
 def test_new_reel_runs_local_editor_before_authoring_its_six_shots(dialogue_plan,monkeypatch):
     import llm
 

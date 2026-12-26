@@ -33,8 +33,10 @@ SYSTEM = (
     'sebelum menilai nilai delivery yang sudah ada. Contoh: ia melihat meja meluncur ke arah temannya dan berteriak "Awas!" '
     'adalah shout, walau tercatat neutral. Ucapan gembira "Selamat!" saat duduk bersebelahan belum tentu teriakan. '
     'Koreksi delivery yang salah dan keluarkan arahan seperti "ujar keras" dari ucapan yang harus dibacakan. '
-    'Setiap check adalah boolean. Isi note dengan satu rincian peristiwa konkret dari naskah, atau cacat yang perlu dikoreksi. '
-    'Jika semua benar, kosongkan turns, states dan beats. '
+    'Setiap check adalah boolean LULUS/GAGAL: true berarti aspek itu lulus, false berarti aspek itu gagal. '
+    'Isi note dengan satu rincian peristiwa konkret dari naskah, atau cacat yang perlu dikoreksi. '
+    'Jika naskah sudah memenuhi semua kriteria, semua checks WAJIB true dan turns, states dan beats kosong. '
+    'Jika ada checks false, WAJIB isi koreksi terkecil yang membuatnya lulus. '
     'Jika perlu koreksi, isi hanya perubahan terkecil. turns merujuk scene_id dan turn mulai dari 1, '
     'berisi teks Indonesia dan delivery yang dipilih dari daftar. states hanya mengubah initial_state dan end_state. '
     'Untuk beats, pakai key yang tersedia. Pertahankan jumlah giliran, durasi, premis inti, penutur, lawan bicara, '
@@ -80,36 +82,45 @@ def review(contract, editorial, history, *, recheck):
                 explicit_shouts=[dict(scene_id=scene,turn=turn) for scene,turn in sorted(explicit)],
                 repeated_reveal_and_payoff=repeat,
                 deliveries=list(EMOTIONS), narrative_keys=list(NARRATIVE))
+    clarification = ''
     try:
-        result, model_digest = local_reply(SYSTEM, data, FORMAT)
-        checks = result['checks']
-        if set(checks) != set(CHECKS) or any(type(value) is not bool for value in checks.values()):
-            raise ValueError('Checklist editor tidak lengkap.')
-        note=result['note']
-        if not isinstance(note,str):
-            raise ValueError('Observasi editor tidak valid.')
-        result['note']=' '.join(note.split())[:500]
-        if not isinstance(result['turns'], list) or not isinstance(result['states'], list) or not isinstance(result['beats'], dict):
-            raise ValueError('Daftar revisi editor tidak lengkap.')
-        if not isinstance(result['shouts'],list):
-            raise ValueError('Daftar teriakan editor tidak lengkap.')
-        marked={(item['scene_id'],item['turn']) for item in result['shouts']}
-        for key in sorted(marked|explicit):
-            turn=turns[key]
-            if turn.get('delivery')=='shout':
+        for attempt in range(2):
+            result, model_digest = local_reply(SYSTEM + clarification, data, FORMAT)
+            checks = result['checks']
+            if set(checks) != set(CHECKS) or any(type(value) is not bool for value in checks.values()):
+                raise ValueError('Checklist editor tidak lengkap.')
+            note=result['note']
+            if not isinstance(note,str):
+                raise ValueError('Observasi editor tidak valid.')
+            result['note']=' '.join(note.split())[:500]
+            if not isinstance(result['turns'], list) or not isinstance(result['states'], list) or not isinstance(result['beats'], dict):
+                raise ValueError('Daftar revisi editor tidak lengkap.')
+            if not isinstance(result['shouts'],list):
+                raise ValueError('Daftar teriakan editor tidak lengkap.')
+            if (attempt == 0 and not all(checks.values())
+                    and not (result['turns'] or result['states'] or result['beats'])):
+                # A weak local model can report failing checks while proposing
+                # no correction. Ask once more for a consistent verdict.
+                clarification = (' Jawaban sebelumnya tidak konsisten: checks false tetapi tidak ada koreksi. '
+                    'Jika naskah sudah sesuai, isi semua checks true. Jika ada cacat, isi koreksi terkecil.')
                 continue
-            checks['delivery']=False
-            edit=next((edit for edit in result['turns'] if (edit['scene_id'],edit['turn'])==key),None)
-            if edit is None:
-                result['turns'].append(dict(scene_id=key[0],turn=key[1],text=turn['text'],delivery='shout'))
-            else:
-                edit['delivery']='shout'
-        if any(turns[key].get('delivery')!='shout' for key in explicit):
-            result['note']='Arahan adegan menandai teriakan, tetapi delivery penutur belum sesuai.'
-        if repeat:
-            checks['novelty']=False
-            result['note']=f'Pengungkapan dan akibat terlalu mirip dengan cerita terdahulu. Premis terdahulu: {repeat}'
-        return result, model_digest
+            marked={(item['scene_id'],item['turn']) for item in result['shouts']}
+            for key in sorted(marked|explicit):
+                turn=turns[key]
+                if turn.get('delivery')=='shout':
+                    continue
+                checks['delivery']=False
+                edit=next((edit for edit in result['turns'] if (edit['scene_id'],edit['turn'])==key),None)
+                if edit is None:
+                    result['turns'].append(dict(scene_id=key[0],turn=key[1],text=turn['text'],delivery='shout'))
+                else:
+                    edit['delivery']='shout'
+            if any(turns[key].get('delivery')!='shout' for key in explicit):
+                result['note']='Arahan adegan menandai teriakan, tetapi delivery penutur belum sesuai.'
+            if repeat:
+                checks['novelty']=False
+                result['note']=f'Pengungkapan dan akibat terlalu mirip dengan cerita terdahulu. Premis terdahulu: {repeat}'
+            return result, model_digest
     except (OSError, AttributeError, KeyError, TypeError, ValueError) as error:
         raise visual.VisualInspectionUnavailable('Editor naskah Ollama lokal belum mengembalikan pemeriksaan lengkap.') from error
 
@@ -198,6 +209,8 @@ def apply_edits(contract, result):
     seen = set()
     for edit in turns:
         scene_id, number = edit['scene_id'], edit['turn']
+        if scene_id not in scenes:
+            raise ValueError('Koreksi mengacu ke babak yang tidak ada.')
         dialogue = scenes[scene_id]['dialogue_turns']
         if type(number) is not int or not 1 <= number <= len(dialogue) or (scene_id, number) in seen:
             raise ValueError('Koreksi mengacu ke giliran dialog yang tidak valid.')
@@ -205,17 +218,75 @@ def apply_edits(contract, result):
         turn = dialogue[number-1]
         turn['text'] = screenplay.text(edit['text'], 2, 240)
         if turn['speaker'] != screenplay.NARRATOR:
+            if edit['delivery'] not in EMOTIONS:
+                raise ValueError('Mimik koreksi editor tidak dikenal.')
             turn['delivery'] = edit['delivery']
     seen.clear()
+    changed = {}
     for edit in states:
         scene_id = edit['scene_id']
+        if scene_id not in scenes:
+            raise ValueError('Keadaan babak yang dikoreksi tidak ada.')
         if scene_id in seen:
             raise ValueError('Keadaan babak dikoreksi dua kali.')
         seen.add(scene_id)
         scenes[scene_id].update(initial_state=screenplay.text(edit['initial_state'], 3, 800),
                                 end_state=screenplay.text(edit['end_state'], 3, 800))
+        changed[scene_id] = {'initial_state', 'end_state'}
+    # The contract requires each scene to start exactly where the previous one
+    # ended. When the local editor rewrites one side of that boundary, carry the
+    # matching change to the adjacent scene instead of breaking the chain.
+    ids = [scene['scene_id'] for scene in revised['scenes']]
+    for previous_id, scene_id in zip(ids, ids[1:]):
+        previous, current = scenes[previous_id], scenes[scene_id]
+        if current['initial_state'] == previous['end_state']:
+            continue
+        previous_edited = 'end_state' in changed.get(previous_id, ())
+        current_edited = 'initial_state' in changed.get(scene_id, ())
+        if current_edited and not previous_edited:
+            previous['end_state'] = current['initial_state']
+        else:
+            current['initial_state'] = previous['end_state']
     revised['narrative'].update({key: screenplay.text(value, 5, 500) for key, value in beats.items()})
     return revised
+
+
+def apply_valid_edits(contract, result, validate):
+    """Keep only editor proposals that leave the script contract valid."""
+    working = deepcopy(contract)
+    applied = 0
+    seen = set()
+    for kind, items in (('turns', result.get('turns') or []), ('states', result.get('states') or [])):
+        for item in items:
+            if not isinstance(item, dict) or 'scene_id' not in item:
+                continue
+            key = (kind, item['scene_id'], item.get('turn') if kind == 'turns' else None)
+            if key in seen:
+                continue
+            seen.add(key)
+            piece = dict(turns=[], states=[], beats={}, shouts=[])
+            piece[kind] = [item]
+            try:
+                candidate = apply_edits(working, piece)
+                if candidate == working:
+                    continue
+                validate(candidate)
+            except (ValueError, TypeError, KeyError, AttributeError):
+                continue
+            working, applied = candidate, applied + 1
+    for key, value in (result.get('beats') or {}).items():
+        if (key in seen) or key not in NARRATIVE:
+            continue
+        seen.add(key)
+        try:
+            candidate = apply_edits(working, dict(turns=[], states=[], beats={key: value}, shouts=[]))
+            if candidate == working:
+                continue
+            validate(candidate)
+        except (ValueError, TypeError, KeyError, AttributeError):
+            continue
+        working, applied = candidate, applied + 1
+    return working if applied else None
 
 
 def polish(contract, editorial, history, validate, progress):
@@ -228,7 +299,11 @@ def polish(contract, editorial, history, validate, progress):
             candidate = apply_edits(contract, result)
             validate(candidate)
         except (ValueError, TypeError, KeyError, AttributeError) as error:
-            raise ValueError('Koreksi editor lokal melanggar kontrak naskah. Produksi ditahan.') from error
+            # A weak local editor may return a few proposals outside the script
+            # contract. Keep the valid ones; hold only when none can be applied.
+            candidate = apply_valid_edits(contract, result, validate)
+            if candidate is None:
+                raise ValueError('Koreksi editor lokal melanggar kontrak naskah. Produksi ditahan.') from error
         result, checked_digest = review(candidate, editorial, history, recheck=True)
         if checked_digest != digest or not all(result['checks'].values()):
             raise ValueError('Naskah masih belum lolos setelah satu koreksi editor lokal.')

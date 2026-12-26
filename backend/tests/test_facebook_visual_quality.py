@@ -213,6 +213,12 @@ def test_visual_receipt_is_bound_to_pixels_context_reference_and_policy(tmp_path
     with pytest.raises(ValueError,match='Close-up'):quality.verify(path,report,'animal',reference=reference)
 
 
+def test_still_temporal_check_is_not_applicable_but_video_requires_it():
+    still=verdict();still['checks']['temporal_coherence']=False
+    assert quality.validate_result(still,moving=False)['accepted'] is True
+    assert quality.validate_result(still,moving=True)['accepted'] is False
+
+
 def test_literal_no_defects_is_normalized_but_positive_prose_is_not():
     result=verdict();result['defects']=['none']
     assert quality.validate_result(result,moving=False)['accepted'] is True

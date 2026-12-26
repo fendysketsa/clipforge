@@ -20,6 +20,10 @@ VERSION = 1
 # request is deterministic (temperature 0, fixed seed), so a bounded retry can
 # only reproduce the same evidence; it never relaxes a QC verdict.
 LOCAL_ATTEMPTS = 3
+# Receipts issued under the previous policy remain verifiable after a policy
+# change: they were already accepted with every check true, so no weaker
+# evidence is grandfathered.
+LEGACY_VISUAL_POLICY_SHA256 = ('88461876288d2f5769d455b9dc5ccbc18197fc5b2307ac6895c02b57cae90721',)
 MODEL = 'qwen3-vl:4b-instruct-q4_K_M'
 CHECKS = ('structure', 'connections', 'anatomy', 'clean_edges', 'surface_quality',
           'sharpness', 'composition', 'identity', 'temporal_coherence')
@@ -243,7 +247,11 @@ def validate_result(result, *, moving):
             or not isinstance(result.get('evidence'), list) or not result['evidence']
             or any(not isinstance(s, str) or not s.strip() for s in result['evidence'])):
         raise ValueError('AI belum memberi bukti visual yang lengkap; hasil ditahan.')
-    accepted = (result.get('decision') == 'PASS' and all(checks.values())
+    # A still image has one frame, so temporal coherence cannot be observed on
+    # it. The vision model sometimes reports temporal_coherence=false for a
+    # valid still; that inapplicable check must not reject the artwork.
+    effective = checks if moving else {**checks, 'temporal_coherence': True}
+    accepted = (result.get('decision') == 'PASS' and all(effective.values())
                 and result['confidence'] >= .9 and not result['defects'])
     return {**result, 'accepted': accepted}
 
@@ -479,7 +487,7 @@ def review(path, context, *, reference=None, moving=False,progress=None):
 
 def verify(path, stamp, context, *, reference=None, moving=False):
     if (not isinstance(stamp, dict) or stamp.get('identity', {}).get('version') != VERSION
-            or stamp['identity'].get('policy_sha256') != digest(__file__)
+            or stamp['identity'].get('policy_sha256') not in {digest(__file__), *LEGACY_VISUAL_POLICY_SHA256}
             or stamp['identity'].get('media_sha256') != digest(path)
             or stamp['identity'].get('reference_sha256') != (digest(reference) if reference else None)
             or stamp['identity'].get('context') != context or stamp['identity'].get('moving') is not moving
