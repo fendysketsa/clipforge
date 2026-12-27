@@ -6,7 +6,7 @@ import fcntl
 from functools import partial
 from hashlib import sha256
 import json
-from math import acos, ceil, cos, dist, sin
+from math import atan2, ceil, cos, dist, remainder, sin, tau
 import os
 from pathlib import Path
 import shutil
@@ -14,10 +14,11 @@ import subprocess
 from tempfile import TemporaryDirectory
 from time import monotonic
 
+import cairo
 import cv2
 
 from film import actor, score, shot_plan
-from actors import blend_fingers
+from actors import HAIR, blend_fingers, jaw_profile
 import natural
 import render
 from story import DURATION, FPS, H, HERE, N, OUT
@@ -107,8 +108,10 @@ def scene_data(plan):
         data[body] = [values(*item['head'], *item['shoulder'], *item['elbow'], *item['pose'].wrist,
                              item['pose'].angle, item['pose'].grip, item['pose'].opening,
                              item['pose'].point, item['pose'].two, item['pose'].scratch,
-                             item['pose'].scratch_curl) for item in series]
-        data[face] = [values(item['blink'], item['acting'].brow, item['acting'].smile,
+                             item['pose'].scratch_curl, item['chain'].elbow_z, item['chain'].wrist_z,
+                             item['pose'].index_curl)
+                      for item in series]
+        data[face] = [values(item['blink'], item['brow'], item['smile'],
                              item['acting'].reaction) for item in series]
         data[gaze] = [values(item['gaze'], item['acting'].focus) for item in series]
         data[mouth] = [values(item['jaw'], item['round'], item['spread']) for item in series]
@@ -146,11 +149,60 @@ def scene_data(plan):
     return dict(timeline=tracks.manifest(timeline), samples=data,
                 columns={
                     'character': ['head_x','head_y','head_angle','shoulder_x','shoulder_y','elbow_x','elbow_y',
-                                  'wrist_x','wrist_y','wrist_angle','grip','open','point','two','scratch','scratch_curl'],
+                                  'wrist_x','wrist_y','wrist_angle','grip','open','point','two','scratch','scratch_curl',
+                                  'elbow_z','wrist_z','index_curl'],
                     'face': ['blink','brow','smile','reaction'], 'gaze': ['eye','target_weight'],
                     'mouth': ['jaw','round','spread'], 'cup': ['x','y','tilt'],
                     'phone': ['x','y','roll','depth','grip','tap'],
                 }, scenes=plan, seed=natural.SEED), samples
+
+
+def silhouette(outline):
+    """Use the actual drawing paths without touching the renderer's context."""
+    path = cairo.Context(cairo.RecordingSurface(cairo.CONTENT_ALPHA, None))
+    path.move_to(*outline[0])
+    for segment in outline[1:]:
+        if len(segment) == 2:
+            path.line_to(*segment)
+        else:
+            path.curve_to(*segment)
+    path.close_path()
+    return path
+
+
+def anatomy_issues(take):
+    shoulder, joint, pose = take['shoulder'], take['elbow'], take['pose']
+    wrist, chain = pose.wrist, take['chain']
+    model = natural.ARM
+    upper = dist((*shoulder, 0.), (*joint, chain.elbow_z))
+    lower = dist((*joint, chain.elbow_z), (*wrist, chain.wrist_z))
+    if abs(upper-model.upper) > .01 or abs(lower-model.lower) > .01:
+        yield 'bone_length'
+    # Enough projected space for the cuff, elbow and palm silhouettes.
+    if dist(shoulder, joint) < .55*model.upper or dist(joint, wrist) < .50*model.lower:
+        yield 'collapsed_arm'
+    angle = atan2(wrist[1]-joint[1], wrist[0]-joint[0])
+    if abs(remainder(pose.angle-angle, tau)) > .62:
+        yield 'wrist_bend'
+    if take['actor'] != H:
+        return
+    head = natural.Transform2D(*take['head'])
+    face = head.compose(natural.Transform2D(take['turn']*7, take['down']*5))
+    profile = silhouette(jaw_profile(take['jaw']))
+    if not take['neck'] or not all(profile.in_fill(*face.inverse_point(take['body'].point(pt)))
+                                   for pt in take['neck']):
+        yield 'exposed_neck_seam'
+    if pose.scratch:
+        hand = natural.Transform2D(*wrist, pose.angle)
+        tips = [hand.point(finger[-1]) for finger in blend_fingers(True, pose)]
+        if any(abs(y) < 20 and -33 < x < 84 for x, y in map(face.inverse_point, tips)):
+            yield 'fingers_over_eyes'
+        if take['scratch_target'] is not None:
+            hair = silhouette(HAIR)
+            if not all(hair.in_fill(*head.inverse_point(pt)) for pt in tips[:2]):
+                yield 'missed_hair'
+            if joint[0] >= shoulder[0] or dist(tips[1], take['scratch_target']) > 1.:
+                yield 'scratch_alignment'
 
 
 def inspect_poses(plan, samples):
@@ -162,6 +214,7 @@ def inspect_poses(plan, samples):
 
     phone_rest = (146., 562.)
     sip = natural.sip_cue(a)
+    scratch = natural.scratch_cue(a[11])
     for shot in plan:
         contact = {'held_phone': 0, 'held_cup': 0, 'rim_at_lips': 0, 'scratch_at_temple': 0}
         movement = {H: [], N: []}
@@ -183,16 +236,9 @@ def inspect_poses(plan, samples):
                 contact['rim_at_lips'] += 1
                 if dist(cup.point(natural.MUG_LIP), h['lips']) > .1:
                     checks.append((f, 'sip_rim'))
-            if h['scratch_target'] is not None:
+            if scratch.contact <= time <= scratch.execution:
                 contact['scratch_at_temple'] += 1
-                hand = h['pose']
-                x, y = blend_fingers(True, hand)[1][-1]
-                x += 2.5  # Rounded pad extends past the last bone point.
-                c, s = cos(hand.angle), sin(hand.angle)
-                pad = (hand.wrist[0]+x*c-y*s, hand.wrist[1]+x*s+y*c)
-                # Fingertips travel along the hair; the whole wrist is not
-                # locked to one point while the finger joints flex.
-                if dist(pad, h['scratch_target']) > 12 or hand.grip > .01 or cup.y != 579:
+                if h['scratch_target'] is None or h['pose'].scratch < .999 or h['pose'].grip > .01 or cup.y != 579:
                     checks.append((f, 'scratch_contact'))
             if phone.grip >= .99999:
                 contact['held_phone'] += 1
@@ -209,9 +255,11 @@ def inspect_poses(plan, samples):
             if cup.y > 579 + .01 or abs((962-phone.device[0])-(313+cup.x)) < 113:
                 checks.append((f, 'prop_collision_or_support'))
             for take in seq:
-                who, root, elbow, wrist = take['actor'], take['shoulder'], take['elbow'], take['pose'].wrist
-                upper, lower, span = dist(root, elbow), dist(elbow, wrist), dist(root, wrist)
-                bend = acos(max(-1., min(1., (span**2-upper**2-lower**2)/(2*upper*lower))))
+                who, elbow, wrist = take['actor'], take['elbow'], take['pose'].wrist
+                checks.extend((f, issue) for issue in anatomy_issues(take))
+                # A near arm can cross its own projection. Measure the hinge
+                # in three dimensions before projecting it onto the drawing.
+                bend = take['chain'].flexion
                 peak_hinge = max(peak_hinge, bend)
                 movement[who].append(tuple(round(v, 1) for v in (*take['head'], take['blink'], take['gaze'])))
                 if not .535 <= bend <= 2.445 or not -.55 <= take['gaze'] <= 1.05:
@@ -264,7 +312,7 @@ def revision():
     assets = [
         *(HERE/name for name in ('actors.py', 'film.py', 'insert.py', 'natural.py', 'performance.py',
                                  'render.py', 'story.py', 'village.py')),
-        HERE.parent / 'copet-pasar/art.py',
+        HERE.parent / 'copet-pasar/art.py', HERE.parent / 'figure_rig.py',
         HERE.parents[1] / 'backend/animation_rig.py',
         Path(natural.viseme_track.__code__.co_filename),
         HERE.parents[1] / 'backend/local_character_motion.py',
@@ -359,7 +407,7 @@ def assemble(folder, plan, paths):
 
 def comparison(before, after, path):
     # Five excerpts, kept on the dialogue clock. Only V5 audio is played.
-    ranges = ((0., 3.5), (17.5, 19.9), (21.82, 23.9), (33.72, 35.3), (55.0, 60.))
+    ranges = ((0., 3.5), (17.5, 19.9), (21.82, 25.4), (33.72, 35.3), (55.0, 60.))
     filters = (
         '[0:v]scale=960:540[old];[1:v]scale=960:540[new];[old][new]hstack,'
         "drawtext=font=DejaVu Sans:text='V4  Baseline':x=26:y=24:fontsize=25:fontcolor=white:box=1:boxcolor=black@0.64,"

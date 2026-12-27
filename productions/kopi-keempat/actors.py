@@ -42,6 +42,7 @@ def eye(x, y, scale, blink, look, down, raise_brow, smile, man):
                 o(ix, iy - 1, 5.9, 8.2, "#231e23")
                 o(ix - 3, iy - 4, 2.45, 2.45, "#fffce7")
                 o(ix + 3, iy + 5, 1.1, 1.1, "#ffe9c4")
+                l("#44182740", 6, *path[:2])
         l(INK, 3 if man else 4, *path[:2])
         if man:
             l("#944c38", 1.5, (-18, 9), (-9, 16, 5, 15, 10, 12))
@@ -61,36 +62,40 @@ def eye(x, y, scale, blink, look, down, raise_brow, smile, man):
                 l("#a59282", 1.7, (-19, -2), (-9, -8, 0, -6, 9, -5))
 
 
-def hair():
-    # Temple, sideburn and swept locks.
-    p(
-        grad(-64, -130, 0, 22, "#a69d92", "#52515b", "#383442"),
-        (-85, 19),
-        (-90, 29, -115, -15, -95, -64),
-        (-105, -71),
-        (-92, -70),
-        (-94, -94, -71, -120, -42, -116),
-        (-33, -144, 14, -149, 42, -122),
-        (61, -131, 94, -113, 95, -89),
-        (102, -92),
-        (98, -74, 89, -66, 78, -61),
-        (68, -82, 45, -84, 31, -83),
-        (-12, -78, -36, -67, -52, -38),
-        (-48, -6),
-        (-57, 14),
-        (-65, 4),
-        (-78, -3),
-        (-87, 3),
-        edge=INK,
-        w=3.3,
-    )
+HAIR = (
+    (-85, 19),
+    (-90, 29, -115, -15, -95, -64),
+    (-105, -71),
+    (-92, -70),
+    (-94, -94, -71, -120, -42, -116),
+    (-33, -144, 14, -149, 42, -122),
+    (61, -131, 94, -113, 95, -89),
+    (102, -92),
+    (98, -74, 89, -66, 78, -61),
+    (68, -82, 45, -84, 31, -83),
+    (-12, -78, -36, -67, -52, -38),
+    (-48, -6),
+    (-57, 14),
+    (-65, 4),
+    (-78, -3),
+    (-87, 3),
+)
+
+
+def hair(pressure):
+    p(grad(-64, -130, 0, 22, "#a69d92", "#52515b", "#383442"), *HAIR, edge=INK, w=3.3)
     for j in range(6):
         x = -50 + j * 7
         l("#3e3841", 1.65, (x, -56 - j * 3), (x + 10, -90 - j * 7, 55, -119 - j * 6, 78 + j * 3, -66 - j * 4))
         l("#eae1c78c", 2.6, (x + 6, -70 - j * 6), (x + 21, -94 - j * 6, 20, -101 - j * 6, 43, -98 - j * 6))
+    # Only the temple locks yield under the fingertips. Keep the roots
+    # and the outer silhouette fixed so the head does not change volume.
     for j in range(6):
-        l("#36303a", 1.5, (-49 - j * 5, -65), (-70 - j * 6, -58, -56 - j * 6, -23, -58 - j * 5, -6))
-        l("#d1c3ab9a", 2, (-47 - j * 6, -81), (-72 - j * 5, -77, -67 - j * 5, -47, -65 - j * 5, -40))
+        shift = pressure * (1 - abs(j-3)/4)
+        l("#36303a", 1.5, (-49 - j*5, -65),
+          (-70 - j*6 + 6*shift, -58 + 6*shift, -56 - j*6, -23, -58 - j*5, -6))
+        l("#d1c3ab9a", 2, (-47 - j*6, -81),
+          (-72 - j*5, -77, -67 - j*5 + 5*shift, -47 + 4*shift, -65 - j*5 + 3*shift, -40 + 6*shift))
     l("#fff4cb", 3, (-91, -74), (-89, -103, -66, -109, -42, -111), (-32, -126, -13, -136, 4, -135))
 
 
@@ -111,22 +116,26 @@ def scarf():
     p("#14383d", (-61, -63), (29, -120, 87, -38, 87, -5), (84, 73, 64, 130, 12, 145), (-89, 33))
 
 
-def face(man, jaw, vowel, blink, look, down, brow, smile, turn, *, spread=0, scarf_mesh=None, blush=0):
+def jaw_profile(jaw):
+    chin = 105 + jaw * 6
+    return [
+        (-79, 6),
+        (-93, -72, -44, -106, 24, -96),
+        (76, -93, 91, -52, 81, -6),
+        (92, 32, 77, 55, 75, 69),
+        (67, 85, 63, chin, 44, chin),
+        (19, chin + 1, -23, 91, -47, 67),
+        (-68, 48, -75, 33, -79, 6),
+    ]
+
+
+def face(man, jaw, vowel, blink, look, down, brow, smile, turn, *, spread=0, scarf_mesh=None, blush=0, pressure=0):
     skin = "#d98a58" if man else "#f1ad78"
     shade = "#ae5940" if man else "#cf7250"
     if not man:
         scarf()
     with at(turn * 7, down * 5):
-        chin = 105 + jaw * 6
-        profile = [
-            (-79, 6),
-            (-93, -72, -44, -106, 24, -96),
-            (76, -93, 91, -52, 81, -6),
-            (92, 32, 77, 55, 75, 69),
-            (67, 85, 63, chin, 44, chin),
-            (19, chin + 1, -23, 91, -47, 67),
-            (-68, 48, -75, 33, -79, 6),
-        ]
+        profile = jaw_profile(jaw)
         p(grad(-57, 47, 73, -29, shade, skin, "#ffcca0" if not man else "#efad78"), *profile, edge=INK, w=3)
         p(
             "#90392743",
@@ -139,8 +148,8 @@ def face(man, jaw, vowel, blink, look, down, brow, smile, turn, *, spread=0, sca
         p("#fff5c828", (-30, 20), (-6, 11, 13, 22, 10, 26), (-17, 31))
         if man:
             if blush > 0:
-                o(-19, 31, 21, 8, "#bd5d48" + f"{round(64*blush):02x}")
-                o(67, 30, 9, 6, "#bd5d48" + f"{round(50*blush):02x}")
+                o(-19, 31, 23, 11, art.glow(-19, 31, 22, "#b24135"+f"{round(97*blush):02x}", "#b2413500"))
+                o(67, 30, 12, 8, art.glow(67, 30, 12, "#b24135"+f"{round(82*blush):02x}", "#b2413500"))
             p(skin, (-61, 4), (-90, -21, -98, 12, -82, 30), (-76, 52, -61, 43, -56, 35), edge=INK, w=2.5)
             l("#74382e", 2, (-82, 15), (-85, -1, -68, 4, -68, 16), (-75, 23, -67, 26, -67, 29))
             for j in (0, 1):
@@ -155,7 +164,7 @@ def face(man, jaw, vowel, blink, look, down, brow, smile, turn, *, spread=0, sca
             o(-10, 29, 22, 7, "#e4645236")
             o(72, 27, 9, 6, "#e4645233")
             o(-17, 39, 1.55, 1.55, "#763b36")
-        eye(-2, 0, 1.07, blink, look, down, brow, smile, man)
+        eye(-2, 0, 1.07, blink, look, down, brow + .28*blush, smile, man)
         eye(61, 0, 0.81, blink, look, down, brow * 0.7, smile, man)
         p("#ad523439", (34, -4), (41, 22), (53, 29), (38, 37), (21, 30), (32, 27))
         l("#68332a", 1.95, (36, -5), (37, 13, 42, 18, 51, 25), (53, 30, 45, 31, 42, 34))
@@ -203,31 +212,35 @@ def face(man, jaw, vowel, blink, look, down, brow, smile, turn, *, spread=0, sca
             for x in (13, 20, 27, 51, 58):
                 l("#cabba392", 1.3, (x, 43), (x + (-6 if x < 34 else 5), 49))
     if man:
-        hair()
+        hair(pressure)
     else:
-        scarf_outline = [
-            (-125, 119),
-            (-100, 26, -134, -103, -28, -124),
-            (8, -135, 84, -114, 94, -55),
-            (79, -78, 43, -81, 29, -76),
-            (-33, -60, -57, -18, -36, 40),
-            (-12, 89, 44, 110, 81, 118),
-            (100, 121, 115, 154, 120, 181),
-            (70, 233, -59, 205, -125, 119),
-        ]
-        p(
-            grad(-90, -63, 15, 147, "#3a958a", "#236860", "#163e46"),
-            *(scarf_outline if scarf_mesh is None else scarf_mesh(scarf_outline)),
-            edge=INK,
-            w=2.6,
-        )
-        l("#98c7ac", 3, (-103, 21), (-122, -91, -30, -154, 56, -103))
-        l("#94c7b0", 2, (-30, 55), (-72, -14, -26, -65, 28, -79))
-        l("#123c43", 2.3, (-81, -20), (-83, 70, 8, 130, 86, 133))
-        p("#183f468a", (-84, 29), (-43, 118, 6, 131, 95, 154), (35, 161, -54, 119, -84, 29))
-        l("#529d91", 3, (-100, 53), (-75, 128, -10, 156, 68, 170))
-        o(-37, 109, 9, 9, GOLD, INK, 1.6)
-        o(-37, 109, 4, 4, "#e6744a")
+        scarf_front(scarf_mesh)
+
+
+def scarf_front(scarf_mesh):
+    scarf_outline = [
+        (-133, 144),
+        (-100, 26, -134, -103, -28, -124),
+        (8, -135, 84, -114, 94, -55),
+        (79, -78, 43, -81, 29, -76),
+        (-33, -60, -57, -18, -36, 40),
+        (-12, 89, 44, 110, 81, 118),
+        (100, 121, 115, 154, 120, 181),
+        (70, 233, -73, 211, -133, 144),
+    ]
+    p(
+        grad(-90, -63, 15, 147, "#3a958a", "#236860", "#163e46"),
+        *(scarf_outline if scarf_mesh is None else scarf_mesh(scarf_outline)),
+        edge=INK,
+        w=2.6,
+    )
+    l("#98c7ac", 3, (-103, 21), (-122, -91, -30, -154, 56, -103))
+    l("#94c7b0", 2, (-30, 55), (-72, -14, -26, -65, 28, -79))
+    l("#123c43", 2.3, (-81, -20), (-83, 70, 8, 130, 86, 133))
+    p("#183f468a", (-84, 29), (-43, 118, 6, 131, 95, 154), (35, 161, -54, 119, -84, 29))
+    l("#529d91", 3, (-100, 53), (-75, 128, -10, 156, 68, 170))
+    o(-37, 109, 9, 9, GOLD, INK, 1.6)
+    o(-37, 109, 4, 4, "#e6744a")
 
 
 def torso(man, neck_anchors=None):
@@ -259,15 +272,15 @@ def torso(man, neck_anchors=None):
             collar_tip, collar_fold = (48, 101), (66, 126)
         else:
             (bx, by), (fx, fy) = neck_anchors
-            collar_tip, collar_fold = (46, 113 + 11 * art.ease(fy, 86, 112)), (65, 131)
+            collar_tip, collar_fold = (43, 107), (65, 129)
             neck = [
                 (bx, by), (fx, fy),
-                (fx - 2, fy + 18, 41, 120, 45, 137),
-                (35, 177), (-47, 121),
-                (-40, 108, bx + 4, by + 27, bx, by),
+                (fx - 3, fy + 20, 38, 110, 45, 134),
+                (33, 166), (-51, 117),
+                (-38, 103, bx + 3, by + 20, bx, by),
             ]
             p(grad(-49, 115, 44, 130, "#a85b41", "#c98156", "#e1a271"), *neck, edge=INK, w=2.4)
-            p(grad(fx, fy, fx - 19, fy + 53, "#583328a6", "#75412945", "#75412900"), *neck)
+            p(grad(fx, fy+28, fx - 15, fy + 81, "#583328a6", "#75412945", "#75412900"), *neck)
         p("#e89146", (-49, 96), (32, 166), (-14, 147), (-42, 169), (-67, 122), edge=INK)
         p("#e89146", collar_tip, collar_fold, (63, 164), (52, 151), (33, 173), edge=INK)
         l("#6d3726", 2, (33, 167), (36, 332))
@@ -291,13 +304,15 @@ def far_arm(man):
     with at(94, 175):
         cloth = "#bc6229" if man else "#a0402c"
         if man:
-            p("#c5784f", (14, 31), (56, 40), (63, 89, 73, 122, 61, 163), (4, 160), edge=INK, w=2.6)
+            p(grad(18, 65, 62, 115, "#854137", "#be6a46", "#d1885d"),
+              (14, 31), (56, 40), (59, 75, 68, 88, 64, 110),
+              (62, 126, 68, 142, 60, 163), (4, 160), edge=INK, w=2.6)
         end = 63 if man else 177
         p(
             grad(3, 0, 66, 3, cloth, "#e6904e" if man else "#ce6343"),
             (-15, -37),
             (31, -40, 52, -22, 60, 15),
-            (66, end - 9),
+            (62, 30, 66, 47, 66, end-9) if man else (63, 65, 73, 91, 60, end-9),
             (7, end),
             edge=INK,
             w=2.7,
@@ -321,7 +336,7 @@ def elbow(shoulder, wrist):
     return art.lerp(rest_x, ex, 0.70 * (1 - rest)), art.lerp(ey - 8, 541, rest)
 
 
-def arm(man, shoulder, pose, joint=None):
+def arm(man, shoulder, pose, joint=None, *, body=None):
     sx, sy = shoulder
     x, y = pose.wrist
     ex, ey = elbow(shoulder, pose.wrist) if joint is None else joint
@@ -331,11 +346,26 @@ def arm(man, shoulder, pose, joint=None):
     reach = hypot(x - ex, y - ey)
     hem = length * 0.53
     contact = art.ease(ey, 514, 541)
-    o(ex + 22, 567, 55, 4 + 2 * contact, "#401923" + f"{round(45 * contact):02x}")
+    if contact:
+        # Ground the elbow at the counter. Shadow shortens as the wrist rises.
+        width = 34 + .34*reach*art.ease(y, 420, 540)
+        with at(ex + .44*width, 565, width, sy=5+3*contact):
+            o(0, 0, 1, 1, art.glow(0, 0, 1, "#39171c"+f"{round(97*contact):02x}", "#411c2100"))
+    if man:
+        bend = upper - lower
+        side = 1 if sin(bend) >= 0 else -1
+        with at(ex, ey, 1, lower, sy=side):
+            finish = bare_arm(reach, pose.angle-lower, bend, length-hem+10, contact)
+        with at(sx, sy):
+            collar = body.point((-65, 118)) if body else (sx+33, sy-56)
+            sleeve_cap(hem, upper, (collar[0]-sx, collar[1]-sy), (ex-sx, ey-sy), (x-sx, y-sy))
+        with at(ex, ey, 1, lower, sy=side):
+            finish()
+        return
     with at(ex, ey, 1, lower):
         a = upper - lower
         c, s = cos(a), sin(a)
-        radius = 24 if man else 22
+        radius = 22
 
         def upper_edge(d, w):
             return -d * c - w * s, -d * s + w * c
@@ -350,86 +380,200 @@ def arm(man, shoulder, pose, joint=None):
         # corner separately so the fold doesn't pinch or cross itself.
         sweep = radius * 4 / 3 * tan(a / 4)
         bend = radius * tan(a / 2)
-        start = length - hem + 15 if man else length - 32
+        start = length - 32
         outer = [
-            upper_edge(start, 32 if man else 35),
-            (*upper_edge(start * 0.65, 31), *upper_edge(15, radius + 1), *upper_edge(0, radius)),
-            (*upper_edge(-sweep, radius), -sweep, radius, 0, radius),
-            (reach * 0.38, radius + 2, *wrist_edge(36, 16), *wrist_edge(5, 12)),
+            upper_edge(start, 35),
+            (*upper_edge(start*.65, 31), *upper_edge(25, radius), *upper_edge(9, radius+2)),
+            (*upper_edge(-sweep, radius+2), -sweep, radius+4, 5, radius+2-contact),
+            (reach*.34, radius+5, *wrist_edge(42, 15), *wrist_edge(5, 12)),
         ]
         inner = [
             wrist_edge(5, -12),
             (*wrist_edge(36, -13), reach * 0.63, -29, bend + 14, -radius),
             (bend + 4, -radius, *upper_edge(bend + 3, -radius), *upper_edge(bend + 15, -radius)),
-            (*upper_edge(start * 0.86, -radius - 3), *upper_edge(start, -28 if man else -30)),
+            (*upper_edge(start * 0.86, -radius - 3), *upper_edge(start, -30)),
         ]
-        if man:
-            p(grad(55, -30, 55, 27, "#ffc48a", "#e8a06b", "#c87751"), *outer, *inner)
-            l(INK, 2.45, *outer)
-            l(INK, 2.45, *inner)
-            l("#b46748", 1.15, (-4, 17), (4, 19, 13, 18, 18, 19))
-            l(
-                "#ffdc9f85", 1.5, (bend + 16, -19),
-                (reach * 0.59, -23, *wrist_edge(38, -11), *wrist_edge(19, -9)),
-            )
-        else:
-            shoulder_cap = [
-                (*upper_edge(length - 13, -36), *upper_edge(length + 14, -33), *upper_edge(length + 25, -20)),
-                (*upper_edge(length + 39, -4), *upper_edge(length + 30, 23), *upper_edge(length + 10, 35)),
-                (*upper_edge(length, 37), *upper_edge(length - 12, 36), *outer[0]),
-            ]
-            sleeve = [*outer, *inner, *shoulder_cap]
-            p(grad(-68, -48, 38, 38, "#f8986a", "#d97047", "#a44730"), *sleeve)
-            l(INK, 2.55, *outer)
-            l(INK, 2.55, *inner, *shoulder_cap)
-            l(
-                "#a74732", 1.5, upper_edge(length - 25, -22),
-                (*upper_edge(length - 42, -18), *upper_edge(length - 48, -8), *upper_edge(length - 61, -7)),
-            )
-            l(
-                "#f9a97780", 1.65, upper_edge(length - 6, 29),
-                (*upper_edge(length - 24, 34), *upper_edge(length - 41, 32), *upper_edge(length - 55, 30)),
-            )
-            l(
-                "#ffb17d62", 1.5, (reach * 0.39, -radius + 8),
-                (reach * 0.54, -radius + 7, *wrist_edge(48, -12), *wrist_edge(33, -10)),
-            )
-            l("#f79962a0", 1.5, (-2, 16), (12, 19, 23, 18, reach * 0.31, 16))
-        crease = "#a45940" if man else "#913e2b"
+        shoulder_cap = [
+            (*upper_edge(length - 13, -36), *upper_edge(length + 14, -33), *upper_edge(length + 25, -20)),
+            (*upper_edge(length + 39, -4), *upper_edge(length + 30, 23), *upper_edge(length + 10, 35)),
+            (*upper_edge(length, 37), *upper_edge(length - 12, 36), *outer[0]),
+        ]
+        sleeve = [*outer, *inner, *shoulder_cap]
+        p(grad(-68, -48, 38, 38, "#f8986a", "#d97047", "#a44730"), *sleeve)
+        l(INK, 2.55, *outer)
+        l(INK, 2.55, *inner, *shoulder_cap)
+        # Folds radiate from the crook of the elbow and soften into the sleeve.
+        p("#7d31223d", upper_edge(bend+6, -17),
+          (*upper_edge(bend+13, -6), *upper_edge(bend+20, -8), *upper_edge(bend+36, -1)),
+          (*upper_edge(bend+18, -5), *upper_edge(bend+14, -1), *upper_edge(bend+6, -17)))
+        l("#ffc58a7f", 1.5, upper_edge(bend+9, -18),
+          (*upper_edge(bend+18, -7), *upper_edge(bend+27, -12), *upper_edge(bend+32, -6)))
+        l(
+            "#a74732", 1.5, upper_edge(length - 25, -22),
+            (*upper_edge(length - 42, -18), *upper_edge(length - 48, -8), *upper_edge(length - 61, -7)),
+        )
+        l(
+            "#f9a97780", 1.65, upper_edge(length - 6, 29),
+            (*upper_edge(length - 24, 34), *upper_edge(length - 41, 32), *upper_edge(length - 55, 30)),
+        )
+        l(
+            "#ffb17d62", 1.5, (reach * 0.39, -radius + 8),
+            (reach * 0.54, -radius + 7, *wrist_edge(48, -12), *wrist_edge(33, -10)),
+        )
+        l("#f79962a0", 1.35, (6, 18), (21, 19, 32, 19, reach*.36, 16))
+        p("#8235225c", (bend+6, -18), (bend+21, -10, bend+30, -13, bend+39, -10),
+          (bend+21, -15, bend+21, -17, bend+6, -18))
+        crease = "#913e2b"
         l(crease, 1.55, (bend + 11, -radius + 3), (bend + 5, -radius + 6, bend - 2, -radius + 10, bend - 9, -radius + 9))
-        if not man:
-            l("#a34732", 1.5, (bend - 2, -radius + 12), (bend - 13, -radius + 18, bend - 16, 3, bend - 20, 6))
-            with at(*wrist_edge(13, 0), 1, angle):
-                p("#e8a572", (4, -12), (16, -11), (16, 12), (4, 12), edge=INK, w=1.8)
-                p(
-                    grad(0, -19, 0, 20, "#d9744d", "#ba5437", "#8f3c2d"),
-                    (-16, -19), (7, -17), (10, -9, 10, 10, 7, 17), (-16, 20),
-                    (-12, 6, -12, -7, -16, -19), edge=INK, w=2.15,
-                )
-                l("#f18a5a", 1.6, (1, -15), (4, -6, 4, 7, 1, 15))
-                o(-5, 8, 3.4, 3.4, "#edb268", "#803221", 1.2)
-    if not man:
-        return
-    with at(sx, sy, 1, upper):
-        sleeve = [
-            (-27, -25),
-            (-5, -41, 28, -40, hem, -34),
-            (hem + 5, -15, hem + 6, 16, hem - 1, 36),
-            (34, 41, -13, 50, -34, 23),
-            (-40, 12, -42, -7, -36, -17),
-            (-32, -22, -29, -24, -27, -25),
-        ]
-        p(grad(0, -31, 0, 43, "#f4a250", "#d98338", "#913e29"), *sleeve)
-        l(INK, 2.55, *sleeve)
-        l("#863822", 1.7, (hem - 8, -34), (hem - 4, -12, hem - 5, 12, hem - 10, 37))
-        p("#7e312438", (-4, -29), (15, -6, 38, -5, 54, 19), (29, -8, 4, -10, -4, -29))
-        l("#913a25", 1.55, (0, -25), (14, -8, 19, -11, 30, -4))
-        l("#fcd08d", 1.6, (-32, 17), (-18, 38, 8, 34, 26, 35))
-        for i in range(3):
-            with at(15 + i * 25, 18 - i % 2 * 31, 0.72, pi / 4):
+        l("#a34732", 1.5, (bend - 2, -radius + 12), (bend - 13, -radius + 18, bend - 16, 3, bend - 20, 6))
+        with at(*wrist_edge(13, 0), 1, angle):
+            p("#e8a572", (4, -12), (16, -11), (16, 12), (4, 12), edge=INK, w=1.8)
+            p(
+                grad(0, -19, 0, 20, "#d9744d", "#ba5437", "#8f3c2d"),
+                (-16, -19), (7, -17), (10, -9, 10, 10, 7, 17), (-16, 20),
+                (-12, 6, -12, -7, -16, -19), edge=INK, w=2.15,
+            )
+            l("#f18a5a", 1.6, (1, -15), (4, -6, 4, 7, 1, 15))
+            o(-5, 8, 3.4, 3.4, "#edb268", "#803221", 1.2)
+
+
+def bare_arm(reach, angle, bend, start, support):
+    """One asymmetric silhouette from the sleeve through the elbow to the wrist.
+
+    Work along the forearm with the outside of the bend at positive y. The
+    arm may fold past itself in projection. Keep the crook bounded by the
+    available upper arm and redraw only the wrist side over the fabric.
+    """
+    side = 1 if sin(bend) >= 0 else -1
+    c, s = cos(bend), abs(sin(bend))
+    angle *= side
+    cu, su = cos(angle), sin(angle)
+
+    def upper(d, w):
+        return -d*c - w*s, -d*s + w*c
+
+    def wrist(d, w):
+        return reach - d*cu - w*su, -d*su + w*cu
+
+    # Two shallow curves around the olecranon, with a flatter bearing
+    # surface on the counter. The forearm belly peaks beyond the joint.
+    half = atan2(s, c)*.5
+    dx, dy = cos(half), sin(half)
+    tip = (-27*dy, (27-2*support)*dx)
+    rounding = 12 + 6*art.ease(-c, .4, 1.)
+
+    def tangent(offset):
+        return tip[0]+dx*offset, tip[1]+dy*offset
+
+    outer = [
+        upper(start, 29),
+        (*upper(start*.7, 30), *upper(36, 24), *upper(18, 24)),
+        (*upper(4, 24), *tangent(-rounding), *tip),
+        (*tangent(rounding), 3, 23, 21, 23),
+        (reach*.44, 25, *wrist(49, 14), *wrist(5, 12)),
+    ]
+    # The crook reaches its limit as the bones overlap in projection.
+    # Using sin(bend) / (1 + cos(bend)) with a floored denominator
+    # pulls it back into the elbow just as the arm crosses edge-on.
+    crook = min(24*tan(half), start-22)
+    inner = [
+        wrist(5, -12),
+        (*wrist(43, -13), reach*.43, -30, crook+14, -24),
+        (crook+5, -23, *upper(crook+5, -23), *upper(crook+13, -24)),
+        (*upper(start-5, -26), *upper(start, -29)),
+    ]
+    skin = grad(0, -26*side, 0, 26*side, "#ffcd9b", "#e8a06b", "#e8a06b", "#b66742")
+    fold = art.ease(-c, .34, .66)
+    p(skin, *outer, *inner)
+    with at():
+        art.path(*outer, *inner)
+        art.C.clip()
+        # The cast shadow follows the cuff and dissipates above the bend.
+        with at(*upper(start, 0), start, atan2(s, c), sy=48):
+            art.C.set_source(art.glow(0, 0, 1, "#733222da", "#9d462b85", "#ac503300"))
+            art.C.paint()
+    l(INK, 2.6, *outer)
+    l(INK, 2.6, *inner)
+
+    def overlap():
+        # The bright side of a folded forearm reappears over the sleeve.
+        # A soft mask prevents a transverse seam where the two passes meet.
+        outside = [(21, 23), outer[-1]]
+        art.C.rectangle(9, -41, reach, 82)
+        art.C.clip()
+        art.C.push_group()
+        p(skin, *outside, *inner[:2], (crook+2, -22, 28, -23, 12, -21))
+        l(INK, 2.6, *outside)
+        l(INK, 2.6, *inner[:2], (crook+3, -22, 28, -23, 12, -21))
+        art.C.pop_group_to_source()
+        art.C.mask(grad(14, 0, 36, 0, "#00000000", "#000000"+f"{round(255*fold):02x}"))
+
+    def finish():
+        if fold:
+            with at():
+                overlap()
+        # Limit the crease to the inside fold and fade it when seen edge-on.
+        ink = 1 - art.ease(-c, .38, .72)
+        l("#994931"+f"{round(220*ink):02x}", 1.4, (crook+11, -23),
+          (crook+5, -21, crook-1, -14, crook-11, -15))
+        p("#9c4526"+f"{round(52*ink):02x}", (crook+10, -23),
+          (crook, -19, crook-5, -13, crook-18, -13), (crook-8, -11, crook+5, -18, crook+10, -23))
+        # Keep the key light on the same edge through a projected crossover.
+        if side > 0:
+            l("#ffe5af96", 1.55, (crook+17, -19),
+              (reach*.47, -23, *wrist(46, -10), *wrist(23, -10)))
+        else:
+            l("#ffe5af96", 1.55, (reach*.34, 18),
+              (reach*.50, 21, *wrist(46, 10), *wrist(23, 10)))
+
+    return finish
+
+
+def sleeve_cap(hem, angle, collar, joint, wrist):
+    """Anchor the shoulder to the shirt while the cuff turns with the humerus."""
+    c, s = cos(angle), sin(angle)
+
+    def along(x, y):
+        return c*x - s*y, s*x + c*y
+
+    raised = art.ease(-c, 0., 1.)
+    crown = (-11 - 5*raised, -41 + 2*raised)
+    # The outer silhouette runs uninterrupted from the collar to the cuff.
+    outline = [
+        collar,
+        (collar[0]-14, collar[1]+5, crown[0]+11, crown[1]-4*raised-2, *crown),
+        (crown[0]-22, crown[1]+8*(1-raised), *along(hem-29, 43), *along(hem, 38)),
+        (*along(hem+6, 16), *along(hem+5, -19), *along(hem-1, -35)),
+        (*along(hem-20, -37), *along(25, -34), *along(5, -31)),
+    ]
+    base = (*along(-11, -30), 31, -28, *collar)
+    # Light falls from above regardless of arm rotation.
+    p(grad(-24, -42, 12, 48, "#ef9d4c", "#d77c35", "#963e28"), *outline, base)
+    l(INK, 2.65, *outline)
+    l("#7f39255f", 1.2, outline[-1][-2:], base)
+    l(INK, 2, (collar[0]+2, collar[1]-3), (collar[0]-2, collar[1]+4))
+    with at():
+        art.path(*outline, base)
+        art.C.clip()
+        for i, (x, y) in enumerate(((-9, 6), (.34*hem, -15), (.42*hem, 19), (.81*hem, -2))):
+            with at(*along(x, y), .73, pi/4 + .15*i - raised*.34):
                 for k in range(4):
-                    with at(a=k * pi / 2):
-                        p("#7b362769", (0, 0), (-7, -7, -4, -12, 0, -15), (5, -9, 4, -6, 0, 0))
+                    with at(a=k*pi/2):
+                        p("#7b362775", (0, 0), (-7, -7, -4, -12, 0, -15), (5, -9, 4, -6, 0, 0))
+                o(0, 0, 2, 2, "#ffdf9499")
+        # Underarm folds gather when raised. The forearm casts onto the fabric.
+        with at(a=angle):
+            p("#79342057", (-9, -33), (4, -20, 16, -18, 29, -6),
+              (17, -20, 16, -25, 39, -31), (49, -40))
+            l("#773220b5", 1.6, (-12, -30), (0, -18, 14, -23, 30, -7))
+            l("#ffd99395", 1.3, (-9, -24), (5, -14, 9, -20, 19, -12))
+            l("#883925", 1.6, (hem-9, -35), (hem-4, -13, hem-5, 12, hem-9, 39))
+            l("#ffc277", 1.2, (hem-7, -35), (hem-2, -13, hem-3, 12, hem-7, 39))
+        l("#ffd497", 1.9, (crown[0]+10, crown[1]+2),
+          (crown[0]-20, crown[1]+5, *along(hem-39, 37), *along(hem-22, 35)))
+        with at(3, 7):
+            l("#58222731", 52, joint, wrist)
+            l("#58222736", 44, joint, wrist)
 
 
 def handset(x, y, roll, depth):
@@ -517,10 +661,10 @@ TWO = (
     ((28, 16), (41, 16), (46, 22), (42, 26)),
 )
 SCRATCH = (
-    ((30, -15), (45, -18), (53, -13), (50, -4)),
-    ((32, -5), (48, -8), (57, -3), (55, 6)),
-    ((31, 5), (45, 5), (52, 9), (48, 17)),
-    ((27, 13), (39, 14), (44, 18), (39, 23)),
+    ((37, -17), (56, -22), (69, -18), (72, -8)),
+    ((39, -5), (60, -9), (73, -4), (74, 7)),
+    ((37, 7), (53, 6), (62, 11), (60, 20)),
+    ((32, 17), (45, 17), (51, 22), (47, 28)),
 )
 
 
@@ -533,16 +677,15 @@ def blend_fingers(man, pose):
         [tuple(sum(shape[d][j][k] * weight for shape, weight in weights) for k in range(2)) for j in range(4)]
         for d in range(4)
     ]
-    if pose.scratch_curl:
-        # Rotate the distal joints without shrinking the fingertips.
-        for index, amount in enumerate((pose.scratch_curl**1.55, pose.scratch_curl)):
-            digit = fingers[index]
-            x, y = digit[-2]
-            u, v = digit[-1][0]-x, digit[-1][1]-y
-            angle = (.56+.16*index)*amount
-            digit[-2] = x-1.6*amount, y+.7*amount
-            bx, by = digit[-2]
-            digit[-1] = bx+u*cos(angle)-v*sin(angle), by+u*sin(angle)+v*cos(angle)
+    if pose.index_curl or pose.scratch_curl:
+        # Rotate the two hinges in sequence, preserving both phalanges.
+        for i, amount in enumerate((pose.index_curl, pose.scratch_curl)):
+            finger = fingers[i]
+            for joint, angle in ((1, .19*amount), (2, .48*amount)):
+                x, y = finger[joint]
+                for k in range(joint+1, len(finger)):
+                    u, v = finger[k][0]-x, finger[k][1]-y
+                    finger[k] = x+u*cos(angle)-v*sin(angle), y+u*sin(angle)+v*cos(angle)
     return fingers
 
 
@@ -592,6 +735,21 @@ def digit(points, index, fold, fill, shadow):
             l(shadow, 0.8, (-4.7, 1.9), (-6.2, 1.3, -6, -0.9, -5, -1.8))
 
 
+def finger_shadow(head, pose):
+    """Cast the pads onto the hair only as the hand comes into contact."""
+    opacity = art.ease(pose.scratch, .86, 1.)
+    if opacity <= 0:
+        return
+    with at(head.x, head.y, 1, head.angle):
+        art.path(*HAIR)
+        art.C.clip()
+        with at(*head.inverse_point(pose.wrist), 1, pose.angle-head.angle):
+            for finger in blend_fingers(True, pose):
+                for radius, alpha in ((19, 45), (13, 90)):
+                    offset = [(x-3, y+3) for x,y in finger]
+                    l("#201327"+f"{round(alpha*opacity):02x}", radius, *offset)
+
+
 def hand(man, pose):
     skin, shade = ("#e8a06b", "#b66742") if man else ("#f7b682", "#c77a55")
     fingers = blend_fingers(man, pose)
@@ -621,14 +779,14 @@ def hand(man, pose):
         palm = [
             (-6, -12.5),
             (9, -11, 19, -21, a[0], a[1] - 7.15),
-            (37, -18, 41, 10, b[0] + 1, b[1] + 5.3),
+            (a[0]+9, -18, b[0]+14, 10, b[0] + 1, b[1] + 5.3),
             (16, 22, 7, 11, -6, 12.5),
         ]
         fill = grad(0, -24, 3, 25, "#ffcd9b", skin, skin, shade)
         for i in range(3, -1, -1):
             folded = max(grip if man else 0.35 * grip, pose.two if i > 1 else 0,
                          pose.point if i > 0 else 0,
-                         pose.scratch*(.82+.12*pose.scratch_curl))
+                         pose.scratch*(.50+.40*(pose.index_curl if i == 0 else pose.scratch_curl)))
             digit(fingers[i], i, folded, fill, shade)
         p(fill, *palm)
         l(INK, 2, *palm[:2])

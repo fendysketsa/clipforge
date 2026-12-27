@@ -15,9 +15,9 @@ from actors import (
     arm,
     art,
     at,
-    elbow,
     face,
     far_arm,
+    finger_shadow,
     grad,
     grip_thumb,
     hand,
@@ -25,6 +25,7 @@ from actors import (
     o,
     p,
     phone_prop,
+    scarf_front,
     torso,
 )
 from insert import basket
@@ -106,7 +107,7 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
     jaw, vowel, talk = cues(t, man)
     acting = cup = joint = body = head = cloth = None
     spread = 0.
-    shy = 0.
+    shy = glance_back = settle = 0.
     scratch_target = None
     identity, partner = (H, N) if man else (N, H)
     if natural:
@@ -214,20 +215,23 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
         if man:
             sip = cinema.sip_cue(a).weight(t)
             laugh *= 1 - .83 * sip
-            shy = pulse(t, a[11]+.07, a[11]+1.16, .52, .80)
-            down = art.lerp(down, .55, shy)
+            cue = cinema.scratch_cue(a[11])
+            shy = pulse(t, a[11]+.07, cue.execution, .52, 1.05)
+            # A brief look back to Nisa leads the hand away from the temple.
+            glance_back = pulse(t, cue.execution+.05, cue.execution+.32, .18, .32)
+            settle = pulse(t, cue.contact+.17, cue.contact+.24, .33, .44)
+            down = art.lerp(down, .58 + .16*settle, shy) - .43*glance_back
             nod *= 1 - .68*shy
-            lean = art.lerp(lean, -3.5, shy)
-            smile = art.lerp(smile, .14, shy)
-            brow += .19 * shy
-            blink = max(blink, .85*pulse(t, a[11]+.22, a[11]+.24, .075, .12))
-            follow_neck = a[11]-.56 <= t < a[12]+1.38
+            lean = art.lerp(lean, -3.5 - 4.5*settle, shy)
+            smile = art.lerp(smile, .21 + .53*cinema.ramp(t, cue.contact-.10, cue.contact+.28), shy)
+            brow += .52*shy - .28*settle + .26*glance_back
+            blink = max(blink, .18*shy, .96*pulse(t, a[11]+.22, a[11]+.24, .075, .12))
     dx = lean + 2 * breath + talk * 4 + nod * 3
     dy = 2.2 * breath + nod * 6 + 5 * down + laugh * 4 * sin(t * 16 + phase)
     tilt = 0.022 * sin(t * 1.41 + phase) + 0.056 * nod + 0.163 * down - 0.058 * brow - 0.0013 * lean
-    if follow_neck:
+    if follow_neck and not natural:
         tilt -= 0.045 * down
-    tilt *= 1-.66*shy
+    tilt = tilt*(1-.66*shy) - .095*shy - .033*settle + .04*glance_back
     y = 233 if man else 222
     pivot = 550 - y
     body_angle = lean * 0.0023 + 0.009 * breath
@@ -235,37 +239,36 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
     turn = lean / 40 - down
     gaze = 0.73 - 0.81 * down - 0.21 * glance + 0.09 * sin(3.2 * t + phase)
     if natural:
-        body, head, root = cinema.upper_body(identity, dx, dy, y, body_angle, tilt, acting, steadiness=shy)
+        shrug = (.83*cue.weight(t+.08) + .17*cue.weight(t-.12) + .16*settle) if man else 0.
+        body, head, root = cinema.upper_body(identity, dx, dy, y, body_angle, tilt, acting, shrug=shrug)
         shoulder = root.x, root.y
         gaze = art.lerp(gaze, .14 if man else .28, acting.focus * .74)
-        resting_wrist = pose.wrist
         if man:
-            gaze = art.lerp(gaze, -.33, shy*.95)
+            gaze = art.lerp(art.lerp(gaze, -.46, shy*.95), .88, glance_back)
             lips = head.point((turn * 7 + 40, down * 5 + 64))
             cup = cinema.cup(t, a, lips)
             pose = harun(t, a, cup=cup)
-            resting_wrist = pose.wrist
-            pose, scratch_target = cinema.scratch_head(t, a[11], head, pose)
+            pose, scratch_target = cinema.scratch_head(t, cue, head, pose)
         else:
             lag = cinema.spring(max(0., t - a[16] + .74)) - cinema.spring(max(0., t - a[16] + .33))
             follow = .53 * sin(1.44 * t + 2) + .34 * acting.breath + .72 * lag
             cloth = lambda outline: cinema.scarf_mesh(outline, follow)
-        guide = elbow(shoulder, pose.wrist)
-        if pose.scratch > 0.:
-            low = elbow(shoulder, resting_wrist)
-            high = (shoulder[0] + 61, shoulder[1] + 14)
-            guide = tuple(art.lerp(a, b, pose.scratch) for a, b in zip(low, high))
-        joint = cinema.constrained_elbow(shoulder, pose.wrist, guide, sip=sip)
+        chain = cinema.solve_arm(shoulder, pose, sip=sip)
+        joint = chain.elbow
+        neck_anchors = None
+        if man:
+            # Both ends of the upper seam sit *inside* the drawn jaw.
+            neck_anchors = [body.inverse_point(head.point((turn * 7 + x, down * 5 + h)))
+                            for x, h in ((-39, 44), (39, 58))]
         if sample_only:
             return dict(actor=identity, peer=partner, acting=acting, jaw=jaw, round=vowel, spread=spread,
-                        gaze=gaze, blink=blink, head=(head.x, head.y, head.angle), shoulder=shoulder,
-                        elbow=joint, pose=pose, cup=cup, lips=lips if man else None, scratch_target=scratch_target)
+                        gaze=gaze, blink=blink, brow=brow, smile=smile, head=(head.x, head.y, head.angle), shoulder=shoulder,
+                        elbow=joint, chain=chain, neck=neck_anchors, body=body, turn=turn, down=down,
+                        pose=pose, cup=cup, lips=lips if man else None, scratch_target=scratch_target)
     with at(313 if man else 962, 0, 1 if man else -1, sy=1):
-        neck_anchors = None
-        if man and natural:
-            neck_anchors = [body.inverse_point(head.point((turn * 7 + x, down * 5 + h)))
-                            for x, h in ((-53-5*shy, 48), (52+6*shy, 84))]
-        elif follow_neck:
+        if not natural:
+            neck_anchors = None
+        if follow_neck and not natural:
             # The top follows the jaw; the bottom stays attached to the shirt collar.
             with at(dx, y + dy, 1, tilt), at(turn * 7, down * 5):
                 neck_anchors = [art.C.user_to_device(x, y) for x, y in ((-53, 48), (52, 84))]
@@ -283,9 +286,12 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
         head_x, head_y, head_tilt = (head.x, head.y, head.angle) if natural else (dx, y+dy, tilt)
         with at(head_x, head_y, 1, head_tilt):
             face(man, jaw, vowel, blink, gaze, down, brow, smile, turn,
-                 spread=spread, scarf_mesh=cloth, blush=shy)
+                 spread=spread, scarf_mesh=cloth, blush=shy,
+                 pressure=.62*pose.scratch_curl + .38*pose.index_curl)
         if man:
-            arm(True, shoulder, pose, joint)
+            if pose.scratch:
+                finger_shadow(head, pose)
+            arm(True, shoulder, pose, joint, body=body)
             mug(t, cup)
         else:
             if pose.grip > 0:
@@ -294,6 +300,14 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
             if pose.grip < 1:
                 o(pose.wrist[0] + 40, 573, 46, 6, "#41192240")
             arm(False, shoulder, pose, joint)
+            if natural:
+                # The scarf hangs over the shoulder, the forearm and phone
+                # travel in front. Keep the overdraw local to the sleeve.
+                with at():
+                    art.C.rectangle(shoulder[0]-65, shoulder[1]-67, 111, 140)
+                    art.C.clip()
+                    with at(head.x, head.y, 1, head.angle):
+                        scarf_front(cloth)
         hand(man, pose)
 
 
@@ -336,7 +350,7 @@ def shot_plan(*, natural=False):
         for index, geometry in {
             0: (640, 355, 1., 1.032),
             7: (861, 302, 1.50, 1.59),
-            8: (365, 271, 1.49, 1.53),
+            8: (385, 278, 1.49, 1.59),
             11: (858, 497, 1.76, 1.81),
             17: (393, 304, 1.51, 1.56),
             19: (625, 350, 1.065, 1.035),

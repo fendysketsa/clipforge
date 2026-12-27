@@ -1,8 +1,32 @@
 # Kopi Keempat
 
-[Putar V5](http://localhost:8010/outputs/kopi-keempat-v5/Kopi-Keempat-v5.mp4) · [V4 vs V5](http://localhost:8010/outputs/kopi-keempat-v5/Kopi-Keempat-v4-vs-v5.mp4) · [Naskah](naskah.md) · [QC per shot](outputs/qc-v5.json) · [Timeline V5](outputs/timeline-v5.json)
+[Putar V5 lokal](outputs/Kopi-Keempat-v5.mp4) · [V4 vs V5](http://localhost:8010/outputs/kopi-keempat-v5/Kopi-Keempat-v4-vs-v5.mp4) · [Naskah](naskah.md) · [QC per shot](outputs/qc-v5.json) · [Timeline V5](outputs/timeline-v5.json)
 
 Di warung pinggir sawah, Pak Harun sibuk membantah hitungan kopi. Nisa melayani pesanan di ponselnya. Baru saat Bapak salah hitung sendiri, Nisa sadar sudah berapa lama beliau menunggu.
+
+## Kontur siku V5.2
+
+[Putar revisi 5.2](outputs/Kopi-Keempat-v5.2.mp4) · [Bandingkan V5.1 dan V5.2](outputs/Kopi-Keempat-v5.1-vs-v5.2.mp4)
+
+Kontur lengan Pak Harun menyambung dari ujung baju sampai pergelangan saat siku bertumpu di meja dan saat tangan berputar naik untuk menggaruk kepala (00:22–00:25). Bayangan menipis saat siku terangkat. Lipatan lengan Nisa mengikuti tekukan saat ia meletakkan ponsel (00:34).
+
+Perintah `render.py --v5` menghasilkan master terbaru di `Kopi-Keempat-v5.mp4`. Tautan bernomor menyimpan hasil tiap revisi.
+
+## Gerak dan ekspresi V5.1
+
+[Putar revisi 5.1](outputs/Kopi-Keempat-v5.1.mp4) · [Bandingkan dengan versi sebelumnya](outputs/Kopi-Keempat-v5-vs-v5.1.mp4) · [Versi sebelumnya](outputs/Kopi-Keempat-v5-rig.mp4)
+
+Garis bahu Pak Harun tersambung ke kerah. Kain mengikuti putaran lengan, sementara cahaya tetap datang dari atas. Saat Pak Harun menggaruk rambut, telunjuk bergerak lebih dulu, lalu jari tengah menyusul. Ia melirik Nisa sebelum tangan turun. Kerudung Nisa menutupi pangkal lengan, sementara tangan dan ponsel tetap di depan kain.
+
+## Rig tubuh V5
+
+[Perbandingan saat rig pertama diperbaiki](outputs/Kopi-Keempat-v5-perbandingan-rig.mp4) · [Dua frame pembanding](outputs/perbandingan-rig.jpg)
+
+Pada 00:22–00:25, Pak Harun melepaskan cangkir, mengangkat siku ke samping, menggaruk rambut dua kali lalu menurunkan tangan. Kepala berputar pada pangkal tengkorak. Sambungan leher bagian atas berada di dalam bentuk rahang yang dipakai untuk menggambar wajah.
+
+Untuk produksi vektor lain, [ArmRig](../figure_rig.py) menerima panjang lengan atas dan bawah sekali saat rig dibuat. Berikan posisi bahu, sasaran pergelangan dan pose istirahat. Saat tangan terangkat, `pole` mengarahkan siku dan `depth` mengatur jarak pergelangan dari bidang bahu. Kedalaman positif mengarah ke kamera. Gambar tetap 2D. Di V5, `natural.solve_arm` memakai rig ini untuk kedua pemeran. `actors.arm` menggambar lengan bawah Pak Harun sesudah lengan baju sehingga lipatan siku dapat melintas di depan kain.
+
+Dari direktori ini, `python3 check_figure.py` menguji gerak pada beberapa kemiringan kepala, batas jangkauan, urutan gambar dan penolakan pose rusak. Tes ini juga memeriksa piksel kulit di siku saat bertumpu, saat lengan menutupi manset, dan saat proyeksi lengan atas dan bawah berimpit. Tes ini tidak memerlukan rekaman. Saat `render.py --v5` dijalankan, `delivery.inspect_poses` memeriksa satu film sebelum encode. Selain panjang tulang, proyeksi lengan dan tekukan pergelangan, pemeriksaan mencakup sambungan leher serta posisi telunjuk dan jari tengah terhadap kontur rambut. Periksa juga ekspresi dan lintasan gerak pada video hasil encode.
 
 ## Revisi gerak dan genggaman
 

@@ -2,17 +2,19 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from math import dist, pi, sin
+from math import pi, sin
 import sys
 from dataclasses import dataclass, replace
 
 from story import DURATION, FPS, H, HERE, N, OUT
 
 sys.path.append(str(HERE.parents[1] / 'backend'))
-from animation_rig import Skeleton2D, Transform2D, default_rig, two_bone_ik
+from animation_rig import Skeleton2D, Transform2D, default_rig
+sys.path.append(str(HERE.parent))
+from figure_rig import ArmRig
 from cinematic.acting import Action, ActingTrack, Beat, Focus, ramp, spring, viseme_track
 from performance import coffee
-from actors import art
+from actors import art, elbow, blend_fingers
 
 SEED = 1842
 MUG_HANDLE = (-127., -39.)
@@ -76,55 +78,56 @@ def skeleton(actor):
     })
 
 
-def upper_body(actor, dx, dy, y, body_angle, tilt, acting, *, steadiness=0.):
+def upper_body(actor, dx, dy, y, body_angle, tilt, acting, *, shrug=0.):
     pivot = 550 - y
-    head_angle = tilt - .47 * body_angle
-    pivot_of_skull = (-9., 93.)
+    head_angle = max(-.26, min(.26, tilt - .47 * body_angle))
+    pivot_of_skull = (-4., 66.)
     rotated = Transform2D(angle=head_angle).point(pivot_of_skull)
-    correction = tuple((a-b)*steadiness for a, b in zip(pivot_of_skull, rotated))
+    correction = tuple(a-b for a, b in zip(pivot_of_skull, rotated))
     body = skeleton(actor).forward({
         'root': Transform2D(dx * .25, 550 + dy * .36, body_angle),
         'spine': Transform2D(0., -pivot, .008 * acting.breath),
         'chest': Transform2D(0., .65 * acting.breath, .012 * acting.reaction),
-        'neck': Transform2D(dx * .58, dy * .63, -.53 * body_angle),
-        'head': Transform2D(dx * .14 + correction[0], correction[1], head_angle),
-        'shoulder_l': Transform2D(-98., 174., -.035 * acting.anticipation),
+        'neck': Transform2D(dx * .22, dy * .47, -.53 * body_angle),
+        'head': Transform2D(correction[0], correction[1], head_angle),
+        'shoulder_l': Transform2D(-98. - 4*shrug, 174. - 13*shrug, -.035 * acting.anticipation),
     })
     return body['chest'], body['head'], body['shoulder_l']
 
 
-def scratch_head(t, onset, head, hand):
-    """Reach around the ear, curl two fingertips, then peel away before lowering."""
-    release = ramp(t, onset-.52, onset-.26) * (1-ramp(t, onset+2.06, onset+2.23))
-    lift = ramp(t, onset-.51, onset+.48) * (1-ramp(t, onset+.99, onset+2.04))
+def scratch_cue(onset):
+    return Action(onset-.56, onset-.45, onset-.42, onset+.61,
+                  onset+1.29, onset+2.40, onset+2.65)
+
+
+def scratch_head(t, cue, head, hand):
+    """Move the finger pads in hair space. The wrist follows the curled hand."""
+    lift = cue.weight(t)
+    release = ramp(t, cue.preparation, cue.approach) * (1-ramp(t, cue.release, cue.recovery))
     if release == 0:
         return hand, None
 
-    def flex(start, end):
-        return ramp(t, onset+start, onset+start+.075) * (1-ramp(t, onset+start+.075, onset+end))
+    phase = (t-cue.contact) / (cue.execution-cue.contact)
 
-    # Two uneven pulls against the hair, each with its own release.
-    curl = flex(.46, .65) + .84*flex(.71, .94)
-    target = head.point((-93. + 2.0*curl, -28. + 2.6*curl))
-    angle = head.angle - 1.07 - .07*curl
-    offset = Transform2D(angle=angle).point((57., 6.))
-    end = target[0] - offset[0], target[1] - offset[1]
+    def pull(start, peak, end):
+        return ramp(phase, start, peak) * (1-ramp(phase, peak, end))
+    # Index leads the middle finger by about one frame. Allow a short
+    # rest between the deeper first stroke and its lighter echo.
+    index = pull(0, .17, .41) + .78*pull(.48, .65, .90)
+    curl = pull(.05, .23, .46) + .80*pull(.54, .72, 1.)
+    target = head.point((-77. + 2*curl, -56. + 15*curl))
+    angle = head.angle - 1.02 - .075*curl
+    pose = replace(hand, grip=hand.grip*(1-release), scratch=lift, scratch_curl=curl, index_curl=index)
+    pad = blend_fingers(True, pose)[1][-1]
+    offset = Transform2D(angle=angle).point(pad)
     wx, wy = hand.wrist
-    # The hand is already turned as it passes the cheek, and withdraws a
-    # little farther outward than on the way up.
-    retreat = ramp(t, onset+.91, onset+1.23)
-    lateral = lift**1.40
-    clearance = (11+4*retreat) * sin(pi*ramp(lift, .55, 1.))
-    turn_out = .80 * sin(pi*ramp(lift, .26, 1.))
-    return replace(
-        hand,
-        wrist=(art.lerp(wx-29*release, end[0], lateral)-clearance,
-               art.lerp(wy-3*release, end[1], lift)),
-        angle=art.lerp(hand.angle, angle, lift*(1.65-.65*lift))-turn_out,
-        grip=hand.grip*(1-release),
-        scratch=lift,
-        scratch_curl=curl,
-    ), target if lift >= .99999 else None
+    retract = ramp(t, cue.execution, cue.release)
+    clearance = (54 + 7*retract) * (.35 + lift) * sin(pi*lift)
+    return replace(pose,
+        wrist=(art.lerp(wx-29*release, target[0]-offset[0], lift)-clearance,
+               art.lerp(wy-3*release, target[1]-offset[1], lift)),
+        angle=art.lerp(hand.angle, angle, lift) - .34*sin(pi*lift),
+    ), target if cue.contact <= t <= cue.execution else None
 
 
 def scarf_mesh(outline, follow):
@@ -140,17 +143,22 @@ def scarf_mesh(outline, follow):
     return [tuple(value for _ in range(len(segment)//2) for value in next(deformed)) for segment in outline]
 
 
-def constrained_elbow(shoulder, wrist, authored, *, sip=0.):
-    # Projected lengths may shorten with depth, but the two bones must reach
-    # the same wrist without an impossible hinge or a flip in bend direction.
-    upper, lower = dist(shoulder, authored), dist(authored, wrist)
-    upper *= 1 - .18 * sip
-    limits = (.54, 2.44)
-    joint, end = two_bone_ik(shoulder, wrist, upper, lower, 1., hinge=limits)
-    if dist(end, wrist) > 1e-6:
-        scale = dist(shoulder, wrist) / dist(shoulder, end)
-        joint, _ = two_bone_ik(shoulder, wrist, upper * scale, lower * scale, 1., hinge=limits)
-    return joint
+ARM = ArmRig(162., 202.)
+
+
+def solve_arm(shoulder, pose, *, sip=0.):
+    # The resting elbow is supported by the table. The two raised poses
+    # have different depth and pole directions but share the same skeleton.
+    if pose.scratch:
+        rest = (31., 537.)
+        options = dict(lift=pose.scratch, pole=(-188., 40., 148.), depth=68., arc=96.)
+    elif sip:
+        rest = (60., 540.)
+        options = dict(lift=sip, pole=(-70., 96., 100.), depth=151., arc=12.)
+    else:
+        rest = pose.wrist
+        options = {}
+    return ARM.solve(shoulder, pose.wrist, elbow(shoulder, rest), rest, **options)
 
 
 def sip_cue(a):

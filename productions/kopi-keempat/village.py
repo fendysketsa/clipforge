@@ -169,10 +169,11 @@ def counter():
         wood(-60, 548 + i * 54, 1400, 54)
         if i == 0:
             l("#ffdf81", 3, (-30, 549), (1340, 549))
+    # Clear the near elbow's sweep across the counter.
     for i in range(5):
-        o(23 + i * 21, 582, 71, 10, "#46202329")
+        o(-32 + i * 16, 582, 50, 9, "#46202329")
     # glass jar of curled crackers
-    with at(50, 563):
+    with at(0, 565, .72):
         rr(-66, -133, 132, 149, 29, "#ffefb054", "#4f3730", 3)
         r = random.Random(8)
         for i in range(20):

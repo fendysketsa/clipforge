@@ -20,6 +20,7 @@ class Pose:
     tap: float = 0
     scratch: float = 0
     scratch_curl: float = 0
+    index_curl: float = 0
 
 
 def pulse(t, a, b, rise=0.35, fall=0.4):
