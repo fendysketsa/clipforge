@@ -493,7 +493,14 @@ class ComfyUIBackend:
             base_id = 20 + index * 10
             nodes[str(base_id)] = dict(class_type='ControlNetLoader', inputs=dict(control_net_name=model_name))
             nodes[str(base_id + 3)] = dict(class_type='LoadImage', inputs=dict(image=str(control_source)))
-            nodes[str(base_id + 1)] = dict(class_type=pre, inputs=dict(image=[str(base_id + 3), 0]))
+            pre_inputs = dict(image=[str(base_id + 3), 0])
+            if pre == 'DepthAnythingPreprocessor':
+                pre_inputs.update(ckpt_name=os.getenv('CLIPFORGE_VISUAL_DEPTH_PREPROCESSOR',
+                                                      'depth_anything_vits14.pth'), resolution=512)
+            elif pre == 'OpenposePreprocessor':
+                pre_inputs.update(detect_hand='enable', detect_body='enable', detect_face='enable',
+                                  resolution=512)
+            nodes[str(base_id + 1)] = dict(class_type=pre, inputs=pre_inputs)
             nodes[str(base_id + 2)] = dict(class_type='ControlNetApplyAdvanced', inputs=dict(
                 positive=positive_ref, negative=negative_ref, control_net=[str(base_id), 0],
                 image=[str(base_id + 1), 0], strength=float(cfg.get('strength', 0.8)),

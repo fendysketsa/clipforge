@@ -8,6 +8,8 @@ WorkingDirectory=/www/wwwroot/clipper/clipforge
 Environment=COMFYUI_PORT=8188
 Environment=COMFYUI_HOST=127.0.0.1
 Environment=COMFYUI_LOWVRAM=true
+Environment=HF_HUB_DISABLE_TELEMETRY=1
+Environment=HF_HUB_DISABLE_XET=1
 ExecStart=/www/wwwroot/clipper/clipforge/scripts/run-comfyui.sh
 Restart=on-failure
 RestartSec=5

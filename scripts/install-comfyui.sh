@@ -84,9 +84,11 @@ fetch_model() {
     return
   fi
   echo "Mengunduh $label ..."
-  "$hf_bin" download "$repo" "$file" --local-dir "$(dirname "$target")" --max-workers 4
-  if [[ "$(basename "$target")" != "$(basename "$file")" ]]; then
-    mv "$(dirname "$target")/$file" "$target"
+  local_dir="$(dirname "$target")"
+  "$hf_bin" download "$repo" "$file" --local-dir "$local_dir" --max-workers 4
+  if [[ "$local_dir/$file" != "$target" ]]; then
+    mv "$local_dir/$file" "$target"
+    find "$local_dir" -mindepth 1 -type d -empty -delete 2>/dev/null || true
   fi
 }
 
