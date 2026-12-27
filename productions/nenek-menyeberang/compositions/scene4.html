@@ -1,0 +1,300 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #04101a;
+      font-family: "Playfair Display", Georgia, serif;
+    }
+    .s4-cam {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 72%;
+    }
+    .s4-cam svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .s4-dip {
+      position: absolute;
+      inset: 0;
+      background: #02070c;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .s4-copy {
+      position: absolute;
+      left: 0;
+      top: 792px;
+      width: 100%;
+      padding: 0 192px;
+      box-sizing: border-box;
+      text-align: center;
+      z-index: 5;
+    }
+    .s4-kicker {
+      font-family: "Montserrat", sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: 0.5em;
+      color: #ffcf8f;
+      margin-bottom: 14px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+    }
+    .s4-line {
+      margin: 0;
+      font-weight: 700;
+      font-size: 74px;
+      line-height: 1.05;
+      color: #f7ecdc;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+    }
+    .s4-w {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene4" data-width="1920" data-height="1080">
+    <div
+      id="s4-plate"
+      class="clip"
+      data-start="0"
+      data-duration="5"
+      data-track-index="1"
+      data-layout-ignore
+      style="position: absolute; inset: 0"
+    >
+      <div class="s4-cam">
+        <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="s4-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#030c15" />
+              <stop offset="0.38" stop-color="#092230" />
+              <stop offset="0.64" stop-color="#163b49" />
+              <stop offset="0.8" stop-color="#42534c" />
+              <stop offset="1" stop-color="#0a1a23" />
+            </linearGradient>
+            <radialGradient id="s4-halo" cx="0.56" cy="0.26" r="0.42">
+              <stop offset="0" stop-color="#ffd08a" stop-opacity="0.85" />
+              <stop offset="0.22" stop-color="#ffb766" stop-opacity="0.48" />
+              <stop offset="0.55" stop-color="#ff9c4a" stop-opacity="0.16" />
+              <stop offset="1" stop-color="#ff9c4a" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="s4-spill" cx="0.5" cy="1" r="0.55">
+              <stop offset="0" stop-color="#ffcf8f" stop-opacity="0.5" />
+              <stop offset="0.45" stop-color="#ffb766" stop-opacity="0.2" />
+              <stop offset="1" stop-color="#ffb766" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="s4-road" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#102c38" />
+              <stop offset="0.45" stop-color="#07161f" />
+              <stop offset="1" stop-color="#02090f" />
+            </linearGradient>
+            <linearGradient id="s4-reflAmber" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffb766" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#ffb766" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="s4-shadow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#010609" stop-opacity="0" />
+              <stop offset="0.4" stop-color="#010609" stop-opacity="0.5" />
+              <stop offset="1" stop-color="#010609" stop-opacity="0.88" />
+            </linearGradient>
+            <linearGradient id="s4-scrim" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#02070c" stop-opacity="0" />
+              <stop offset="0.55" stop-color="#02070c" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#02070c" stop-opacity="0.85" />
+            </linearGradient>
+            <radialGradient id="s4-vig" cx="0.5" cy="0.5" r="0.75">
+              <stop offset="0.5" stop-color="#000000" stop-opacity="0" />
+              <stop offset="1" stop-color="#000000" stop-opacity="0.85" />
+            </radialGradient>
+            <pattern id="s4-rainA" width="90" height="120" patternUnits="userSpaceOnUse">
+              <line x1="10" y1="6" x2="6" y2="34" stroke="#d5eaf5" stroke-width="1.4" opacity="0.28" />
+              <line x1="46" y1="62" x2="42" y2="96" stroke="#d5eaf5" stroke-width="1.2" opacity="0.2" />
+              <line x1="74" y1="14" x2="70" y2="52" stroke="#d5eaf5" stroke-width="1.6" opacity="0.26" />
+              <line x1="28" y1="84" x2="24" y2="112" stroke="#d5eaf5" stroke-width="1.1" opacity="0.18" />
+            </pattern>
+            <pattern id="s4-rainB" width="190" height="220" patternUnits="userSpaceOnUse">
+              <line x1="18" y1="12" x2="10" y2="74" stroke="#ffe9c9" stroke-width="2.4" opacity="0.2" />
+              <line x1="96" y1="110" x2="87" y2="182" stroke="#e8f4fa" stroke-width="2.2" opacity="0.17" />
+              <line x1="150" y1="30" x2="141" y2="98" stroke="#ffe9c9" stroke-width="2.8" opacity="0.22" />
+            </pattern>
+            <filter id="s4-blur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="14" />
+            </filter>
+            <filter id="s4-grain">
+              <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+              <feColorMatrix type="saturate" values="0" />
+            </filter>
+
+            <!-- grandmother from behind, origin at feet -->
+            <g id="s4-grandma">
+              <path d="M-46,-112 L44,-112 L66,-4 Q70,0 62,0 L-64,0 Q-72,0 -68,-4 Z" fill="#030c13" />
+              <path d="M-42,-110 Q-56,-170 -12,-186 L38,-186 Q74,-164 58,-110 Z" fill="#030c13" />
+              <path d="M0,-180 Q-14,-240 24,-262 Q64,-274 82,-242 Q98,-206 74,-178 Q60,-166 36,-180 Z" fill="#030c13" />
+              <path d="M-6,-200 Q-24,-170 -18,-124 L6,-118 Q0,-156 16,-184 Z" fill="#030c13" />
+              <path d="M50,-120 Q74,-108 72,-84 L80,-56 Q82,-44 68,-44 L48,-46 Q36,-48 38,-60 L44,-86 Q44,-108 34,-118 Z" fill="#030c13" />
+              <path class="s4-scarf" d="M-14,-218 Q-30,-188 -24,-146 Q-38,-186 -20,-224 Z" fill="#030c13" />
+              <path d="M24,-262 Q64,-274 82,-242 Q94,-218 86,-196" stroke="#ffcf8f" stroke-width="3.6" fill="none" opacity="0.6" />
+              <path d="M-12,-186 Q-44,-168 -42,-130" stroke="#ffcf8f" stroke-width="3.2" fill="none" opacity="0.45" />
+              <path d="M-18,-184 Q-2,-240 22,-262" stroke="#ffb766" stroke-width="2.6" fill="none" opacity="0.35" />
+            </g>
+
+            <!-- young man from behind, origin at feet, arm around her shoulders -->
+            <g id="s4-man">
+              <path d="M-30,-178 L-6,-178 L-12,-4 Q-14,0 -22,0 L-40,0 Q-46,0 -44,-6 Z" fill="#030c13" />
+              <path d="M8,-178 L34,-178 L40,-6 Q42,0 34,0 L16,0 Q10,0 10,-6 Z" fill="#030c13" />
+              <path d="M-46,-360 Q-54,-260 -36,-178 L40,-178 Q58,-260 44,-360 Q40,-376 20,-378 L-24,-378 Q-42,-374 -46,-360 Z" fill="#030c13" />
+              <path d="M-54,-344 Q-62,-336 -62,-312 L-58,-238 Q-54,-212 -30,-208 L36,-208 Q60,-212 64,-238 L68,-312 Q68,-336 58,-344 Z" fill="#04101a" stroke="#0c2530" stroke-width="2" />
+              <circle cx="2" cy="-402" r="30" fill="#030c13" />
+              <path d="M-28,-406 Q-22,-438 8,-438 Q36,-436 38,-406 Q18,-420 -28,-406 Z" fill="#030c13" />
+              <path d="M-36,-330 Q-84,-276 -92,-200" stroke="#030c13" stroke-width="20" fill="none" stroke-linecap="round" />
+              <path d="M-14,-428 Q-40,-416 -36,-384" stroke="#ffcf8f" stroke-width="3.4" fill="none" opacity="0.6" />
+              <path d="M-46,-362 Q-54,-260 -36,-178" stroke="#ffcf8f" stroke-width="3.2" fill="none" opacity="0.5" />
+              <path d="M-54,-344 Q-30,-364 0,-364 Q34,-364 58,-344" stroke="#ffcf8f" stroke-width="3" fill="none" opacity="0.45" />
+            </g>
+          </defs>
+
+          <!-- sky and halo -->
+          <rect width="1920" height="1080" fill="url(#s4-sky)" />
+          <rect width="1920" height="1080" fill="url(#s4-halo)" />
+
+          <!-- far buildings -->
+          <path
+            d="M0,740 L0,560 L80,560 L80,520 L180,520 L180,600 L290,600 L290,552 L410,552 L410,616 L540,616 L540,568 L660,568 L660,624 L790,624 L790,584 L920,584 L920,632 L1060,632 L1060,592 L1190,592 L1190,640 L1330,640 L1330,596 L1470,596 L1470,648 L1610,648 L1610,604 L1750,604 L1750,646 L1920,646 L1920,740 Z"
+            fill="#081c27"
+            opacity="0.9"
+          />
+          <path
+            d="M0,740 L0,650 L110,650 L110,612 L240,612 L240,662 L380,662 L380,624 L540,624 L540,672 L700,672 L700,636 L880,636 L880,678 L1060,678 L1060,642 L1240,642 L1240,684 L1420,684 L1420,648 L1600,648 L1600,690 L1780,690 L1780,658 L1920,658 L1920,740 Z"
+            fill="#040f17"
+          />
+          <g fill="#ffcf8f" opacity="0.36">
+            <rect x="110" y="536" width="14" height="18" />
+            <rect x="308" y="566" width="12" height="16" />
+            <rect x="560" y="582" width="14" height="18" />
+            <rect x="940" y="600" width="12" height="16" />
+            <rect x="1350" y="612" width="14" height="18" />
+            <rect x="1630" y="620" width="12" height="16" />
+            <rect x="1830" y="664" width="14" height="18" />
+          </g>
+
+          <!-- road -->
+          <rect x="0" y="740" width="1920" height="340" fill="url(#s4-road)" />
+          <!-- light spill from behind the camera -->
+          <rect x="0" y="640" width="1920" height="440" fill="url(#s4-spill)" style="mix-blend-mode: screen" />
+
+          <!-- wet reflection under the lamp -->
+          <g filter="url(#s4-blur)">
+            <rect x="1160" y="744" width="110" height="290" fill="url(#s4-reflAmber)" opacity="0.45" />
+            <rect x="1200" y="744" width="30" height="260" fill="url(#s4-reflAmber)" opacity="0.6" />
+          </g>
+
+          <!-- zebra crossing -->
+          <g fill="#dcebec" opacity="0.5">
+            <polygon points="875,795 1045,795 1092,825 828,825" />
+            <polygon points="805,840 1115,840 1169,875 751,875" />
+            <polygon points="724,892 1196,892 1258,932 662,932" />
+            <polygon points="634,950 1286,950 1357,996 563,996" />
+            <polygon points="532,1016 1388,1016 1472,1070 448,1070" />
+          </g>
+
+          <!-- streetlamp at right, its halo sits behind the pair -->
+          <path
+            d="M1330,744 L1330,240 Q1330,208 1298,208 L1200,208 Q1178,208 1176,232"
+            stroke="#030d14"
+            stroke-width="11"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <ellipse cx="1176" cy="238" rx="36" ry="13" fill="#ffe3b3" />
+          <circle cx="1176" cy="244" r="260" fill="url(#s4-halo)" style="mix-blend-mode: screen" />
+
+          <!-- the pair walks away -->
+          <g transform="translate(960,800)">
+            <g class="s4-walk">
+              <g transform="translate(-960,-800)">
+                <g transform="translate(884,806)">
+                  <polygon points="-40,4 40,4 28,-180 -28,-180" fill="url(#s4-shadow)" />
+                  <g class="s4-bob s4-bob-g">
+                    <use href="#s4-grandma" />
+                  </g>
+                </g>
+                <g transform="translate(1030,806)">
+                  <polygon points="-38,4 38,4 26,-196 -26,-196" fill="url(#s4-shadow)" />
+                  <g class="s4-bob s4-bob-m">
+                    <use href="#s4-man" />
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <!-- rain -->
+          <g class="s4-rain-a">
+            <rect x="-160" y="-260" width="2240" height="1600" fill="url(#s4-rainA)" opacity="0.8" />
+          </g>
+          <g class="s4-rain-b">
+            <rect x="-160" y="-260" width="2240" height="1600" fill="url(#s4-rainB)" opacity="0.7" />
+          </g>
+
+          <rect width="1920" height="1080" fill="url(#s4-vig)" />
+          <rect x="0" y="690" width="1920" height="390" fill="url(#s4-scrim)" />
+          <rect width="1920" height="1080" filter="url(#s4-grain)" opacity="0.07" style="mix-blend-mode: overlay" />
+        </svg>
+      </div>
+      <div id="s4-dip" class="s4-dip"></div>
+    </div>
+
+    <div
+      id="s4-copy"
+      class="clip s4-copy"
+      data-start="0.6"
+      data-duration="4.4"
+      data-track-index="2"
+    >
+      <div id="s4-kicker" class="s4-kicker">SEBERANG JALAN</div>
+      <h1 class="s4-line">
+        <span class="s4-w">Kita</span>
+        <span class="s4-w">semua</span>
+        <span class="s4-w">pernah</span>
+        <span class="s4-w">butuh</span>
+        <span class="s4-w">tangan.</span>
+      </h1>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#s4-cam", { scale: 1.07, y: 0 }, { scale: 1.0, y: 0, duration: 5, ease: "power2.out" }, 0);
+
+    tl.fromTo(".s4-rain-a", { y: -120 }, { y: 0, duration: 0.64, ease: "none", repeat: Math.ceil(5 / 0.64) - 1 }, 0);
+    tl.fromTo(".s4-rain-b", { y: -220 }, { y: 0, duration: 0.98, ease: "none", repeat: Math.ceil(5 / 0.98) - 1 }, 0);
+
+    // the pair walks away
+    tl.fromTo(".s4-walk", { scale: 1, y: 12 }, { scale: 0.925, y: -26, duration: 5, ease: "sine.inOut" }, 0);
+    tl.fromTo(".s4-bob-g", { y: 0 }, { y: -5, duration: 0.42, ease: "sine.inOut", repeat: 11, yoyo: true }, 0);
+    tl.fromTo(".s4-bob-m", { y: 0 }, { y: -6, duration: 0.38, ease: "sine.inOut", repeat: 12, yoyo: true }, 0);
+    tl.fromTo(".s4-scarf", { rotation: -2 }, { rotation: 4, duration: 1.4, ease: "sine.inOut", repeat: 2, yoyo: true, transformOrigin: "50% 6%" }, 0);
+
+    // closing copy
+    tl.fromTo("#s4-kicker", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.55);
+    tl.fromTo(
+      ".s4-w",
+      { opacity: 0, y: 16, filter: "blur(6px)" },
+      { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, stagger: 0.095, ease: "power3.out" },
+      0.7,
+    );
+
+    tl.fromTo("#s4-dip", { opacity: 1 }, { opacity: 0, duration: 0.45, ease: "power2.out" }, 0);
+    tl.fromTo("#s4-dip", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.in", immediateRender: false }, 4.4);
+
+    window.__timelines["scene4"] = tl;
+    tl.seek(0);
+  </script>
+</template>

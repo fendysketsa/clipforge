@@ -1,0 +1,338 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #04101a;
+      font-family: "Playfair Display", Georgia, serif;
+    }
+    .s3-cam {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 62%;
+    }
+    .s3-cam svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .s3-dip {
+      position: absolute;
+      inset: 0;
+      background: #02070c;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .s3-copy {
+      position: absolute;
+      left: 0;
+      top: 108px;
+      width: 100%;
+      padding: 0 192px;
+      box-sizing: border-box;
+      text-align: center;
+      z-index: 5;
+    }
+    .s3-line1 {
+      margin: 0 0 6px 0;
+      font-weight: 700;
+      font-size: 88px;
+      line-height: 1.06;
+      color: #f7ecdc;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+    }
+    .s3-line2 {
+      margin: 0;
+      font-weight: 700;
+      font-size: 88px;
+      line-height: 1.06;
+      color: #ffd9a0;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+    }
+    .s3-w {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene3" data-width="1920" data-height="1080">
+    <div
+      id="s3-plate"
+      class="clip"
+      data-start="0"
+      data-duration="5"
+      data-track-index="1"
+      data-layout-ignore
+      style="position: absolute; inset: 0"
+    >
+      <div class="s3-cam">
+        <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="s3-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#030c15" />
+              <stop offset="0.4" stop-color="#092230" />
+              <stop offset="0.66" stop-color="#163b49" />
+              <stop offset="0.82" stop-color="#3f514c" />
+              <stop offset="1" stop-color="#0a1a23" />
+            </linearGradient>
+            <radialGradient id="s3-haze" cx="0.76" cy="0.56" r="0.5">
+              <stop offset="0" stop-color="#ffb766" stop-opacity="0.42" />
+              <stop offset="0.55" stop-color="#ff9c4a" stop-opacity="0.14" />
+              <stop offset="1" stop-color="#ff9c4a" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="s3-lamp" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#fff3d6" stop-opacity="1" />
+              <stop offset="0.18" stop-color="#ffd08a" stop-opacity="0.7" />
+              <stop offset="0.5" stop-color="#ff9c4a" stop-opacity="0.22" />
+              <stop offset="1" stop-color="#ff9c4a" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="s3-road" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0e2834" />
+              <stop offset="0.45" stop-color="#07161f" />
+              <stop offset="1" stop-color="#02090f" />
+            </linearGradient>
+            <linearGradient id="s3-roadlight" gradientUnits="userSpaceOnUse" x1="360" y1="0" x2="1220" y2="0">
+              <stop offset="0" stop-color="#ffe2ae" stop-opacity="0.5" />
+              <stop offset="0.6" stop-color="#ffc47a" stop-opacity="0.18" />
+              <stop offset="1" stop-color="#ffc47a" stop-opacity="0" />
+            </linearGradient>
+            <radialGradient id="s3-pool" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ffb766" stop-opacity="0.4" />
+              <stop offset="1" stop-color="#ffb766" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="s3-head" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#fff6e2" stop-opacity="1" />
+              <stop offset="0.2" stop-color="#ffd08a" stop-opacity="0.8" />
+              <stop offset="0.55" stop-color="#ff9c4a" stop-opacity="0.25" />
+              <stop offset="1" stop-color="#ff9c4a" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="s3-beam" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="-580" y2="0">
+              <stop offset="0" stop-color="#ffe2ae" stop-opacity="0.6" />
+              <stop offset="0.55" stop-color="#ffc47a" stop-opacity="0.18" />
+              <stop offset="1" stop-color="#ffc47a" stop-opacity="0" />
+            </linearGradient>
+            <radialGradient id="s3-hands" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ffe6bd" stop-opacity="0.75" />
+              <stop offset="0.4" stop-color="#ffb766" stop-opacity="0.3" />
+              <stop offset="1" stop-color="#ffb766" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="s3-vig" cx="0.5" cy="0.5" r="0.75">
+              <stop offset="0.5" stop-color="#000000" stop-opacity="0" />
+              <stop offset="1" stop-color="#000000" stop-opacity="0.82" />
+            </radialGradient>
+            <pattern id="s3-rainA" width="90" height="120" patternUnits="userSpaceOnUse">
+              <line x1="10" y1="6" x2="6" y2="34" stroke="#d5eaf5" stroke-width="1.4" opacity="0.3" />
+              <line x1="46" y1="62" x2="42" y2="96" stroke="#d5eaf5" stroke-width="1.2" opacity="0.22" />
+              <line x1="74" y1="14" x2="70" y2="52" stroke="#d5eaf5" stroke-width="1.6" opacity="0.28" />
+              <line x1="28" y1="84" x2="24" y2="112" stroke="#d5eaf5" stroke-width="1.1" opacity="0.18" />
+            </pattern>
+            <pattern id="s3-rainB" width="190" height="220" patternUnits="userSpaceOnUse">
+              <line x1="18" y1="12" x2="10" y2="74" stroke="#ffe9c9" stroke-width="2.4" opacity="0.22" />
+              <line x1="96" y1="110" x2="87" y2="182" stroke="#e8f4fa" stroke-width="2.2" opacity="0.18" />
+              <line x1="150" y1="30" x2="141" y2="98" stroke="#ffe9c9" stroke-width="2.8" opacity="0.24" />
+              <line x1="52" y1="150" x2="44" y2="212" stroke="#e8f4fa" stroke-width="2.2" opacity="0.16" />
+            </pattern>
+            <filter id="s3-blur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="12" />
+            </filter>
+            <filter id="s3-grain">
+              <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+              <feColorMatrix type="saturate" values="0" />
+            </filter>
+
+            <!-- car facing left (will be mirrored to face right) -->
+            <g id="s3-car">
+              <polygon points="12,96 -600,26 -600,166" fill="url(#s3-beam)" style="mix-blend-mode: screen" />
+              <path
+                d="M20,124 Q10,82 60,76 L122,66 Q172,20 252,20 L372,20 Q432,24 472,68 L532,78 Q562,88 556,122 L552,152 L8,152 Z"
+                fill="#040d14"
+              />
+              <path d="M242,36 Q282,30 330,30 L366,30 Q414,34 444,66 L444,70 L224,70 Q226,50 242,36 Z" fill="#143441" opacity="0.7" />
+              <circle cx="122" cy="152" r="38" fill="#020709" />
+              <circle cx="122" cy="152" r="15" fill="#0d2029" />
+              <circle cx="440" cy="152" r="38" fill="#020709" />
+              <circle cx="440" cy="152" r="15" fill="#0d2029" />
+              <ellipse cx="14" cy="96" rx="10" ry="14" fill="#fff3d6" />
+              <circle cx="10" cy="96" r="64" fill="url(#s3-head)" style="mix-blend-mode: screen" />
+              <ellipse cx="548" cy="100" rx="7" ry="9" fill="#ff4d3a" opacity="0.9" />
+            </g>
+
+            <!-- grandmother, origin at feet, facing right -->
+            <g id="s3-grandma">
+              <path d="M-58,-126 L52,-126 L76,-6 Q80,0 70,0 L-74,0 Q-82,0 -78,-6 Z" fill="#030c13" />
+              <path d="M-42,-126 Q-54,-190 -8,-208 L40,-208 Q74,-182 58,-126 Z" fill="#030c13" />
+              <path d="M4,-202 Q-12,-262 26,-284 Q66,-296 82,-262 Q96,-228 76,-196 Z" fill="#030c13" />
+              <path d="M34,-284 Q72,-276 84,-236 L70,-194 Q68,-240 40,-262 Z" fill="#030c13" />
+              <path d="M44,-180 Q76,-178 84,-210" stroke="#030c13" stroke-width="14" fill="none" stroke-linecap="round" />
+              <circle cx="84" cy="-212" r="9" fill="#030c13" />
+              <line x1="18" y1="-160" x2="4" y2="-2" stroke="#17100a" stroke-width="6" stroke-linecap="round" />
+              <path class="s3-scarf" d="M18,-280 Q-18,-250 -12,-210 Q-26,-248 -2,-278 Z" fill="#030c13" />
+              <path d="M8,-200 Q-8,-262 30,-286" stroke="#ffcf8f" stroke-width="3.5" fill="none" opacity="0.55" />
+              <path d="M-42,-128 Q-56,-190 -8,-208" stroke="#ffcf8f" stroke-width="3" fill="none" opacity="0.35" />
+              <path d="M-58,-128 L-76,-6" stroke="#ffcf8f" stroke-width="2.6" fill="none" opacity="0.3" />
+              <path d="M-2,-286 Q-12,-262 -4,-240" stroke="#ffb766" stroke-width="2.6" fill="none" opacity="0.3" />
+            </g>
+
+            <!-- young man, origin at feet, facing right, arm reaching back-left -->
+            <g id="s3-man">
+              <path d="M-36,-180 L-8,-180 L-18,-6 Q-20,0 -28,0 L-46,0 Q-52,0 -50,-6 Z" fill="#030c13" />
+              <path d="M8,-180 L36,-180 L44,-6 Q46,0 38,0 L20,0 Q14,0 12,-6 Z" fill="#030c13" />
+              <path d="M-46,-372 Q-54,-264 -36,-178 L40,-178 Q58,-264 44,-372 Q40,-388 20,-390 L-24,-390 Q-42,-386 -46,-372 Z" fill="#030c13" />
+              <path d="M-62,-352 Q-94,-346 -90,-300 L-84,-226 Q-82,-202 -56,-198 L-44,-204 L-44,-352 Z" fill="#030c13" />
+              <rect x="-8" y="-398" width="28" height="20" fill="#030c13" />
+              <circle cx="6" cy="-420" r="32" fill="#030c13" />
+              <path d="M-26,-424 Q-18,-456 14,-454 Q40,-450 42,-424 Q20,-438 -26,-424 Z" fill="#030c13" />
+              <path d="M-34,-330 Q-86,-306 -114,-226" stroke="#030c13" stroke-width="22" fill="none" stroke-linecap="round" />
+              <circle cx="-116" cy="-222" r="13" fill="#030c13" />
+              <path d="M-12,-448 Q-44,-434 -38,-396" stroke="#ffcf8f" stroke-width="3.5" fill="none" opacity="0.6" />
+              <path d="M-46,-374 Q-54,-264 -36,-178" stroke="#ffcf8f" stroke-width="3.4" fill="none" opacity="0.5" />
+              <path d="M-90,-300 L-84,-226" stroke="#ffcf8f" stroke-width="3" fill="none" opacity="0.4" />
+              <path d="M-30,-384 Q-20,-452 10,-454" stroke="#ffb766" stroke-width="2.6" fill="none" opacity="0.35" />
+            </g>
+          </defs>
+
+          <!-- sky -->
+          <rect width="1920" height="1080" fill="url(#s3-sky)" />
+          <rect width="1920" height="1080" fill="url(#s3-haze)" />
+
+          <!-- far buildings -->
+          <path
+            d="M0,760 L0,560 L70,560 L70,520 L150,520 L150,600 L240,600 L240,548 L330,548 L330,610 L430,610 L430,566 L520,566 L520,620 L640,620 L640,582 L760,582 L760,630 L900,630 L900,590 L1000,590 L1000,636 L1120,636 L1120,600 L1260,600 L1260,646 L1420,646 L1420,606 L1540,606 L1540,652 L1700,652 L1700,612 L1820,612 L1820,640 L1920,640 L1920,760 Z"
+            fill="#0a212d"
+            opacity="0.85"
+          />
+          <path
+            d="M0,760 L0,640 L90,640 L90,600 L210,600 L210,655 L300,655 L300,615 L420,615 L420,670 L540,670 L540,600 L620,600 L620,640 L760,640 L760,610 L840,610 L840,660 L980,660 L980,620 L1100,620 L1100,670 L1260,670 L1260,640 L1380,640 L1380,700 L1560,700 L1560,650 L1680,650 L1680,610 L1770,610 L1770,660 L1920,660 L1920,760 Z"
+            fill="#05151f"
+          />
+          <g fill="#ffcf8f" opacity="0.4">
+            <rect x="118" y="612" width="14" height="20" />
+            <rect x="248" y="566" width="12" height="18" />
+            <rect x="560" y="614" width="14" height="20" />
+            <rect x="1010" y="636" width="12" height="18" />
+            <rect x="1698" y="626" width="14" height="20" />
+          </g>
+
+          <!-- road -->
+          <rect x="0" y="740" width="1920" height="340" fill="url(#s3-road)" />
+          <g filter="url(#s3-blur)">
+            <rect x="1560" y="742" width="120" height="300" fill="#ffb766" opacity="0.28" />
+          </g>
+
+          <!-- zebra crossing -->
+          <g fill="#dcebec" opacity="0.5">
+            <polygon points="875,795 1045,795 1092,825 828,825" />
+            <polygon points="805,840 1115,840 1169,875 751,875" />
+            <polygon points="724,892 1196,892 1258,932 662,932" />
+            <polygon points="634,950 1286,950 1357,996 563,996" />
+            <polygon points="532,1016 1388,1016 1472,1070 448,1070" />
+          </g>
+
+          <!-- warm pool of light on the crossing -->
+          <ellipse cx="820" cy="900" rx="620" ry="150" fill="url(#s3-pool)" style="mix-blend-mode: screen" />
+          <polygon points="360,760 1100,760 1240,1000 240,1000" fill="url(#s3-roadlight)" style="mix-blend-mode: screen" opacity="0.4" />
+
+          <!-- streetlamp on the right -->
+          <path
+            d="M1690,764 L1690,300 Q1690,268 1658,268 L1580,268 Q1558,268 1556,292"
+            stroke="#030d14"
+            stroke-width="11"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <ellipse cx="1556" cy="298" rx="36" ry="13" fill="#ffe3b3" />
+          <circle cx="1556" cy="304" r="240" fill="url(#s3-lamp)" style="mix-blend-mode: screen" />
+
+          <!-- stopped car on the left, facing right -->
+          <g transform="translate(390,642) scale(-1.18,1.18)">
+            <use href="#s3-car" />
+          </g>
+
+          <!-- walking pair -->
+          <g class="s3-walk">
+            <g transform="translate(760,900)">
+              <g class="s3-bob s3-bob-g">
+                <ellipse cx="0" cy="8" rx="95" ry="10" fill="#010609" opacity="0.7" />
+                <use href="#s3-grandma" />
+              </g>
+            </g>
+            <g transform="translate(960,900)">
+              <g class="s3-bob s3-bob-m">
+                <ellipse cx="4" cy="8" rx="80" ry="10" fill="#010609" opacity="0.7" />
+                <use href="#s3-man" />
+              </g>
+            </g>
+            <circle cx="844" cy="682" r="74" fill="url(#s3-hands)" style="mix-blend-mode: screen" />
+          </g>
+
+          <!-- rain -->
+          <g class="s3-rain-a">
+            <rect x="-160" y="-260" width="2240" height="1600" fill="url(#s3-rainA)" opacity="0.8" />
+          </g>
+          <g class="s3-rain-b">
+            <rect x="-160" y="-260" width="2240" height="1600" fill="url(#s3-rainB)" opacity="0.7" />
+          </g>
+
+          <rect width="1920" height="1080" fill="url(#s3-vig)" />
+          <rect width="1920" height="1080" filter="url(#s3-grain)" opacity="0.07" style="mix-blend-mode: overlay" />
+        </svg>
+      </div>
+      <div id="s3-dip" class="s3-dip"></div>
+    </div>
+
+    <div
+      id="s3-copy"
+      class="clip s3-copy"
+      data-start="0.7"
+      data-duration="3.6"
+      data-track-index="2"
+    >
+      <h1 class="s3-line1">
+        <span class="s3-w">Seorang</span>
+        <span class="s3-w">pemuda</span>
+      </h1>
+      <p class="s3-line2">
+        <span class="s3-w">mengulurkan</span>
+        <span class="s3-w">tangan.</span>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#s3-cam", { scale: 1.02, y: 0 }, { scale: 1.06, y: -4, duration: 5, ease: "sine.inOut" }, 0);
+
+    tl.fromTo(".s3-rain-a", { y: -120 }, { y: 0, duration: 0.58, ease: "none", repeat: Math.ceil(5 / 0.58) - 1 }, 0);
+    tl.fromTo(".s3-rain-b", { y: -220 }, { y: 0, duration: 0.9, ease: "none", repeat: Math.ceil(5 / 0.9) - 1 }, 0);
+
+    // the pair walks to the right
+    tl.fromTo(".s3-walk", { x: 0 }, { x: 235, duration: 5, ease: "none" }, 0);
+    tl.fromTo(".s3-bob-g", { y: 0 }, { y: -5, duration: 0.4, ease: "sine.inOut", repeat: 12, yoyo: true }, 0);
+    tl.fromTo(".s3-bob-m", { y: 0 }, { y: -6, duration: 0.36, ease: "sine.inOut", repeat: 13, yoyo: true }, 0);
+    tl.fromTo(".s3-scarf", { rotation: -2 }, { rotation: 4, duration: 1.3, ease: "sine.inOut", repeat: 2, yoyo: true, transformOrigin: "50% 8%" }, 0);
+
+    // copy
+    tl.fromTo(
+      ".s3-w",
+      { opacity: 0, y: 16, filter: "blur(6px)" },
+      { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, stagger: 0.1, ease: "power3.out" },
+      0.8,
+    );
+    tl.fromTo(
+      ".s3-w",
+      { opacity: 1, filter: "blur(0px)" },
+      { opacity: 0, filter: "blur(8px)", duration: 0.3, stagger: 0.03, ease: "power2.in", immediateRender: false },
+      3.85,
+    );
+
+    tl.fromTo("#s3-dip", { opacity: 1 }, { opacity: 0, duration: 0.45, ease: "power2.out" }, 0);
+    tl.fromTo("#s3-dip", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.in", immediateRender: false }, 4.55);
+
+    window.__timelines["scene3"] = tl;
+    tl.seek(0);
+  </script>
+</template>

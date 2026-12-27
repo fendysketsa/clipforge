@@ -1,0 +1,296 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #04101a;
+      font-family: "Playfair Display", Georgia, serif;
+    }
+    .s2-cam {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 60%;
+    }
+    .s2-cam svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .s2-dip {
+      position: absolute;
+      inset: 0;
+      background: #02070c;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .s2-copy {
+      position: absolute;
+      left: 860px;
+      top: 122px;
+      z-index: 5;
+      text-align: left;
+    }
+    .s2-line1 {
+      margin: 0 0 14px 0;
+      font-weight: 700;
+      font-size: 92px;
+      line-height: 1.05;
+      color: #f7ecdc;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+    }
+    .s2-line2 {
+      margin: 0;
+      font-weight: 700;
+      font-size: 58px;
+      line-height: 1.1;
+      color: #ffd9a0;
+      text-shadow: 0 4px 26px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+    }
+    .s2-w {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene2" data-width="1920" data-height="1080">
+    <div
+      id="s2-plate"
+      class="clip"
+      data-start="0"
+      data-duration="5"
+      data-track-index="1"
+      data-layout-ignore
+      style="position: absolute; inset: 0"
+    >
+      <div class="s2-cam">
+        <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="s2-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#030c15" />
+              <stop offset="0.4" stop-color="#092230" />
+              <stop offset="0.68" stop-color="#163b49" />
+              <stop offset="1" stop-color="#08161e" />
+            </linearGradient>
+            <radialGradient id="s2-haze" cx="0.8" cy="0.5" r="0.45">
+              <stop offset="0" stop-color="#ffb766" stop-opacity="0.32" />
+              <stop offset="1" stop-color="#ffb766" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="s2-red" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ff8a6a" stop-opacity="0.9" />
+              <stop offset="0.25" stop-color="#ff5a3c" stop-opacity="0.5" />
+              <stop offset="1" stop-color="#ff5a3c" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="s2-road" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0c2632" />
+              <stop offset="0.45" stop-color="#07151e" />
+              <stop offset="1" stop-color="#02090f" />
+            </linearGradient>
+            <linearGradient id="s2-refl" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffb766" stop-opacity="0.5" />
+              <stop offset="1" stop-color="#ffb766" stop-opacity="0" />
+            </linearGradient>
+            <radialGradient id="s2-head" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#fff6e2" stop-opacity="1" />
+              <stop offset="0.2" stop-color="#ffd08a" stop-opacity="0.8" />
+              <stop offset="0.55" stop-color="#ff9c4a" stop-opacity="0.25" />
+              <stop offset="1" stop-color="#ff9c4a" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="s2-beam" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="-580" y2="0">
+              <stop offset="0" stop-color="#ffe2ae" stop-opacity="0.55" />
+              <stop offset="0.55" stop-color="#ffc47a" stop-opacity="0.16" />
+              <stop offset="1" stop-color="#ffc47a" stop-opacity="0" />
+            </linearGradient>
+            <radialGradient id="s2-vig" cx="0.5" cy="0.5" r="0.75">
+              <stop offset="0.5" stop-color="#000000" stop-opacity="0" />
+              <stop offset="1" stop-color="#000000" stop-opacity="0.82" />
+            </radialGradient>
+            <pattern id="s2-rainA" width="94" height="126" patternUnits="userSpaceOnUse">
+              <line x1="12" y1="8" x2="7" y2="38" stroke="#d5eaf5" stroke-width="1.5" opacity="0.28" />
+              <line x1="50" y1="66" x2="45" y2="100" stroke="#d5eaf5" stroke-width="1.2" opacity="0.2" />
+              <line x1="78" y1="16" x2="73" y2="54" stroke="#d5eaf5" stroke-width="1.7" opacity="0.26" />
+              <line x1="30" y1="88" x2="26" y2="118" stroke="#d5eaf5" stroke-width="1.1" opacity="0.16" />
+            </pattern>
+            <pattern id="s2-rainB" width="200" height="230" patternUnits="userSpaceOnUse">
+              <line x1="20" y1="14" x2="11" y2="78" stroke="#e8f4fa" stroke-width="2.6" opacity="0.2" />
+              <line x1="104" y1="116" x2="95" y2="190" stroke="#e8f4fa" stroke-width="2.4" opacity="0.17" />
+              <line x1="160" y1="34" x2="151" y2="104" stroke="#e8f4fa" stroke-width="3" opacity="0.22" />
+            </pattern>
+            <filter id="s2-blur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="14" />
+            </filter>
+            <filter id="s2-grain">
+              <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+              <feColorMatrix type="saturate" values="0" />
+            </filter>
+
+            <!-- car facing left -->
+            <g id="s2-car">
+              <polygon points="12,96 -600,26 -600,166" fill="url(#s2-beam)" style="mix-blend-mode: screen" />
+              <path
+                d="M20,124 Q10,82 60,76 L122,66 Q172,20 252,20 L372,20 Q432,24 472,68 L532,78 Q562,88 556,122 L552,152 L8,152 Z"
+                fill="#040d14"
+              />
+              <path d="M242,36 Q282,30 330,30 L366,30 Q414,34 444,66 L444,70 L224,70 Q226,50 242,36 Z" fill="#143441" opacity="0.7" />
+              <path d="M196,70 L456,70" stroke="#3d6c7a" stroke-width="2" opacity="0.5" />
+              <circle cx="122" cy="152" r="38" fill="#020709" />
+              <circle cx="122" cy="152" r="15" fill="#0d2029" />
+              <circle cx="440" cy="152" r="38" fill="#020709" />
+              <circle cx="440" cy="152" r="15" fill="#0d2029" />
+              <ellipse cx="14" cy="96" rx="10" ry="14" fill="#fff3d6" />
+              <circle cx="10" cy="96" r="64" fill="url(#s2-head)" style="mix-blend-mode: screen" />
+              <ellipse cx="548" cy="100" rx="7" ry="9" fill="#ff4d3a" opacity="0.9" />
+            </g>
+          </defs>
+
+          <!-- sky -->
+          <rect width="1920" height="1080" fill="url(#s2-sky)" />
+          <rect width="1920" height="1080" fill="url(#s2-haze)" />
+
+          <!-- far buildings -->
+          <path
+            d="M0,800 L0,520 L80,520 L80,470 L180,470 L180,560 L280,560 L280,500 L400,500 L400,580 L520,580 L520,530 L660,530 L660,590 L800,590 L800,548 L940,548 L940,600 L1080,600 L1080,556 L1220,556 L1220,606 L1380,606 L1380,560 L1500,560 L1500,620 L1660,620 L1660,570 L1800,570 L1800,610 L1920,610 L1920,800 Z"
+            fill="#071a24"
+          />
+          <path
+            d="M0,800 L0,640 L110,640 L110,596 L240,596 L240,660 L360,660 L360,618 L520,618 L520,680 L700,680 L700,640 L860,640 L860,690 L1040,690 L1040,650 L1200,650 L1200,700 L1400,700 L1400,660 L1580,660 L1580,712 L1750,712 L1750,672 L1920,672 L1920,800 Z"
+            fill="#040f17"
+          />
+          <g fill="#ffcf8f" opacity="0.38">
+            <rect x="104" y="486" width="14" height="20" />
+            <rect x="300" y="516" width="12" height="16" />
+            <rect x="546" y="544" width="14" height="18" />
+            <rect x="824" y="600" width="12" height="16" />
+            <rect x="1100" y="570" width="14" height="18" />
+            <rect x="1410" y="624" width="12" height="16" />
+            <rect x="1680" y="634" width="14" height="18" />
+            <rect x="1820" y="624" width="12" height="16" />
+          </g>
+
+          <!-- road and sidewalk -->
+          <rect x="480" y="770" width="1440" height="310" fill="url(#s2-road)" />
+          <rect x="0" y="780" width="480" height="300" fill="#07161f" />
+          <path d="M480,780 L480,1080" stroke="#7fa6ad" stroke-width="3" opacity="0.3" />
+          <g filter="url(#s2-blur)">
+            <rect x="1380" y="800" width="120" height="260" fill="url(#s2-refl)" opacity="0.4" />
+            <rect x="620" y="790" width="100" height="240" fill="url(#s2-refl)" opacity="0.3" />
+          </g>
+
+          <!-- traffic light -->
+          <rect x="1554" y="238" width="12" height="790" fill="#041018" />
+          <rect x="1498" y="150" width="124" height="280" rx="24" fill="#06131c" stroke="#17323d" stroke-width="4" />
+          <circle cx="1560" cy="215" r="34" fill="#ff5a3c" />
+          <circle id="s2-redglow" cx="1560" cy="215" r="140" fill="url(#s2-red)" style="mix-blend-mode: screen" />
+          <circle cx="1560" cy="285" r="28" fill="#3b2c1c" />
+          <circle cx="1560" cy="360" r="28" fill="#173026" />
+          <rect x="1504" y="182" width="112" height="10" rx="4" fill="#0a1c26" />
+
+          <!-- passing cars -->
+          <g class="s2-car c1">
+            <g transform="translate(1650,800) scale(0.92)">
+              <use href="#s2-car" />
+            </g>
+          </g>
+          <g class="s2-car c2">
+            <g transform="translate(1900,820) scale(1.02)">
+              <use href="#s2-car" />
+            </g>
+          </g>
+          <g class="s2-car c3">
+            <g transform="translate(2200,838) scale(1.1)">
+              <use href="#s2-car" />
+            </g>
+          </g>
+
+          <!-- grandmother, large, at the curb -->
+          <ellipse cx="330" cy="1016" rx="175" ry="16" fill="#010609" opacity="0.8" />
+          <g id="s2-grandma">
+            <path d="M205,832 L392,832 L432,996 Q442,1012 420,1012 L185,1012 Q163,1012 172,996 Z" fill="#030c13" />
+            <path d="M228,838 Q212,700 284,666 L356,666 Q422,704 400,838 Z" fill="#030c13" />
+            <path d="M292,676 Q270,566 326,530 Q382,512 412,560 Q432,606 402,670 Z" fill="#030c13" />
+            <path d="M404,590 Q426,600 418,616 Q428,628 408,640 L398,668 Z" fill="#030c13" />
+            <path id="s2-scarf" d="M322,540 Q276,590 286,668 Q262,606 294,540 Z" fill="#030c13" />
+            <path d="M384,704 Q448,746 470,782 Q478,796 478,820" stroke="#030c13" stroke-width="26" fill="none" stroke-linecap="round" />
+            <line x1="478" y1="792" x2="498" y2="1012" stroke="#1b130c" stroke-width="12" stroke-linecap="round" />
+            <!-- warm rim light from the road -->
+            <path d="M412,560 Q432,606 402,670" stroke="#ffb766" stroke-width="4" fill="none" opacity="0.6" />
+            <path d="M400,838 Q422,704 356,666" stroke="#ffb766" stroke-width="4" fill="none" opacity="0.45" />
+            <path d="M424,880 L432,990" stroke="#ffb766" stroke-width="3" fill="none" opacity="0.3" />
+            <path d="M418,604 Q428,616 420,630" stroke="#ffcf8f" stroke-width="3" fill="none" opacity="0.5" />
+          </g>
+
+          <!-- rain -->
+          <g class="s2-rain-a">
+            <rect x="-160" y="-260" width="2240" height="1640" fill="url(#s2-rainA)" opacity="0.8" />
+          </g>
+          <g class="s2-rain-b">
+            <rect x="-160" y="-260" width="2240" height="1640" fill="url(#s2-rainB)" opacity="0.7" />
+          </g>
+
+          <rect width="1920" height="1080" fill="url(#s2-vig)" />
+          <rect width="1920" height="1080" filter="url(#s2-grain)" opacity="0.07" style="mix-blend-mode: overlay" />
+        </svg>
+      </div>
+      <div id="s2-dip" class="s2-dip"></div>
+    </div>
+
+    <div
+      id="s2-copy"
+      class="clip s2-copy"
+      data-start="0.6"
+      data-duration="3.7"
+      data-track-index="2"
+    >
+      <h1 class="s2-line1">
+        <span class="s2-w">Lampu</span>
+        <span class="s2-w">merah.</span>
+      </h1>
+      <p class="s2-line2">
+        <span class="s2-w">Mobil</span>
+        <span class="s2-w">terus</span>
+        <span class="s2-w">lewat.</span>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#s2-cam", { scale: 1.05, y: 0 }, { scale: 1.0, y: 0, duration: 5, ease: "sine.inOut" }, 0);
+
+    tl.fromTo(".s2-rain-a", { y: -126 }, { y: 0, duration: 0.6, ease: "none", repeat: Math.ceil(5 / 0.6) - 1 }, 0);
+    tl.fromTo(".s2-rain-b", { y: -230 }, { y: 0, duration: 0.92, ease: "none", repeat: Math.ceil(5 / 0.92) - 1 }, 0);
+
+    // red signal pulse
+    tl.fromTo("#s2-redglow", { opacity: 0.8 }, { opacity: 1, duration: 0.55, ease: "sine.inOut", repeat: 4, yoyo: true }, 0.2);
+    // scarf sway
+    tl.fromTo("#s2-scarf", { rotation: -2 }, { rotation: 4, duration: 1.4, ease: "sine.inOut", repeat: 2, yoyo: true, transformOrigin: "50% 6%" }, 0);
+
+    // passing cars
+    tl.fromTo(".s2-car.c1", { x: 1650 }, { x: -640, duration: 1.9, ease: "none" }, 0.15);
+    tl.fromTo(".s2-car.c2", { x: 1900 }, { x: -680, duration: 1.6, ease: "none" }, 1.75);
+    tl.fromTo(".s2-car.c3", { x: 2200 }, { x: 1010, duration: 2.6, ease: "power2.out" }, 2.4);
+
+    // copy
+    tl.fromTo(
+      ".s2-w",
+      { opacity: 0, y: 16, filter: "blur(6px)" },
+      { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, stagger: 0.1, ease: "power3.out" },
+      0.7,
+    );
+    tl.fromTo(
+      ".s2-w",
+      { opacity: 1, filter: "blur(0px)" },
+      { opacity: 0, filter: "blur(8px)", duration: 0.3, stagger: 0.03, ease: "power2.in", immediateRender: false },
+      3.75,
+    );
+
+    tl.fromTo("#s2-dip", { opacity: 1 }, { opacity: 0, duration: 0.45, ease: "power2.out" }, 0);
+    tl.fromTo("#s2-dip", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.in", immediateRender: false }, 4.55);
+
+    window.__timelines["scene2"] = tl;
+    tl.seek(0);
+  </script>
+</template>

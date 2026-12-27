@@ -1,0 +1,283 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #04101a;
+      font-family: "Playfair Display", Georgia, serif;
+    }
+    .s1-cam {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 55%;
+    }
+    .s1-cam svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .s1-dip {
+      position: absolute;
+      inset: 0;
+      background: #02070c;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .s1-copy {
+      position: absolute;
+      left: 192px;
+      bottom: 140px;
+      z-index: 5;
+    }
+    .s1-kicker {
+      font-family: "Montserrat", sans-serif;
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: 0.42em;
+      color: #ffcf8f;
+      margin-bottom: 22px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+    }
+    .s1-line {
+      margin: 0;
+      font-weight: 700;
+      font-size: 76px;
+      line-height: 1.08;
+      color: #f7ecdc;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8);
+      white-space: nowrap;
+    }
+    .s1-w {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene1" data-width="1920" data-height="1080">
+    <div
+      id="s1-plate"
+      class="clip"
+      data-start="0"
+      data-duration="5"
+      data-track-index="1"
+      data-layout-ignore
+      style="position: absolute; inset: 0"
+    >
+      <div class="s1-cam">
+        <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="s1-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#030d16" />
+              <stop offset="0.36" stop-color="#0a2331" />
+              <stop offset="0.62" stop-color="#184050" />
+              <stop offset="0.78" stop-color="#47584f" />
+              <stop offset="1" stop-color="#0c1c25" />
+            </linearGradient>
+            <radialGradient id="s1-haze" cx="0.72" cy="0.62" r="0.5">
+              <stop offset="0" stop-color="#ffb766" stop-opacity="0.5" />
+              <stop offset="0.5" stop-color="#ff9c4a" stop-opacity="0.16" />
+              <stop offset="1" stop-color="#ff9c4a" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="s1-lamp" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#fff3d6" stop-opacity="1" />
+              <stop offset="0.18" stop-color="#ffd08a" stop-opacity="0.7" />
+              <stop offset="0.5" stop-color="#ff9c4a" stop-opacity="0.22" />
+              <stop offset="1" stop-color="#ff9c4a" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="s1-beam" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffe4b8" stop-opacity="0.5" />
+              <stop offset="1" stop-color="#ffe4b8" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="s1-road" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0e2834" />
+              <stop offset="0.45" stop-color="#07161f" />
+              <stop offset="1" stop-color="#02090f" />
+            </linearGradient>
+            <linearGradient id="s1-reflAmber" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffb766" stop-opacity="0.6" />
+              <stop offset="1" stop-color="#ffb766" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="s1-reflTeal" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#6fd3df" stop-opacity="0.28" />
+              <stop offset="1" stop-color="#6fd3df" stop-opacity="0" />
+            </linearGradient>
+            <radialGradient id="s1-vig" cx="0.5" cy="0.5" r="0.75">
+              <stop offset="0.5" stop-color="#000000" stop-opacity="0" />
+              <stop offset="1" stop-color="#000000" stop-opacity="0.8" />
+            </radialGradient>
+            <pattern id="s1-rainA" width="90" height="120" patternUnits="userSpaceOnUse">
+              <line x1="10" y1="6" x2="6" y2="34" stroke="#d5eaf5" stroke-width="1.4" opacity="0.3" />
+              <line x1="46" y1="62" x2="42" y2="96" stroke="#d5eaf5" stroke-width="1.2" opacity="0.22" />
+              <line x1="74" y1="14" x2="70" y2="52" stroke="#d5eaf5" stroke-width="1.6" opacity="0.28" />
+              <line x1="28" y1="84" x2="24" y2="112" stroke="#d5eaf5" stroke-width="1.1" opacity="0.18" />
+              <line x1="62" y1="92" x2="58" y2="116" stroke="#d5eaf5" stroke-width="1.2" opacity="0.16" />
+            </pattern>
+            <pattern id="s1-rainB" width="190" height="220" patternUnits="userSpaceOnUse">
+              <line x1="18" y1="12" x2="10" y2="74" stroke="#e8f4fa" stroke-width="2.4" opacity="0.22" />
+              <line x1="96" y1="110" x2="87" y2="182" stroke="#e8f4fa" stroke-width="2.2" opacity="0.18" />
+              <line x1="150" y1="30" x2="141" y2="98" stroke="#e8f4fa" stroke-width="2.8" opacity="0.24" />
+              <line x1="52" y1="150" x2="44" y2="212" stroke="#e8f4fa" stroke-width="2.2" opacity="0.16" />
+            </pattern>
+            <filter id="s1-blur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="12" />
+            </filter>
+            <filter id="s1-grain">
+              <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+              <feColorMatrix type="saturate" values="0" />
+            </filter>
+          </defs>
+
+          <!-- sky -->
+          <rect width="1920" height="1080" fill="url(#s1-sky)" />
+          <rect width="1920" height="1080" fill="url(#s1-haze)" />
+
+          <!-- far buildings -->
+          <path
+            d="M0,760 L0,560 L70,560 L70,520 L150,520 L150,600 L240,600 L240,548 L330,548 L330,610 L430,610 L430,566 L520,566 L520,620 L640,620 L640,582 L760,582 L760,630 L900,630 L900,590 L1000,590 L1000,636 L1120,636 L1120,600 L1260,600 L1260,646 L1420,646 L1420,606 L1540,606 L1540,652 L1700,652 L1700,612 L1820,612 L1820,640 L1920,640 L1920,760 Z"
+            fill="#0a212d"
+            opacity="0.85"
+          />
+          <path
+            d="M0,760 L0,640 L90,640 L90,600 L210,600 L210,655 L300,655 L300,615 L420,615 L420,670 L540,670 L540,600 L620,600 L620,640 L760,640 L760,610 L840,610 L840,660 L980,660 L980,620 L1100,620 L1100,670 L1260,670 L1260,640 L1380,640 L1380,700 L1560,700 L1560,650 L1680,650 L1680,610 L1770,610 L1770,660 L1920,660 L1920,760 Z"
+            fill="#05151f"
+          />
+          <!-- warm windows -->
+          <g fill="#ffcf8f" opacity="0.4">
+            <rect x="118" y="612" width="14" height="20" />
+            <rect x="248" y="566" width="12" height="18" />
+            <rect x="336" y="628" width="16" height="18" />
+            <rect x="560" y="614" width="14" height="20" />
+            <rect x="676" y="622" width="12" height="16" />
+            <rect x="916" y="646" width="14" height="16" />
+            <rect x="1010" y="636" width="12" height="18" />
+            <rect x="1140" y="652" width="14" height="16" />
+            <rect x="1590" y="668" width="12" height="16" />
+            <rect x="1698" y="626" width="14" height="20" />
+            <rect x="1790" y="628" width="12" height="16" />
+          </g>
+          <!-- power lines -->
+          <path d="M0,410 Q480,468 960,428 T1920,450" stroke="#020b12" stroke-width="4" fill="none" opacity="0.85" />
+          <path d="M0,440 Q520,492 1020,452 T1920,478" stroke="#020b12" stroke-width="3" fill="none" opacity="0.7" />
+
+          <!-- road -->
+          <rect x="0" y="740" width="1920" height="340" fill="url(#s1-road)" />
+          <!-- left sidewalk -->
+          <polygon points="0,700 430,700 360,762 0,762" fill="#0a1d27" />
+          <path d="M430,700 L360,762" stroke="#8fb8bf" stroke-width="3" opacity="0.28" />
+
+          <!-- wet reflections -->
+          <g filter="url(#s1-blur)">
+            <rect x="1270" y="742" width="120" height="310" fill="url(#s1-reflAmber)" opacity="0.55" />
+            <rect x="1316" y="742" width="34" height="280" fill="url(#s1-reflAmber)" opacity="0.7" />
+            <rect x="360" y="762" width="70" height="240" fill="url(#s1-reflTeal)" opacity="0.5" />
+            <rect x="700" y="760" width="90" height="200" fill="url(#s1-reflTeal)" opacity="0.35" />
+            <rect x="1700" y="760" width="100" height="240" fill="url(#s1-reflTeal)" opacity="0.35" />
+          </g>
+
+          <!-- zebra crossing -->
+          <g fill="#dcebec" opacity="0.5">
+            <polygon points="875,795 1045,795 1092,825 828,825" />
+            <polygon points="805,840 1115,840 1169,875 751,875" />
+            <polygon points="724,892 1196,892 1258,932 662,932" />
+            <polygon points="634,950 1286,950 1357,996 563,996" />
+            <polygon points="532,1016 1388,1016 1472,1070 448,1070" />
+          </g>
+          <polygon points="875,795 1092,825 1169,875 1258,932 1357,996 1480,1070 1640,1070 1530,996 1404,932 1288,875 1190,825 1045,795" fill="#ffb766" opacity="0.14" />
+
+          <!-- light cone -->
+          <polygon points="1328,300 1120,760 1560,760" fill="url(#s1-beam)" opacity="0.16" style="mix-blend-mode: screen" />
+
+          <!-- streetlamp -->
+          <path
+            d="M1462,764 L1462,300 Q1462,268 1430,268 L1352,268 Q1330,268 1328,292"
+            stroke="#030d14"
+            stroke-width="11"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <ellipse cx="1328" cy="298" rx="36" ry="13" fill="#ffe3b3" />
+          <circle id="s1-lampglow" cx="1328" cy="304" r="230" fill="url(#s1-lamp)" style="mix-blend-mode: screen" />
+
+          <!-- grandmother on the curb -->
+          <ellipse cx="312" cy="802" rx="96" ry="10" fill="#010609" opacity="0.75" />
+          <g id="s1-grandma">
+            <path d="M262,690 L338,690 L352,792 Q360,800 350,800 L248,800 Q238,800 246,792 Z" fill="#030c13" />
+            <path d="M270,690 Q262,620 292,600 L330,600 Q362,618 352,690 Z" fill="#030c13" />
+            <path d="M296,600 Q286,556 312,540 Q338,530 352,552 Q362,574 350,600 Z" fill="#030c13" />
+            <path id="s1-scarf" d="M312,548 Q292,580 296,616 Q284,584 300,548 Z" fill="#030c13" />
+            <path d="M322,622 Q356,640 372,668 Q380,690 388,694" stroke="#030c13" stroke-width="14" fill="none" stroke-linecap="round" />
+            <line x1="392" y1="694" x2="412" y2="800" stroke="#1b130c" stroke-width="7" stroke-linecap="round" />
+            <!-- warm rim light -->
+            <path d="M352,552 Q362,574 350,600" stroke="#ffb766" stroke-width="2.4" fill="none" opacity="0.55" />
+            <path d="M352,690 Q362,618 330,600" stroke="#ffb766" stroke-width="2.4" fill="none" opacity="0.4" />
+            <path d="M348,700 L354,786" stroke="#ffb766" stroke-width="2" fill="none" opacity="0.3" />
+          </g>
+
+          <!-- rain -->
+          <g class="s1-rain-a">
+            <rect x="-160" y="-260" width="2240" height="1600" fill="url(#s1-rainA)" opacity="0.8" />
+          </g>
+          <g class="s1-rain-b">
+            <rect x="-160" y="-260" width="2240" height="1600" fill="url(#s1-rainB)" opacity="0.7" />
+          </g>
+
+          <!-- vignette and grain -->
+          <rect width="1920" height="1080" fill="url(#s1-vig)" />
+          <rect width="1920" height="1080" filter="url(#s1-grain)" opacity="0.07" style="mix-blend-mode: overlay" />
+        </svg>
+      </div>
+      <div id="s1-dip" class="s1-dip"></div>
+    </div>
+
+    <div
+      id="s1-copy"
+      class="clip s1-copy"
+      data-start="0.8"
+      data-duration="3.6"
+      data-track-index="2"
+    >
+      <div id="s1-kicker" class="s1-kicker">SEBERANG JALAN</div>
+      <h1 class="s1-line">
+        <span class="s1-w">Sore</span>
+        <span class="s1-w">itu,</span>
+        <span class="s1-w">hujan</span>
+        <span class="s1-w">turun</span>
+        <span class="s1-w">pelan.</span>
+      </h1>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#s1-cam", { scale: 1.02, y: 0 }, { scale: 1.09, y: -6, duration: 5, ease: "sine.inOut" }, 0);
+
+    tl.fromTo(".s1-rain-a", { y: -120 }, { y: 0, duration: 0.62, ease: "none", repeat: Math.ceil(5 / 0.62) - 1 }, 0);
+    tl.fromTo(".s1-rain-b", { y: -220 }, { y: 0, duration: 0.95, ease: "none", repeat: Math.ceil(5 / 0.95) - 1 }, 0);
+
+    tl.fromTo("#s1-lampglow", { opacity: 0.8 }, { opacity: 1, duration: 1.1, ease: "sine.inOut", repeat: 3, yoyo: true }, 0.2);
+    tl.fromTo("#s1-scarf", { rotation: -2 }, { rotation: 4, duration: 1.3, ease: "sine.inOut", repeat: 2, yoyo: true, transformOrigin: "50% 10%" }, 0);
+
+    tl.fromTo("#s1-kicker", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 1.05);
+    tl.fromTo(
+      ".s1-w",
+      { opacity: 0, y: 16, filter: "blur(6px)" },
+      { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, stagger: 0.085, ease: "power3.out" },
+      1.25,
+    );
+    tl.fromTo("#s1-kicker", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, 3.95);
+    tl.fromTo(
+      ".s1-w",
+      { opacity: 1, filter: "blur(0px)" },
+      { opacity: 0, filter: "blur(8px)", duration: 0.3, stagger: 0.03, ease: "power2.in", immediateRender: false },
+      3.95,
+    );
+
+    tl.fromTo("#s1-dip", { opacity: 1 }, { opacity: 0, duration: 0.5, ease: "power2.out" }, 0);
+    tl.fromTo("#s1-dip", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.in", immediateRender: false }, 4.55);
+
+    window.__timelines["scene1"] = tl;
+    tl.seek(0);
+  </script>
+</template>

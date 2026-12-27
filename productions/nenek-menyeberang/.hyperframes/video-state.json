@@ -1,0 +1,295 @@
+{
+  "version": 1,
+  "historyId": "6c21fe20-2eb7-4627-84e7-d2790347f178",
+  "currentRevision": "5c41f58a-5862-42a1-8eb3-d678b1af02ca",
+  "pendingChanges": false,
+  "files": {
+    "AGENTS.md": {
+      "hash": "7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/7a/7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8"
+    },
+    "CLAUDE.md": {
+      "hash": "90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/90/90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc"
+    },
+    "assets/vendor/gsap.min.js": {
+      "hash": "92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/92/92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb"
+    },
+    "compositions/scene1.html": {
+      "hash": "336f1927071aca1c90f0ac03b070ea39656d5df54632bb195542b375f853bb51",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/33/336f1927071aca1c90f0ac03b070ea39656d5df54632bb195542b375f853bb51"
+    },
+    "compositions/scene2.html": {
+      "hash": "d2720c2dc2b1a1fce170bcff2c3e8657e700623bc9908b07e66543bc36d6802e",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/d2/d2720c2dc2b1a1fce170bcff2c3e8657e700623bc9908b07e66543bc36d6802e"
+    },
+    "compositions/scene3.html": {
+      "hash": "5421d2450713228df9157b77ba53cd18a1100ac94899c1fbc2222ac56b1c8ec1",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/54/5421d2450713228df9157b77ba53cd18a1100ac94899c1fbc2222ac56b1c8ec1"
+    },
+    "compositions/scene4.html": {
+      "hash": "28aa0111b5f6d2c23c3193d2e47fc3535096621b9573ab249c6833d8a4068196",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/28/28aa0111b5f6d2c23c3193d2e47fc3535096621b9573ab249c6833d8a4068196"
+    },
+    "hyperframes.json": {
+      "hash": "35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/35/35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7"
+    },
+    "index.html": {
+      "hash": "cc9236766e1cce07c008d150f2a56b1ec74dc1554329bc8cab66513a5f627aab",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/cc/cc9236766e1cce07c008d150f2a56b1ec74dc1554329bc8cab66513a5f627aab"
+    },
+    "meta.json": {
+      "hash": "a451f77327d87a16d1cf354d77843667b59d1810930a99e62dd2f718242efdfa",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/a4/a451f77327d87a16d1cf354d77843667b59d1810930a99e62dd2f718242efdfa"
+    },
+    "package.json": {
+      "hash": "98a40f0ae8c44bb8d34883af0eecdfff957809bf5cd71177ef6fd093dadca9d4",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/98/98a40f0ae8c44bb8d34883af0eecdfff957809bf5cd71177ef6fd093dadca9d4"
+    },
+    "assets/ambience.wav": {
+      "hash": "c9fac52eeb50852cddbc86d42ee8cef6befb75273f773065c44565d8c10055ff",
+      "content": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/c9/c9fac52eeb50852cddbc86d42ee8cef6befb75273f773065c44565d8c10055ff"
+    }
+  },
+  "revisions": {
+    "d75be76b-0fd2-4b7e-b9d1-320ac69f73b6": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798347763287,
+      "endedAt": 1798347763288,
+      "files": {
+        "compositions/scene4.html": {
+          "before": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/3f/3fe4c2d2dedf6a6f81f964feeb3ea52a7905b87ed4a61d2ac835c90861c1dac7",
+          "after": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/28/28aa0111b5f6d2c23c3193d2e47fc3535096621b9573ab249c6833d8a4068196"
+        }
+      }
+    },
+    "5c41f58a-5862-42a1-8eb3-d678b1af02ca": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798347819611,
+      "endedAt": 1798347819611,
+      "files": {
+        "assets/ambience.wav": {
+          "before": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/1d/1d62587d4eb91d86f8cd20767d32466b58f73de9dab03c5e45e99198503b78bc",
+          "after": "/home/fcn88/.cache/hyperframes/history/6c21fe20-2eb7-4627-84e7-d2790347f178/blobs/c9/c9fac52eeb50852cddbc86d42ee8cef6befb75273f773065c44565d8c10055ff"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "d75be76b-0fd2-4b7e-b9d1-320ac69f73b6",
+      "id": "4fb09a7b-eeda-4ff0-9a19-3797f3fdf0cc"
+    },
+    "revisions": {
+      "d75be76b-0fd2-4b7e-b9d1-320ac69f73b6": [
+        {
+          "id": "4fb09a7b-eeda-4ff0-9a19-3797f3fdf0cc",
+          "scope": "project",
+          "report": "/www/wwwroot/clipper/clipforge/productions/nenek-menyeberang/.hyperframes/artifacts/checks/4fb09a7b-eeda-4ff0-9a19-3797f3fdf0cc.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798347765749,
+          "contentHash": "fa043469d04f31e4af376cbe05cef72e9b5b8fb6f29d198f71efdcc773af2e36",
+          "revision": "d75be76b-0fd2-4b7e-b9d1-320ac69f73b6",
+          "inputFingerprint": "78e3102c50b61835f5e6e9d151f732b478bf1642a5beb3509076f4962c5b5f9c",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "a4df881a-099d-45fa-ac0c-ee64d9b0f053",
+        "scope": "project",
+        "report": "/www/wwwroot/clipper/clipforge/productions/nenek-menyeberang/.hyperframes/artifacts/checks/a4df881a-099d-45fa-ac0c-ee64d9b0f053.json",
+        "metadata": {
+          "ok": true,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "faces": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1798347702836,
+        "contentHash": "172ffa1a5700d11c4d6af3710811081bfa207af5dbd30ab74b57029d59096839",
+        "revision": null,
+        "inputFingerprint": "2fa4f5c520555d95849f19b6303b9236ba903727b93d878fa9413ead7bef5a12",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": {
+      "revision": null,
+      "id": "5a521d9e-53cf-4956-a090-d11f1e05cc09-4"
+    },
+    "revisions": {},
+    "unversioned": [
+      {
+        "scope": "full",
+        "id": "5a521d9e-53cf-4956-a090-d11f1e05cc09-0",
+        "image": "/www/wwwroot/clipper/clipforge/productions/nenek-menyeberang/.hyperframes/artifacts/snapshots/a181c409-eadf-437b-ba47-bc89de44cc4e/frame-00-at-2.4s.png",
+        "time": 2.4,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798347722901,
+        "contentHash": "b380fd74aa898501db498fa7d69b4335e4c03f41d229fecf08c1e4022abb710d",
+        "revision": null,
+        "inputFingerprint": "2fa4f5c520555d95849f19b6303b9236ba903727b93d878fa9413ead7bef5a12",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "5a521d9e-53cf-4956-a090-d11f1e05cc09-1",
+        "image": "/www/wwwroot/clipper/clipforge/productions/nenek-menyeberang/.hyperframes/artifacts/snapshots/a181c409-eadf-437b-ba47-bc89de44cc4e/frame-01-at-7.4s.png",
+        "time": 7.4,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798347722901,
+        "contentHash": "efe09f6e047082fbfde66d30deb5d8bc5a7459f0af656dac5cb8f845bc3f5d6f",
+        "revision": null,
+        "inputFingerprint": "2fa4f5c520555d95849f19b6303b9236ba903727b93d878fa9413ead7bef5a12",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "5a521d9e-53cf-4956-a090-d11f1e05cc09-2",
+        "image": "/www/wwwroot/clipper/clipforge/productions/nenek-menyeberang/.hyperframes/artifacts/snapshots/a181c409-eadf-437b-ba47-bc89de44cc4e/frame-02-at-13s.png",
+        "time": 13,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798347722901,
+        "contentHash": "1bf5f63e0d5dac298c3057d33f04de64c282672b1516c8c48686a637ee38a268",
+        "revision": null,
+        "inputFingerprint": "2fa4f5c520555d95849f19b6303b9236ba903727b93d878fa9413ead7bef5a12",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "5a521d9e-53cf-4956-a090-d11f1e05cc09-3",
+        "image": "/www/wwwroot/clipper/clipforge/productions/nenek-menyeberang/.hyperframes/artifacts/snapshots/a181c409-eadf-437b-ba47-bc89de44cc4e/frame-03-at-18.4s.png",
+        "time": 18.4,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798347722901,
+        "contentHash": "e464eb4cfba380d405b6c920f72344549d3a4be829041e387acef3c4bdbe4f24",
+        "revision": null,
+        "inputFingerprint": "2fa4f5c520555d95849f19b6303b9236ba903727b93d878fa9413ead7bef5a12",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      },
+      {
+        "scope": "full",
+        "id": "5a521d9e-53cf-4956-a090-d11f1e05cc09-4",
+        "image": "/www/wwwroot/clipper/clipforge/productions/nenek-menyeberang/.hyperframes/artifacts/snapshots/a181c409-eadf-437b-ba47-bc89de44cc4e/frame-04-at-19.75s.png",
+        "time": 19.75,
+        "metadata": {
+          "width": 1920,
+          "height": 1080,
+          "zoomScale": 1,
+          "browserGpuMode": "auto",
+          "warnings": [],
+          "partial": false
+        },
+        "createdAt": 1798347722901,
+        "contentHash": "70c95b9dc99452a008cede42b6ee949c6e1da4eebe7dcd3f1f84bfdbfc03c05e",
+        "revision": null,
+        "inputFingerprint": "2fa4f5c520555d95849f19b6303b9236ba903727b93d878fa9413ead7bef5a12",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "renders": {
+    "latest": {
+      "id": "98fb3266-0266-4c98-a31b-40c94b602721",
+      "completedAt": 1798347838050,
+      "output": "/www/wwwroot/clipper/clipforge/productions/nenek-menyeberang/out.mp4",
+      "status": "completed",
+      "revision": "5c41f58a-5862-42a1-8eb3-d678b1af02ca"
+    },
+    "retainedRevisions": [
+      "5c41f58a-5862-42a1-8eb3-d678b1af02ca",
+      "d75be76b-0fd2-4b7e-b9d1-320ac69f73b6"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}
