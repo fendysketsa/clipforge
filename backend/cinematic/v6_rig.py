@@ -11,6 +11,7 @@ from pydantic import Field, model_validator
 from animation_rig import Bone, Rig, Skeleton2D, Transform2D, two_bone_ik
 
 from .v6_schema import Color, Contract, EntityId, Label, Unit, distinct
+from .v6_world import EXPRESSIVE_ACTIONS
 
 Coordinate = Annotated[float, Field(ge=-4096, le=4096)]
 Point = tuple[Coordinate, Coordinate]
@@ -106,6 +107,12 @@ class Gait(Contract):
     support: float = Field(default=.61, ge=.35, le=.85)
 
 
+class Grounding(Contract):
+    """One-time leg bindings; step size and clearance are derived from the kit."""
+    feet: dict[EntityId, Unit] = Field(min_length=2, max_length=8)
+    counter_swing: dict[EntityId, Angle] = Field(default_factory=dict, max_length=12)
+
+
 class Keyframe(Contract):
     at: Unit
     angles: dict[EntityId, Angle] = Field(default_factory=dict, max_length=48)
@@ -139,9 +146,11 @@ class Kit(Contract):
     hands: dict[Literal['left', 'right'], Socket] = Field(default_factory=dict)
     views: dict[EntityId, View] = Field(min_length=1, max_length=8)
     default_view: EntityId
+    travel_view: EntityId | None = None
     shot_views: dict[ShotId, EntityId] = Field(default_factory=dict, max_length=160)
     motions: dict[EntityId, Motion] = Field(default_factory=dict, max_length=32)
     gaits: dict[Literal['walk', 'run', 'move'], Gait] = Field(default_factory=dict)
+    grounding: Grounding | None = None
 
     @model_validator(mode='after')
     def references(self):
@@ -152,6 +161,8 @@ class Kit(Contract):
             raise ValueError('Kit memerlukan satu root dan default view yang tersedia.')
         if not set(self.shot_views.values()) <= self.views.keys():
             raise ValueError('Pilihan view per shot merujuk view yang tidak tersedia.')
+        if self.travel_view is not None and self.travel_view not in self.views:
+            raise ValueError('View perjalanan tidak tersedia pada kit.')
         if any(socket.joint not in joints for socket in self.hands.values()):
             raise ValueError('Socket tangan harus terikat ke joint yang tersedia.')
         skeleton(self)
@@ -163,6 +174,11 @@ class Kit(Contract):
         for identity, gait in self.gaits.items():
             if not gait.feet.keys() <= self.chains.keys():
                 raise ValueError(f'{identity}: gait merujuk rantai kaki yang tidak tersedia.')
+        if self.grounding is not None:
+            if not (self.grounding.feet.keys() <= self.chains.keys()
+                    and self.grounding.counter_swing.keys() <= joints.keys()):
+                raise ValueError('Grounding merujuk rantai kaki atau joint yang tidak tersedia.')
+            distinct([self.chains[name].end for name in self.grounding.feet], 'Ujung kaki grounding')
         for name, view in self.views.items():
             layers = {layer.id: layer for layer in view.layers}
             distinct([layer.id for layer in view.layers], 'ID layer')
@@ -226,6 +242,20 @@ class CharacterRig:
         self.bind = {joint.id: Transform2D(*joint.offset, radians(joint.angle)) for joint in kit.joints}
         self.root = next(joint.id for joint in kit.joints if joint.parent is None)
         self.rest_world = self.skeleton.forward(self.bind)
+        self.reaches = {name: sum(hypot(self.bind[joint].x, self.bind[joint].y)
+                                  for joint in (chain.lower, chain.end)) for name, chain in kit.chains.items()}
+        self.gaits = dict(kit.gaits)
+        if kit.grounding is not None:
+            reach = min(self.reaches[name] for name in kit.grounding.feet)
+            for kind, stride, lift, support in (
+                ('walk', .72, .15, .66), ('run', 1.02, .24, .47), ('move', .60, .12, .72),
+            ):
+                if kind not in self.gaits:
+                    self.gaits[kind] = Gait(
+                        feet=kit.grounding.feet, stride=max(2., min(500., reach*stride)),
+                        lift=min(100., reach*lift), crouch=min(100., reach*.026),
+                        bounce=min(30., reach*.035), support=support,
+                    )
         self.views = {name: [
             (layer, [(shape, _flatten(shape)) for shape in layer.shapes],
              [(shape, _flatten(shape)) for shape in layer.mask])
@@ -236,6 +266,17 @@ class CharacterRig:
                    | {layer.visible_when.channel for layer in view.layers if layer.visible_when is not None})
             for name, view in kit.views.items()
         }
+
+    def shot_view(self, shot, scene, actor):
+        chosen = self.kit.shot_views.get(f'{shot["scene"]}/{shot["id"]}')
+        if chosen is not None:
+            return chosen
+        offset = shot['offset']
+        if (self.kit.travel_view is not None and shot['framing'] in {'wide', 'establishing'}
+                and any(move['actor'] == actor and move['start'] < offset+shot['frames'] and move['end'] > offset
+                        for move in scene['moves'])):
+            return self.kit.travel_view
+        return self.kit.default_view
 
     def world(self, angles, targets=None, weight=1, *, drop=0., foot_angles=None):
         local = {name: Transform2D(pose.x, pose.y, pose.angle+radians(angles.get(name, 0)))
@@ -275,12 +316,15 @@ class CharacterRig:
     def _gait_pose(self, gait, dx, dy, progress):
         distance = hypot(dx, dy)
         if distance < .01:
-            return {}, {}, 0.
-        steps = max(1, ceil(distance/gait.stride))
+            return {}, {}, 0., (), 0.
+        reach = min(self.reaches[name] for name in gait.feet)
+        stride = min(gait.stride,.77*reach) if distance > 1.35*reach else gait.stride
+        steps = max(1, ceil(distance/stride))
         pace = progress*steps
         envelope = smooth(min(1., progress*steps*6, (1-progress)*steps*6))
         drop = envelope*(gait.crouch + gait.bounce*(1-cos(2*pace*tau))*.5)
         feet, angles = {}, {}
+        supporting = []
         for name, phase in gait.feet.items():
             cycle = floor(pace+phase)
             begins = (cycle-phase)/steps
@@ -296,10 +340,13 @@ class CharacterRig:
 
             destination, lift, roll = contact(begins), 0., 0.
             if progress > releases:
-                swing = min(1., (progress-releases)/(min(1., lands)-releases))
+                start = max(0., releases)
+                swing = min(1., (progress-start)/(min(1., lands)-start))
                 destination += (min(1., contact(lands))-destination)*smooth(swing)
                 lift = gait.lift*sin(pi*swing)**2*envelope
                 roll = radians(8)*sin(tau*swing)*envelope
+            else:
+                supporting.append(name)
             chain = self.kit.chains[name]
             end = chain.end
             rest = self.rest_world[end]
@@ -310,11 +357,10 @@ class CharacterRig:
             # Lower the pelvis only as much as the extended leg requires.
             # This lets the supporting knee straighten between weight shifts.
             hip = self.rest_world[chain.upper]
-            upper, lower = self.bind[chain.lower], self.bind[end]
-            reach = hypot(upper.x, upper.y) + hypot(lower.x, lower.y)
+            reach = self.reaches[name]
             vertical = sqrt(max(0., reach**2-(x-hip.x)**2))
             drop = max(drop, min(.22*reach, y-hip.y-vertical))
-        return feet, angles, drop
+        return feet, angles, drop, supporting, sin(pace*tau)*envelope
 
     def motions_at(self, frame, fps, posture, cues, travel=None):
         angles, targets = {}, {}
@@ -343,7 +389,10 @@ class CharacterRig:
         if travel is None:
             return self.world(angles, targets)
         kind, dx, dy, progress = travel
-        feet, ends, drop = self._gait_pose(self.kit.gaits[kind], dx, dy, progress)
+        feet, ends, drop, _, swing = self._gait_pose(self.gaits[kind], dx, dy, progress)
+        if self.kit.grounding is not None:
+            for joint, amplitude in self.kit.grounding.counter_swing.items():
+                angles[joint] = angles.get(joint, 0.)+amplitude*swing
         return self.world(angles, {**targets, **feet}, drop=drop, foot_angles=ends)
 
     @staticmethod
@@ -433,7 +482,10 @@ def prepare_cast(story, plan, kits):
             rig = rigs[identity]
             if kind not in rig.kit.motions:
                 gaze_rig = all('gaze_x' in channels for channels in rig.performance_channels.values())
-                if kind not in rig.kit.gaits and kind != 'idle' and not (kind == 'look' and gaze_rig):
+                face = all('smile' in channels for channels in rig.performance_channels.values())
+                procedural = (kind in {'idle','stop'} or (kind == 'look' and gaze_rig)
+                              or (kind in EXPRESSIVE_ACTIONS and face))
+                if kind not in rig.gaits and not procedural:
                     missing.append({"scene": scene['id'], "actor": identity, "action": action['id'],
                                     "kind": kind, "start": scene['start']+action['start'],
                                     "end": scene['start']+action['end'], "reason": "missing_motion"})

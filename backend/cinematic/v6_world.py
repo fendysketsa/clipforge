@@ -10,13 +10,16 @@ from .v6_schema import Settings, Story
 HAND_ACTIONS = {'pick_up', 'hold', 'put_down', 'pass', 'drink', 'eat', 'use'}
 LOCOMOTION = {'walk', 'run', 'move'}
 POSTURES = {'sit': 'seated', 'stand': 'standing', 'sleep': 'sleeping', 'wake': 'standing'}
-SUPPORTED_BLOCKING = HAND_ACTIONS | LOCOMOTION | POSTURES.keys() | {'look', 'idle'}
+EXPRESSIVE_ACTIONS = {'smile': 'warm', 'frown': 'concerned'}
+SUPPORTED_BLOCKING = HAND_ACTIONS | LOCOMOTION | POSTURES.keys() | EXPRESSIVE_ACTIONS.keys() | {'look', 'idle', 'stop'}
 
 
 def _compile_action(action, scene, state, predicate, moves, first, last):
     person = state['actors'][action.actor]
     if action.emotion is not None:
         person['emotion'] = action.emotion
+    if action.kind in EXPRESSIVE_ACTIONS:
+        person['emotion'] = EXPRESSIVE_ACTIONS[action.kind]
     if action.kind in LOCOMOTION:
         predicate(action.position is not None, 'Gerak posisi memerlukan titik akhir.')
         moves.append(dict(actor=action.actor, kind=action.kind, start=first, end=last,
@@ -24,6 +27,10 @@ def _compile_action(action, scene, state, predicate, moves, first, last):
         person['position'] = action.position
     elif action.kind in POSTURES:
         person['pose'] = POSTURES[action.kind]
+    elif action.kind == 'stop':
+        predicate(action.position is None or all(abs(a-b) <= .045 for a,b in
+                  zip(action.position,person['position'],strict=True)),
+                  'Titik berhenti berbeda dari tujuan gerak. Pertahankan posisi akhir gerak.')
     elif action.kind == 'look':
         predicate(action.target is not None, 'Tatapan memerlukan target.')
         person['gaze'] = action.target
@@ -126,7 +133,8 @@ def compile_story(story: Story, options: Settings, *, check_cancel=lambda: None)
                     scheduled.append((last, first, action))
                 continue
             channel = (action.hand if action.kind in HAND_ACTIONS
-                       else 'body' if action.kind in LOCOMOTION or action.kind in POSTURES else action.kind)
+                       else 'body' if action.kind in LOCOMOTION or action.kind in POSTURES or action.kind == 'stop'
+                       else action.kind)
             lane = (action.actor, channel)
             if first < lanes.get(lane, 0):
                 raise ValueError(f'{scene.id}/{action.id}: kanal {channel} bertumpuk pada {action.actor}.')
@@ -154,6 +162,7 @@ def compile_story(story: Story, options: Settings, *, check_cancel=lambda: None)
         if any(line['end'] <= line['start'] for line in dialogues):
             raise ValueError(f'{scene.id}: dialog terlalu pendek untuk clock proyek.')
         scenes.append(dict(id=scene.id, title=scene.title, purpose=scene.purpose, **environment,
+                           project_title=story.title, project_genre=story.genre,
                            motes=scene.motes.model_dump(mode='json') if scene.motes is not None else None,
                            start=cursor, frames=count, snapshots=snapshots, moves=moves, dialogue=dialogues, cues=cues))
         total_weight = sum(shot.weight for shot in scene.shots)

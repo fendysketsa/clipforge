@@ -128,12 +128,15 @@ def _chat(options, model, device, feedback, context_size, check_cancel):
         'Gunakan null jika detail tidak relevan. Pertahankan detail penting; jangan menyingkat isi dialog. '
         'Daftarkan setiap tokoh dan objek yang dirujuk di characters/props, lalu salin ID yang sama '
         'ke roster scene dan semua referensi. ID kecil ASCII seperti aktor_a. Untuk shot grup pakai subject null. '
+        'Anatomi pemeran berupa jenis tubuh atau spesies, misalnya manusia dewasa; pisahkan dari pakaian dan gaya. '
         'Pisahkan nama lokasi, waktu (time_of_day) dan kondisi ruang/cuaca (atmosphere). '
         'Isi waktu dan kondisi yang disebut dalam naskah; null berarti tidak disebut atau diwarisi. '
         'scenes.dialogue/actions memakai detik lokal, '
         'start < end <= scene.seconds. Jangan tumpang-tindihkan aksi badan atau tangan yang sama. '
         'Aksi yang belum dimulai atau tidak disebut tidak perlu ditambahkan; arrays kosong boleh. '
         'Position adalah dua angka normalisasi 0..1. Untuk berpindah lokasi sertakan placements pada scene baru. '
+        'Untuk tokoh yang mulai berjalan, isi placements dengan titik asal sesuai naskah; position pada walk '
+        'adalah titik tujuan, bukan titik asal. Stop mempertahankan titik tujuan; jangan beri posisi berbeda. '
         'Daftarkan objek relevan dalam props dan salin ID ke roster scene. Lokasi awal objek mengikuti '
         'scene pertama yang memuatnya; setelah itu objek hanya berpindah lewat aksi. '
         'walk/run/move memerlukan position. Untuk ambil, pegang, letakkan atau serahkan, pakai pick_up/hold/put_down/pass, '
@@ -309,6 +312,14 @@ def plan_story(options, folder, check_cancel):
                 try:
                     content = raw['message']['content']
                     story, repairs = _parse_story(content, options.fps, options.max_seconds)
+                    seen = set()
+                    for scene in story.scenes:
+                        entrances = {action.actor for action in scene.actions if action.kind in {'walk','run','move'}}
+                        missing = entrances-seen-{place.actor for place in scene.placements}
+                        if missing:
+                            raise ValueError(f'{scene.id}: placements perlu titik asal saat pertama berjalan: '
+                                             + ', '.join(sorted(missing)))
+                        seen.update(scene.actors)
                     # A short single-scene draft can fill the requested runtime
                     # without stretching dialogue or actions beyond their cues.
                     target = options.target_seconds

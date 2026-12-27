@@ -6,6 +6,8 @@ from random import Random
 
 from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageOps, UnidentifiedImageError
 
+from . import v6_environment
+from .v6_locomotion import stage_point, stage_scale, travel_at
 from .v6_performance import sample_face
 from .v6_rig import smooth
 from .v6_world import sample
@@ -88,11 +90,6 @@ def _stage(size, palette):
 def _vignette(size):
     mask = Image.radial_gradient('L').resize(size, Image.Resampling.BICUBIC)
     return mask.point(lambda value: round(max(0, value-70)*.53))
-
-
-def stage_point(position):
-    x, y = position
-    return .13 + .74 * x, .66 + .24 * y
 
 
 def _blend(start, end, amount):
@@ -201,9 +198,12 @@ def draw(shot, scene, snapshot, positions, size, rigs, cues, frame, fps, plates=
     camera = camera_at(shot, scene, snapshot, positions, rigs, canvas_size, frame)
     crop = _crop(canvas_size, camera, 1)
     palette = _palette(scene['time_of_day'])
-    base = _stage(canvas_size, palette).resize(canvas_size, Image.Resampling.BICUBIC,
-                                               box=_crop(canvas_size, camera, .65)).convert('RGBA')
     plates = plates or {}
+    illustrated = (v6_environment.paint(canvas_size, scene['location'], v6_environment.family(scene), PALETTES[palette], seed)
+                   if 'background' not in plates else None)
+    backdrop = illustrated if illustrated is not None else _stage(canvas_size, palette)
+    base = backdrop.resize(canvas_size, Image.Resampling.BICUBIC,
+                           box=_crop(canvas_size, camera, .65)).convert('RGBA')
     if 'background' in plates:
         base.alpha_composite(plates['background'].resize(canvas_size, Image.Resampling.BICUBIC,
                                                         box=_crop(canvas_size, camera, .65)))
@@ -216,19 +216,15 @@ def draw(shot, scene, snapshot, positions, size, rigs, cues, frame, fps, plates=
     for actor, position in positions.items():
         rig = rigs[actor]
         origin = _project(canvas_size, crop, stage_point(position))
-        scale = min(canvas_size) * rig.kit.stage_height * zoom / rig.kit.units
+        scale = stage_scale(canvas_size, rig.kit)*zoom
         radius = max(8, scale*rig.kit.units*.21)
         x, y = origin
         shadow_pen.ellipse((x-radius, y-4*zoom, x+radius, y+7*zoom), fill=105)
         travel = None
         stride = next((move for move in scene['moves'] if move['actor'] == actor and
-                       move.get('kind') in rig.kit.gaits and move['start'] <= frame < move['end']), None)
+                       move.get('kind') in rig.gaits and move['start'] <= frame < move['end']), None)
         if stride is not None:
-            ax, ay = stage_point(stride['origin'])
-            bx, by = stage_point(stride['destination'])
-            phase = smooth((frame-stride['start'])/(stride['end']-stride['start']))
-            unit_scale = scale/zoom
-            travel = (stride['kind'], (bx-ax)*width/unit_scale, (by-ay)*height/unit_scale, phase)
+            travel = travel_at(stride, frame, canvas_size, rig.kit)
         world = rig.motions_at(frame, fps, snapshot['actors'][actor]['pose'], cues[scene['id']][actor], travel)
         posed[actor] = (rig, origin, scale, world)
     base.paste((27, 25, 40), mask=shadows.filter(ImageFilter.GaussianBlur(radius=3*zoom)))
@@ -245,7 +241,7 @@ def draw(shot, scene, snapshot, positions, size, rigs, cues, frame, fps, plates=
             draw_prop((x, y-5*zoom))
     for actor in sorted(posed, key=lambda identity: positions[identity][1]):
         rig, (x, y), scale, world = posed[actor]
-        view = rig.kit.shot_views.get(f'{shot["scene"]}/{shot["id"]}', rig.kit.default_view)
+        view = rig.shot_view(shot, scene, actor)
         face = (sample_face(scene, snapshot, positions, actor, frame, fps, seed)
                 if rig.performance_channels[view] else None)
         rig.draw(base, view, world, (x, y), scale, face)

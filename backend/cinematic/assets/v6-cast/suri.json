@@ -1,0 +1,1675 @@
+{
+  "anatomy": "rubah berkaki empat",
+  "units": 88,
+  "stage_height": 0.5,
+  "joints": [
+    {
+      "id": "root",
+      "parent": null,
+      "offset": [
+        0,
+        0
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "body",
+      "parent": "root",
+      "offset": [
+        0,
+        -39
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "neck",
+      "parent": "body",
+      "offset": [
+        32,
+        -12
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "head",
+      "parent": "neck",
+      "offset": [
+        7,
+        -13
+      ],
+      "limits": [
+        -45,
+        45
+      ]
+    },
+    {
+      "id": "ear",
+      "parent": "head",
+      "offset": [
+        -11,
+        -11
+      ],
+      "limits": [
+        -40,
+        40
+      ]
+    },
+    {
+      "id": "tail",
+      "parent": "body",
+      "offset": [
+        -30,
+        -5
+      ],
+      "limits": [
+        -60,
+        60
+      ]
+    },
+    {
+      "id": "tip",
+      "parent": "tail",
+      "offset": [
+        -28,
+        -9
+      ],
+      "limits": [
+        -45,
+        45
+      ]
+    },
+    {
+      "id": "rear_far",
+      "parent": "body",
+      "offset": [
+        -21,
+        6
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "lower_rear_far",
+      "parent": "rear_far",
+      "offset": [
+        0,
+        17
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "fore_far",
+      "parent": "body",
+      "offset": [
+        23,
+        6
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "lower_fore_far",
+      "parent": "fore_far",
+      "offset": [
+        0,
+        17
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "rear",
+      "parent": "body",
+      "offset": [
+        -22,
+        6
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "lower_rear",
+      "parent": "rear",
+      "offset": [
+        0,
+        17
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "fore",
+      "parent": "body",
+      "offset": [
+        23,
+        6
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "lower_fore",
+      "parent": "fore",
+      "offset": [
+        0,
+        17
+      ],
+      "limits": [
+        -180,
+        180
+      ]
+    },
+    {
+      "id": "contact_rear",
+      "parent": "lower_rear",
+      "offset": [
+        0,
+        12
+      ]
+    },
+    {
+      "id": "contact_fore",
+      "parent": "lower_fore",
+      "offset": [
+        0,
+        12
+      ]
+    },
+    {
+      "id": "contact_rear_far",
+      "parent": "lower_rear_far",
+      "offset": [
+        0,
+        12
+      ]
+    },
+    {
+      "id": "contact_fore_far",
+      "parent": "lower_fore_far",
+      "offset": [
+        0,
+        12
+      ]
+    }
+  ],
+  "default_view": "samping",
+  "views": {
+    "samping": {
+      "layers": [
+        {
+          "id": "tail_tip",
+          "joint": "tip",
+          "z": -8,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -22,
+                  -4
+                ],
+                [
+                  -11,
+                  -14,
+                  -3,
+                  -13,
+                  4,
+                  -7
+                ],
+                [
+                  9,
+                  -1,
+                  8,
+                  5,
+                  3,
+                  6
+                ],
+                [
+                  -7,
+                  8,
+                  -20,
+                  2,
+                  -22,
+                  -4
+                ]
+              ],
+              "fill": "#f0d4a5",
+              "stroke": "#262635",
+              "width": 1.7
+            }
+          ],
+          "joint_overlap": "tail_base"
+        },
+        {
+          "id": "tail_base",
+          "joint": "tail",
+          "z": -7,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -36,
+                  -13
+                ],
+                [
+                  -19,
+                  -25,
+                  -2,
+                  -15,
+                  7,
+                  -4
+                ],
+                [
+                  8,
+                  8,
+                  0,
+                  10,
+                  -12,
+                  5
+                ],
+                [
+                  -24,
+                  5,
+                  -35,
+                  -3,
+                  -36,
+                  -13
+                ]
+              ],
+              "fill": "#bd6742",
+              "stroke": "#262635",
+              "width": 1.7
+            }
+          ],
+          "joint_overlap": "trunk"
+        },
+        {
+          "id": "upper_rear_far",
+          "joint": "rear_far",
+          "z": -4,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -8,
+                  -6
+                ],
+                [
+                  7,
+                  -7
+                ],
+                [
+                  7,
+                  18
+                ],
+                [
+                  0,
+                  22
+                ],
+                [
+                  -6,
+                  19
+                ],
+                [
+                  -8,
+                  -6
+                ]
+              ],
+              "fill": "#9e583f",
+              "stroke": "#262635",
+              "width": 1.7
+            }
+          ],
+          "joint_overlap": "trunk"
+        },
+        {
+          "id": "paw_rear_far",
+          "joint": "contact_rear_far",
+          "z": -2,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -5,
+                  -4
+                ],
+                [
+                  3,
+                  -4
+                ],
+                [
+                  9,
+                  -1
+                ],
+                [
+                  11,
+                  0,
+                  8,
+                  5,
+                  4,
+                  5
+                ],
+                [
+                  -6,
+                  5
+                ],
+                [
+                  -7,
+                  2,
+                  -6,
+                  -2,
+                  -5,
+                  -4
+                ]
+              ],
+              "fill": "#6c4351",
+              "stroke": "#262635",
+              "width": 1.6
+            },
+            {
+              "path": [
+                [
+                  3,
+                  3
+                ],
+                [
+                  8,
+                  2
+                ]
+              ],
+              "stroke": "#aa7465",
+              "width": 1.0,
+              "closed": false
+            }
+          ],
+          "joint_overlap": "shin_rear_far"
+        },
+        {
+          "id": "upper_fore_far",
+          "joint": "fore_far",
+          "z": -4,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -8,
+                  -6
+                ],
+                [
+                  7,
+                  -7
+                ],
+                [
+                  7,
+                  18
+                ],
+                [
+                  0,
+                  22
+                ],
+                [
+                  -6,
+                  19
+                ],
+                [
+                  -8,
+                  -6
+                ]
+              ],
+              "fill": "#9e583f",
+              "stroke": "#262635",
+              "width": 1.7
+            }
+          ],
+          "joint_overlap": "trunk"
+        },
+        {
+          "id": "paw_fore_far",
+          "joint": "contact_fore_far",
+          "z": -2,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -5,
+                  -4
+                ],
+                [
+                  3,
+                  -4
+                ],
+                [
+                  9,
+                  -1
+                ],
+                [
+                  11,
+                  0,
+                  8,
+                  5,
+                  4,
+                  5
+                ],
+                [
+                  -6,
+                  5
+                ],
+                [
+                  -7,
+                  2,
+                  -6,
+                  -2,
+                  -5,
+                  -4
+                ]
+              ],
+              "fill": "#6c4351",
+              "stroke": "#262635",
+              "width": 1.6
+            },
+            {
+              "path": [
+                [
+                  3,
+                  3
+                ],
+                [
+                  8,
+                  2
+                ]
+              ],
+              "stroke": "#aa7465",
+              "width": 1.0,
+              "closed": false
+            }
+          ],
+          "joint_overlap": "shin_fore_far"
+        },
+        {
+          "id": "upper_rear",
+          "joint": "rear",
+          "z": 4,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -8,
+                  -6
+                ],
+                [
+                  7,
+                  -7
+                ],
+                [
+                  7,
+                  18
+                ],
+                [
+                  0,
+                  22
+                ],
+                [
+                  -6,
+                  19
+                ],
+                [
+                  -8,
+                  -6
+                ]
+              ],
+              "fill": "#d8844f",
+              "stroke": "#262635",
+              "width": 1.7
+            }
+          ],
+          "joint_overlap": "trunk"
+        },
+        {
+          "id": "paw_rear",
+          "joint": "contact_rear",
+          "z": 6,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -5,
+                  -4
+                ],
+                [
+                  3,
+                  -4
+                ],
+                [
+                  9,
+                  -1
+                ],
+                [
+                  11,
+                  0,
+                  8,
+                  5,
+                  4,
+                  5
+                ],
+                [
+                  -6,
+                  5
+                ],
+                [
+                  -7,
+                  2,
+                  -6,
+                  -2,
+                  -5,
+                  -4
+                ]
+              ],
+              "fill": "#6c4351",
+              "stroke": "#262635",
+              "width": 1.6
+            },
+            {
+              "path": [
+                [
+                  3,
+                  3
+                ],
+                [
+                  8,
+                  2
+                ]
+              ],
+              "stroke": "#aa7465",
+              "width": 1.0,
+              "closed": false
+            }
+          ],
+          "joint_overlap": "shin_rear"
+        },
+        {
+          "id": "upper_fore",
+          "joint": "fore",
+          "z": 4,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -8,
+                  -6
+                ],
+                [
+                  7,
+                  -7
+                ],
+                [
+                  7,
+                  18
+                ],
+                [
+                  0,
+                  22
+                ],
+                [
+                  -6,
+                  19
+                ],
+                [
+                  -8,
+                  -6
+                ]
+              ],
+              "fill": "#d8844f",
+              "stroke": "#262635",
+              "width": 1.7
+            }
+          ],
+          "joint_overlap": "trunk"
+        },
+        {
+          "id": "paw_fore",
+          "joint": "contact_fore",
+          "z": 6,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -5,
+                  -4
+                ],
+                [
+                  3,
+                  -4
+                ],
+                [
+                  9,
+                  -1
+                ],
+                [
+                  11,
+                  0,
+                  8,
+                  5,
+                  4,
+                  5
+                ],
+                [
+                  -6,
+                  5
+                ],
+                [
+                  -7,
+                  2,
+                  -6,
+                  -2,
+                  -5,
+                  -4
+                ]
+              ],
+              "fill": "#6c4351",
+              "stroke": "#262635",
+              "width": 1.6
+            },
+            {
+              "path": [
+                [
+                  3,
+                  3
+                ],
+                [
+                  8,
+                  2
+                ]
+              ],
+              "stroke": "#aa7465",
+              "width": 1.0,
+              "closed": false
+            }
+          ],
+          "joint_overlap": "shin_fore"
+        },
+        {
+          "id": "trunk",
+          "joint": "body",
+          "z": 2,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -38,
+                  -8
+                ],
+                [
+                  -31,
+                  -26,
+                  11,
+                  -26,
+                  34,
+                  -15
+                ],
+                [
+                  45,
+                  1,
+                  34,
+                  17,
+                  19,
+                  20
+                ],
+                [
+                  -3,
+                  25,
+                  -17,
+                  18,
+                  -32,
+                  13
+                ],
+                [
+                  -38,
+                  7,
+                  -45,
+                  2,
+                  -38,
+                  -8
+                ]
+              ],
+              "fill": "#d68448",
+              "stroke": "#262635",
+              "width": 1.7
+            },
+            {
+              "path": [
+                [
+                  -24,
+                  4
+                ],
+                [
+                  -13,
+                  11,
+                  9,
+                  13,
+                  25,
+                  1
+                ],
+                [
+                  25,
+                  13,
+                  10,
+                  20,
+                  -1,
+                  19
+                ],
+                [
+                  -13,
+                  19,
+                  -23,
+                  16,
+                  -24,
+                  4
+                ]
+              ],
+              "fill": "#e6b477",
+              "stroke": null,
+              "width": 1.7
+            },
+            {
+              "path": [
+                [
+                  -30,
+                  -10
+                ],
+                [
+                  -14,
+                  -19,
+                  6,
+                  -18,
+                  18,
+                  -16
+                ]
+              ],
+              "stroke": "#f5b868",
+              "width": 2,
+              "closed": false
+            }
+          ]
+        },
+        {
+          "id": "collar",
+          "joint": "neck",
+          "z": 5,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -16,
+                  -8
+                ],
+                [
+                  8,
+                  -6
+                ],
+                [
+                  15,
+                  5
+                ],
+                [
+                  10,
+                  13
+                ],
+                [
+                  -16,
+                  7
+                ]
+              ],
+              "fill": "#397580",
+              "stroke": "#262635",
+              "width": 1.7
+            },
+            {
+              "path": [
+                [
+                  -8,
+                  7
+                ],
+                [
+                  -15,
+                  26
+                ],
+                [
+                  -5,
+                  23
+                ],
+                [
+                  5,
+                  10
+                ]
+              ],
+              "fill": "#548e87",
+              "stroke": "#262635",
+              "width": 1.7
+            }
+          ],
+          "joint_overlap": "trunk"
+        },
+        {
+          "id": "face",
+          "joint": "head",
+          "z": 7,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -20,
+                  -9
+                ],
+                [
+                  -11,
+                  -27,
+                  18,
+                  -21,
+                  24,
+                  -8
+                ],
+                [
+                  25,
+                  -1,
+                  26,
+                  1,
+                  27,
+                  4
+                ],
+                [
+                  38,
+                  7
+                ],
+                [
+                  23,
+                  15,
+                  7,
+                  22,
+                  -6,
+                  18
+                ],
+                [
+                  -20,
+                  13,
+                  -24,
+                  5,
+                  -20,
+                  -9
+                ]
+              ],
+              "fill": "#df8b4c",
+              "stroke": "#262635",
+              "width": 1.7
+            },
+            {
+              "path": [
+                [
+                  -9,
+                  1
+                ],
+                [
+                  4,
+                  0,
+                  13,
+                  12,
+                  29,
+                  4
+                ],
+                [
+                  37,
+                  7
+                ],
+                [
+                  16,
+                  19,
+                  1,
+                  22,
+                  -8,
+                  16
+                ],
+                [
+                  -15,
+                  13,
+                  -14,
+                  6,
+                  -9,
+                  1
+                ]
+              ],
+              "fill": "#f7d9a4",
+              "stroke": null,
+              "width": 1.7
+            },
+            {
+              "path": [
+                [
+                  37,
+                  5
+                ],
+                [
+                  37,
+                  6.87782,
+                  34.7615,
+                  8.4,
+                  32,
+                  8.4
+                ],
+                [
+                  29.238500000000002,
+                  8.4,
+                  27,
+                  6.87782,
+                  27,
+                  5
+                ],
+                [
+                  27,
+                  3.12218,
+                  29.238500000000002,
+                  1.6,
+                  32,
+                  1.6
+                ],
+                [
+                  34.7615,
+                  1.6,
+                  37,
+                  3.12218,
+                  37,
+                  5
+                ]
+              ],
+              "fill": "#4b3444",
+              "stroke": "#262635",
+              "width": 1.7
+            },
+            {
+              "path": [
+                [
+                  -18,
+                  -6
+                ],
+                [
+                  -12,
+                  -17,
+                  5,
+                  -18,
+                  14,
+                  -15
+                ]
+              ],
+              "stroke": "#efb068",
+              "width": 1.3,
+              "closed": false
+            }
+          ]
+        },
+        {
+          "id": "ear_tip",
+          "joint": "ear",
+          "z": 8,
+          "shapes": [
+            {
+              "path": [
+                [
+                  -8,
+                  4
+                ],
+                [
+                  -17,
+                  -14,
+                  -19,
+                  -30,
+                  -12,
+                  -39
+                ],
+                [
+                  2,
+                  -28,
+                  11,
+                  -16,
+                  13,
+                  -6
+                ],
+                [
+                  10,
+                  3,
+                  1,
+                  8,
+                  -8,
+                  4
+                ]
+              ],
+              "fill": "#b46747",
+              "stroke": "#262635",
+              "width": 1.7
+            },
+            {
+              "path": [
+                [
+                  -5,
+                  -3
+                ],
+                [
+                  -11,
+                  -17,
+                  -15,
+                  -26,
+                  -12,
+                  -32
+                ],
+                [
+                  -3,
+                  -20,
+                  4,
+                  -14,
+                  5,
+                  -6
+                ]
+              ],
+              "fill": "#e2a285",
+              "stroke": null,
+              "width": 1.7
+            }
+          ]
+        },
+        {
+          "id": "eye_1",
+          "joint": "head",
+          "z": 9,
+          "shapes": [
+            {
+              "path": [
+                [
+                  18,
+                  -4
+                ],
+                [
+                  18,
+                  -1.95649,
+                  15.7615,
+                  -0.2999999999999998,
+                  13,
+                  -0.2999999999999998
+                ],
+                [
+                  10.2385,
+                  -0.2999999999999998,
+                  8,
+                  -1.95649,
+                  8,
+                  -4
+                ],
+                [
+                  8,
+                  -6.0435099999999995,
+                  10.2385,
+                  -7.7,
+                  13,
+                  -7.7
+                ],
+                [
+                  15.7615,
+                  -7.7,
+                  18,
+                  -6.0435099999999995,
+                  18,
+                  -4
+                ]
+              ],
+              "fill": "#fff0c8",
+              "stroke": "#262635",
+              "width": 1.7
+            }
+          ],
+          "performance": {
+            "blink": {
+              "pivot": [
+                13,
+                -4
+              ],
+              "shift": [
+                0,
+                0
+              ],
+              "scale": [
+                0,
+                -0.97
+              ]
+            }
+          }
+        },
+        {
+          "id": "iris_1",
+          "joint": "head",
+          "z": 10,
+          "shapes": [
+            {
+              "path": [
+                [
+                  17,
+                  -4
+                ],
+                [
+                  17,
+                  -2.56402,
+                  16.1046,
+                  -1.4,
+                  15,
+                  -1.4
+                ],
+                [
+                  13.8954,
+                  -1.4,
+                  13,
+                  -2.56402,
+                  13,
+                  -4
+                ],
+                [
+                  13,
+                  -5.43598,
+                  13.8954,
+                  -6.6,
+                  15,
+                  -6.6
+                ],
+                [
+                  16.1046,
+                  -6.6,
+                  17,
+                  -5.43598,
+                  17,
+                  -4
+                ]
+              ],
+              "fill": "#433747",
+              "stroke": null,
+              "width": 1.7
+            }
+          ],
+          "performance": {
+            "gaze_x": {
+              "pivot": [
+                0,
+                0
+              ],
+              "shift": [
+                1.3,
+                0
+              ],
+              "scale": [
+                0,
+                0
+              ]
+            },
+            "gaze_y": {
+              "pivot": [
+                0,
+                0
+              ],
+              "shift": [
+                0,
+                0.65
+              ],
+              "scale": [
+                0,
+                0
+              ]
+            },
+            "blink": {
+              "pivot": [
+                13,
+                -4
+              ],
+              "shift": [
+                0,
+                0
+              ],
+              "scale": [
+                0,
+                -0.97
+              ]
+            }
+          }
+        },
+        {
+          "id": "brows",
+          "joint": "head",
+          "z": 9,
+          "shapes": [
+            {
+              "path": [
+                [
+                  9,
+                  -10
+                ],
+                [
+                  17,
+                  -10
+                ]
+              ],
+              "stroke": "#763f43",
+              "width": 1.4,
+              "closed": false
+            }
+          ],
+          "performance": {
+            "brow": {
+              "pivot": [
+                0,
+                0
+              ],
+              "shift": [
+                0,
+                -2.4
+              ],
+              "scale": [
+                0,
+                0
+              ]
+            },
+            "listen": {
+              "pivot": [
+                0,
+                0
+              ],
+              "shift": [
+                0,
+                -0.55
+              ],
+              "scale": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "id": "mouth_seam",
+          "joint": "head",
+          "z": 11,
+          "shapes": [
+            {
+              "path": [
+                [
+                  15,
+                  12
+                ],
+                [
+                  24,
+                  10
+                ]
+              ],
+              "stroke": "#875148",
+              "width": 1.1,
+              "closed": false
+            }
+          ],
+          "performance": {
+            "smile": {
+              "pivot": [
+                19.5,
+                11
+              ],
+              "shift": [
+                0,
+                -0.7
+              ],
+              "scale": [
+                0.26,
+                0.35
+              ]
+            }
+          }
+        },
+        {
+          "id": "shin_rear",
+          "joint": "lower_rear",
+          "z": 5,
+          "joint_overlap": "upper_rear",
+          "shapes": [
+            {
+              "path": [
+                [
+                  -5,
+                  -5
+                ],
+                [
+                  5,
+                  -5
+                ],
+                [
+                  5,
+                  11
+                ],
+                [
+                  6,
+                  15
+                ],
+                [
+                  -5,
+                  15
+                ],
+                [
+                  -6,
+                  8
+                ]
+              ],
+              "fill": "#6c4351",
+              "stroke": "#262635",
+              "width": 1.6
+            },
+            {
+              "path": [
+                [
+                  3,
+                  -3
+                ],
+                [
+                  3,
+                  8
+                ]
+              ],
+              "stroke": "#a87067",
+              "width": 1.0,
+              "closed": false
+            }
+          ]
+        },
+        {
+          "id": "shin_fore",
+          "joint": "lower_fore",
+          "z": 5,
+          "joint_overlap": "upper_fore",
+          "shapes": [
+            {
+              "path": [
+                [
+                  -5,
+                  -5
+                ],
+                [
+                  5,
+                  -5
+                ],
+                [
+                  5,
+                  11
+                ],
+                [
+                  6,
+                  15
+                ],
+                [
+                  -5,
+                  15
+                ],
+                [
+                  -6,
+                  8
+                ]
+              ],
+              "fill": "#6c4351",
+              "stroke": "#262635",
+              "width": 1.6
+            },
+            {
+              "path": [
+                [
+                  3,
+                  -3
+                ],
+                [
+                  3,
+                  8
+                ]
+              ],
+              "stroke": "#a87067",
+              "width": 1.0,
+              "closed": false
+            }
+          ]
+        },
+        {
+          "id": "shin_rear_far",
+          "joint": "lower_rear_far",
+          "z": -3,
+          "joint_overlap": "upper_rear_far",
+          "shapes": [
+            {
+              "path": [
+                [
+                  -5,
+                  -5
+                ],
+                [
+                  5,
+                  -5
+                ],
+                [
+                  5,
+                  11
+                ],
+                [
+                  6,
+                  15
+                ],
+                [
+                  -5,
+                  15
+                ],
+                [
+                  -6,
+                  8
+                ]
+              ],
+              "fill": "#6c4351",
+              "stroke": "#262635",
+              "width": 1.6
+            },
+            {
+              "path": [
+                [
+                  3,
+                  -3
+                ],
+                [
+                  3,
+                  8
+                ]
+              ],
+              "stroke": "#a87067",
+              "width": 1.0,
+              "closed": false
+            }
+          ]
+        },
+        {
+          "id": "shin_fore_far",
+          "joint": "lower_fore_far",
+          "z": -3,
+          "joint_overlap": "upper_fore_far",
+          "shapes": [
+            {
+              "path": [
+                [
+                  -5,
+                  -5
+                ],
+                [
+                  5,
+                  -5
+                ],
+                [
+                  5,
+                  11
+                ],
+                [
+                  6,
+                  15
+                ],
+                [
+                  -5,
+                  15
+                ],
+                [
+                  -6,
+                  8
+                ]
+              ],
+              "fill": "#6c4351",
+              "stroke": "#262635",
+              "width": 1.6
+            },
+            {
+              "path": [
+                [
+                  3,
+                  -3
+                ],
+                [
+                  3,
+                  8
+                ]
+              ],
+              "stroke": "#a87067",
+              "width": 1.0,
+              "closed": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "motions": {
+    "idle": {
+      "period": 2.3,
+      "keys": [
+        {
+          "at": 0,
+          "angles": {
+            "ear": -4,
+            "tail": 13,
+            "tip": 4
+          }
+        },
+        {
+          "at": 0.5,
+          "angles": {
+            "ear": 4,
+            "tail": -8,
+            "tip": -8
+          }
+        },
+        {
+          "at": 1,
+          "angles": {
+            "ear": -4,
+            "tail": 13,
+            "tip": 4
+          }
+        }
+      ]
+    },
+    "look": {
+      "period": null,
+      "keys": [
+        {
+          "at": 0,
+          "angles": {
+            "neck": 0,
+            "head": 0,
+            "ear": 0
+          }
+        },
+        {
+          "at": 0.35,
+          "angles": {
+            "neck": -8,
+            "head": -18,
+            "ear": -16
+          }
+        },
+        {
+          "at": 0.78,
+          "angles": {
+            "neck": -8,
+            "head": -18,
+            "ear": 8
+          }
+        },
+        {
+          "at": 1,
+          "angles": {
+            "neck": 0,
+            "head": 0,
+            "ear": 0
+          }
+        }
+      ]
+    }
+  },
+  "chains": {
+    "rear": {
+      "upper": "rear",
+      "lower": "lower_rear",
+      "end": "contact_rear",
+      "bend": 1
+    },
+    "fore": {
+      "upper": "fore",
+      "lower": "lower_fore",
+      "end": "contact_fore",
+      "bend": -1
+    },
+    "rear_far": {
+      "upper": "rear_far",
+      "lower": "lower_rear_far",
+      "end": "contact_rear_far",
+      "bend": 1
+    },
+    "fore_far": {
+      "upper": "fore_far",
+      "lower": "lower_fore_far",
+      "end": "contact_fore_far",
+      "bend": -1
+    }
+  },
+  "grounding": {
+    "feet": {
+      "rear": 0.0,
+      "fore": 0.25,
+      "rear_far": 0.5,
+      "fore_far": 0.75
+    },
+    "counter_swing": {
+      "body": 0.55,
+      "neck": -1.35,
+      "tail": 1.8
+    }
+  }
+}

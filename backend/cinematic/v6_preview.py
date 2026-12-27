@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 import cinematic_media_qc as media
 from render_process import terminate, track_session
 
-from . import v6_cinematic, v6_voice_track
+from . import v6_cast, v6_cinematic, v6_voice_track
 from .local_capture import run_process
 from .v6_world import sample
 
@@ -30,6 +30,7 @@ def verify_installation():
     if not all(shutil.which(name) for name in ('ffmpeg', 'ffprobe')):
         raise RuntimeError('Animatik V6 memerlukan FFmpeg dan FFprobe lokal.')
     font(14)
+    v6_cast.verify_library()
 
 
 @lru_cache(maxsize=6)

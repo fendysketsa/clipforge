@@ -5,7 +5,10 @@ import subprocess
 
 import cinematic_media_qc as media
 
-from . import v6_local, v6_preview, v6_voice_track
+from . import v6_cast, v6_local, v6_preview, v6_voice_track
+from .v6_cinematic import plate_path
+from .v6_environment import family
+from .v6_locomotion import inspect_contacts
 from .v6_rig import Kit, prepare_cast
 from .v6_schema import Settings, Story, VERSION
 from .v6_world import compile_story
@@ -23,10 +26,19 @@ def kit_path(folder, identity):
     return folder / 'character-kits' / f'{identity}.json'
 
 
-def read_kits(folder, plan):
+def resolve_kit(folder, actor, auto_seed):
+    path = kit_path(folder, actor.id)
+    if path.is_file():
+        return Kit.model_validate_json(path.read_bytes()), 'uploaded'
+    if auto_seed is not None and (kit := v6_cast.automatic_kit(actor, auto_seed)) is not None:
+        return kit, 'template'
+    return None, None
+
+
+def read_kits(folder, plan, story, auto_seed=None):
     actors = {actor for scene in plan['scenes'] for actor in scene['snapshots'][0]['actors']}
-    return {actor: Kit.model_validate_json(path.read_bytes()) for actor in sorted(actors)
-            if (path := kit_path(folder, actor)).is_file()}
+    return {actor.id: kit for actor in story.characters if actor.id in actors
+            and (kit := resolve_kit(folder, actor, auto_seed)[0]) is not None}
 
 
 def pipeline(project, folder, context, check_cancel, progress):
@@ -38,6 +50,7 @@ def pipeline(project, folder, context, check_cancel, progress):
     ])
     world_revision = v6_preview.fingerprint([script_revision, media.digest(root/'v6_world.py')])
     rig_preview = project['options'].get('rig_preview', False)
+    auto_seed = options.seed if project['options'].get('auto_cast') else None
 
     def render_revision():
         v6_preview.verify_installation()
@@ -45,7 +58,8 @@ def pipeline(project, folder, context, check_cancel, progress):
         return v6_preview.fingerprint([
             media.digest(v6_preview.__file__), media.digest(media.__file__),
             media.digest(v6_preview.font(14).path), media.digest(v6_voice_track.__file__), encoder,
-            *([media.digest(root/name) for name in ('v6_rig.py', 'v6_cinematic.py', 'v6_performance.py', 'acting.py',
+            *([media.digest(root/name) for name in ('v6_rig.py', 'v6_cast.py', 'v6_cinematic.py', 'v6_environment.py',
+                                                    'v6_locomotion.py', 'v6_performance.py', 'acting.py',
                                                    '../animation_rig.py', '../local_character_motion.py')]
               if rig_preview else []),
         ])
@@ -75,22 +89,37 @@ def pipeline(project, folder, context, check_cancel, progress):
     def render():
         revision = render_revision()
         plan = context['blocking']
-        story, kits = storyboard(), read_kits(folder, plan) if rig_preview else {}
-        rigging, missing = None, None
+        story = storyboard()
+        kits = read_kits(folder, plan, story, auto_seed) if rig_preview else {}
+        rigging, missing, contacts = None, None, None
         if rig_preview:
             rigs, cues, missing = prepare_cast(story, plan, kits)
             rigging = (rigs, cues, options.fps)
+            issues, contacts = inspect_contacts(plan, rigs, cues, v6_preview.SIZES[options.aspect], check_cancel)
+            missing.extend(issues)
         result = v6_preview.capture(folder, options, story, plan, revision, check_cancel, progress,
                                     **({'recordings': recordings()} if any(recordings().values()) else {}),
                                     **({'rigging': rigging} if rigging is not None else {}))
-        return {'revision': revision, 'visual_revision': visual_revision(kits), 'missing_motion': missing, **result}
+        return {'revision': revision, 'visual_revision': visual_revision(kits), 'missing_motion': missing,
+                'contacts': contacts, **result}
 
     def qc():
         plan = context['blocking']
         report = v6_preview.final_qc(folder, options, plan)
         if rig_preview:
-            missing = context['render']['missing_motion']
-            report.update(kind='rig_animatic', unsupported=missing, needs_review=bool(missing))
+            missing = list(context['render']['missing_motion'])
+            backgrounds = []
+            for scene in plan['scenes']:
+                if plate_path(folder, scene['id'], 'background').is_file():
+                    mode = 'uploaded'
+                else:
+                    mode = family(scene) or 'neutral'
+                backgrounds.append(dict(scene=scene['id'], source=mode))
+                if mode == 'neutral' and auto_seed is not None:
+                    missing.append(dict(scene=scene['id'], kind='background', reason='environment_needs_art',
+                                        start=scene['start'], end=scene['start']+scene['frames']))
+            report.update(kind='rig_animatic', unsupported=missing, needs_review=bool(missing),
+                          ground_contacts=context['render']['contacts'], backgrounds=backgrounds)
         used = recordings()
         if any(used.values()):
             audio = media.inspect_master(folder/v6_preview.PREVIEW, expected_frames=plan['frames'],
@@ -116,7 +145,7 @@ def pipeline(project, folder, context, check_cancel, progress):
                 expected = [shot['number'] for shot in context['blocking']['shots']]
                 return (receipt['revision'] == render_revision()
                         and receipt.get('visual_revision') == visual_revision(
-                            read_kits(folder, context['blocking']) if rig_preview else {})
+                            read_kits(folder, context['blocking'], storyboard(), auto_seed) if rig_preview else {})
                         and [row['number'] for row in receipt['shots']] == expected
                         and all(v6_preview.cached(v6_preview.shot_file(folder, row['number']), row)
                                 for row in receipt['shots']))

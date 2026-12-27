@@ -48,6 +48,7 @@ class StartProjectRequest(BaseModel):
     cinematic: Settings | None = None
     comic: comic_script.Settings | None = None
     animation_v6: v6_schema.Settings | None = None
+    auto_cast: bool = False
 
     @model_validator(mode="after")
     def one_source(self):
@@ -56,6 +57,8 @@ class StartProjectRequest(BaseModel):
             if self.source_url or self.local_idea or self.comic is not None or self.cinematic is not None:
                 raise ValueError("Animasi V6 menerima satu naskah lokal.")
             return self
+        if self.auto_cast:
+            raise ValueError("Pemeran otomatis hanya berlaku untuk Animasi V6.")
         if self.comic is not None:
             if self.source_url or self.local_idea or self.cinematic is not None:
                 raise ValueError("Project Motion Comic memakai satu naskah lokal.")
@@ -288,6 +291,7 @@ def create_router(root: Path, *, start_cron: bool = True) -> APIRouter:
             project = store.create("", {
                 "animation_v6": options.model_dump(mode="json"), "local_idea": title,
                 "duration_seconds": options.max_seconds, "niche": "Animasi V6",
+                **({"auto_cast": True, "rig_preview": True} if request.auto_cast else {}),
             })
             if run_now or plan_only:
                 try:
@@ -450,7 +454,8 @@ def create_router(root: Path, *, start_cron: bool = True) -> APIRouter:
             rigging, art = None, {}
             if project["options"].get("rig_preview"):
                 scene_plan = {"scenes": [scene]}
-                rigs, cues, _ = prepare_cast(story, scene_plan, v6_studio.read_kits(folder, scene_plan))
+                seed = options.seed if project["options"].get("auto_cast") else None
+                rigs, cues, _ = prepare_cast(story, scene_plan, v6_studio.read_kits(folder, scene_plan, story, seed))
                 rigging = (rigs, cues, options.fps)
                 art = v6_preview.scene_art(folder, scene["id"])
                 scene = v6_voice_track.for_picture(scene, v6_voice_track.takes(folder, scene, options.fps), options.fps)
@@ -548,22 +553,26 @@ def create_router(root: Path, *, start_cron: bool = True) -> APIRouter:
 
     @router.get("/projects/{project_id}/animation-v6/rigs")
     def v6_rigs(project_id: str):
-        project = require_v6(project_id)
-        story = v6_story(project_id, project)
-        folder = store.project_dir(project_id) / "animation-v6"
-        active = {actor for scene in story["scenes"] for actor in scene["actors"]}
+        project, folder, options, story = v6_picture_context(project_id)
+        seed = options.seed if project["options"].get("auto_cast") else None
+        active = {actor for scene in story.scenes for actor in scene.actors}
+        actors = []
+        for actor in story.characters:
+            if actor.id in active:
+                _, source = v6_studio.resolve_kit(folder, actor, seed)
+                actors.append({"id": actor.id, "name": actor.name, "anatomy": actor.anatomy,
+                               "has_kit": source is not None, "source": source})
         return {"enabled": bool(project["options"].get("rig_preview")),
-                "actors": [{"id": item["id"], "name": item["name"], "anatomy": item["anatomy"],
-                            "has_kit": v6_studio.kit_path(folder, item["id"]).is_file()}
-                           for item in story["characters"] if item["id"] in active]}
+                "actors": actors}
 
     @router.get("/projects/{project_id}/animation-v6/rigs/{actor}")
     def get_v6_rig(project_id: str, actor: EntityId):
-        require_v6(project_id)
-        path = v6_studio.kit_path(store.project_dir(project_id) / "animation-v6", actor)
-        if not path.is_file():
+        project, folder, options, story = v6_picture_context(project_id)
+        character = next((item for item in story.characters if item.id == actor), None)
+        seed = options.seed if project["options"].get("auto_cast") else None
+        if character is None or (kit := v6_studio.resolve_kit(folder, character, seed)[0]) is None:
             raise HTTPException(404, "Kit karakter belum diunggah.")
-        return Kit.model_validate_json(path.read_bytes())
+        return kit
 
     @router.put("/projects/{project_id}/animation-v6/rigs/{actor}")
     def put_v6_rig(project_id: str, actor: EntityId, kit: Kit):
@@ -593,10 +602,11 @@ def create_router(root: Path, *, start_cron: bool = True) -> APIRouter:
             with local_studio.reserve(store, project_id, render=False):
                 project = store.load(project_id)
                 if enabled:
-                    story = v6_story(project_id, project)
-                    folder = store.project_dir(project_id) / "animation-v6"
-                    missing = sorted({identity for scene in story["scenes"] for identity in scene["actors"]
-                                      if not v6_studio.kit_path(folder, identity).is_file()})
+                    _, folder, options, story = v6_picture_context(project_id)
+                    seed = options.seed if project["options"].get("auto_cast") else None
+                    active = {identity for scene in story.scenes for identity in scene.actors}
+                    missing = [actor.id for actor in story.characters if actor.id in active
+                               and v6_studio.resolve_kit(folder, actor, seed)[0] is None]
                     if missing:
                         raise ValueError("Kit karakter belum lengkap: " + ", ".join(missing))
                 if bool(project["options"].get("rig_preview")) != enabled:

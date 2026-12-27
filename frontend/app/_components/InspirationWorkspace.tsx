@@ -30,7 +30,7 @@ type V6Readiness = {
   preview: { installed: boolean; error?: string };
   model: { ready: boolean; name?: string; license?: string; error?: string } | null;
 };
-type RigCatalog = { enabled: boolean; actors: { id: string; name: string; anatomy: string; has_kit: boolean }[] };
+type RigCatalog = { enabled: boolean; actors: { id: string; name: string; anatomy: string; has_kit: boolean; source?: "uploaded" | "template" | null }[] };
 type SceneCue = { actor: string; start: number; end: number };
 type SceneBoard = {
   id: string; title: string; location: string; purpose: string; plates: string[]; actors: string[];
@@ -193,6 +193,7 @@ export function InspirationWorkspace() {
   const [film, setFilm] = useState(cinematicDefaults);
   const [comic, setComic] = useState<ComicSettings>({ title: "", script: "", seconds: 300 });
   const [v6, setV6] = useState<V6Settings>({ script: "", planner: "ollama", max_seconds: 60, aspect: "16:9", fps: 24 });
+  const [autoCast, setAutoCast] = useState(true);
   const [v6Story, setV6Story] = useState("");
   const [v6Readiness, setV6Readiness] = useState<V6Readiness | null>(null);
   const [directionText, setDirectionText] = useState("");
@@ -336,7 +337,7 @@ export function InspirationWorkspace() {
           catch { throw new Error("Storyboard V6 bukan JSON yang valid."); }
         }
         const created = await request<Project>("/projects?plan_only=true",
-          json("POST", { animation_v6: { ...v6, story } }));
+          json("POST", { animation_v6: { ...v6, story }, auto_cast: autoCast }));
         selectProject(created.id);
       }, "Proyek V6 tersimpan. Setelah storyboard siap, tinjau Image View lalu render animatik.");
       return;
@@ -481,6 +482,11 @@ export function InspirationWorkspace() {
                 placeholder="Contoh: mulai dengan siluet, pakai pantulan sebagai motif, tutup dengan close-up reaksi."
                 onChange={event => setV6(current => ({ ...current, visual_direction: event.target.value }))} disabled={!enabled} />
             </label>}
+            <label className={styles.field}>
+              <span><input type="checkbox" checked={autoCast} disabled={!enabled}
+                onChange={event => setAutoCast(event.target.checked)} /> Pilihkan kit karakter lokal</span>
+              <small>Template manusia dewasa dan rubah. Pemeran lain perlu kit yang sesuai.</small>
+            </label>
             <label className={styles.field}>{v6.planner === "authored" ? "Storyboard V6 (JSON)" : "Storyboard cadangan (JSON, opsional)"}
               <textarea value={v6Story} rows={4} onChange={event => setV6Story(event.target.value)} disabled={!enabled} />
             </label>
@@ -796,7 +802,7 @@ export function InspirationWorkspace() {
                     <select value={rigActor} onChange={event => { setRigActor(event.target.value); setRigText(""); }}
                       disabled={active || Boolean(busy)}>
                       {rigCatalog.actors.map(actor => <option key={actor.id} value={actor.id}>
-                        {actor.name} · {actor.anatomy} {actor.has_kit ? "· kit siap" : "· belum ada kit"}
+                        {actor.name} · {actor.anatomy} {actor.source === "template" ? "· kit otomatis" : actor.has_kit ? "· kit siap" : "· belum ada kit"}
                       </option>)}
                     </select>
                   </label>

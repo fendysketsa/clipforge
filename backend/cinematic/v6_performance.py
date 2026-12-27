@@ -8,6 +8,7 @@ import re
 from local_character_motion import film_viseme
 
 from .acting import EXPRESSIONS, blink_closure, ramp, spring
+from .v6_world import EXPRESSIVE_ACTIONS
 
 TOKENS = re.compile(r'ng|ny|sy|kh|[a-z]|[,;.!?…]', re.I)
 ALIASES = {'tenang': 'calm', 'netral': 'calm', 'lega': 'warm', 'penasaran': 'curious',
@@ -78,8 +79,9 @@ def sample_face(scene, snapshot, positions, actor, frame, fps, seed):
         if cue['actor'] != actor or not cue['start'] <= frame < cue['end']:
             continue
         strength = ramp(frame, cue['start'], min(cue['end'], cue['start']+.18*fps))
-        if cue.get('emotion'):
-            new_brow, new_smile = _expression(cue['emotion'])
+        emotion = EXPRESSIVE_ACTIONS.get(cue['kind'], cue.get('emotion'))
+        if emotion:
+            new_brow, new_smile = _expression(emotion)
             brow += (new_brow-brow)*strength
             smile += (new_smile-smile)*strength
         if cue['kind'] == 'look' and cue.get('target'):
