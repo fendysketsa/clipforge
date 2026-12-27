@@ -1,0 +1,27 @@
+{
+  "script": "Di tepi rawa, seekor berang-berang bernama Biji tertidur di antara akar. Siul burung laut membuatnya terbangun. Ia berjalan melintasi lumpur ke sisi yang lebih tinggi. Burung itu ikut memperhatikan air naik. Tidak ada dialog.",
+  "planner": "authored",
+  "max_seconds": 8,
+  "story": {
+    "title": "Pasang Pertama",
+    "genre": "Cerita hewan",
+    "theme": "Perhatian terhadap tanda alam.",
+    "arc": "Sinyal burung membangunkan Biji sebelum air mencapai sarangnya.",
+    "characters": [
+      {"id": "biji", "name": "Biji", "anatomy": "berang-berang berkaki empat", "appearance": "Bulu cokelat tua dan moncong pucat.", "personality": "Waspada setelah bangun.", "goal": "Mencapai tanah yang lebih tinggi.", "color": "#dfaf83"},
+      {"id": "cici", "name": "Cici", "anatomy": "burung laut", "appearance": "Sayap putih abu-abu dan paruh gelap.", "personality": "Sigap membaca perubahan air.", "goal": "Memberi isyarat sebelum air mencapai akar.", "color": "#b9e3e8"}
+    ],
+    "scenes": [{
+      "id": "rawa", "title": "Gerak di tepi rawa", "location": "Tepi rawa", "purpose": "Mulai dengan keheningan sebelum menandai arah perpindahan.",
+      "seconds": 8, "time_of_day": "fajar", "atmosphere": "Kabut tipis dan air pasang perlahan.", "actors": ["biji", "cici"],
+      "placements": [{"actor": "biji", "position": [0.16, 0.75]}, {"actor": "cici", "position": [0.73, 0.37]}],
+      "actions": [
+        {"id": "tidur", "actor": "biji", "kind": "sleep", "start": 0, "end": 0.25},
+        {"id": "bangun", "actor": "biji", "kind": "wake", "start": 2.0, "end": 2.6},
+        {"id": "waspada", "actor": "cici", "kind": "look", "target": "biji", "start": 1.6, "end": 2.2},
+        {"id": "ke_tanah", "actor": "biji", "kind": "walk", "position": [0.61, 0.46], "start": 3, "end": 6.7}
+      ],
+      "shots": [{"id": "hening", "framing": "establishing", "purpose": "Sediakan ruang hening sebelum Biji bangun.", "weight": 2.2}, {"id": "naik", "framing": "wide", "subject": "biji", "purpose": "Tunjukkan Biji bergerak ke tanah tinggi.", "weight": 5.8}]
+    }]
+  }
+}

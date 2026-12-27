@@ -1,0 +1,43 @@
+{
+  "script": "Jati pulang melewati tepi beranda bersama seekor rubah bernama Suri. Mereka berjalan berdampingan lalu berhenti. Jati mengangkat tangan ke arah debu cahaya yang mulai melayang di atas lembah, seperti jejak pulang yang tak bisa dipijak. Suri mengangkat kepalanya mengikuti gerak itu.",
+  "planner": "authored",
+  "max_seconds": 7,
+  "story": {
+    "title": "Jejak di Beranda",
+    "genre": "Petualangan",
+    "theme": "Sesuatu yang biasa dapat terasa ajaib ketika dilihat bersama.",
+    "arc": "Perjalanan pulang yang biasa berubah ketika Jati dan Suri berhenti melihat cahaya yang melayang.",
+    "characters": [
+      {"id": "jati", "name": "Jati", "anatomy": "manusia dewasa", "appearance": "Jaket madu, rambut pendek gelap.", "personality": "Teliti dan ramah.", "goal": "Menunjukkan arah berikutnya."},
+      {"id": "suri", "name": "Suri", "anatomy": "rubah berkaki empat", "appearance": "Bulu jingga, moncong pucat, syal hijau.", "personality": "Waspada dan ingin tahu.", "goal": "Mengamati petunjuk Jati."}
+    ],
+    "scenes": [{
+      "id": "beranda", "title": "Jejak di Beranda", "location": "Tepi beranda", "purpose": "Perlihatkan dua gaya berjalan, jeda, dan perubahan arah perhatian.",
+      "seconds": 7, "time_of_day": "senja", "actors": ["jati", "suri"],
+      "direction": {
+        "staging": "Jati melambat dulu; Suri menyusul sepersekian detik. Saat tangan Jati naik, tahan sebentar sebelum menampilkan reaksi Suri.",
+        "visual_motif": "Titik-titik cahaya menyambung seperti rute yang tidak menyentuh lantai. Ulangi lengkungnya dalam telinga dan arah tatapan.",
+        "light": "Kontraskan lembah ungu dengan titik cahaya madu; jangan sampai cahaya menutupi mata.",
+        "sound": "Tanpa dialog. Sisakan jeda setelah bunyi langkah berhenti.",
+        "continuity": "Pertahankan arah gerak ke kanan, syal Suri, dan posisi jejak cahaya saat cut."
+      },
+      "motes": {"color": "#ffe2a6", "first": [0.44, 0.17], "last": [0.94, 0.61], "count": 29,
+                "size": 2.4, "drift": [0.08, -0.035], "reveal": 0.52},
+      "placements": [{"actor": "jati", "position": [0.20, 0.64]}, {"actor": "suri", "position": [0.56, 0.67]}],
+      "actions": [
+        {"id": "langkah_jati", "actor": "jati", "kind": "walk", "position": [0.34, 0.65], "start": 0.4, "end": 3.1},
+        {"id": "langkah_suri", "actor": "suri", "kind": "walk", "position": [0.70, 0.66], "start": 0.6, "end": 3.35},
+        {"id": "penunjuk", "actor": "jati", "kind": "reach", "start": 4.1, "end": 6.0},
+        {"id": "arah_suri", "actor": "suri", "kind": "look", "target": "jati", "start": 4.45, "end": 6.35}
+      ],
+      "shots": [
+        {"id": "langkah", "framing": "wide", "purpose": "Masuki ruang dan ikuti ritme tubuh manusia dan rubah.", "weight": 3.6,
+         "camera": {"center": [0.48, 0.49], "end_center": [0.53, 0.51], "zoom": 1, "end_zoom": 1.10}},
+        {"id": "salam", "framing": "medium", "subject": "jati", "purpose": "Sisakan ruang di depan tangan yang menunjuk agar jejak cahaya muncul dari ruang kosong.", "weight": 1.9,
+         "camera": {"center": [0.41, 0.36], "end_center": [0.47, 0.35], "zoom": 1.36, "end_zoom": 1.47}},
+        {"id": "suri_bereaksi", "framing": "reaction", "subject": "suri", "purpose": "Telinga bergerak lebih dulu sebelum mata mengikuti jejak cahaya.", "weight": 1.5,
+         "camera": {"center": [0.705, 0.40], "end_center": [0.72, 0.39], "zoom": 1.97, "end_zoom": 2.08}}
+      ]
+    }]
+  }
+}

@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import ExitStack
 import fcntl
 
-from cinematic import comic_script, video_2d
+from cinematic import comic_script, v6_studio, video_2d
 from cinematic.local_director import Direction, Settings, author, preset
 
 STAGE_LABELS = {
@@ -29,6 +29,8 @@ class Cancelled(Exception):
 
 def stage_labels(project):
     options = project.get('options', {})
+    if options.get('animation_v6') is not None:
+        return v6_studio.STAGE_LABELS
     if options.get('video2d') is not None:
         return video_2d.STAGE_LABELS
     if options.get('comic') is not None:
@@ -109,10 +111,10 @@ def manual_direction(store, project_id, direction=None):
     return direction.model_dump(mode='json')
 
 
-def execute(store, project_id, reservation):
+def execute(store, project_id, reservation, *, plan_only=False):
     with reservation:
         try:
-            return _execute(store, project_id)
+            return _execute(store, project_id, plan_only=plan_only)
         except Cancelled:
             project = store.load(project_id)
             for stage, state in project['stages'].items():
@@ -127,7 +129,7 @@ def execute(store, project_id, reservation):
             return store.edit(project_id, status='failed')
 
 
-def _execute(store, project_id):
+def _execute(store, project_id, *, plan_only=False):
     project = store.load(project_id)
     folder = store.project_dir(project_id).resolve()
     labels = stage_labels(project)
@@ -144,7 +146,12 @@ def _execute(store, project_id):
         store.edit(project_id, apply=update)
 
     context = {}
-    if project['options'].get('video2d') is not None:
+    v6 = project['options'].get('animation_v6') is not None
+    if v6:
+        steps, valid_checkpoint = v6_studio.pipeline(project, folder / 'animation-v6', context, check_cancel, progress)
+        if plan_only:
+            steps = {key: steps[key] for key in ('story', 'blocking')}
+    elif project['options'].get('video2d') is not None:
         steps, valid_checkpoint = video_2d.pipeline(project, folder / 'video2d', context, check_cancel, progress)
     elif project['options'].get('comic') is not None:
         from cinematic.comic_studio import pipeline
@@ -175,8 +182,28 @@ def _execute(store, project_id):
     def complete(row):
         if row['job']['cancel_requested']:
             raise Cancelled()
-        row['status'] = 'completed'
-        row['job']['message'] = 'Master lolos QC teknis'
+        if v6:
+            plan = context['blocking']
+            row['options'].update(local_idea=context['story']['story']['title'],
+                                  duration_seconds=round(plan['frames']/plan['fps'], 3))
+            if plan_only:
+                qc = (store.stage_checkpoint(project_id, 'qc') or {}) if row['stages']['qc']['status'] == 'completed' else {}
+                if qc.get('passed'):
+                    row['status'] = 'needs_review' if qc.get('needs_review') else 'completed'
+                    row['job'].update(shots_done=len(plan['shots']), shots_total=len(plan['shots']))
+                else:
+                    row['status'] = 'draft'
+                row['job']['message'] = 'Storyboard siap untuk Image View.'
+                return
+            needs_review = context['qc']['needs_review']
+            row['job'].update(shots_done=len(plan['shots']), shots_total=len(plan['shots']))
+            row['status'] = 'needs_review' if needs_review else 'completed'
+            label = 'Pratinjau rig' if row['options'].get('rig_preview') else 'Animatik blocking'
+            row['job']['message'] = (f'{label} tersedia; ada bagian yang perlu ditinjau.'
+                                     if needs_review else f'{label} lolos QC teknis.')
+        else:
+            row['status'] = 'completed'
+            row['job']['message'] = 'Master lolos QC teknis'
     return store.edit(project_id, apply=complete)
 
 

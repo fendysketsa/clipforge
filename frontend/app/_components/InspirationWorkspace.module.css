@@ -429,3 +429,29 @@
   border-radius: var(--radius-sm);
   background: #101212;
 }
+
+.imageView {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.imageView img {
+  display: block;
+  max-height: 65vh;
+  max-width: 100%;
+  margin-inline: auto;
+  border-radius: 0.5rem;
+}
+
+.sceneBreakdown {
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border, #3b4658);
+  border-radius: 0.5rem;
+  line-height: 1.5;
+}
+
+.sceneBreakdown summary {
+  cursor: pointer;
+  font-weight: 600;
+}
