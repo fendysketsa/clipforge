@@ -116,7 +116,7 @@ html[data-theme] .studioApp :is(.sourceDetected,.sourceQuickCheck,.sourceNotice,
 html[data-theme] .studioApp :is(.sourceNotice.isWarning,.sourceQuickCheck--skip) { background: var(--warning-soft); color: var(--warning); border-color: var(--warning-border); }
 html[data-theme] .studioApp :is(.sourceNotice.isDanger,.sourceError) { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
 html[data-theme] .studioApp :is(.sourceRights,.sourceRights span,.sourceDetected small,.sourceQuickCheck small,.renderLocalNotice small) { color: var(--text-secondary); }
-html[data-theme] .studioApp .renderLocalNotice strong { color: var(--success); }
+
 html[data-theme] .studioApp .sourceNotice strong { color: var(--text-primary); }
 html[data-theme] .studioApp .sourceNotice small { color: var(--text-secondary); }
 html[data-theme] .studioApp .sourceNotice.isSuccess strong { color: var(--success); }

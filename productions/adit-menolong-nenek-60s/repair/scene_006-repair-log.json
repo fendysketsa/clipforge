@@ -1,0 +1,40 @@
+{
+  "scene_id": "scene_006",
+  "started_status": "failed",
+  "attempts": [
+    {
+      "attempt": 1,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter Adit tidak terlihat sama sekali di gambar.",
+        "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+        "Gambar menampilkan dua orang perempuan (mungkin nenek) dan mobil, bukan Adit dan Nenek Sari.",
+        "Tidak ada zebra crossing yang terlihat jelas di jalan raya ini.",
+        "Tidak ada aksi spesifik yang sesuai dengan deskripsi 'natural expression matching the scene' untuk karakter yang tidak ada.",
+        "Ada watermark/logo pada gambar pertama (tampaknya logo AI generator).",
+        "jumlah karakter terlihat 3, diharapkan 2"
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_006-repair-1.png",
+      "backend": "comfyui",
+      "status": "failed"
+    },
+    {
+      "attempt": 2,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter Adit tidak terlihat sama sekali di gambar.",
+        "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+        "Gambar menampilkan dua orang perempuan (mungkin remaja) dan dua mobil, bukan karakter yang diminta dalam kontrak adegan.",
+        "Tidak ada ekspresi wajah yang sesuai dengan deskripsi Adit atau Nenek Sari.",
+        "Tidak ada aksi yang sesuai dengan skenario 'Zebra Cross' di pagi hari.",
+        "jumlah karakter terlihat 4, diharapkan 2"
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_006-repair-2.png",
+      "backend": "comfyui",
+      "status": "failed"
+    }
+  ],
+  "strategy": "none",
+  "final_status": "failed",
+  "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_006-repair-2.png"
+}

@@ -1,0 +1,761 @@
+{
+  "out": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s",
+  "started_at": "2026-12-27T17:03:01",
+  "stages": {
+    "story_understanding": {
+      "provider": "ollama",
+      "model": "qwen3.5:4b",
+      "license": "Apache-2.0",
+      "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+      "attempts": 1,
+      "script_sha256": "29af58febd7a4589da8a190bbcaa149322cdda141e85ca8fc69947ed4c9f9f05",
+      "events": 7,
+      "characters": 2,
+      "cached": true
+    },
+    "bibles_llm": {
+      "provider": "ollama",
+      "model": "qwen3.5:4b",
+      "license": "Apache-2.0",
+      "attempts": 1,
+      "characters": 2,
+      "locations": 4,
+      "cached": true
+    },
+    "bibles": {
+      "characters": [
+        "char_adit",
+        "char_nenek_sari"
+      ],
+      "locations": [
+        "loc_trotoar_pasar",
+        "loc_jalan_raya_kota",
+        "loc_zebra_cross",
+        "loc_sebelah_trotoar_tujuan"
+      ],
+      "backend": "comfyui",
+      "capabilities": {
+        "backend": "comfyui",
+        "available": true,
+        "models": [
+          "DreamShaper_8_pruned.safetensors"
+        ],
+        "checkpoints": [
+          "DreamShaper_8_pruned.safetensors"
+        ],
+        "seed_management": true,
+        "text_to_image": true,
+        "image_to_image": true,
+        "reference_conditioning": true,
+        "controlnet_openpose": true,
+        "controlnet_depth": true,
+        "controlnet_canny": false,
+        "ip_adapter": true,
+        "regional_prompting": true,
+        "inpaint": true,
+        "outpaint": true,
+        "note": "Workflow dipilih hanya jika node, checkpoint dan model benar-benar tersedia."
+      },
+      "sheets": "standard"
+    },
+    "storyboard_llm": {
+      "provider": "ollama",
+      "model": "qwen3.5:4b",
+      "license": "Apache-2.0",
+      "attempts": 1,
+      "scenes": 7,
+      "cached": true
+    },
+    "continuity": {
+      "states": [
+        {
+          "scene_id": "scene_001",
+          "characters": {
+            "char_adit": {
+              "location": "loc_trotoar_pasar",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Seragam sekolah lengkap.",
+              "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            }
+          },
+          "props": {},
+          "environment": {
+            "location": "loc_trotoar_pasar",
+            "time_of_day": "Pagi",
+            "weather": "Cerah dengan langit biru cerah dan sedikit awan putih tipis",
+            "atmosphere": "Bangunan pasar tradisional dengan atap genteng merah tua yang miring, dinding bata merah dengan jendela kayu jati. Trotoar terbuat dari beton cor yang rata dengan garis putih melintang."
+          },
+          "lighting": "Natural sunlight, bright morning",
+          "camera": "wide"
+        },
+        {
+          "scene_id": "scene_002",
+          "characters": {
+            "char_adit": {
+              "location": "loc_trotoar_pasar",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Seragam sekolah lengkap.",
+              "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            },
+            "char_nenek_sari": {
+              "location": "loc_jalan_raya_kota",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Baju kurung tradisional.",
+              "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            }
+          },
+          "props": {},
+          "environment": {
+            "location": "loc_jalan_raya_kota",
+            "time_of_day": "Pagi",
+            "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+            "atmosphere": "Jalan aspal hitam yang lebar dengan dua jalur untuk kendaraan bermotor dan dua jalur untuk mobil. Di sisi kanan jalan terdapat ruko-ruko modern dengan kaca transparan."
+          },
+          "lighting": "Natural sunlight, slightly busy atmosphere",
+          "camera": "medium"
+        },
+        {
+          "scene_id": "scene_003",
+          "characters": {
+            "char_adit": {
+              "location": "loc_jalan_raya_kota",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Seragam sekolah lengkap.",
+              "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            },
+            "char_nenek_sari": {
+              "location": "loc_jalan_raya_kota",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Baju kurung tradisional.",
+              "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            }
+          },
+          "props": {},
+          "environment": {
+            "location": "loc_jalan_raya_kota",
+            "time_of_day": "Pagi",
+            "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+            "atmosphere": "Jalan aspal hitam yang lebar dengan dua jalur untuk kendaraan bermotor dan dua jalur untuk mobil. Di sisi kanan jalan terdapat ruko-ruko modern dengan kaca transparan."
+          },
+          "lighting": "Natural sunlight",
+          "camera": "reaction"
+        },
+        {
+          "scene_id": "scene_004",
+          "characters": {
+            "char_adit": {
+              "location": "loc_zebra_cross",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Seragam sekolah lengkap.",
+              "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            },
+            "char_nenek_sari": {
+              "location": "loc_zebra_cross",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Baju kurung tradisional.",
+              "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            }
+          },
+          "props": {},
+          "environment": {
+            "location": "loc_zebra_cross",
+            "time_of_day": "Pagi",
+            "weather": "Cerah",
+            "atmosphere": "Titik penyeberangan jalan dengan garis putih melintang lebar di atas aspal hitam. Tidak ada struktur bangunan langsung di atasnya."
+          },
+          "lighting": "Natural sunlight",
+          "camera": "over_shoulder"
+        },
+        {
+          "scene_id": "scene_005",
+          "characters": {
+            "char_adit": {
+              "location": "loc_jalan_raya_kota",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Seragam sekolah lengkap.",
+              "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            },
+            "char_nenek_sari": {
+              "location": "loc_zebra_cross",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Baju kurung tradisional.",
+              "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            }
+          },
+          "props": {},
+          "environment": {
+            "location": "loc_jalan_raya_kota",
+            "time_of_day": "Pagi",
+            "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+            "atmosphere": "Jalan aspal hitam yang lebar dengan dua jalur untuk kendaraan bermotor dan dua jalur untuk mobil. Di sisi kanan jalan terdapat ruko-ruko modern dengan kaca transparan."
+          },
+          "lighting": "Natural sunlight, traffic slowing down",
+          "camera": "insert"
+        },
+        {
+          "scene_id": "scene_006",
+          "characters": {
+            "char_adit": {
+              "location": "loc_zebra_cross",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Seragam sekolah lengkap.",
+              "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            },
+            "char_nenek_sari": {
+              "location": "loc_zebra_cross",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Baju kurung tradisional.",
+              "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            }
+          },
+          "props": {},
+          "environment": {
+            "location": "loc_zebra_cross",
+            "time_of_day": "Pagi",
+            "weather": "Cerah",
+            "atmosphere": "Titik penyeberangan jalan dengan garis putih melintang lebar di atas aspal hitam. Tidak ada struktur bangunan langsung di atasnya."
+          },
+          "lighting": "Natural sunlight",
+          "camera": "medium"
+        },
+        {
+          "scene_id": "scene_007",
+          "characters": {
+            "char_adit": {
+              "location": "loc_sebelah_trotoar_tujuan",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Seragam sekolah lengkap.",
+              "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            },
+            "char_nenek_sari": {
+              "location": "loc_sebelah_trotoar_tujuan",
+              "pose": "standing naturally, settled posture",
+              "outfit": "Baju kurung tradisional.",
+              "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+              "emotion": "natural expression matching the scene",
+              "gaze": "the main action",
+              "held": null,
+              "scale": 0.85
+            }
+          },
+          "props": {},
+          "environment": {
+            "location": "loc_sebelah_trotoar_tujuan",
+            "time_of_day": "Pagi",
+            "weather": "Cerah",
+            "atmosphere": "Trotoar di sisi kanan jalan raya, bersebelahan dengan ruko-ruko modern yang memiliki taman kecil di depan."
+          },
+          "lighting": "Natural sunlight, warm tone",
+          "camera": "close"
+        }
+      ],
+      "conflicts": []
+    },
+    "images": {
+      "paths": {
+        "scene_001": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/images/scene_001.png",
+        "scene_002": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/images/scene_002.png",
+        "scene_003": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/images/scene_003.png",
+        "scene_004": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/images/scene_004.png",
+        "scene_005": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/images/scene_005.png",
+        "scene_006": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/images/scene_006.png",
+        "scene_007": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/images/scene_007.png"
+      },
+      "count": 7,
+      "backend": "comfyui"
+    },
+    "validation": {
+      "scene_001": {
+        "scene_id": "scene_001",
+        "character_match": 0.0,
+        "location_match": 1.0,
+        "action_match": 1.0,
+        "expression_match": 1.0,
+        "continuity_match": 0.0,
+        "technical_quality": 0.964,
+        "issues": [
+          "Karakter tidak memiliki bekas jerawat di pipi kanan seperti yang diminta.",
+          "Karakter tidak mengenakan kemeja dalam biru muda atau celana pendek biru tua polos; hanya memakai seragam putih dengan kerah biru tua.",
+          "Lokasi adalah jalan kota modern, bukan 'Trotoar Depan Pasar'."
+        ],
+        "recommended_fixes": [
+          "Tambahkan detail wajah sesuai deskripsi (kulit cerah, dua bekas jerawat di pipi kanan, mata berbinar, senyum lebar dengan gigi putih).",
+          "Ubah outfit menjadi seragam sekolah lengkap: kemeja dalam biru muda di bawah atasan putih dengan kerah biru tua, serta celana pendek biru tua polos.",
+          "Ganti lokasi menjadi 'Trotoar Depan Pasar' sesuai konteks cerita."
+        ],
+        "status": "failed"
+      },
+      "scene_002": {
+        "scene_id": "scene_002",
+        "character_match": 0.0,
+        "location_match": 1.0,
+        "action_match": 1.0,
+        "expression_match": 1.0,
+        "continuity_match": 0.0,
+        "technical_quality": 0.964,
+        "issues": [
+          "Karakter yang ditampilkan adalah dua orang wanita berbeda (satu di kiri, satu di kanan), bukan hanya 'Nenek Sari' seperti dalam skenario.",
+          "Wanita di sebelah kanan memiliki gaya rambut dan pakaian yang sangat berbeda dari deskripsi Nenek Sari (baju kurung merah marun).",
+          "Tidak ada teks atau logo pada karakter yang terlihat.",
+          "Lokasi adalah jalan raya kota dengan cuaca cerah dan sedikit kabut, sesuai dengan skenario.",
+          "jumlah karakter terlihat 2, diharapkan 1"
+        ],
+        "recommended_fixes": [
+          "Hapus wanita di sebelah kanan agar hanya menyisakan satu karakter sesuai deskripsi Nenek Sari.",
+          "Pastikan pakaian wanita yang tersisa (baju merah marun) sesuai dengan deskripsi 'Baju kurung tradisional'."
+        ],
+        "status": "failed"
+      },
+      "scene_003": {
+        "scene_id": "scene_003",
+        "character_match": 0.0,
+        "location_match": 1.0,
+        "action_match": 0.0,
+        "expression_match": 0.0,
+        "continuity_match": 0.0,
+        "technical_quality": 0.964,
+        "issues": [
+          "Karakter yang terlihat (Adit) tidak memiliki dua bekas jerawat di pipi kanan seperti yang diminta.",
+          "Karakter tidak mengenakan seragam sekolah lengkap sesuai deskripsi (atas putih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua).",
+          "Ekspresi wajah karakter terlihat sangat halus, hampir seperti ilustrasi digital atau AI-generated, bukan ekspresi natural yang diminta.",
+          "Tidak ada aksi yang jelas dari karakter selain duduk/berdiri diam."
+        ],
+        "recommended_fixes": [
+          "Tambahkan detail dua bekas jerawat kecil di pipi kanan pada karakter.",
+          "Ubah pakaian karakter menjadi seragam sekolah sesuai deskripsi (atas putih, kerah biru tua, kemeja dalam biru muda, celana pendek biru tua).",
+          "Perbaiki ekspresi wajah agar lebih natural dan sesuai dengan suasana pagi yang cerah.",
+          "Tambahkan aksi atau gerakan pada karakter untuk memenuhi kriteria 'action_match'."
+        ],
+        "status": "failed"
+      },
+      "scene_004": {
+        "scene_id": "scene_004",
+        "character_match": 0.0,
+        "location_match": 1.0,
+        "action_match": 0.0,
+        "expression_match": 0.0,
+        "continuity_match": 0.0,
+        "technical_quality": 0.964,
+        "issues": [
+          "Karakter Adit tidak terlihat sama sekali di gambar.",
+          "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+          "Gambar menampilkan dua mobil (biru dan putih) serta bangunan kota, bukan adegan Zebra Cross dengan karakter spesifik.",
+          "Tidak ada aksi yang sesuai dengan deskripsi skenario.",
+          "Ekspresi wajah pada karakter yang ada (mobil) tidak relevan.",
+          "jumlah karakter terlihat 3, diharapkan 2"
+        ],
+        "recommended_fixes": [
+          "Tambahkan karakter Adit dan Nenek Sari ke dalam adegan sesuai deskripsi.",
+          "Pastikan lokasi adalah Zebra Cross dengan latar belakang kota yang sesuai.",
+          "Tampilkan aksi yang sesuai dengan skenario.",
+          "Hapus elemen tambahan seperti mobil atau bangunan jika tidak relevan."
+        ],
+        "status": "failed"
+      },
+      "scene_005": {
+        "scene_id": "scene_005",
+        "character_match": 0.0,
+        "location_match": 1.0,
+        "action_match": 0.0,
+        "expression_match": 0.0,
+        "continuity_match": 0.0,
+        "technical_quality": 0.964,
+        "issues": [
+          "Karakter tidak memiliki dua bekas jerawat di pipi kanan.",
+          "Karakter tidak memiliki senyum lebar yang menampakkan gigi putih; ekspresinya netral/tenang.",
+          "Outfit salah: Karakter mengenakan kemeja putih dengan kerah putih (bukan biru tua) dan tidak ada celana pendek terlihat.",
+          "Tidak ada properti sesuai skrip (tidak ada atribut tambahan selain tas sekolah)."
+        ],
+        "recommended_fixes": [
+          "Tambahkan dua bekas jerawat kecil di pipi kanan karakter.",
+          "Ubah ekspresi menjadi senyum lebar yang menampakkan gigi putih.",
+          "Perbaiki outfit menjadi seragam sekolah dengan kemeja putih, kerah biru tua, dan celana pendek biru tua polos.",
+          "Pastikan tidak ada elemen teks atau watermark pada gambar."
+        ],
+        "status": "failed"
+      },
+      "scene_006": {
+        "scene_id": "scene_006",
+        "character_match": 0.0,
+        "location_match": 1.0,
+        "action_match": 0.0,
+        "expression_match": 0.0,
+        "continuity_match": 0.0,
+        "technical_quality": 0.964,
+        "issues": [
+          "Karakter Adit tidak terlihat sama sekali di gambar.",
+          "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+          "Gambar menampilkan dua orang tua (bukan Adit dan Nenek Sari) yang berdiri di trotoar, bukan sedang menyeberang jalan.",
+          "Tidak ada zebra crossing atau garis lintasan pejalan kaki di lokasi tersebut.",
+          "Tidak ada karakter yang melakukan aksi menyeberang jalan.",
+          "Ekspresi wajah pada gambar terlihat sangat kaku dan tidak natural (seperti AI-generated), berbeda dengan deskripsi 'natural expression'.",
+          "Terdapat teks/logo pada bangunan di latar belakang, melanggar aturan 'text, watermark, logo'.",
+          "jumlah karakter terlihat 3, diharapkan 2"
+        ],
+        "recommended_fixes": [
+          "Generate ulang gambar dengan memasukkan karakter Adit dan Nenek Sari sesuai deskripsi.",
+          "Pastikan lokasi memiliki zebra crossing yang jelas.",
+          "Tampilkan aksi Adit dan Nenek Sari sedang menyeberang jalan.",
+          "Hapus semua teks, logo, atau watermark dari latar belakang.",
+          "Pastikan ekspresi wajah terlihat natural dan sesuai dengan suasana pagi cerah."
+        ],
+        "status": "failed"
+      },
+      "scene_007": {
+        "scene_id": "scene_007",
+        "character_match": 0.0,
+        "location_match": 1.0,
+        "action_match": 0.0,
+        "expression_match": 0.0,
+        "continuity_match": 0.0,
+        "technical_quality": 0.964,
+        "issues": [
+          "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+          "Karakter Adit tidak terlihat sama sekali di gambar.",
+          "Terdapat 4 karakter yang terlihat (3 orang tua dan 1 anak muda), bukan hanya Nenek Sari dan Adit.",
+          "Tidak ada teks, logo, atau watermark pada gambar.",
+          "Lokasi sesuai dengan deskripsi 'Sebelah Trotoar Tujuan' (jalan setapak di area tropis).",
+          "jumlah karakter terlihat 4, diharapkan 2"
+        ],
+        "recommended_fixes": [
+          "Hapus semua karakter yang tidak relevan dan hanya biarkan Nenek Sari dan Adit.",
+          "Ubah ekspresi wajah semua karakter agar lebih natural sesuai suasana pagi yang cerah.",
+          "Pastikan pakaian Nenek Sari adalah kurung merah marun dengan rok ungu, dan Adit mengenakan seragam sekolah putih dengan aksen biru."
+        ],
+        "status": "failed"
+      }
+    },
+    "repair": {
+      "scene_001": {
+        "scene_id": "scene_001",
+        "started_status": "failed",
+        "attempts": [
+          {
+            "attempt": 1,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter utama Adit tidak terlihat di gambar.",
+              "Ada dua orang berdiri di latar belakang (bukan Adit), sehingga karakter yang diharapkan tidak hadir.",
+              "Ekspresi wajah pada karakter latar belakang tidak sesuai dengan deskripsi 'natural expression matching the scene' untuk Adit.",
+              "Tidak ada elemen teks, watermark, atau logo yang terlihat.",
+              "jumlah karakter terlihat 2, diharapkan 1"
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_001-repair-1.png",
+            "backend": "comfyui",
+            "status": "failed"
+          },
+          {
+            "attempt": 2,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter tidak memiliki bekas jerawat di pipi kanan seperti yang diminta.",
+              "Seragam sekolah tidak sesuai: kemeja dalam bukan biru muda (tidak terlihat), celana pendek tidak terlihat (terlihat jaket/rompi saja).",
+              "Tidak ada kerah biru tua pada seragam putih.",
+              "Terdapat teks/logo di dinding bangunan ('promilly') yang melanggar aturan 'text, watermark, logo'.",
+              "Karakter tampak seperti AI-generated dengan tekstur kulit halus dan tidak natural."
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_001-repair-2.png",
+            "backend": "comfyui",
+            "status": "failed"
+          }
+        ],
+        "strategy": "none",
+        "final_status": "failed",
+        "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_001-repair-2.png"
+      },
+      "scene_002": {
+        "scene_id": "scene_002",
+        "started_status": "failed",
+        "attempts": [
+          {
+            "attempt": 1,
+            "strategy": "regenerate_prompt",
+            "issues": [],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_002-repair-1.png",
+            "backend": "comfyui",
+            "status": "passed"
+          }
+        ],
+        "strategy": "none",
+        "final_status": "passed",
+        "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_002-repair-1.png"
+      },
+      "scene_003": {
+        "scene_id": "scene_003",
+        "started_status": "failed",
+        "attempts": [
+          {
+            "attempt": 1,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter yang ditampilkan (Adit) memiliki wajah bersih tanpa bekas jerawat di pipi kanan sesuai deskripsi.",
+              "Outfit karakter tidak sesuai: menggunakan kemeja putih polos dengan kerah putih, bukan 'kerah biru tua' dan 'kemeja dalam biru muda' seperti yang diharapkan.",
+              "Tidak ada celana pendek biru tua terlihat pada karakter.",
+              "Aksi yang diharapkan (natural expression matching the scene) tidak terpenuhi karena ekspresi wajah Adit sangat berbeda dari deskripsi 'senyum lebar yang menampakkan gigi putih'.",
+              "Karakter ini tidak berada di lokasi yang diharapkan (Jalan Raya Kota), melainkan di latar belakang kosong berwarna abu-abu."
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_003-repair-1.png",
+            "backend": "comfyui",
+            "status": "failed"
+          },
+          {
+            "attempt": 2,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter tidak memiliki bekas jerawat di pipi kanan seperti yang diminta.",
+              "Karakter tidak memiliki senyum lebar dengan gigi putih; ekspresinya netral/tenang.",
+              "Outfit karakter salah: menggunakan kemeja putih polos tanpa kerah biru dan celana pendek, bukan seragam sekolah lengkap sesuai deskripsi.",
+              "Aksi yang diharapkan (natural expression matching the scene) tidak terpenuhi karena ekspresi wajah tidak sesuai dengan konteks 'Pagi' di jalan raya.",
+              "Karakter terlihat seperti ilustrasi digital/anime, bukan foto realistis yang mungkin diharapkan untuk adegan ini."
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_003-repair-2.png",
+            "backend": "comfyui",
+            "status": "failed"
+          }
+        ],
+        "strategy": "none",
+        "final_status": "failed",
+        "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_003-repair-2.png"
+      },
+      "scene_004": {
+        "scene_id": "scene_004",
+        "started_status": "failed",
+        "attempts": [
+          {
+            "attempt": 1,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter Adit tidak terlihat sama sekali di gambar.",
+              "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+              "Gambar menampilkan dua mobil (mobil biru dan mobil putih) serta bangunan kota, bukan karakter yang diminta dalam kontrak adegan.",
+              "Tidak ada ekspresi wajah atau aksi yang sesuai dengan deskripsi Adit atau Nenek Sari.",
+              "Lokasi tampak seperti jalan raya perkotaan di siang hari, yang cocok dengan 'Zebra Cross' dan 'Pagi', tetapi tidak ada elemen zebra crossing yang terlihat jelas.",
+              "jumlah karakter terlihat 3, diharapkan 2"
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_004-repair-1.png",
+            "backend": "comfyui",
+            "status": "failed"
+          },
+          {
+            "attempt": 2,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter Adit tidak terlihat sama sekali di gambar.",
+              "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+              "Gambar menampilkan dua mobil (mobil ungu tua dan mobil putih modern) serta bangunan kota, bukan karakter yang diminta dalam kontrak adegan.",
+              "Tidak ada ekspresi wajah atau aksi yang sesuai dengan deskripsi Adit atau Nenek Sari.",
+              "jumlah karakter terlihat 3, diharapkan 2"
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_004-repair-2.png",
+            "backend": "comfyui",
+            "status": "failed"
+          }
+        ],
+        "strategy": "none",
+        "final_status": "failed",
+        "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_004-repair-2.png"
+      },
+      "scene_005": {
+        "scene_id": "scene_005",
+        "started_status": "failed",
+        "attempts": [
+          {
+            "attempt": 1,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter utama (Adit) tidak memiliki dua bekas jerawat di pipi kanan seperti yang diminta.",
+              "Karakter utama tidak memiliki senyum lebar yang menampakkan gigi putih; ekspresinya lebih netral/tenang.",
+              "Karakter utama memiliki kerah biru tua, namun kemeja dalamnya tidak terlihat berwarna biru muda (tidak ada detail kemeja dalam).",
+              "Ada karakter tambahan (anak perempuan) di gambar pertama yang tidak ada dalam skrip.",
+              "Wajah besar di langit pada gambar pertama adalah elemen visual yang tidak sesuai dengan skrip ('swapped faces' atau 'extra characters').",
+              "Karakter utama di gambar kedua memiliki rambut berwarna biru tua, bukan hitam pekat seperti yang mungkin diharapkan untuk keseragaman (meski ini bisa dianggap variasi gaya).",
+              "jumlah karakter terlihat 2, diharapkan 1"
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_005-repair-1.png",
+            "backend": "comfyui",
+            "status": "failed"
+          },
+          {
+            "attempt": 2,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter utama (Adit) memiliki wajah yang tidak sesuai dengan deskripsi: kulit terlalu halus tanpa bekas jerawat, mata lebih kecil dan ekspresi lebih tenang/bercanda daripada 'semangat' atau 'natural expression matching the scene'.",
+              "Outfit Adit di gambar berbeda dari spesifikasi: kemeja dalam berwarna putih (bukan biru muda), kerah putih (bukan biru tua).",
+              "Karakter kedua (anak perempuan) tidak ada dalam skrip.",
+              "Ekspresi wajah karakter utama terlihat seperti AI-generated smile yang terlalu sempurna dan tidak natural sesuai deskripsi 'natural expression'.",
+              "Terdapat elemen visual yang tidak disebutkan di skrip: teks/logo pada gedung tinggi di latar belakang.",
+              "jumlah karakter terlihat 2, diharapkan 1"
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_005-repair-2.png",
+            "backend": "comfyui",
+            "status": "failed"
+          }
+        ],
+        "strategy": "none",
+        "final_status": "failed",
+        "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_005-repair-2.png"
+      },
+      "scene_006": {
+        "scene_id": "scene_006",
+        "started_status": "failed",
+        "attempts": [
+          {
+            "attempt": 1,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter Adit tidak terlihat sama sekali di gambar.",
+              "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+              "Gambar menampilkan dua orang perempuan (mungkin nenek) dan mobil, bukan Adit dan Nenek Sari.",
+              "Tidak ada zebra crossing yang terlihat jelas di jalan raya ini.",
+              "Tidak ada aksi spesifik yang sesuai dengan deskripsi 'natural expression matching the scene' untuk karakter yang tidak ada.",
+              "Ada watermark/logo pada gambar pertama (tampaknya logo AI generator).",
+              "jumlah karakter terlihat 3, diharapkan 2"
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_006-repair-1.png",
+            "backend": "comfyui",
+            "status": "failed"
+          },
+          {
+            "attempt": 2,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter Adit tidak terlihat sama sekali di gambar.",
+              "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+              "Gambar menampilkan dua orang perempuan (mungkin remaja) dan dua mobil, bukan karakter yang diminta dalam kontrak adegan.",
+              "Tidak ada ekspresi wajah yang sesuai dengan deskripsi Adit atau Nenek Sari.",
+              "Tidak ada aksi yang sesuai dengan skenario 'Zebra Cross' di pagi hari.",
+              "jumlah karakter terlihat 4, diharapkan 2"
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_006-repair-2.png",
+            "backend": "comfyui",
+            "status": "failed"
+          }
+        ],
+        "strategy": "none",
+        "final_status": "failed",
+        "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_006-repair-2.png"
+      },
+      "scene_007": {
+        "scene_id": "scene_007",
+        "started_status": "failed",
+        "attempts": [
+          {
+            "attempt": 1,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter Nenek Sari tidak terlihat di gambar; hanya ada figur wanita tua yang berbeda (bukan oval, bukan merah marun/ungu, tapi baju polos dengan aksen emas dan rok ungu).",
+              "Karakter Adit tidak terlihat sama sekali dalam gambar.",
+              "Lokasi sesuai (sebelah trotoar tujuan), waktu pagi, cuaca cerah sesuai.",
+              "Tidak ada aksi yang spesifik atau jelas; hanya figur berdiri diam.",
+              "Ekspresi wajah di gambar terlalu halus dan 'digital', tidak natural seperti yang diminta.",
+              "Karakter lain di latar belakang (dua orang kecil) bukan bagian dari skrip.",
+              "jumlah karakter terlihat 4, diharapkan 2"
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_007-repair-1.png",
+            "backend": "comfyui",
+            "status": "failed"
+          },
+          {
+            "attempt": 2,
+            "strategy": "regenerate_prompt",
+            "issues": [
+              "Karakter Nenek Sari tidak ada di gambar; hanya ada seorang wanita tua yang berbeda (bukan Nenek Sari) berdiri di sebelah kiri.",
+              "Karakter Adit tidak ada di gambar; tidak ada anak laki-laki dengan seragam sekolah.",
+              "Wanita tua yang terlihat memiliki outfit yang berbeda dari deskripsi Nenek Sari (baju merah marun tanpa motif emas, rok ungu tua, bukan baju kurung tradisional lengkap).",
+              "Ada karakter tambahan (dua orang kecil di tengah dan satu lagi di kanan) yang tidak ada dalam skrip.",
+              "Tidak ada aksi utama yang terlihat sesuai dengan deskripsi 'aksi yang diharapkan' (kosong), karena gambar menunjukkan pose statis tanpa interaksi.",
+              "Ekspresi wajah wanita tua terlihat lebih serius atau tenang, bukan 'natural expression matching the scene' seperti yang diminta untuk Adit.",
+              "jumlah karakter terlihat 4, diharapkan 2"
+            ],
+            "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_007-repair-2.png",
+            "backend": "comfyui",
+            "status": "failed"
+          }
+        ],
+        "strategy": "none",
+        "final_status": "failed",
+        "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_007-repair-2.png"
+      }
+    },
+    "assets": {
+      "manifest": "animation-assets/manifest.json",
+      "scenes": [
+        "scene_001",
+        "scene_002",
+        "scene_003",
+        "scene_004",
+        "scene_005",
+        "scene_006",
+        "scene_007"
+      ]
+    },
+    "keyframes": {
+      "policy": "plan",
+      "scenes": [
+        "scene_005",
+        "scene_006"
+      ]
+    },
+    "render": {
+      "output": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/final.mp4",
+      "size_bytes": 21632640,
+      "elapsed_seconds": 18.62,
+      "log": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/hyperframes/render.log"
+    }
+  },
+  "elapsed_seconds": 2061.95,
+  "limitations": [
+    "Character consistency depends on local sd.cpp reference conditioning; if /images/edits is unavailable, generation falls back to text-only prompts with the same identity description.",
+    "Layer masks are estimated from storyboard positions, not semantic segmentation, because no local segmentation model is installed.",
+    "ComfyUI-only features (ControlNet, IP-Adapter, regional prompts, inpaint/outpaint) are implemented in the adapter but require a running ComfyUI with compatible models; the default local backend is sd.cpp.",
+    "Vision validation uses qwen3-vl:4b and can be wrong; failed scenes are retried at most twice."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "path": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/bibles/characters/char_nenek_sari/front.png",
+  "prompt": "2D cinematic storybook illustration, clean line art, painterly background. Full-body front view of 72-year-old Indonesian woman Nenek Sari. Thin curvy body, wrinkled yellow-brown skin, white shoulder-length hair in two low ponytails with yellow clips. Wearing dark maroon floral top and purple skirt. Red plastic glasses on forehead, beaded necklace, rattan bag. Neutral expression, standing relaxed, soft neutral background.",
+  "negative_prompt": "two people, multiple people, crowd, extra person, duplicate character, different character, changed face, changed outfit, extra arms, extra legs, deformed hands, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+  "seed": 1059,
+  "width": 904,
+  "height": 512,
+  "backend": "comfyui",
+  "model": "DreamShaper_8_pruned.safetensors",
+  "reference": null,
+  "sha256": "61b502a6f3cfcebc2f4c1912829ad3ce9736c78f6b9cd6e5476fd2d2af197671",
+  "elapsed_seconds": 11.76,
+  "capabilities": {
+    "last_operation": "text_to_image",
+    "workflow_nodes": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  },
+  "request_key": "faedd9d24fa9e7be4f8722a0d501c3c5381c58024688cc976db01d543da7076d"
+}

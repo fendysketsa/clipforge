@@ -1,0 +1,1 @@
+window.__hf_clock = function(){ return (performance.now()/1000); };

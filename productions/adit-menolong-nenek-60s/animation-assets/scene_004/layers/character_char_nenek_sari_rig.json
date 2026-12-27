@@ -1,0 +1,29 @@
+{
+  "character_id": "char_nenek_sari",
+  "root": [
+    0.65,
+    0.72
+  ],
+  "head": [
+    0.65,
+    0.4043
+  ],
+  "left_hand": [
+    0.6021,
+    0.5332
+  ],
+  "right_hand": [
+    0.6966,
+    0.5332
+  ],
+  "left_foot": [
+    0.6223,
+    0.7012
+  ],
+  "right_foot": [
+    0.6763,
+    0.7012
+  ],
+  "scale": 0.85,
+  "pose": "standing naturally, settled posture"
+}

@@ -1,0 +1,26 @@
+{
+  "path": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/bibles/environments/loc_jalan_raya_kota/reference.png",
+  "prompt": "2D cinematic storybook illustration, front view, full body, empty asphalt road with modern glass shops on right, red traffic light center, long morning shadows, clear weather with thin mist, 08:30 AM, #2F4F4F #000000 #FFD700 #808080",
+  "negative_prompt": "people, person, character, silhouette of person, animals, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+  "seed": 2055,
+  "width": 904,
+  "height": 512,
+  "backend": "comfyui",
+  "model": "DreamShaper_8_pruned.safetensors",
+  "reference": null,
+  "sha256": "1a6d01e886c208ee932a148d1e0045f05bee8f5ef991b36aee785f88ec069aa0",
+  "elapsed_seconds": 11.47,
+  "capabilities": {
+    "last_operation": "text_to_image",
+    "workflow_nodes": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  },
+  "request_key": "cf08fb6ef3a89d6f49b826ad562b02bdaa779c7f9c58e7d8986d7ef3a62dd92b"
+}

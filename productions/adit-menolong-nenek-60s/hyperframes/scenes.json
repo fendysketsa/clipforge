@@ -1,0 +1,44 @@
+[
+  {
+    "id": "scene_001",
+    "file": "images/scene_001.png",
+    "duration": 9.0,
+    "caption": "Pagi cerah, Adit berjalan santai di trotoar depan pasar menuju sekolah"
+  },
+  {
+    "id": "scene_002",
+    "file": "images/scene_002.png",
+    "duration": 8.5,
+    "caption": "Nenek Sari mencoba melangkah namun ketakutan saat motor melintas"
+  },
+  {
+    "id": "scene_003",
+    "file": "images/scene_003.png",
+    "duration": 8.5,
+    "caption": "Adit menyadari perlunya bantuan bagi Nenek Sari yang ketakutan"
+  },
+  {
+    "id": "scene_004",
+    "file": "images/scene_004.png",
+    "duration": 8.5,
+    "caption": "Adit menyeberang dan mendekati Nenek Sari untuk menawarkan bantuan"
+  },
+  {
+    "id": "scene_005",
+    "file": "images/scene_005.png",
+    "duration": 8.5,
+    "caption": "Adit memberi isyarat berhenti pada pengendara mobil dan motor"
+  },
+  {
+    "id": "scene_006",
+    "file": "images/scene_006.png",
+    "duration": 8.5,
+    "caption": "Adit menuntun Nenek Sari menyeberang pelan-pelan di zebra cross"
+  },
+  {
+    "id": "scene_007",
+    "file": "images/scene_007.png",
+    "duration": 8.5,
+    "caption": "Nenek Sari berterima kasih, Adit merasa malu lalu pergi ke sekolah"
+  }
+]

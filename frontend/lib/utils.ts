@@ -38,7 +38,7 @@ export function jobElapsedSeconds(job: ClipJob | null, now = Date.now()) {
   return Math.max(0, (now - startedAt) / 1000);
 }
 
-export function clipTitle(name: string) {
+function clipTitle(name: string) {
   return name.replace(/\.mp4$/i, "").replace(/^clip_\d+_/, "").replace(/-/g, " ");
 }
 
@@ -100,9 +100,4 @@ export async function handleDownload(url: string, filename: string) {
 export async function handleCopyTitle(title: string) {
   await navigator.clipboard.writeText(title);
   toast.success("Judul klip berhasil disalin");
-}
-
-export async function handleCopyText(text: string, message = "Berhasil disalin") {
-  await navigator.clipboard.writeText(text);
-  toast.success(message);
 }

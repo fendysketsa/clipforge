@@ -1,0 +1,26 @@
+{
+  "path": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/bibles/environments/loc_zebra_cross/reference.png",
+  "prompt": "2D cinematic storybook illustration, front view, empty Zebra Cross with wide white lines on black asphalt, small unlit pedestrian traffic lights, clear morning light at 08:35, high contrast, film-still composition, widescreen 16:9 frame, clean line art, painterly background, no text, no watermark",
+  "negative_prompt": "people, person, character, silhouette of person, animals, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+  "seed": 2068,
+  "width": 904,
+  "height": 512,
+  "backend": "comfyui",
+  "model": "DreamShaper_8_pruned.safetensors",
+  "reference": null,
+  "sha256": "09dd81258c928a2bba080b3e8b91d0e448165a8cfa564cabafd8cc7095a75675",
+  "elapsed_seconds": 11.72,
+  "capabilities": {
+    "last_operation": "text_to_image",
+    "workflow_nodes": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  },
+  "request_key": "ca1627d23b6059e900c5f933e138ecf56750b1e592ea0f170f2ac1e2b2adea57"
+}

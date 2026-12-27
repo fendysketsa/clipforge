@@ -42,13 +42,6 @@ export const VIDEO_QUALITY_OPTIONS: { value: VideoQuality; label: string; help: 
   { value: "high", label: "Jernih", help: "Detail lebih tajam untuk Reels/Shorts." },
   { value: "max", label: "Maksimal", help: "Paling jernih, proses dan file lebih besar." },
 ];
-export const LOCAL_LLM_PRESETS = [
-  { label: "Ollama", baseUrl: "http://localhost:11434/v1" },
-  { label: "LM Studio", baseUrl: "http://localhost:1234/v1" },
-  { label: "Jan", baseUrl: "http://localhost:1337/v1" },
-  { label: "LocalAI", baseUrl: "http://localhost:8080/v1" },
-  { label: "Custom", baseUrl: "http://localhost:20128/v1" },
-] as const;
 
 export const statusCopy: Record<JobStatus, string> = {
   awaiting_approval: "Kantor AI",

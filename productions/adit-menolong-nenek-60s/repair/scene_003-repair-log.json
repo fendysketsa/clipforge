@@ -1,0 +1,37 @@
+{
+  "scene_id": "scene_003",
+  "started_status": "failed",
+  "attempts": [
+    {
+      "attempt": 1,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter yang ditampilkan (Adit) memiliki wajah bersih tanpa bekas jerawat di pipi kanan sesuai deskripsi.",
+        "Outfit karakter tidak sesuai: menggunakan kemeja putih polos dengan kerah putih, bukan 'kerah biru tua' dan 'kemeja dalam biru muda' seperti yang diharapkan.",
+        "Tidak ada celana pendek biru tua terlihat pada karakter.",
+        "Aksi yang diharapkan (natural expression matching the scene) tidak terpenuhi karena ekspresi wajah Adit sangat berbeda dari deskripsi 'senyum lebar yang menampakkan gigi putih'.",
+        "Karakter ini tidak berada di lokasi yang diharapkan (Jalan Raya Kota), melainkan di latar belakang kosong berwarna abu-abu."
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_003-repair-1.png",
+      "backend": "comfyui",
+      "status": "failed"
+    },
+    {
+      "attempt": 2,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter tidak memiliki bekas jerawat di pipi kanan seperti yang diminta.",
+        "Karakter tidak memiliki senyum lebar dengan gigi putih; ekspresinya netral/tenang.",
+        "Outfit karakter salah: menggunakan kemeja putih polos tanpa kerah biru dan celana pendek, bukan seragam sekolah lengkap sesuai deskripsi.",
+        "Aksi yang diharapkan (natural expression matching the scene) tidak terpenuhi karena ekspresi wajah tidak sesuai dengan konteks 'Pagi' di jalan raya.",
+        "Karakter terlihat seperti ilustrasi digital/anime, bukan foto realistis yang mungkin diharapkan untuk adegan ini."
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_003-repair-2.png",
+      "backend": "comfyui",
+      "status": "failed"
+    }
+  ],
+  "strategy": "none",
+  "final_status": "failed",
+  "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_003-repair-2.png"
+}

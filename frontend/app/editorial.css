@@ -343,11 +343,6 @@ body.studioApp {
 .studioApp .uiButton--danger:hover:not(:disabled) { border-color: var(--text-primary); color: var(--bg); background: var(--text-primary); }
 .studioApp .uiButton--ghostDanger { border-color: transparent; color: var(--text-secondary); background: transparent; }
 .studioApp .uiButton--ghostDanger:hover:not(:disabled) { border-color: var(--border); color: var(--text-primary); background: var(--bg-soft); }
-.studioApp .segmentedControl { border-radius: var(--radius-sm); }
-.studioApp .segmentedControl button { border-radius: 0; font-weight: 600; }
-.studioApp .segmentedControl button:hover { color: var(--text-primary); background: var(--bg-soft); }
-.studioApp .segmentedControl button.active { color: var(--bg); background: var(--text-primary); }
-.studioApp .segmentedControl button.active:hover { border-color: var(--text-primary); }
 
 /* --------------------------------------------------------------------------
    5. Shared surfaces: panels become editorial sections
@@ -1061,11 +1056,7 @@ body.studioApp {
   font-size: 11.5px;
 }
 .studioApp .clipMetric strong { color: var(--text-primary); font-size: 12px; }
-.studioApp .fypScore,
-.studioApp .fypScore-excellent,
-.studioApp .fypScore-strong,
-.studioApp .fypScore-promising,
-.studioApp .fypScore-polish {
+.studioApp .fypScore-excellent, .studioApp .fypScore-strong, .studioApp .fypScore-promising, .studioApp .fypScore-polish {
   border: 0;
   border-radius: 999px;
   color: var(--text-primary);

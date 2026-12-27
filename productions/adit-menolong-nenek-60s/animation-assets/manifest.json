@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "scenes": {
+    "scene_001": {
+      "directory": "animation-assets/scene_001",
+      "scene_id": "scene_001",
+      "plate": "scene_plate.png",
+      "background": "background_plate.png",
+      "foreground": "foreground_layer.png",
+      "clean_background": true,
+      "layers": [
+        {
+          "character_id": "char_adit",
+          "image": "layers/character_char_adit.png",
+          "mask": "layers/character_char_adit_mask.png",
+          "rig": "layers/character_char_adit_rig.json"
+        }
+      ],
+      "props": [],
+      "segmentation": "region_estimate_from_layout",
+      "note": "Layer masks are estimated from storyboard positions; semantic segmentation is not available without a local segmentation model."
+    },
+    "scene_002": {
+      "directory": "animation-assets/scene_002",
+      "scene_id": "scene_002",
+      "plate": "scene_plate.png",
+      "background": "background_plate.png",
+      "foreground": "foreground_layer.png",
+      "clean_background": true,
+      "layers": [
+        {
+          "character_id": "char_nenek_sari",
+          "image": "layers/character_char_nenek_sari.png",
+          "mask": "layers/character_char_nenek_sari_mask.png",
+          "rig": "layers/character_char_nenek_sari_rig.json"
+        }
+      ],
+      "props": [],
+      "segmentation": "region_estimate_from_layout",
+      "note": "Layer masks are estimated from storyboard positions; semantic segmentation is not available without a local segmentation model."
+    },
+    "scene_003": {
+      "directory": "animation-assets/scene_003",
+      "scene_id": "scene_003",
+      "plate": "scene_plate.png",
+      "background": "background_plate.png",
+      "foreground": "foreground_layer.png",
+      "clean_background": true,
+      "layers": [
+        {
+          "character_id": "char_adit",
+          "image": "layers/character_char_adit.png",
+          "mask": "layers/character_char_adit_mask.png",
+          "rig": "layers/character_char_adit_rig.json"
+        }
+      ],
+      "props": [],
+      "segmentation": "region_estimate_from_layout",
+      "note": "Layer masks are estimated from storyboard positions; semantic segmentation is not available without a local segmentation model."
+    },
+    "scene_004": {
+      "directory": "animation-assets/scene_004",
+      "scene_id": "scene_004",
+      "plate": "scene_plate.png",
+      "background": "background_plate.png",
+      "foreground": "foreground_layer.png",
+      "clean_background": true,
+      "layers": [
+        {
+          "character_id": "char_adit",
+          "image": "layers/character_char_adit.png",
+          "mask": "layers/character_char_adit_mask.png",
+          "rig": "layers/character_char_adit_rig.json"
+        },
+        {
+          "character_id": "char_nenek_sari",
+          "image": "layers/character_char_nenek_sari.png",
+          "mask": "layers/character_char_nenek_sari_mask.png",
+          "rig": "layers/character_char_nenek_sari_rig.json"
+        }
+      ],
+      "props": [],
+      "segmentation": "region_estimate_from_layout",
+      "note": "Layer masks are estimated from storyboard positions; semantic segmentation is not available without a local segmentation model."
+    },
+    "scene_005": {
+      "directory": "animation-assets/scene_005",
+      "scene_id": "scene_005",
+      "plate": "scene_plate.png",
+      "background": "background_plate.png",
+      "foreground": "foreground_layer.png",
+      "clean_background": true,
+      "layers": [
+        {
+          "character_id": "char_adit",
+          "image": "layers/character_char_adit.png",
+          "mask": "layers/character_char_adit_mask.png",
+          "rig": "layers/character_char_adit_rig.json"
+        }
+      ],
+      "props": [],
+      "segmentation": "region_estimate_from_layout",
+      "note": "Layer masks are estimated from storyboard positions; semantic segmentation is not available without a local segmentation model."
+    },
+    "scene_006": {
+      "directory": "animation-assets/scene_006",
+      "scene_id": "scene_006",
+      "plate": "scene_plate.png",
+      "background": "background_plate.png",
+      "foreground": "foreground_layer.png",
+      "clean_background": true,
+      "layers": [
+        {
+          "character_id": "char_adit",
+          "image": "layers/character_char_adit.png",
+          "mask": "layers/character_char_adit_mask.png",
+          "rig": "layers/character_char_adit_rig.json"
+        },
+        {
+          "character_id": "char_nenek_sari",
+          "image": "layers/character_char_nenek_sari.png",
+          "mask": "layers/character_char_nenek_sari_mask.png",
+          "rig": "layers/character_char_nenek_sari_rig.json"
+        }
+      ],
+      "props": [],
+      "segmentation": "region_estimate_from_layout",
+      "note": "Layer masks are estimated from storyboard positions; semantic segmentation is not available without a local segmentation model."
+    },
+    "scene_007": {
+      "directory": "animation-assets/scene_007",
+      "scene_id": "scene_007",
+      "plate": "scene_plate.png",
+      "background": "background_plate.png",
+      "foreground": "foreground_layer.png",
+      "clean_background": true,
+      "layers": [
+        {
+          "character_id": "char_nenek_sari",
+          "image": "layers/character_char_nenek_sari.png",
+          "mask": "layers/character_char_nenek_sari_mask.png",
+          "rig": "layers/character_char_nenek_sari_rig.json"
+        },
+        {
+          "character_id": "char_adit",
+          "image": "layers/character_char_adit.png",
+          "mask": "layers/character_char_adit_mask.png",
+          "rig": "layers/character_char_adit_rig.json"
+        }
+      ],
+      "props": [],
+      "segmentation": "region_estimate_from_layout",
+      "note": "Layer masks are estimated from storyboard positions; semantic segmentation is not available without a local segmentation model."
+    }
+  }
+}

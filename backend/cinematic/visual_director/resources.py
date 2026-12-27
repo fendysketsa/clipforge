@@ -62,9 +62,9 @@ def _ram_total_mib() -> int:
 def generation_size(aspect: str = '16:9', vram: int | None = None) -> tuple[int, int]:
     """Pick a low-res generation size that fits actual VRAM; upscale only later."""
     free = vram_mib() if vram is None else vram
-    if free and free < 3500:
+    if free and free < 5000:
         base = 512
-    elif free and free < 6000:
+    elif free and free < 8000:
         base = 640
     else:
         base = 768

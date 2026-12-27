@@ -1,0 +1,37 @@
+{
+  "scene_id": "scene_001",
+  "started_status": "failed",
+  "attempts": [
+    {
+      "attempt": 1,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter utama Adit tidak terlihat di gambar.",
+        "Ada dua orang berdiri di latar belakang (bukan Adit), sehingga karakter yang diharapkan tidak hadir.",
+        "Ekspresi wajah pada karakter latar belakang tidak sesuai dengan deskripsi 'natural expression matching the scene' untuk Adit.",
+        "Tidak ada elemen teks, watermark, atau logo yang terlihat.",
+        "jumlah karakter terlihat 2, diharapkan 1"
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_001-repair-1.png",
+      "backend": "comfyui",
+      "status": "failed"
+    },
+    {
+      "attempt": 2,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter tidak memiliki bekas jerawat di pipi kanan seperti yang diminta.",
+        "Seragam sekolah tidak sesuai: kemeja dalam bukan biru muda (tidak terlihat), celana pendek tidak terlihat (terlihat jaket/rompi saja).",
+        "Tidak ada kerah biru tua pada seragam putih.",
+        "Terdapat teks/logo di dinding bangunan ('promilly') yang melanggar aturan 'text, watermark, logo'.",
+        "Karakter tampak seperti AI-generated dengan tekstur kulit halus dan tidak natural."
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_001-repair-2.png",
+      "backend": "comfyui",
+      "status": "failed"
+    }
+  ],
+  "strategy": "none",
+  "final_status": "failed",
+  "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_001-repair-2.png"
+}

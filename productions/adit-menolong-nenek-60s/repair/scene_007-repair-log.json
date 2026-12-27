@@ -1,0 +1,41 @@
+{
+  "scene_id": "scene_007",
+  "started_status": "failed",
+  "attempts": [
+    {
+      "attempt": 1,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter Nenek Sari tidak terlihat di gambar; hanya ada figur wanita tua yang berbeda (bukan oval, bukan merah marun/ungu, tapi baju polos dengan aksen emas dan rok ungu).",
+        "Karakter Adit tidak terlihat sama sekali dalam gambar.",
+        "Lokasi sesuai (sebelah trotoar tujuan), waktu pagi, cuaca cerah sesuai.",
+        "Tidak ada aksi yang spesifik atau jelas; hanya figur berdiri diam.",
+        "Ekspresi wajah di gambar terlalu halus dan 'digital', tidak natural seperti yang diminta.",
+        "Karakter lain di latar belakang (dua orang kecil) bukan bagian dari skrip.",
+        "jumlah karakter terlihat 4, diharapkan 2"
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_007-repair-1.png",
+      "backend": "comfyui",
+      "status": "failed"
+    },
+    {
+      "attempt": 2,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter Nenek Sari tidak ada di gambar; hanya ada seorang wanita tua yang berbeda (bukan Nenek Sari) berdiri di sebelah kiri.",
+        "Karakter Adit tidak ada di gambar; tidak ada anak laki-laki dengan seragam sekolah.",
+        "Wanita tua yang terlihat memiliki outfit yang berbeda dari deskripsi Nenek Sari (baju merah marun tanpa motif emas, rok ungu tua, bukan baju kurung tradisional lengkap).",
+        "Ada karakter tambahan (dua orang kecil di tengah dan satu lagi di kanan) yang tidak ada dalam skrip.",
+        "Tidak ada aksi utama yang terlihat sesuai dengan deskripsi 'aksi yang diharapkan' (kosong), karena gambar menunjukkan pose statis tanpa interaksi.",
+        "Ekspresi wajah wanita tua terlihat lebih serius atau tenang, bukan 'natural expression matching the scene' seperti yang diminta untuk Adit.",
+        "jumlah karakter terlihat 4, diharapkan 2"
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_007-repair-2.png",
+      "backend": "comfyui",
+      "status": "failed"
+    }
+  ],
+  "strategy": "none",
+  "final_status": "failed",
+  "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_007-repair-2.png"
+}

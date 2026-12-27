@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .image_gen import ImageRequest, UnsupportedCapability, make_backend
 from .ollama_local import chat_json, select_text_model
-from .prompts import compile_character_prompt, compile_environment_prompt
+from .prompts import compile_character_prompt, compile_environment_prompt, condense_prompt
 from .resources import cached_json, generation_size, sha256_file, sha256_json, write_json
 from .schemas import (CharacterBible, CharacterBibleLLM, EnvironmentBible, EnvironmentBibleLLM,
                       StoryUnderstanding)
@@ -76,6 +76,24 @@ def draft_bibles(understanding: StoryUnderstanding, script: str, *, seed: int = 
     raise ValueError(f'Character/Environment Bible gagal validasi: {last_error}')
 
 
+def prewarm_prompts(draft: BiblesDraft, *, sheets: str = 'standard', style_lock: str | None = None) -> None:
+    """Condense all bible prompts to English before any diffusion job loads the GPU."""
+    kwargs = dict(style_lock=style_lock) if style_lock else {}
+    mode = (sheets or 'standard').casefold()
+    views = ['front']
+    if mode in {'standard', 'full'}:
+        views += ['three_quarter', 'side', 'expression_sheet']
+    if mode == 'full':
+        views += ['pose_sheet']
+    for item in draft.characters:
+        bible = CharacterBible(**item.model_dump())
+        for view in views:
+            condense_prompt(compile_character_prompt(bible, view, **kwargs)[0])
+    for item in draft.locations:
+        env = EnvironmentBible(**item.model_dump())
+        condense_prompt(compile_environment_prompt(env, **kwargs)[0])
+
+
 def _generate_cached(backend, request: ImageRequest, target: Path) -> dict:
     """Reuse a generated reference when prompt, seed, model and bytes still match."""
     target = Path(target)
@@ -113,6 +131,7 @@ def build_character_bible(draft: BiblesDraft, folder: Path, backend=None, *,
         directory.mkdir(parents=True, exist_ok=True)
         seed = seed_base + index * 17
         prompt, negative = compile_character_prompt(bible, 'front', **kwargs)
+        prompt = condense_prompt(prompt)
         master_path = directory / 'front.png'
         progress(f'character master {bible.name}')
         record = _generate_cached(backend, ImageRequest(
@@ -126,6 +145,7 @@ def build_character_bible(draft: BiblesDraft, folder: Path, backend=None, *,
             # Turnaround views via reference conditioning keep the same identity.
             for view_index, view in enumerate(('three_quarter', 'side')):
                 view_prompt, view_negative = compile_character_prompt(bible, view, **kwargs)
+                view_prompt = condense_prompt(view_prompt)
                 view_path = directory / f'{view}.png'
                 progress(f'character {view} {bible.name}')
                 r = _generate_cached(backend, ImageRequest(
@@ -135,6 +155,7 @@ def build_character_bible(draft: BiblesDraft, folder: Path, backend=None, *,
                 setattr(bible, f'{view}_view', str(view_path.relative_to(folder)))
                 generated[view] = r
             expr_prompt, expr_negative = compile_character_prompt(bible, 'expression_sheet', **kwargs)
+            expr_prompt = condense_prompt(expr_prompt)
             expr_path = directory / 'expression_sheet.png'
             progress(f'character expression sheet {bible.name}')
             generated['expression_sheet'] = _generate_cached(backend, ImageRequest(
@@ -143,6 +164,7 @@ def build_character_bible(draft: BiblesDraft, folder: Path, backend=None, *,
             bible.expression_sheet = str(expr_path.relative_to(folder))
         if sheets_mode == 'full':
             pose_prompt, pose_negative = compile_character_prompt(bible, 'pose_sheet', **kwargs)
+            pose_prompt = condense_prompt(pose_prompt)
             pose_path = directory / 'pose_sheet.png'
             progress(f'character pose sheet {bible.name}')
             generated['pose_sheet'] = _generate_cached(backend, ImageRequest(
@@ -167,6 +189,7 @@ def build_environment_bible(draft: BiblesDraft, folder: Path, backend=None, *,
         directory = folder / 'bibles' / 'environments' / env.location_id
         directory.mkdir(parents=True, exist_ok=True)
         prompt, negative = compile_environment_prompt(env, **kwargs)
+        prompt = condense_prompt(prompt)
         ref_path = directory / 'reference.png'
         progress(f'environment master {env.name}')
         record = _generate_cached(backend, ImageRequest(

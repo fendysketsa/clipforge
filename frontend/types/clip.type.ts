@@ -13,7 +13,6 @@ export type CaptionFont =
   | "Liberation Sans"
   | "Liberation Serif"
   | "Noto Sans";
-export type SourceMode = "url" | "upload";
 
 export type ClipFile = {
   name: string;

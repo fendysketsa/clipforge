@@ -1,0 +1,186 @@
+{
+  "cache_key": "a7b58c615a9e76ef4e8eb7f4e8d14fb0087aea9d509d4d9147de076840200581",
+  "understanding": {
+    "title": "Analisis Naskah Film: Adit Membantu Nenek Sari",
+    "genre": "Drama Pendek / Keluarga",
+    "logline": "Seorang pelajar SMP yang baik hati membantu neneknya menyeberang jalan raya yang ramai, menunjukkan sikap empati dan tanggung jawab.",
+    "whole_story_context": "Cerita berlatar di pagi hari di sebuah kota yang sibuk. Tokoh utama adalah Adit, seorang pelajar SMP yang mengenakan seragam putih biru. Ia berjalan menuju sekolah melewati trotoar depan pasar. Di sana ia bertemu Nenek Sari, neneknya (atau orang tua lanjut usia), yang berdiri ragu-ragu di tepi trotoar karena kesulitan menyeberang jalan raya yang sangat ramai dengan lalu lintas padat. Adit melihat kondisi tersebut dan memutuskan untuk membantu. Ia menyeberang jalan, mendekati Nenek Sari, dan menawarkan bantuan. Setelah mendapatkan izin dari pengendara kendaraan, Adit menuntun Nenek Sari menyeberang dengan hati-hati di zebra cross. Setelah berhasil sampai di seberang, Nenek Sari berterima kasih kepada Adit. Adit merasa malu karena telah mengganggu lalu lintas namun tetap bahagia membantu, lalu segera pergi ke sekolah.",
+    "characters": [
+      {
+        "name": "Adit",
+        "description": "Pelajar SMP, berseragam putih biru, baik hati, berani membantu orang lain.",
+        "clothing": "",
+        "role": "Protagonis"
+      },
+      {
+        "name": "Nenek Sari",
+        "description": "Lanjut usia, ragu-ragu, takut pada lalu lintas, berterima kasih.",
+        "clothing": "",
+        "role": "Antagonis (dalam konteks konflik awal: kesulitan menyeberang)"
+      }
+    ],
+    "relationships": [],
+    "speaking_characters": [],
+    "listening_characters": [],
+    "locations": [
+      {
+        "name": "Trotoar depan pasar",
+        "description": "Lokasi awal Adit berjalan kaki.",
+        "time_of_day": "",
+        "weather": "",
+        "atmosphere": ""
+      },
+      {
+        "name": "Jalan raya kota",
+        "description": "Lokasi utama kejadian, sangat ramai dengan mobil, motor, dan angkutan kota dari kedua arah.",
+        "time_of_day": "",
+        "weather": "",
+        "atmosphere": ""
+      },
+      {
+        "name": "Zebra cross",
+        "description": "Titik penyeberangan jalan yang digunakan Adit dan Nenek Sari.",
+        "time_of_day": "",
+        "weather": "",
+        "atmosphere": ""
+      }
+    ],
+    "time_of_day": "",
+    "events": [
+      {
+        "order": 1,
+        "location": "Trotoar depan pasar / Jalan raya kota",
+        "time_of_day": "",
+        "characters": [],
+        "speaker": null,
+        "listener": null,
+        "activity": "Adit berjalan kaki menuju sekolah; Nenek Sari berdiri ragu di tepi trotoar.",
+        "emotion": "",
+        "props": [],
+        "conflict": "",
+        "environment_change": "",
+        "summary": "Adit dan Nenek Sari berada di lokasi yang berbeda namun berdekatan. Adit sedang pergi ke sekolah, sementara Nenek Sari kesulitan menyeberang jalan.",
+        "dialogue": ""
+      },
+      {
+        "order": 2,
+        "location": "Jalan raya kota",
+        "time_of_day": "",
+        "characters": [],
+        "speaker": null,
+        "listener": null,
+        "activity": "Lalu lintas padat melaju cepat; Nenek Sari ketakutan saat motor melintas.",
+        "emotion": "",
+        "props": [],
+        "conflict": "",
+        "environment_change": "",
+        "summary": "Kondisi jalan yang ramai membuat Nenek Sari semakin ragu dan takut.",
+        "dialogue": ""
+      },
+      {
+        "order": 3,
+        "location": "Jalan raya kota",
+        "time_of_day": "",
+        "characters": [],
+        "speaker": null,
+        "listener": null,
+        "activity": "Adit melihat Nenek Sari dari seberang jalan.",
+        "emotion": "",
+        "props": [],
+        "conflict": "",
+        "environment_change": "",
+        "summary": "Adit menyadari perlunya bantuan bagi Nenek Sari.",
+        "dialogue": ""
+      },
+      {
+        "order": 4,
+        "location": "Zebra cross",
+        "time_of_day": "",
+        "characters": [],
+        "speaker": null,
+        "listener": null,
+        "activity": "Adit menyeberang jalan, menghampiri Nenek Sari, dan menawarkan bantuan dengan berkata 'Ayo saya bantu, Nek.'",
+        "emotion": "",
+        "props": [],
+        "conflict": "",
+        "environment_change": "",
+        "summary": "Adit mengambil inisiatif untuk membantu Nenek Sari menyeberang.",
+        "dialogue": ""
+      },
+      {
+        "order": 5,
+        "location": "Jalan raya kota",
+        "time_of_day": "",
+        "characters": [],
+        "speaker": null,
+        "listener": null,
+        "activity": "Nenek Sari memegang lengan Adit; Adit memberi isyarat berhenti pada mobil dan motor.",
+        "emotion": "",
+        "props": [],
+        "conflict": "",
+        "environment_change": "",
+        "summary": "Adit berhasil menghentikan lalu lintas sementara untuk memastikan keselamatan Nenek Sari.",
+        "dialogue": ""
+      },
+      {
+        "order": 6,
+        "location": "Zebra cross",
+        "time_of_day": "",
+        "characters": [],
+        "speaker": null,
+        "listener": null,
+        "activity": "Adit menuntun Nenek Sari menyeberang pelan-pelan sambil waspada.",
+        "emotion": "",
+        "props": [],
+        "conflict": "",
+        "environment_change": "",
+        "summary": "Proses penyeberangan dilakukan dengan hati-hati dan penuh perhatian.",
+        "dialogue": ""
+      },
+      {
+        "order": 7,
+        "location": "Sebelah trotoar tujuan",
+        "time_of_day": "",
+        "characters": [],
+        "speaker": null,
+        "listener": null,
+        "activity": "Nenek Sari mengusap kepala Adit dan berterima kasih; Adit tersenyum malu lalu pergi ke sekolah.",
+        "emotion": "",
+        "props": [],
+        "conflict": "",
+        "environment_change": "",
+        "summary": "Bantuan berhasil diberikan. Nenek Sari sangat terkesan, sementara Adit merasa sedikit bersalah karena mengganggu lalu lintas namun tetap bahagia.",
+        "dialogue": ""
+      }
+    ],
+    "emotions": [
+      "Ragu-ragu (Nenek Sari)",
+      "Takut (Nenek Sari saat motor melintas)",
+      "Ramah dan Berani (Adit)",
+      "Legawa (Nenek Sari saat menerima bantuan)",
+      "Terima Kasih (Nenek Sari)",
+      "Malu (Adit karena mengganggu lalu lintas)",
+      "Bahagia/Bahagia Hati (Adit setelah membantu)"
+    ],
+    "activities": [],
+    "props": [],
+    "clothing": [],
+    "conflict": "Konflik utama adalah kesulitan Nenek Sari untuk menyeberang jalan raya yang sangat ramai dan berbahaya, yang diatasi oleh tindakan Adit.",
+    "mood": "",
+    "environment_changes": [
+      "Lalu lintas melambat dan berhenti sementara saat Adit memberi isyarat.",
+      "Nenek Sari berubah dari kondisi takut/ragu menjadi lega dan berterima kasih.",
+      "Adit berubah dari sekadar berjalan menuju sekolah menjadi aktif membantu, lalu kembali fokus ke sekolah setelah selesai."
+    ]
+  },
+  "evidence": {
+    "provider": "ollama",
+    "model": "qwen3.5:4b",
+    "license": "Apache-2.0",
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "attempts": 1,
+    "script_sha256": "29af58febd7a4589da8a190bbcaa149322cdda141e85ca8fc69947ed4c9f9f05",
+    "events": 7,
+    "characters": 2
+  }
+}

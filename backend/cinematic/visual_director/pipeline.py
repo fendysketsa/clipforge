@@ -10,11 +10,11 @@ from pathlib import Path
 import time
 
 from .assets import build_keyframes, prepare_animation_assets
-from .bibles import build_character_bible, build_environment_bible, draft_bibles
+from .bibles import build_character_bible, build_environment_bible, draft_bibles, prewarm_prompts
 from .continuity import build_states, detect_conflicts
 from .image_gen import make_backend
 from .ollama_local import select_text_model, select_vision_model, status as ollama_status, unload_models
-from .prompts import compile_scene_prompt
+from .prompts import compile_scene_prompt, condense_prompt
 from .render import build_project, render_project
 from .repair import repair_scene
 from .resources import generation_size, write_json, sha256_json
@@ -47,6 +47,7 @@ def run_pipeline(script: str, out_dir: str | Path, *, aspect: str = '16:9', fps:
     backend = make_backend(backend_name)
     width, height = generation_size(aspect)
     unload_models()
+    prewarm_prompts(draft, sheets=sheets, style_lock=style_lock)
     character_bibles = build_character_bible(
         draft, folder, backend=backend, sheets=sheets, aspect=aspect,
         style_lock=style_lock, seed_base=seed + 1000, progress=progress)
@@ -85,7 +86,7 @@ def run_pipeline(script: str, out_dir: str | Path, *, aspect: str = '16:9', fps:
         positive, negative = compile_scene_prompt(
             contract, character_bibles, environment_bibles, style_lock=style_lock or None,
             continuity_constraints=continuity_for_scene)
-        contract.generation_prompt = positive
+        contract.generation_prompt = condense_prompt(positive)
         contract.negative_prompt = negative
         contract.model_validate(contract.model_dump(mode='json'))
     write_json(folder / 'storyboard.json', [c.model_dump(mode='json') for c in contracts])
@@ -143,7 +144,7 @@ def run_pipeline(script: str, out_dir: str | Path, *, aspect: str = '16:9', fps:
         vpath.parent.mkdir(parents=True, exist_ok=True)
         result = run_validation(image_paths[contract.scene_id], contract, character_bibles,
                                 environment_bibles, other_paths=[p for p in other_paths if p != image_paths[contract.scene_id]],
-                                model=vision_model, save_to=vpath)
+                                model=vision_model, save_to=vpath, root=folder)
         validations[contract.scene_id] = result
     report['stages']['validation'] = {k: v.model_dump(mode='json') for k, v in validations.items()}
 

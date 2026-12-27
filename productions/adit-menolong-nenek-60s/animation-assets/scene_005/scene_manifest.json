@@ -1,0 +1,18 @@
+{
+  "scene_id": "scene_005",
+  "plate": "scene_plate.png",
+  "background": "background_plate.png",
+  "foreground": "foreground_layer.png",
+  "clean_background": true,
+  "layers": [
+    {
+      "character_id": "char_adit",
+      "image": "layers/character_char_adit.png",
+      "mask": "layers/character_char_adit_mask.png",
+      "rig": "layers/character_char_adit_rig.json"
+    }
+  ],
+  "props": [],
+  "segmentation": "region_estimate_from_layout",
+  "note": "Layer masks are estimated from storyboard positions; semantic segmentation is not available without a local segmentation model."
+}

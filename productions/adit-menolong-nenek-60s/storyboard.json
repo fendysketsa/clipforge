@@ -1,0 +1,625 @@
+[
+  {
+    "scene_id": "scene_001",
+    "narrative_context": "Pagi cerah, Adit berjalan santai di trotoar depan pasar menuju sekolah. Sesudahnya: Nenek Sari terlihat berdiri ragu di tepi trotoar seberang jalan..",
+    "duration": 9.0,
+    "location_id": "loc_trotoar_pasar",
+    "characters": [
+      "char_adit"
+    ],
+    "character_positions": [
+      {
+        "character_id": "char_adit",
+        "screen_x": 0.5,
+        "screen_y": 0.7,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Adit"
+      }
+    ],
+    "character_actions": [],
+    "facial_expressions": [
+      {
+        "character_id": "char_adit",
+        "expression": "natural expression matching the scene"
+      }
+    ],
+    "gaze_targets": [
+      {
+        "character_id": "char_adit",
+        "target": "the main action"
+      }
+    ],
+    "required_props": [],
+    "forbidden_elements": [
+      "extra characters not in the script",
+      "swapped faces",
+      "wrong outfit",
+      "text",
+      "watermark",
+      "logo"
+    ],
+    "camera_shot": "wide",
+    "camera_angle": "eye_level",
+    "lighting": "Natural sunlight, bright morning",
+    "weather": "Cerah dengan langit biru cerah dan sedikit awan putih tipis",
+    "time_of_day": "Pagi",
+    "previous_scene_id": null,
+    "next_scene_id": "scene_002",
+    "reference_images": [
+      "bibles/characters/char_adit/front.png",
+      "bibles/environments/loc_trotoar_pasar/reference.png"
+    ],
+    "generation_prompt": "2D cinematic storybook illustration, Adit 14yo boy, slim muscular build, slight bow posture. White school uniform with dark blue collar and light blue undershirt, dark blue shorts. Black undercut hair, bright skin with two small acne marks on right cheek, large sparkling eyes, wide smile showing teeth. Standing center frame, natural pose, hands empty. Background: traditional market street with red tiled roofs and brick walls, white concrete pavement. Bright morning sunlight, clear blue sky with thin clouds. Wide shot, eye level.",
+    "negative_prompt": "extra characters not in the script, swapped faces, wrong outfit, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+    "motion_plan": {
+      "camera_move": "slow_pull_in",
+      "camera_start": [
+        0.5,
+        0.5,
+        1.02
+      ],
+      "camera_end": [
+        0.5,
+        0.5,
+        1.06
+      ],
+      "subject_motion": [],
+      "complex_action": false,
+      "keyframes": [
+        "start",
+        "main",
+        "end"
+      ],
+      "reflection_anomalies": []
+    }
+  },
+  {
+    "scene_id": "scene_002",
+    "narrative_context": "Nenek Sari mencoba melangkah namun ketakutan saat motor melintas. Sebelumnya: Adit berjalan di trotoar.. Sesudahnya: Adit melihat Nenek Sari dari seberang dan memutuskan untuk membantu..",
+    "duration": 8.5,
+    "location_id": "loc_jalan_raya_kota",
+    "characters": [
+      "char_nenek_sari"
+    ],
+    "character_positions": [
+      {
+        "character_id": "char_nenek_sari",
+        "screen_x": 0.5,
+        "screen_y": 0.7,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Nenek Sari"
+      }
+    ],
+    "character_actions": [],
+    "facial_expressions": [
+      {
+        "character_id": "char_nenek_sari",
+        "expression": "natural expression matching the scene"
+      }
+    ],
+    "gaze_targets": [
+      {
+        "character_id": "char_nenek_sari",
+        "target": "the main action"
+      }
+    ],
+    "required_props": [],
+    "forbidden_elements": [
+      "extra characters not in the script",
+      "swapped faces",
+      "wrong outfit",
+      "text",
+      "watermark",
+      "logo"
+    ],
+    "camera_shot": "medium",
+    "camera_angle": "eye_level",
+    "lighting": "Natural sunlight, slightly busy atmosphere",
+    "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+    "time_of_day": "Pagi",
+    "previous_scene_id": "scene_001",
+    "next_scene_id": "scene_003",
+    "reference_images": [
+      "bibles/characters/char_nenek_sari/front.png",
+      "bibles/environments/loc_jalan_raya_kota/reference.png"
+    ],
+    "generation_prompt": "2D cinematic storybook illustration, front view full body, elderly woman Nenek Sari, slight belly, wrinkled skin, white ponytails with yellow clips, red maroon top with gold flowers, purple skirt, reading glasses on forehead, standing center, busy city street background, morning sunny light, film still composition.",
+    "negative_prompt": "extra characters not in the script, swapped faces, wrong outfit, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+    "motion_plan": {
+      "camera_move": "slow_push_in",
+      "camera_start": [
+        0.5,
+        0.5,
+        1.02
+      ],
+      "camera_end": [
+        0.5,
+        0.5,
+        1.06
+      ],
+      "subject_motion": [],
+      "complex_action": false,
+      "keyframes": [
+        "start",
+        "main",
+        "end"
+      ],
+      "reflection_anomalies": []
+    }
+  },
+  {
+    "scene_id": "scene_003",
+    "narrative_context": "Adit menyadari perlunya bantuan bagi Nenek Sari yang ketakutan. Sebelumnya: Nenek Sari ketakutan saat motor melintas.. Sesudahnya: Adit menyeberang jalan dengan hati-hati..",
+    "duration": 8.5,
+    "location_id": "loc_jalan_raya_kota",
+    "characters": [
+      "char_adit"
+    ],
+    "character_positions": [
+      {
+        "character_id": "char_adit",
+        "screen_x": 0.5,
+        "screen_y": 0.7,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Adit"
+      }
+    ],
+    "character_actions": [],
+    "facial_expressions": [
+      {
+        "character_id": "char_adit",
+        "expression": "natural expression matching the scene"
+      }
+    ],
+    "gaze_targets": [
+      {
+        "character_id": "char_adit",
+        "target": "the main action"
+      }
+    ],
+    "required_props": [],
+    "forbidden_elements": [
+      "extra characters not in the script",
+      "swapped faces",
+      "wrong outfit",
+      "text",
+      "watermark",
+      "logo"
+    ],
+    "camera_shot": "reaction",
+    "camera_angle": "eye_level",
+    "lighting": "Natural sunlight",
+    "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+    "time_of_day": "Pagi",
+    "previous_scene_id": "scene_002",
+    "next_scene_id": "scene_004",
+    "reference_images": [
+      "bibles/characters/char_adit/front.png",
+      "bibles/environments/loc_jalan_raya_kota/reference.png"
+    ],
+    "generation_prompt": "2D cinematic storybook illustration, Adit 14yo boy, school uniform white top blue collar light blue shirt dark blue shorts, backpack left side, watch right wrist. Standing natural pose, slight bow, round face with two small acne marks on right cheek, wide smile showing teeth, black undercut hair. Center frame, eye level reaction shot. Busy asphalt road, modern shops right, red traffic light, morning clear weather with thin mist. Strong dramatic lighting, rich color contrast, film-still composition.",
+    "negative_prompt": "extra characters not in the script, swapped faces, wrong outfit, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+    "motion_plan": {
+      "camera_move": "slow_push_in",
+      "camera_start": [
+        0.5,
+        0.5,
+        1.02
+      ],
+      "camera_end": [
+        0.5,
+        0.5,
+        1.09
+      ],
+      "subject_motion": [],
+      "complex_action": false,
+      "keyframes": [
+        "start",
+        "main",
+        "end"
+      ],
+      "reflection_anomalies": []
+    }
+  },
+  {
+    "scene_id": "scene_004",
+    "narrative_context": "Adit menyeberang dan mendekati Nenek Sari untuk menawarkan bantuan. Sebelumnya: Adit melihat Nenek Sari dari seberang.. Sesudahnya: Nenek Sari tersenyum lega dan memegang lengan Adit..",
+    "duration": 8.5,
+    "location_id": "loc_zebra_cross",
+    "characters": [
+      "char_adit",
+      "char_nenek_sari"
+    ],
+    "character_positions": [
+      {
+        "character_id": "char_adit",
+        "screen_x": 0.35,
+        "screen_y": 0.72,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Adit"
+      },
+      {
+        "character_id": "char_nenek_sari",
+        "screen_x": 0.65,
+        "screen_y": 0.72,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Nenek Sari"
+      }
+    ],
+    "character_actions": [],
+    "facial_expressions": [
+      {
+        "character_id": "char_adit",
+        "expression": "natural expression matching the scene"
+      },
+      {
+        "character_id": "char_nenek_sari",
+        "expression": "natural expression matching the scene"
+      }
+    ],
+    "gaze_targets": [
+      {
+        "character_id": "char_adit",
+        "target": "the main action"
+      },
+      {
+        "character_id": "char_nenek_sari",
+        "target": "the main action"
+      }
+    ],
+    "required_props": [],
+    "forbidden_elements": [
+      "extra characters not in the script",
+      "swapped faces",
+      "wrong outfit",
+      "text",
+      "watermark",
+      "logo"
+    ],
+    "camera_shot": "over_shoulder",
+    "camera_angle": "eye_level",
+    "lighting": "Natural sunlight",
+    "weather": "Cerah",
+    "time_of_day": "Pagi",
+    "previous_scene_id": "scene_003",
+    "next_scene_id": "scene_005",
+    "reference_images": [
+      "bibles/characters/char_adit/front.png",
+      "bibles/characters/char_nenek_sari/front.png",
+      "bibles/environments/loc_zebra_cross/reference.png"
+    ],
+    "generation_prompt": "2D cinematic storybook illustration, Adit (14yo boy, school uniform white/blue) and Nenek Sari (72yo woman, traditional maroon/purple dress), front view full body, standing on zebra cross at dawn, natural sunlight, clean line art with painterly background.",
+    "negative_prompt": "extra characters not in the script, swapped faces, wrong outfit, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+    "motion_plan": {
+      "camera_move": "slow_pull_in",
+      "camera_start": [
+        0.5,
+        0.5,
+        1.02
+      ],
+      "camera_end": [
+        0.5,
+        0.5,
+        1.06
+      ],
+      "subject_motion": [],
+      "complex_action": false,
+      "keyframes": [
+        "start",
+        "main",
+        "end"
+      ],
+      "reflection_anomalies": []
+    }
+  },
+  {
+    "scene_id": "scene_005",
+    "narrative_context": "Adit memberi isyarat berhenti pada pengendara mobil dan motor. Sebelumnya: Lalu lintas padat melaju cepat.. Sesudahnya: Mobil dan motor berhenti sementara..",
+    "duration": 8.5,
+    "location_id": "loc_jalan_raya_kota",
+    "characters": [
+      "char_adit"
+    ],
+    "character_positions": [
+      {
+        "character_id": "char_adit",
+        "screen_x": 0.5,
+        "screen_y": 0.7,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Adit"
+      }
+    ],
+    "character_actions": [],
+    "facial_expressions": [
+      {
+        "character_id": "char_adit",
+        "expression": "natural expression matching the scene"
+      }
+    ],
+    "gaze_targets": [
+      {
+        "character_id": "char_adit",
+        "target": "the main action"
+      }
+    ],
+    "required_props": [],
+    "forbidden_elements": [
+      "extra characters not in the script",
+      "swapped faces",
+      "wrong outfit",
+      "text",
+      "watermark",
+      "logo"
+    ],
+    "camera_shot": "insert",
+    "camera_angle": "high_angle",
+    "lighting": "Natural sunlight, traffic slowing down",
+    "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+    "time_of_day": "Pagi",
+    "previous_scene_id": "scene_004",
+    "next_scene_id": "scene_006",
+    "reference_images": [
+      "bibles/characters/char_adit/front.png",
+      "bibles/environments/loc_jalan_raya_kota/reference.png"
+    ],
+    "generation_prompt": "2D cinematic storybook illustration, front view full body, Adit 14yo boy, round face with two small acne marks on right cheek, black undercut hair, white school uniform with blue collar and light blue undershirt, dark blue shorts, white backpack, standing center, natural smile showing teeth, high angle shot, busy asphalt road with modern buildings, red traffic light, morning sunny weather with thin mist, dramatic lighting, rich color contrast, film-still composition.",
+    "negative_prompt": "extra characters not in the script, swapped faces, wrong outfit, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+    "motion_plan": {
+      "camera_move": "pan_follow",
+      "camera_start": [
+        0.5,
+        0.5,
+        1.02
+      ],
+      "camera_end": [
+        0.5,
+        0.5,
+        1.06
+      ],
+      "subject_motion": [],
+      "complex_action": true,
+      "keyframes": [
+        "start",
+        "anticipation",
+        "main",
+        "contact",
+        "end"
+      ],
+      "reflection_anomalies": []
+    }
+  },
+  {
+    "scene_id": "scene_006",
+    "narrative_context": "Adit menuntun Nenek Sari menyeberang pelan-pelan di zebra cross. Sebelumnya: Lalu lintas berhenti sementara.. Sesudahnya: Kedua tokoh tiba di seberang jalan..",
+    "duration": 8.5,
+    "location_id": "loc_zebra_cross",
+    "characters": [
+      "char_adit",
+      "char_nenek_sari"
+    ],
+    "character_positions": [
+      {
+        "character_id": "char_adit",
+        "screen_x": 0.35,
+        "screen_y": 0.72,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Adit"
+      },
+      {
+        "character_id": "char_nenek_sari",
+        "screen_x": 0.65,
+        "screen_y": 0.72,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Nenek Sari"
+      }
+    ],
+    "character_actions": [],
+    "facial_expressions": [
+      {
+        "character_id": "char_adit",
+        "expression": "natural expression matching the scene"
+      },
+      {
+        "character_id": "char_nenek_sari",
+        "expression": "natural expression matching the scene"
+      }
+    ],
+    "gaze_targets": [
+      {
+        "character_id": "char_adit",
+        "target": "the main action"
+      },
+      {
+        "character_id": "char_nenek_sari",
+        "target": "the main action"
+      }
+    ],
+    "required_props": [],
+    "forbidden_elements": [
+      "extra characters not in the script",
+      "swapped faces",
+      "wrong outfit",
+      "text",
+      "watermark",
+      "logo"
+    ],
+    "camera_shot": "medium",
+    "camera_angle": "eye_level",
+    "lighting": "Natural sunlight",
+    "weather": "Cerah",
+    "time_of_day": "Pagi",
+    "previous_scene_id": "scene_005",
+    "next_scene_id": "scene_007",
+    "reference_images": [
+      "bibles/characters/char_adit/front.png",
+      "bibles/characters/char_nenek_sari/front.png",
+      "bibles/environments/loc_zebra_cross/reference.png"
+    ],
+    "generation_prompt": "2D cinematic storybook illustration, front view full body. Adit, 14yo boy, school uniform white top blue collar, dark blue shorts, white backpack, black watch, standing left. Nenek Sari, 72yo woman, maroon kurung with gold flowers, purple skirt, brown rattan bag, glasses on forehead, standing right. Zebra crossing at dawn, bright natural sunlight, clean line art, painterly background, rich contrast.",
+    "negative_prompt": "extra characters not in the script, swapped faces, wrong outfit, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+    "motion_plan": {
+      "camera_move": "pan_follow",
+      "camera_start": [
+        0.5,
+        0.5,
+        1.02
+      ],
+      "camera_end": [
+        0.5,
+        0.5,
+        1.06
+      ],
+      "subject_motion": [],
+      "complex_action": true,
+      "keyframes": [
+        "start",
+        "anticipation",
+        "main",
+        "contact",
+        "end"
+      ],
+      "reflection_anomalies": []
+    }
+  },
+  {
+    "scene_id": "scene_007",
+    "narrative_context": "Nenek Sari berterima kasih, Adit merasa malu lalu pergi ke sekolah. Sebelumnya: Bantuan berhasil diberikan.. Sesudahnya: Nenek Sari melambai dari kejauhan..",
+    "duration": 8.5,
+    "location_id": "loc_sebelah_trotoar_tujuan",
+    "characters": [
+      "char_nenek_sari",
+      "char_adit"
+    ],
+    "character_positions": [
+      {
+        "character_id": "char_nenek_sari",
+        "screen_x": 0.35,
+        "screen_y": 0.72,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Nenek Sari"
+      },
+      {
+        "character_id": "char_adit",
+        "screen_x": 0.65,
+        "screen_y": 0.72,
+        "scale": 0.85,
+        "relative_size": "",
+        "pose": "standing naturally, settled posture",
+        "head_direction": "toward the main action",
+        "body_facing": "",
+        "held_object": null,
+        "reference_identity": "Adit"
+      }
+    ],
+    "character_actions": [],
+    "facial_expressions": [
+      {
+        "character_id": "char_nenek_sari",
+        "expression": "natural expression matching the scene"
+      },
+      {
+        "character_id": "char_adit",
+        "expression": "natural expression matching the scene"
+      }
+    ],
+    "gaze_targets": [
+      {
+        "character_id": "char_nenek_sari",
+        "target": "the main action"
+      },
+      {
+        "character_id": "char_adit",
+        "target": "the main action"
+      }
+    ],
+    "required_props": [],
+    "forbidden_elements": [
+      "extra characters not in the script",
+      "swapped faces",
+      "wrong outfit",
+      "text",
+      "watermark",
+      "logo"
+    ],
+    "camera_shot": "close",
+    "camera_angle": "eye_level",
+    "lighting": "Natural sunlight, warm tone",
+    "weather": "Cerah",
+    "time_of_day": "Pagi",
+    "previous_scene_id": "scene_006",
+    "next_scene_id": null,
+    "reference_images": [
+      "bibles/characters/char_nenek_sari/front.png",
+      "bibles/characters/char_adit/front.png",
+      "bibles/environments/loc_sebelah_trotoar_tujuan/reference.png"
+    ],
+    "generation_prompt": "2D cinematic storybook illustration. Nenek Sari (72F), oval wrinkled face, white ponytails, maroon/purple kurung, reading glasses on forehead, standing left. Adit (14M), round face with acne marks, black undercut, blue school uniform, standing right. Sidewalk near modern shops, large banyan trees, morning sunny light. Front view, full body, eye level close shot.",
+    "negative_prompt": "extra characters not in the script, swapped faces, wrong outfit, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+    "motion_plan": {
+      "camera_move": "slow_push_in",
+      "camera_start": [
+        0.5,
+        0.5,
+        1.02
+      ],
+      "camera_end": [
+        0.5,
+        0.5,
+        1.09
+      ],
+      "subject_motion": [],
+      "complex_action": false,
+      "keyframes": [
+        "start",
+        "main",
+        "end"
+      ],
+      "reflection_anomalies": []
+    }
+  }
+]

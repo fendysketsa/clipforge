@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "historyId": "1ad956cc-7808-4763-8110-43080ca2dcce",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "clock.js": {
+      "hash": "8362489a969135d83754e741c61a0a25ceb45d6d9d1bff9a6b1d071fa802353b",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/83/8362489a969135d83754e741c61a0a25ceb45d6d9d1bff9a6b1d071fa802353b"
+    },
+    "gsap.min.js": {
+      "hash": "92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/92/92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb"
+    },
+    "images/scene_001.png": {
+      "hash": "4a817ea47d95b52158448a845f843f2806d633cbd943c7279007234266d34457",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/4a/4a817ea47d95b52158448a845f843f2806d633cbd943c7279007234266d34457"
+    },
+    "images/scene_002.png": {
+      "hash": "fe60975d11063cd49c609351effb809c52dbd54157f338cb2569662749e60d50",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/fe/fe60975d11063cd49c609351effb809c52dbd54157f338cb2569662749e60d50"
+    },
+    "images/scene_003.png": {
+      "hash": "b79b315d493b805c87f1d40b135673b58dd324c940769d9acb4fca63a334b60e",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/b7/b79b315d493b805c87f1d40b135673b58dd324c940769d9acb4fca63a334b60e"
+    },
+    "images/scene_004.png": {
+      "hash": "85dcbe5cf1c19afb468f2171d2a4f8f8e54002de638751a92c92b8529148f221",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/85/85dcbe5cf1c19afb468f2171d2a4f8f8e54002de638751a92c92b8529148f221"
+    },
+    "images/scene_005.png": {
+      "hash": "5c71e3e1275a134f9f461c7050ec0c200b7daf1211b44266601905647d91745a",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/5c/5c71e3e1275a134f9f461c7050ec0c200b7daf1211b44266601905647d91745a"
+    },
+    "images/scene_006.png": {
+      "hash": "74c88d49f9280ebcc45c626b3c4e626e7b2c58e57c240d2c99bf9251c32fa7ca",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/74/74c88d49f9280ebcc45c626b3c4e626e7b2c58e57c240d2c99bf9251c32fa7ca"
+    },
+    "images/scene_007.png": {
+      "hash": "b94153cf78579f695984ed293ccfbb41d9d4d660bed8eb925b717877f124ee81",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/b9/b94153cf78579f695984ed293ccfbb41d9d4d660bed8eb925b717877f124ee81"
+    },
+    "index.html": {
+      "hash": "dd846573094f030ac63c2d028c5d75c242c7f612a509d572cca5e9086aa0e27e",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/dd/dd846573094f030ac63c2d028c5d75c242c7f612a509d572cca5e9086aa0e27e"
+    },
+    "render.log": {
+      "hash": "be676bda79719b0ed0099e7e456c52a24af0f468f60b106ee8ba0b15ad9f2ad9",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/be/be676bda79719b0ed0099e7e456c52a24af0f468f60b106ee8ba0b15ad9f2ad9"
+    },
+    "scenes.json": {
+      "hash": "9b1d4ae3def6b28e1ffd5217da90de83a68cd2a2216ce03696f354d0468b0016",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/9b/9b1d4ae3def6b28e1ffd5217da90de83a68cd2a2216ce03696f354d0468b0016"
+    },
+    "three.min.js": {
+      "hash": "8a5f7249903b54d30f79f708699d2fed2d6a1d0741a4cd41377d1f01bb5a2271",
+      "content": "/home/fcn88/.cache/hyperframes/history/1ad956cc-7808-4763-8110-43080ca2dcce/blobs/8a/8a5f7249903b54d30f79f708699d2fed2d6a1d0741a4cd41377d1f01bb5a2271"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "6cb2af70-991d-434d-912c-d9527a10dfe3",
+      "completedAt": 1798367842918,
+      "output": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/final.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
+}

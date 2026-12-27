@@ -1,0 +1,26 @@
+{
+  "path": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/bibles/environments/loc_sebelah_trotoar_tujuan/reference.png",
+  "prompt": "2D cinematic storybook illustration, front view, empty establishing background plate of Sebelah Trotoar Tujuan, modern shophouses with small gardens, large banyan trees casting soft morning shadows, concrete bench, clean line art, painterly backgrounds, rich color contrast, film-still composition, widescreen 16:9 frame, time 08:40 AM, weather clear, palette #8B4513 #F5DEB3 #228B22",
+  "negative_prompt": "people, person, character, silhouette of person, animals, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+  "seed": 2081,
+  "width": 904,
+  "height": 512,
+  "backend": "comfyui",
+  "model": "DreamShaper_8_pruned.safetensors",
+  "reference": null,
+  "sha256": "6f613e28ae35ff9ea3b1957c8195c3167c9161f98cc6aa693842cfae6e7c313e",
+  "elapsed_seconds": 11.55,
+  "capabilities": {
+    "last_operation": "text_to_image",
+    "workflow_nodes": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  },
+  "request_key": "bbc7ce1a3bd1315c3b4d013e2aa46116023d955ddfa78bdb01267d548cc8d26d"
+}

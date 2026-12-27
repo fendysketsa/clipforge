@@ -1,0 +1,282 @@
+{
+  "states": [
+    {
+      "scene_id": "scene_001",
+      "characters": {
+        "char_adit": {
+          "location": "loc_trotoar_pasar",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Seragam sekolah lengkap.",
+          "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        }
+      },
+      "props": {},
+      "environment": {
+        "location": "loc_trotoar_pasar",
+        "time_of_day": "Pagi",
+        "weather": "Cerah dengan langit biru cerah dan sedikit awan putih tipis",
+        "atmosphere": "Bangunan pasar tradisional dengan atap genteng merah tua yang miring, dinding bata merah dengan jendela kayu jati. Trotoar terbuat dari beton cor yang rata dengan garis putih melintang."
+      },
+      "lighting": "Natural sunlight, bright morning",
+      "camera": "wide"
+    },
+    {
+      "scene_id": "scene_002",
+      "characters": {
+        "char_adit": {
+          "location": "loc_trotoar_pasar",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Seragam sekolah lengkap.",
+          "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        },
+        "char_nenek_sari": {
+          "location": "loc_jalan_raya_kota",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Baju kurung tradisional.",
+          "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        }
+      },
+      "props": {},
+      "environment": {
+        "location": "loc_jalan_raya_kota",
+        "time_of_day": "Pagi",
+        "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+        "atmosphere": "Jalan aspal hitam yang lebar dengan dua jalur untuk kendaraan bermotor dan dua jalur untuk mobil. Di sisi kanan jalan terdapat ruko-ruko modern dengan kaca transparan."
+      },
+      "lighting": "Natural sunlight, slightly busy atmosphere",
+      "camera": "medium"
+    },
+    {
+      "scene_id": "scene_003",
+      "characters": {
+        "char_adit": {
+          "location": "loc_jalan_raya_kota",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Seragam sekolah lengkap.",
+          "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        },
+        "char_nenek_sari": {
+          "location": "loc_jalan_raya_kota",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Baju kurung tradisional.",
+          "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        }
+      },
+      "props": {},
+      "environment": {
+        "location": "loc_jalan_raya_kota",
+        "time_of_day": "Pagi",
+        "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+        "atmosphere": "Jalan aspal hitam yang lebar dengan dua jalur untuk kendaraan bermotor dan dua jalur untuk mobil. Di sisi kanan jalan terdapat ruko-ruko modern dengan kaca transparan."
+      },
+      "lighting": "Natural sunlight",
+      "camera": "reaction"
+    },
+    {
+      "scene_id": "scene_004",
+      "characters": {
+        "char_adit": {
+          "location": "loc_zebra_cross",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Seragam sekolah lengkap.",
+          "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        },
+        "char_nenek_sari": {
+          "location": "loc_zebra_cross",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Baju kurung tradisional.",
+          "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        }
+      },
+      "props": {},
+      "environment": {
+        "location": "loc_zebra_cross",
+        "time_of_day": "Pagi",
+        "weather": "Cerah",
+        "atmosphere": "Titik penyeberangan jalan dengan garis putih melintang lebar di atas aspal hitam. Tidak ada struktur bangunan langsung di atasnya."
+      },
+      "lighting": "Natural sunlight",
+      "camera": "over_shoulder"
+    },
+    {
+      "scene_id": "scene_005",
+      "characters": {
+        "char_adit": {
+          "location": "loc_jalan_raya_kota",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Seragam sekolah lengkap.",
+          "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        },
+        "char_nenek_sari": {
+          "location": "loc_zebra_cross",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Baju kurung tradisional.",
+          "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        }
+      },
+      "props": {},
+      "environment": {
+        "location": "loc_jalan_raya_kota",
+        "time_of_day": "Pagi",
+        "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+        "atmosphere": "Jalan aspal hitam yang lebar dengan dua jalur untuk kendaraan bermotor dan dua jalur untuk mobil. Di sisi kanan jalan terdapat ruko-ruko modern dengan kaca transparan."
+      },
+      "lighting": "Natural sunlight, traffic slowing down",
+      "camera": "insert"
+    },
+    {
+      "scene_id": "scene_006",
+      "characters": {
+        "char_adit": {
+          "location": "loc_zebra_cross",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Seragam sekolah lengkap.",
+          "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        },
+        "char_nenek_sari": {
+          "location": "loc_zebra_cross",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Baju kurung tradisional.",
+          "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        }
+      },
+      "props": {},
+      "environment": {
+        "location": "loc_zebra_cross",
+        "time_of_day": "Pagi",
+        "weather": "Cerah",
+        "atmosphere": "Titik penyeberangan jalan dengan garis putih melintang lebar di atas aspal hitam. Tidak ada struktur bangunan langsung di atasnya."
+      },
+      "lighting": "Natural sunlight",
+      "camera": "medium"
+    },
+    {
+      "scene_id": "scene_007",
+      "characters": {
+        "char_adit": {
+          "location": "loc_sebelah_trotoar_tujuan",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Seragam sekolah lengkap.",
+          "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        },
+        "char_nenek_sari": {
+          "location": "loc_sebelah_trotoar_tujuan",
+          "pose": "standing naturally, settled posture",
+          "outfit": "Baju kurung tradisional.",
+          "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+          "emotion": "natural expression matching the scene",
+          "gaze": "the main action",
+          "held": null,
+          "scale": 0.85
+        }
+      },
+      "props": {},
+      "environment": {
+        "location": "loc_sebelah_trotoar_tujuan",
+        "time_of_day": "Pagi",
+        "weather": "Cerah",
+        "atmosphere": "Trotoar di sisi kanan jalan raya, bersebelahan dengan ruko-ruko modern yang memiliki taman kecil di depan."
+      },
+      "lighting": "Natural sunlight, warm tone",
+      "camera": "close"
+    }
+  ],
+  "constraints": [
+    [
+      "Karakter Adit tetap memakai pakaian Seragam sekolah lengkap. (Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.) dan proporsi tubuh yang sama.",
+      "Karakter Adit tetap di lokasi loc_trotoar_pasar kecuali adegan berikut menunjukkan pindah.",
+      "Pencahayaan tetap: Natural sunlight, bright morning.",
+      "Suasana lingkungan tetap: Pagi, Cerah dengan langit biru cerah dan sedikit awan putih tipis.",
+      "Arah kamera dan framing tetap konsisten dengan adegan sebelumnya."
+    ],
+    [
+      "Karakter Nenek Sari tetap memakai pakaian Baju kurung tradisional. (Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.) dan proporsi tubuh yang sama.",
+      "Karakter Nenek Sari tetap di lokasi loc_jalan_raya_kota kecuali adegan berikut menunjukkan pindah.",
+      "Pencahayaan tetap: Natural sunlight, slightly busy atmosphere.",
+      "Suasana lingkungan tetap: Pagi, Cerah dengan sedikit kabut tipis di kejauhan.",
+      "Arah kamera dan framing tetap konsisten dengan adegan sebelumnya."
+    ],
+    [
+      "Karakter Adit tetap memakai pakaian Seragam sekolah lengkap. (Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.) dan proporsi tubuh yang sama.",
+      "Karakter Adit tetap di lokasi loc_jalan_raya_kota kecuali adegan berikut menunjukkan pindah.",
+      "Pencahayaan tetap: Natural sunlight.",
+      "Suasana lingkungan tetap: Pagi, Cerah dengan sedikit kabut tipis di kejauhan.",
+      "Arah kamera dan framing tetap konsisten dengan adegan sebelumnya."
+    ],
+    [
+      "Karakter Adit tetap memakai pakaian Seragam sekolah lengkap. (Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.) dan proporsi tubuh yang sama.",
+      "Karakter Adit tetap di lokasi loc_zebra_cross kecuali adegan berikut menunjukkan pindah.",
+      "Karakter Nenek Sari tetap memakai pakaian Baju kurung tradisional. (Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.) dan proporsi tubuh yang sama.",
+      "Karakter Nenek Sari tetap di lokasi loc_zebra_cross kecuali adegan berikut menunjukkan pindah.",
+      "Pencahayaan tetap: Natural sunlight.",
+      "Suasana lingkungan tetap: Pagi, Cerah.",
+      "Arah kamera dan framing tetap konsisten dengan adegan sebelumnya."
+    ],
+    [
+      "Karakter Adit tetap memakai pakaian Seragam sekolah lengkap. (Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.) dan proporsi tubuh yang sama.",
+      "Karakter Adit tetap di lokasi loc_jalan_raya_kota kecuali adegan berikut menunjukkan pindah.",
+      "Pencahayaan tetap: Natural sunlight, traffic slowing down.",
+      "Suasana lingkungan tetap: Pagi, Cerah dengan sedikit kabut tipis di kejauhan.",
+      "Arah kamera dan framing tetap konsisten dengan adegan sebelumnya."
+    ],
+    [
+      "Karakter Adit tetap memakai pakaian Seragam sekolah lengkap. (Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.) dan proporsi tubuh yang sama.",
+      "Karakter Adit tetap di lokasi loc_zebra_cross kecuali adegan berikut menunjukkan pindah.",
+      "Karakter Nenek Sari tetap memakai pakaian Baju kurung tradisional. (Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.) dan proporsi tubuh yang sama.",
+      "Karakter Nenek Sari tetap di lokasi loc_zebra_cross kecuali adegan berikut menunjukkan pindah.",
+      "Pencahayaan tetap: Natural sunlight.",
+      "Suasana lingkungan tetap: Pagi, Cerah.",
+      "Arah kamera dan framing tetap konsisten dengan adegan sebelumnya."
+    ],
+    []
+  ],
+  "conflicts": []
+}

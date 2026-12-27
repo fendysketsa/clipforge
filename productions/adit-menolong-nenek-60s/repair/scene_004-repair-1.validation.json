@@ -1,0 +1,67 @@
+{
+  "scene_id": "scene_004",
+  "character_match": 0.0,
+  "location_match": 1.0,
+  "action_match": 0.0,
+  "expression_match": 0.0,
+  "continuity_match": 0.0,
+  "technical_quality": 0.964,
+  "issues": [
+    "Karakter Adit tidak terlihat sama sekali di gambar.",
+    "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+    "Gambar menampilkan dua mobil (mobil biru dan mobil putih) serta bangunan kota, bukan karakter yang diminta dalam kontrak adegan.",
+    "Tidak ada ekspresi wajah atau aksi yang sesuai dengan deskripsi Adit atau Nenek Sari.",
+    "Lokasi tampak seperti jalan raya perkotaan di siang hari, yang cocok dengan 'Zebra Cross' dan 'Pagi', tetapi tidak ada elemen zebra crossing yang terlihat jelas.",
+    "jumlah karakter terlihat 3, diharapkan 2"
+  ],
+  "recommended_fixes": [
+    "Tambahkan karakter Adit dalam seragam sekolah sesuai deskripsi ke dalam adegan.",
+    "Tambahkan karakter Nenek Sari dalam baju kurung tradisional sesuai deskripsi ke dalam adegan.",
+    "Hapus atau ubah mobil-mobil tersebut agar tidak mengganggu fokus pada karakter yang diminta.",
+    "Pastikan ekspresi wajah dan aksi karakter sesuai dengan skenario yang diinginkan."
+  ],
+  "status": "failed",
+  "technical": {
+    "passed": true,
+    "issues": [],
+    "technical_quality": 0.964,
+    "metrics": {
+      "width": 904,
+      "height": 512,
+      "ratio_error": 0.0122,
+      "laplacian_var": 956.85,
+      "brightness": 126.88,
+      "contrast": 38.45,
+      "edge_density": 0.1346,
+      "blank": false,
+      "letterbox": false,
+      "duplicate": false
+    }
+  },
+  "vision_raw": {
+    "character_count_visible": 3,
+    "character_match": false,
+    "location_match": true,
+    "action_match": false,
+    "expression_match": false,
+    "continuity_match": false,
+    "issues": [
+      "Karakter Adit tidak terlihat sama sekali di gambar.",
+      "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+      "Gambar menampilkan dua mobil (mobil biru dan mobil putih) serta bangunan kota, bukan karakter yang diminta dalam kontrak adegan.",
+      "Tidak ada ekspresi wajah atau aksi yang sesuai dengan deskripsi Adit atau Nenek Sari.",
+      "Lokasi tampak seperti jalan raya perkotaan di siang hari, yang cocok dengan 'Zebra Cross' dan 'Pagi', tetapi tidak ada elemen zebra crossing yang terlihat jelas."
+    ],
+    "recommended_fixes": [
+      "Tambahkan karakter Adit dalam seragam sekolah sesuai deskripsi ke dalam adegan.",
+      "Tambahkan karakter Nenek Sari dalam baju kurung tradisional sesuai deskripsi ke dalam adegan.",
+      "Hapus atau ubah mobil-mobil tersebut agar tidak mengganggu fokus pada karakter yang diminta.",
+      "Pastikan ekspresi wajah dan aksi karakter sesuai dengan skenario yang diinginkan."
+    ]
+  },
+  "vision_model": {
+    "name": "qwen3.5:4b",
+    "license": "Apache-2.0",
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04"
+  }
+}

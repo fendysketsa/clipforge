@@ -1,0 +1,26 @@
+{
+  "path": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/bibles/characters/char_adit/front.png",
+  "prompt": "2D cinematic storybook illustration, clean line art, painterly background. Full-body front view of 14-year-old boy Adit, slim but strong posture slightly bent carrying school bag. Round face with thick eyebrows, bright skin #F5D0A9, two small acne marks on right cheek, large sparkling eyes, wide smile showing white teeth. Short black hair undercut sides messy top no accessory. White uniform shirt dark blue collar light blue undershirt, dark blue plain shorts. White backpack with blue accents left side, black analog watch right wrist. Neutral relaxed pose hands visible. Plain soft neutral background, dramatic lighting, rich contrast, 16:9 widescreen.",
+  "negative_prompt": "two people, multiple people, crowd, extra person, duplicate character, different character, changed face, changed outfit, extra arms, extra legs, deformed hands, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+  "seed": 1042,
+  "width": 904,
+  "height": 512,
+  "backend": "comfyui",
+  "model": "DreamShaper_8_pruned.safetensors",
+  "reference": null,
+  "sha256": "e56961494e674620f8179c72ba5548001e80389dc49599aa3a1603eec7553384",
+  "elapsed_seconds": 11.99,
+  "capabilities": {
+    "last_operation": "text_to_image",
+    "workflow_nodes": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  },
+  "request_key": "5b37ce30e44d49be4a6e37e3769ca2eff20923d9099962c00ad9b939ae45124b"
+}

@@ -1,0 +1,51 @@
+{
+  "char_adit": {
+    "character_id": "char_adit",
+    "name": "Adit",
+    "age": "{14}",
+    "gender": "Laki-laki",
+    "physical_description": "Tubuh ramping namun tegap, postur tubuh sedikit membungkuk karena sering membawa tas sekolah. Memiliki wajah bulat dengan hidung mancung dan alis tebal.",
+    "face_description": "Wajah bersih dengan kulit cerah, memiliki dua bekas jerawat kecil di pipi kanan, mata besar dan berbinar penuh semangat, serta senyum lebar yang menampakkan gigi putih.",
+    "hair_style": "Rambut hitam pendek dipotong rapi (undercut) di bagian samping, dibiarkan sedikit acak-acakan di atas, tidak menggunakan anyelir.",
+    "skin_tone": "#F5D0A9",
+    "body_proportion": "Proporsi tubuh seimbang dengan lengan sedikit lebih panjang dari rata-rata pelajar SMP, memberikan kesan lincah saat bergerak.",
+    "outfit": "Seragam sekolah lengkap.",
+    "outfit_color": "Atas putih bersih dengan kerah biru tua dan kemeja dalam biru muda; celana pendek biru tua polos tanpa pola.",
+    "accessories": [
+      "Tas ransel putih dengan aksen biru di sisi kiri punggung",
+      "Jam tangan analog hitam di pergelangan tangan kanan"
+    ],
+    "personality": "Ramah, berani, empati tinggi, sedikit malu-malu saat melakukan tindakan heroik, namun tetap tegas saat melindungi orang lain.",
+    "reference_image": "bibles/characters/char_adit/front.png",
+    "expression_sheet": "bibles/characters/char_adit/expression_sheet.png",
+    "pose_sheet": null,
+    "front_view": "bibles/characters/char_adit/front.png",
+    "side_view": "bibles/characters/char_adit/side.png",
+    "three_quarter_view": "bibles/characters/char_adit/three_quarter.png"
+  },
+  "char_nenek_sari": {
+    "character_id": "char_nenek_sari",
+    "name": "Nenek Sari",
+    "age": "{72}",
+    "gender": "Perempuan",
+    "physical_description": "Tubuh kurus dan sedikit gemuk di bagian perut, postur tubuh agak membungkuk karena usia. Kulit terlihat keriput terutama di dahi dan pipi.",
+    "face_description": "Wajah oval dengan kulit kuning kecoklatan yang penuh keriput, mata kecil namun berbinar saat tersenyum, alis tipis berwarna abu-abu, dan bibir merah muda pudar.",
+    "hair_style": "Rambut putih panjang hingga bahu, diikat rapi menjadi dua ekor kuda rendah (poni) di kedua sisi kepala dengan jepitan plastik kuning tua.",
+    "skin_tone": "#E6C288",
+    "body_proportion": "Tubuh pendek dengan lengan sedikit lebih pendek dari rata-rata orang dewasa, memberikan kesan rentan saat berjalan.",
+    "outfit": "Baju kurung tradisional.",
+    "outfit_color": "Atas berwarna merah marun tua dengan motif bunga kecil emas di bagian dada; rok panjang ungu tua yang menutupi lutut.",
+    "accessories": [
+      "Tas belanja anyaman rotan berwarna cokelat tua di bahu kanan",
+      "Kalung manik-manik merah muda kecil di leher",
+      "Kacamata baca dengan bingkai hitam tipis yang tergantung di dahi"
+    ],
+    "personality": "Ramah, mudah tersinggung namun cepat lupa, sangat bergantung pada orang lain, takut pada lalu lintas, namun penuh rasa syukur saat dibantu.",
+    "reference_image": "bibles/characters/char_nenek_sari/front.png",
+    "expression_sheet": "bibles/characters/char_nenek_sari/expression_sheet.png",
+    "pose_sheet": null,
+    "front_view": "bibles/characters/char_nenek_sari/front.png",
+    "side_view": "bibles/characters/char_nenek_sari/side.png",
+    "three_quarter_view": "bibles/characters/char_nenek_sari/three_quarter.png"
+  }
+}

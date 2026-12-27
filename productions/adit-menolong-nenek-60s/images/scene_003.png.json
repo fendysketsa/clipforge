@@ -1,0 +1,32 @@
+{
+  "path": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/images/scene_003.png",
+  "prompt": "2D cinematic storybook illustration, front view full body, Adit 14yo boy, school uniform white top blue collar light blue shirt dark blue shorts, backpack left side, watch right wrist, standing center, natural smile showing teeth, round face with pimple marks, black undercut hair, asphalt road background, modern shops right, red traffic light, morning sunlight, clear sky, film still composition.",
+  "negative_prompt": "extra characters not in the script, swapped faces, wrong outfit, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+  "seed": 135,
+  "width": 904,
+  "height": 512,
+  "backend": "comfyui",
+  "model": "DreamShaper_8_pruned.safetensors",
+  "reference": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/bibles/characters/char_adit/front.png",
+  "sha256": "9589c3873301ef4ef283e3146f8abdf2e90da9ec572efe5f1ec7ece1067541c6",
+  "elapsed_seconds": 18.38,
+  "capabilities": {
+    "last_operation": "reference_conditioned",
+    "workflow_nodes": [
+      "1",
+      "12",
+      "13",
+      "2",
+      "20",
+      "21",
+      "22",
+      "23",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8"
+    ]
+  }
+}

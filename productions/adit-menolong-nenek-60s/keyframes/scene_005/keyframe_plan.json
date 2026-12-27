@@ -1,0 +1,53 @@
+{
+  "scene_id": "scene_005",
+  "complex_action": true,
+  "poses": [
+    "start",
+    "anticipation",
+    "main",
+    "contact",
+    "end"
+  ],
+  "expressions": [
+    "neutral",
+    "focused",
+    "intense"
+  ],
+  "keyframes": [
+    {
+      "name": "start",
+      "image": null,
+      "pose": "start",
+      "expression": "neutral",
+      "note": "Pose plan only; no image generated in plan mode."
+    },
+    {
+      "name": "anticipation",
+      "image": null,
+      "pose": "anticipation",
+      "expression": "focused",
+      "note": "Pose plan only; no image generated in plan mode."
+    },
+    {
+      "name": "main",
+      "image": null,
+      "pose": "main",
+      "expression": "intense",
+      "note": "Pose plan only; no image generated in plan mode."
+    },
+    {
+      "name": "contact",
+      "image": null,
+      "pose": "contact",
+      "expression": "intense",
+      "note": "Pose plan only; no image generated in plan mode."
+    },
+    {
+      "name": "end",
+      "image": null,
+      "pose": "end",
+      "expression": "intense",
+      "note": "Pose plan only; no image generated in plan mode."
+    }
+  ]
+}

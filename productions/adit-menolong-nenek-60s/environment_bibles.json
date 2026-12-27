@@ -1,0 +1,88 @@
+{
+  "loc_trotoar_pasar": {
+    "location_id": "loc_trotoar_pasar",
+    "name": "Trotoar Depan Pasar",
+    "architecture": "Bangunan pasar tradisional dengan atap genteng merah tua yang miring, dinding bata merah dengan jendela kayu jati. Trotoar terbuat dari beton cor yang rata dengan garis putih melintang.",
+    "furniture": [],
+    "background_objects": [],
+    "layout": "Trotoar lebar di sebelah kiri jalan raya, dibatasi oleh pagar besi hitam rendah dan tanaman hias palem kecil di sudut-sudutnya. Di depan pasar terdapat beberapa bangku beton kosong.",
+    "color_palette": [
+      "#8B4513",
+      "#D2691E",
+      "#F5DEB3",
+      "#708090"
+    ],
+    "lighting": "Pencahayaan alami pagi hari yang cerah, bayangan lembut jatuh dari atap pasar ke trotoar.",
+    "weather": "Cerah dengan langit biru cerah dan sedikit awan putih tipis",
+    "time_of_day": "Pagi (08:00 - 09:00)",
+    "camera_positions": [
+      "Wide shot dari sudut kiri pasar melihat Adit berjalan menuju jalan raya",
+      "Medium shot dari depan trotoar melihat Nenek Sari berdiri di tepi trotoar"
+    ],
+    "reference_image": "bibles/environments/loc_trotoar_pasar/reference.png"
+  },
+  "loc_jalan_raya_kota": {
+    "location_id": "loc_jalan_raya_kota",
+    "name": "Jalan Raya Kota",
+    "architecture": "Jalan aspal hitam yang lebar dengan dua jalur untuk kendaraan bermotor dan dua jalur untuk mobil. Di sisi kanan jalan terdapat ruko-ruko modern dengan kaca transparan.",
+    "furniture": [],
+    "background_objects": [],
+    "layout": "Jalan raya yang sangat ramai dengan arus lalu lintas padat dari kedua arah. Terdapat lampu lalu lintas merah menyala di tengah jalan, namun tidak ada orang menyeberang karena bahaya.",
+    "color_palette": [
+      "#2F4F4F",
+      "#000000",
+      "#FFD700",
+      "#808080"
+    ],
+    "lighting": "Pencahayaan alami pagi hari yang kontras dengan bayangan panjang kendaraan, lampu lalu lintas merah menjadi titik fokus utama.",
+    "weather": "Cerah dengan sedikit kabut tipis di kejauhan",
+    "time_of_day": "Pagi (08:30)",
+    "camera_positions": [
+      "Low angle dari bawah jalan raya melihat mobil dan motor melaju cepat",
+      "Over-the-shoulder shot dari Adit melihat Nenek Sari dari seberang"
+    ],
+    "reference_image": "bibles/environments/loc_jalan_raya_kota/reference.png"
+  },
+  "loc_zebra_cross": {
+    "location_id": "loc_zebra_cross",
+    "name": "Zebra Cross",
+    "architecture": "Titik penyeberangan jalan dengan garis putih melintang lebar di atas aspal hitam. Tidak ada struktur bangunan langsung di atasnya.",
+    "furniture": [],
+    "background_objects": [],
+    "layout": "Area persegi panjang yang luas di tengah jalan raya, menjadi titik fokus utama saat Adit dan Nenek Sari menyeberang. Di sekitar zebra cross terdapat beberapa lampu lalu lintas kecil untuk pejalan kaki (tidak menyala).",
+    "color_palette": [
+      "#FFFFFF",
+      "#000000",
+      "#C0C0C0"
+    ],
+    "lighting": "Pencahayaan alami pagi hari yang langsung mengenai garis putih zebra cross, menciptakan kontras tinggi.",
+    "weather": "Cerah",
+    "time_of_day": "Pagi (08:35)",
+    "camera_positions": [
+      "Eye-level shot dari tengah jalan raya melihat Adit dan Nenek Sari berjalan berhadapan",
+      "Close-up pada tangan Adit yang memberi isyarat berhenti"
+    ],
+    "reference_image": "bibles/environments/loc_zebra_cross/reference.png"
+  },
+  "loc_sebelah_trotoar_tujuan": {
+    "location_id": "loc_sebelah_trotoar_tujuan",
+    "name": "Sebelah Trotoar Tujuan",
+    "architecture": "Trotoar di sisi kanan jalan raya, bersebelahan dengan ruko-ruko modern yang memiliki taman kecil di depan.",
+    "furniture": [],
+    "background_objects": [],
+    "layout": "Trotoar yang lebih sepi dibandingkan trotoar pasar. Terdapat beberapa pohon beringin besar yang memberikan sedikit bayangan. Nenek Sari berhenti di dekat bangku beton kosong.",
+    "color_palette": [
+      "#8B4513",
+      "#F5DEB3",
+      "#228B22"
+    ],
+    "lighting": "Pencahayaan alami pagi hari yang sedikit lebih lembut karena adanya bayangan pohon beringin.",
+    "weather": "Cerah",
+    "time_of_day": "Pagi (08:40)",
+    "camera_positions": [
+      "Medium shot dari depan melihat Nenek Sari mengusap kepala Adit",
+      "Wide shot dari kejauhan melihat Adit berlari pergi ke sekolah"
+    ],
+    "reference_image": "bibles/environments/loc_sebelah_trotoar_tujuan/reference.png"
+  }
+}

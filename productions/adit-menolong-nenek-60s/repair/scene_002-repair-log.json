@@ -1,0 +1,17 @@
+{
+  "scene_id": "scene_002",
+  "started_status": "failed",
+  "attempts": [
+    {
+      "attempt": 1,
+      "strategy": "regenerate_prompt",
+      "issues": [],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_002-repair-1.png",
+      "backend": "comfyui",
+      "status": "passed"
+    }
+  ],
+  "strategy": "none",
+  "final_status": "passed",
+  "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_002-repair-1.png"
+}

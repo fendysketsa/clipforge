@@ -1,0 +1,40 @@
+{
+  "scene_id": "scene_005",
+  "started_status": "failed",
+  "attempts": [
+    {
+      "attempt": 1,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter utama (Adit) tidak memiliki dua bekas jerawat di pipi kanan seperti yang diminta.",
+        "Karakter utama tidak memiliki senyum lebar yang menampakkan gigi putih; ekspresinya lebih netral/tenang.",
+        "Karakter utama memiliki kerah biru tua, namun kemeja dalamnya tidak terlihat berwarna biru muda (tidak ada detail kemeja dalam).",
+        "Ada karakter tambahan (anak perempuan) di gambar pertama yang tidak ada dalam skrip.",
+        "Wajah besar di langit pada gambar pertama adalah elemen visual yang tidak sesuai dengan skrip ('swapped faces' atau 'extra characters').",
+        "Karakter utama di gambar kedua memiliki rambut berwarna biru tua, bukan hitam pekat seperti yang mungkin diharapkan untuk keseragaman (meski ini bisa dianggap variasi gaya).",
+        "jumlah karakter terlihat 2, diharapkan 1"
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_005-repair-1.png",
+      "backend": "comfyui",
+      "status": "failed"
+    },
+    {
+      "attempt": 2,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter utama (Adit) memiliki wajah yang tidak sesuai dengan deskripsi: kulit terlalu halus tanpa bekas jerawat, mata lebih kecil dan ekspresi lebih tenang/bercanda daripada 'semangat' atau 'natural expression matching the scene'.",
+        "Outfit Adit di gambar berbeda dari spesifikasi: kemeja dalam berwarna putih (bukan biru muda), kerah putih (bukan biru tua).",
+        "Karakter kedua (anak perempuan) tidak ada dalam skrip.",
+        "Ekspresi wajah karakter utama terlihat seperti AI-generated smile yang terlalu sempurna dan tidak natural sesuai deskripsi 'natural expression'.",
+        "Terdapat elemen visual yang tidak disebutkan di skrip: teks/logo pada gedung tinggi di latar belakang.",
+        "jumlah karakter terlihat 2, diharapkan 1"
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_005-repair-2.png",
+      "backend": "comfyui",
+      "status": "failed"
+    }
+  ],
+  "strategy": "none",
+  "final_status": "failed",
+  "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_005-repair-2.png"
+}

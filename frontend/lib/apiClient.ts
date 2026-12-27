@@ -1,8 +1,4 @@
 import type {
-  AutoViralRequest,
-  AutoViralRun,
-  ViralContentSearchRequest,
-  ViralContentSource,
   ClipJob,
   CreateClipJobInput,
   SourceHistoryCheck,
@@ -13,7 +9,6 @@ import type {
   TikTokUploadJob,
   YouTubeConfig,
   YouTubeCdpRepairStatus,
-  YouTubeCdpRefreshStatus,
   YouTubeLoginStatus,
   YouTubeUploadJob,
 } from "../types/clip.type";
@@ -249,36 +244,6 @@ export const uploadVideo = async (file: File) => {
   };
 };
 
-export const uploadCreatorCommentary = async (file: File) => {
-  const form = new FormData();
-  form.append("file", file);
-  const response = await fetch(`${API_BASE}/api/uploads/creator-commentary`, {
-    method: "POST",
-    body: form,
-  });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Gagal mengunggah rekaman kreator"));
-  }
-  return (await response.json()) as {
-    creator_commentary_file: string;
-    original_name: string;
-    duration: number;
-  };
-};
-
-export const fetchModels = async (baseUrl: string, apiKey: string) => {
-  const response = await fetch(`${API_BASE}/api/models`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ base_url: baseUrl, api_key: apiKey }),
-  });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to load models"));
-  }
-  const data = (await response.json()) as { models: string[] };
-  return data.models;
-};
-
 export const discoverLocalLlms = async () => {
   const response = await fetch(`${CLIENT_API_BASE}/api/local-llm/discover`, {
     cache: "no-store",
@@ -434,34 +399,6 @@ export const getTikTokUploads = async () => {
   return readRequest<TikTokUploadJob[]>(`${CLIENT_API_BASE}/api/tiktok/uploads?dashboard=true`, "Gagal memuat upload TikTok");
 };
 
-export const updateTikTokUploadPerformance = async (
-  uploadId: string,
-  metrics: {
-    views: number;
-    watched_full_percentage?: number | null;
-    average_watch_time_seconds?: number | null;
-    likes?: number | null;
-    comments?: number | null;
-    shares?: number | null;
-    saves?: number | null;
-    followers_gained?: number | null;
-  },
-) => {
-  const response = await fetch(
-    `${CLIENT_API_BASE}/api/tiktok/uploads/${encodeURIComponent(uploadId)}/performance`,
-    {
-      method: "POST",
-      cache: "no-store",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(metrics),
-    },
-  );
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Gagal menyimpan metrik TikTok"));
-  }
-  return (await response.json()) as TikTokUploadJob;
-};
-
 export const checkTikTokSession = async () => {
   const response = await fetch(`${CLIENT_API_BASE}/api/tiktok/session/check`, {
     method: "POST",
@@ -516,67 +453,6 @@ export const deleteYouTubeUpload = async (uploadId: string) => {
   return (await response.json()) as { status: string; removed_upload_id: string };
 };
 
-export const refreshYouTubeUploadPerformance = async (uploadId: string) => {
-  const response = await fetch(
-    `${CLIENT_API_BASE}/api/youtube/uploads/${encodeURIComponent(uploadId)}/performance/refresh`,
-    { method: "POST", cache: "no-store" },
-  );
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Gagal memperbarui performa YouTube"));
-  }
-  return (await response.json()) as YouTubeUploadJob;
-};
-
-export const updateYouTubeUploadPerformance = async (
-  uploadId: string,
-  metrics: {
-    views: number;
-    engaged_views?: number | null;
-    shown_in_feed?: number | null;
-    stayed_to_watch_percentage?: number | null;
-    average_view_duration?: number | null;
-    average_view_percentage?: number | null;
-    likes?: number | null;
-    comments?: number | null;
-    shares?: number | null;
-    subscribers_gained?: number | null;
-    subscribers_lost?: number | null;
-  },
-) => {
-  const response = await fetch(
-    `${CLIENT_API_BASE}/api/youtube/uploads/${encodeURIComponent(uploadId)}/performance`,
-    {
-      method: "POST",
-      cache: "no-store",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(metrics),
-    },
-  );
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Gagal menyimpan metrik Studio"));
-  }
-  return (await response.json()) as YouTubeUploadJob;
-};
-
-export const getYouTubeLoginStatus = async () => {
-  const response = await fetch(`${CLIENT_API_BASE}/api/youtube/login`, { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to load YouTube login status"));
-  }
-  return (await response.json()) as YouTubeLoginStatus;
-};
-
-export const startYouTubeLogin = async () => {
-  const response = await fetch(`${CLIENT_API_BASE}/api/youtube/login/start`, {
-    method: "POST",
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to start YouTube login"));
-  }
-  return (await response.json()) as YouTubeLoginStatus;
-};
-
 export const captureYouTubeBrowserSession = async () => {
   const response = await fetch(`${CLIENT_API_BASE}/api/youtube/session/capture`, {
     method: "POST",
@@ -586,28 +462,6 @@ export const captureYouTubeBrowserSession = async () => {
     throw new Error(await responseErrorMessage(response, "Failed to sync YouTube browser session"));
   }
   return (await response.json()) as YouTubeLoginStatus;
-};
-
-export const refreshYouTubeCdpChrome = async () => {
-  const response = await fetch(`${CLIENT_API_BASE}/api/youtube/cdp/refresh`, {
-    method: "POST",
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to refresh YouTube CDP Chrome"));
-  }
-  return (await response.json()) as YouTubeCdpRefreshStatus;
-};
-
-export const repairYouTubeCdpSession = async () => {
-  const response = await fetch(`${CLIENT_API_BASE}/api/youtube/cdp/repair`, {
-    method: "POST",
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to repair YouTube CDP session"));
-  }
-  return (await response.json()) as YouTubeCdpRepairStatus;
 };
 
 export const autoLoginYouTubeCdp = async () => {
@@ -639,17 +493,6 @@ export const setupYouTubeOneTimeLogin = async () => {
   });
   if (!response.ok) {
     throw new Error(await responseErrorMessage(response, "Failed to setup one-time YouTube login"));
-  }
-  return (await response.json()) as YouTubeCdpRepairStatus;
-};
-
-export const syncYouTubeCdpSession = async () => {
-  const response = await fetch(`${CLIENT_API_BASE}/api/youtube/cdp/sync`, {
-    method: "POST",
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to sync YouTube CDP session"));
   }
   return (await response.json()) as YouTubeCdpRepairStatus;
 };
@@ -699,46 +542,6 @@ export const createTikTokUploadBatch = async (jobId: string, clipUrls: string[] 
     throw new Error(await responseErrorMessage(response, "Gagal memasukkan batch TikTok"));
   }
   return (await response.json()) as TikTokUploadJob[];
-};
-
-export const startAutoViralCampaign = async (input: AutoViralRequest = {}) => {
-  const response = await fetch(`${CLIENT_API_BASE}/api/automation/viral-cc`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to start auto viral campaign"));
-  }
-  return (await response.json()) as AutoViralRun;
-};
-
-export const searchViralContentSources = async (input: ViralContentSearchRequest) => {
-  const response = await fetch(`${CLIENT_API_BASE}/api/automation/viral-cc/sources`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to search viral content sources"));
-  }
-  return (await response.json()) as ViralContentSource[];
-};
-
-export const getAutoViralCampaign = async (runId: string) => {
-  const response = await fetch(`${CLIENT_API_BASE}/api/automation/viral-cc/${runId}`, { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to load auto viral campaign"));
-  }
-  return (await response.json()) as AutoViralRun;
-};
-
-export const getAutoViralCampaigns = async () => {
-  const response = await fetch(`${CLIENT_API_BASE}/api/automation/viral-cc`, { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response, "Failed to load auto viral history"));
-  }
-  return (await response.json()) as AutoViralRun[];
 };
 
 export const getAutoViralSchedule = async () => {
@@ -874,7 +677,6 @@ export const regenerateStoryboardKeyframe = async (input: {
 };
 
 export const getOutputUrl = (path: string) => `${API_BASE}${path}`;
-
 
 export const getUploadAttention = () => readRequest<import("./studioQueue").UploadAttentionSnapshot>(
   `${CLIENT_API_BASE}/api/uploads/attention`, "Status penanganan otomatis belum dapat dimuat");

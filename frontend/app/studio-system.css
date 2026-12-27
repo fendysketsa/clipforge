@@ -148,9 +148,7 @@ body.studioApp { margin: 0; min-height: 100vh; background: var(--bg); color: var
 .studioApp .shortPolishSnapshot { max-width: 122px; padding: 8px; background: var(--bg-soft); border-color: var(--border); }
 .studioApp .shortPolishSnapshot b, .studioApp .shortPolishSnapshot small { font-family: var(--font-sans); color: var(--success); }
 .studioApp .shortPolishIcon { width: 32px; height: 32px; border: 1px solid var(--success-border); border-radius: 8px; background: var(--success-soft); color: var(--success); box-shadow: none; }
-.studioApp .shortPolishTitle > span { color: var(--text-secondary); font: 500 8px/1.5 var(--font-sans); letter-spacing: .06em; }
-.studioApp .shortPolishTitle > strong { font-size: 13px; font-weight: 550; }
-.studioApp .shortPolishTitle > small, .studioApp .shortPolishState { font-size: 12px; color: var(--text-secondary); background: none; border: 0; }
+
 .studioApp .shortPolishBody { padding: 18px; border-top: 1px solid var(--border); }
 .studioApp .polishSection { margin-bottom: 18px; }
 .studioApp .polishSection h3, .studioApp .polishSection label { font-size: 12px; }
@@ -182,16 +180,15 @@ body.studioApp { margin: 0; min-height: 100vh; background: var(--bg); color: var
 .studioApp .clipCard:hover { border-color: var(--border-strong); transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .studioApp .clipMedia { border-radius: 0; min-height: 0; height: auto; max-height: none; background: var(--media); }
 .studioApp .clipMedia video { max-height: 240px; background: var(--media); display: block; width: 100%; height: 240px; object-fit: contain; }
-.studioApp .clipBody { padding: 20px; }
+
 .studioApp .clipInfo { padding: 14px; background: var(--panel); gap: 9px; }
 .studioApp .clipInfo h3 { font: 550 14px/1.5 var(--font-sans); color: var(--text-primary); overflow-wrap: anywhere; }
 .studioApp .clipInfo :is(p,li,label) { font-family: var(--font-sans); font-size: 12px; line-height: 1.7; }
-.studioApp .clipBody h3 { font-size: 16px; line-height: 1.5; font-weight: 550; }
+
 .studioApp .clipCardFooter { padding: 0; background: none; border-top-color: var(--border); }
 .studioApp .clipCardFooter button { min-height: 37px; padding: 8px 10px; border-radius: 7px; font-size: 12.5px; box-shadow: none; }
-.studioApp .clipBody > p, .studioApp .clipDescription { color: var(--text-secondary); font-size: 12px; line-height: 1.7; }
-.studioApp .clipReviewCheck { font-size: 12px; line-height: 1.7; }
-.studioApp .automaticQcPanel, .studioApp .clipMonetizationPanel, .studioApp .clipEditorialPanel { border-color: var(--border); border-radius: 8px; background: var(--bg-soft); }
+
+.studioApp .automaticQcPanel { border-color: var(--border); border-radius: 8px; background: var(--bg-soft); }
 .studioApp .youtubeUploadError, .studioApp .tiktokUploadError { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
 .studioApp .emptyState { display: flex; min-height: 260px; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 32px; border: 1px dashed var(--border); border-radius: 12px; background: var(--bg-soft); text-align: center; }
 .studioApp .emptyStateIcon { color: var(--text-muted); }
@@ -231,9 +228,7 @@ body.studioApp { margin: 0; min-height: 100vh; background: var(--bg); color: var
 .studioApp .jobPlatformQueue { border-color: var(--border); background: var(--bg-soft); border-radius: 7px; }
 .studioApp .jobPlatformQueue span, .studioApp .jobPlatformQueue b, .studioApp .jobPlatformQueue small { font-family: var(--font-sans); font-size: 12px; }
 .studioApp .jobCardError { font-size: 12.5px; line-height: 1.6; }
-.studioApp .jobRowMeta { color: var(--text-secondary); font: 400 10px/1.6 var(--font-sans); }
-.studioApp .jobRowActions { border-color: var(--border); background: transparent; }
-.studioApp .jobRowActions button { min-height: 32px; color: var(--text-secondary); border-radius: 6px; font-size: 12px; }
+
 .studioApp .jobDirectorRecovery { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
 
 .studioAutomation { display: grid; gap: 18px; }
@@ -373,9 +368,6 @@ body.studioApp { margin: 0; min-height: 100vh; background: var(--bg); color: var
 .studioApp .archivePaginationButtons button { font-family: var(--font-sans); color: var(--success); }
 .studioApp .archivePaginationButtons button.active { color: var(--primary); background: var(--success-soft); border-color: var(--success-border); box-shadow: none; }
 .studioApp .archiveMonthGroup { border-color: var(--border); border-radius: 9px; background: var(--bg-soft); }
-.studioApp .sourceLogItem, .studioApp .sourceArchiveItem { border-color: var(--border); background: var(--panel); }
-.studioApp .sourceLogItem strong, .studioApp .sourceArchiveItem strong { font-size: 13px; line-height: 1.6; font-weight: 500; }
-.studioApp .sourceLogItem p, .studioApp .sourceArchiveItem p { font-size: 12px; }
 
 @media (min-width: 1920px) { .studioApp .shell { margin-left: max(232px,calc((100vw - 1600px)/2)); } }
 @media (max-width: 1279px) {

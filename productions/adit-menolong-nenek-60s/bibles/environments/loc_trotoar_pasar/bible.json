@@ -1,0 +1,50 @@
+{
+  "location_id": "loc_trotoar_pasar",
+  "name": "Trotoar Depan Pasar",
+  "architecture": "Bangunan pasar tradisional dengan atap genteng merah tua yang miring, dinding bata merah dengan jendela kayu jati. Trotoar terbuat dari beton cor yang rata dengan garis putih melintang.",
+  "furniture": [],
+  "background_objects": [],
+  "layout": "Trotoar lebar di sebelah kiri jalan raya, dibatasi oleh pagar besi hitam rendah dan tanaman hias palem kecil di sudut-sudutnya. Di depan pasar terdapat beberapa bangku beton kosong.",
+  "color_palette": [
+    "#8B4513",
+    "#D2691E",
+    "#F5DEB3",
+    "#708090"
+  ],
+  "lighting": "Pencahayaan alami pagi hari yang cerah, bayangan lembut jatuh dari atap pasar ke trotoar.",
+  "weather": "Cerah dengan langit biru cerah dan sedikit awan putih tipis",
+  "time_of_day": "Pagi (08:00 - 09:00)",
+  "camera_positions": [
+    "Wide shot dari sudut kiri pasar melihat Adit berjalan menuju jalan raya",
+    "Medium shot dari depan trotoar melihat Nenek Sari berdiri di tepi trotoar"
+  ],
+  "reference_image": "bibles/environments/loc_trotoar_pasar/reference.png",
+  "generation": {
+    "reference": {
+      "path": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/bibles/environments/loc_trotoar_pasar/reference.png",
+      "prompt": "2D cinematic storybook illustration, front view, empty wide concrete market sidewalk with red brick buildings and tiled roofs, morning sunlight casting soft shadows, clear blue sky, color palette brown ochre grey, high detail, no people, no text",
+      "negative_prompt": "people, person, character, silhouette of person, animals, text, watermark, logo, text, caption, subtitle, watermark, logo, signature, photo, photorealistic, 3D render, extra characters, duplicate character, swapped faces, wrong outfit, extra limbs, extra fingers, multiple people, crowd, background person, bystander, two people, three people, deformed hands, cropped head, collage, split screen, panel grid, character sheet, blurry, low quality, empty scene",
+      "seed": 2042,
+      "width": 904,
+      "height": 512,
+      "backend": "comfyui",
+      "model": "DreamShaper_8_pruned.safetensors",
+      "reference": null,
+      "sha256": "e50b8b217246ffde1337f78c775de7351e7569ee4c628daa8b8b7813503cefc9",
+      "elapsed_seconds": 11.74,
+      "capabilities": {
+        "last_operation": "text_to_image",
+        "workflow_nodes": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ]
+      },
+      "request_key": "df82fd6ada9fb868fd04369a8141f72a8325154aa6ca22e2b2a283dd5bb6bc64"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "scene_id": "scene_004",
+  "started_status": "failed",
+  "attempts": [
+    {
+      "attempt": 1,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter Adit tidak terlihat sama sekali di gambar.",
+        "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+        "Gambar menampilkan dua mobil (mobil biru dan mobil putih) serta bangunan kota, bukan karakter yang diminta dalam kontrak adegan.",
+        "Tidak ada ekspresi wajah atau aksi yang sesuai dengan deskripsi Adit atau Nenek Sari.",
+        "Lokasi tampak seperti jalan raya perkotaan di siang hari, yang cocok dengan 'Zebra Cross' dan 'Pagi', tetapi tidak ada elemen zebra crossing yang terlihat jelas.",
+        "jumlah karakter terlihat 3, diharapkan 2"
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_004-repair-1.png",
+      "backend": "comfyui",
+      "status": "failed"
+    },
+    {
+      "attempt": 2,
+      "strategy": "regenerate_prompt",
+      "issues": [
+        "Karakter Adit tidak terlihat sama sekali di gambar.",
+        "Karakter Nenek Sari tidak terlihat sama sekali di gambar.",
+        "Gambar menampilkan dua mobil (mobil ungu tua dan mobil putih modern) serta bangunan kota, bukan karakter yang diminta dalam kontrak adegan.",
+        "Tidak ada ekspresi wajah atau aksi yang sesuai dengan deskripsi Adit atau Nenek Sari.",
+        "jumlah karakter terlihat 3, diharapkan 2"
+      ],
+      "image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_004-repair-2.png",
+      "backend": "comfyui",
+      "status": "failed"
+    }
+  ],
+  "strategy": "none",
+  "final_status": "failed",
+  "final_image": "/www/wwwroot/clipper/clipforge/productions/adit-menolong-nenek-60s/repair/scene_004-repair-2.png"
+}

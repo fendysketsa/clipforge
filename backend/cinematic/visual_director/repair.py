@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 from .image_gen import UnsupportedCapability
-from .prompts import compile_scene_prompt
+from .prompts import compile_scene_prompt, condense_prompt
 from .resources import write_json
 from .validation import run_validation
 
@@ -50,6 +50,7 @@ def repair_scene(contract, image_path: Path, validation, context: dict, backend,
         positive, negative = compile_scene_prompt(
             current_contract, character_bibles, environment_bibles,
             style_lock=context.get('style_lock'), continuity_constraints=constraints)
+        positive = condense_prompt(positive)
         current_contract = current_contract.model_copy(update={
             'generation_prompt': positive, 'negative_prompt': negative})
         seed = context.get('seed', 0) + attempt * 97 + len(current_contract.scene_id)
@@ -95,7 +96,8 @@ def repair_scene(contract, image_path: Path, validation, context: dict, backend,
         current_validation = run_validation(
             current_image, current_contract, character_bibles, environment_bibles,
             other_paths=context.get('other_image_paths'), model=context.get('vision_model'),
-            save_to=(Path(save_dir) / f'{current_contract.scene_id}-repair-{attempt}.validation.json') if save_dir else None)
+            save_to=(Path(save_dir) / f'{current_contract.scene_id}-repair-{attempt}.validation.json') if save_dir else None,
+            root=context.get('folder'))
         attempt_record['status'] = current_validation.status
         attempt_record['issues'] = list(current_validation.issues)
         repair_log['attempts'].append(attempt_record)

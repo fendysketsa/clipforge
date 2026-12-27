@@ -117,10 +117,6 @@ export function officeMotion(snapshot: AIOfficeSnapshot | null, now: number, ref
   };
 }
 
-export const officeStateLabel: Record<OfficeState, string> = {
-  starting: "Menyiapkan", working: "Bekerja", waiting: "Menunggu giliran", disabled: "Dijeda", degraded: "Perlu pemulihan",
-};
-
 export const officeTaskLabel = {
   running: "Dikerjakan", completed: "Arahan diterima", deferred: "Menunggu giliran", failed: "Belum selesai",
 } as const;

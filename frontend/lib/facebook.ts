@@ -63,25 +63,6 @@ export type FacebookAutopilot = {
     minimum_qualified_views: number | null; minimum_reels_with_qualified_views: number | null;
     period_label: string | null; checked_at: string | null; awarded: boolean; note: string};
 };
-export type FacebookBrief = {key: string; title: string; hook: string; recording: string; caption: string;
-  target_seconds: number; max_seconds: number; state: string; sequence: string[]; proof: string};
-export type FacebookMonetization = {
-  version: number; checked_at: string | null; account_verified: boolean;
-  check_state: 'idle' | 'running' | 'failed'; last_error?: string | null;
-  program: {state: 'active' | 'restricted' | 'unknown'; evidence: string | null};
-  policy: {state: 'clear' | 'restricted' | 'unknown'};
-  earnings: {estimated_usd: number | null; period: string | null; qualified_views: number | null;
-    rate_usd_per_1000: number | null; non_qualified_reasons: {label: string; percent: number}[]};
-  bonus: {amount_usd: number | null; required_reels: number | null; minimum_duration_seconds: number | null;
-    minimum_qualified_views: number | null; minimum_reels_with_qualified_views: number | null;
-    completed_reels: number | null; days_remaining_at_check: number | null; period_label: string | null; awarded: boolean} | null;
-  payout: {state: 'ready' | 'action_required' | 'unknown'; message: string; issues: string[]};
-  insights: {period: string | null; views: number | null; three_second_views: number | null};
-  actions: {key: string; priority: string; title: string; detail: string; href: string; state?: string}[];
-  production_briefs: FacebookBrief[]; links: Record<string, string>; limits: string;
-  confirmed_local_uploads?: number;
-};
-
 export type FacebookWorkspaceData = {config?: FacebookConfig; session?: FacebookSession;
   productions: FacebookProduction[]; uploads: FacebookUpload[]; autopilot: FacebookAutopilot};
 

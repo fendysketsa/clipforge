@@ -103,8 +103,11 @@ def technical_checks(path: Path, contract, char_bibles: dict, other_paths: list[
 
 
 def vision_validate(path: Path, contract: SceneVisualContract, character_bibles: dict,
-                    environment_bibles: dict, *, model=None) -> tuple[dict, dict | None]:
+                    environment_bibles: dict, *, model=None, root: Path | None = None) -> tuple[dict, dict | None]:
     """Use the local vision model when available; otherwise request manual review."""
+    def _resolve(value: str) -> str:
+        ref = Path(value)
+        return str(ref if ref.is_absolute() or root is None else Path(root) / ref)
     model = model or select_vision_model()
     if model is None:
         return dict(manual_review_required=True), None
@@ -135,9 +138,9 @@ def vision_validate(path: Path, contract: SceneVisualContract, character_bibles:
     for cid in contract.characters:
         ref = character_bibles.get(cid, {}).reference_image if hasattr(character_bibles.get(cid, {}), 'reference_image') else None
         if ref:
-            images.append(ref)
+            images.append(_resolve(ref))
     if env and env.reference_image:
-        images.append(env.reference_image)
+        images.append(_resolve(env.reference_image))
     try:
         data, evidence = vision_json(prompt, images, VISION_SCHEMA, model=model, timeout=180, num_predict=700)
     except Exception as error:
@@ -147,10 +150,10 @@ def vision_validate(path: Path, contract: SceneVisualContract, character_bibles:
 
 def run_validation(path: Path, contract: SceneVisualContract, character_bibles: dict,
                    environment_bibles: dict, *, other_paths: list[Path] | None = None,
-                   model=None, save_to: Path | None = None) -> ValidationResult:
+                   model=None, save_to: Path | None = None, root: Path | None = None) -> ValidationResult:
     path = Path(path)
     technical = technical_checks(path, contract, character_bibles, other_paths)
-    vision, evidence = vision_validate(path, contract, character_bibles, environment_bibles, model=model)
+    vision, evidence = vision_validate(path, contract, character_bibles, environment_bibles, model=model, root=root)
     manual = bool(vision.get('manual_review_required') or vision.get('vision_error'))
     if manual:
         result = ValidationResult(
