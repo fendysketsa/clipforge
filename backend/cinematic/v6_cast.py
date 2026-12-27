@@ -4,6 +4,7 @@ from functools import lru_cache
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 
 from .v6_rig import CharacterRig, Kit
 
@@ -13,6 +14,10 @@ TEMPLATES = {
     'fox': ('suri.json', ('rubah', 'rubah berkaki empat', 'fox', 'quadruped fox'), '#d68448'),
 }
 HUES = (.06, .11, .32, .48, .54, .66, .77, .91)
+OTHER_ANATOMY = {
+    'hybrid','hibrida','anthropomorphic','antropomorfik','humanoid','robot','cyborg','android',
+    'werefox','bipedal','juvenile','child','anak','setengah',
+}
 
 
 @lru_cache(maxsize=4)
@@ -63,7 +68,12 @@ def _human_details(views, appearance):
 
 def automatic_kit(actor, seed):
     anatomy = ' '.join(actor.anatomy.casefold().split())
-    match = next(((kind,values) for kind,values in TEMPLATES.items() if anatomy in values[1]), None)
+    if set(re.findall(r'\w+',anatomy)) & OTHER_ANATOMY:
+        return None
+    species = re.split(r'[,;(]',anatomy,maxsplit=1)[0].strip()
+    if re.match(r'^(?:rubah|fox) (?:berbulu|berwarna|with fur)\b',species):
+        species = species.split()[0]
+    match = next(((kind,values) for kind,values in TEMPLATES.items() if species in values[1]), None)
     if match is None:
         return None
     kind, (file, _, primary) = match
@@ -73,7 +83,7 @@ def automatic_kit(actor, seed):
     hue, light, requested = _hls(actor.color) if actor.color else (HUES[identity%len(HUES)], brightness, saturation)
     source.update(anatomy=actor.anatomy, shot_views={})
     if kind == 'human':
-        _human_details(source['views'],actor.appearance.casefold())
+        _human_details(source['views'],f'{actor.appearance} {actor.anatomy}'.casefold())
     # Anatomy and cut direction remain constant; costume treatment follows
     # the actor rather than the theme or the shot number.
     for view in source['views'].values():

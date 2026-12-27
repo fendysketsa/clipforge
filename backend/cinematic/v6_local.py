@@ -282,7 +282,7 @@ def _issue(error):
     return str(error)[:450]
 
 
-def plan_story(options, folder, check_cancel):
+def plan_story(options, folder, check_cancel, *, compact=False):
     def authored(reason=None):
         compile_story(options.story, options, check_cancel=check_cancel)
         return options.story, {'provider': 'authored', 'fallback_reason': reason}
@@ -294,6 +294,22 @@ def plan_story(options, folder, check_cancel):
             model = select_model(check_cancel)
             context = 4096 if len(options.script) <= 1000 else 8192 if len(options.script) < 4000 else 16384
             device = choose_device(model['size'], hardware(folder), context)
+            compact_issue = None
+            from . import v6_beat_plan
+            if (compact and len(options.script) <= 4500 and not options.visual_direction
+                    and not v6_beat_plan.TIMESTAMP.search(options.script)):
+                try:
+                    story = v6_beat_plan.request(
+                        options, model, device, context,
+                        lambda payload, cancel: local_json(ollama_url(), '/api/chat', payload, timeout=125, check_cancel=cancel),
+                        check_cancel,
+                    )
+                except (KeyError, OSError, TypeError, ValueError) as error:
+                    compact_issue = _issue(error)
+                else:
+                    return story, dict(provider='ollama', model=model['name'], license=model['license'],
+                                       model_digest=model.get('digest'), device_policy=device, attempts=1,
+                                       cpu_recovery=False, repairs=[], strategy='beat_layout')
             feedback, attempts, cpu_retry = None, 0, False
             while attempts < 2:
                 check_cancel()
@@ -332,8 +348,9 @@ def plan_story(options, folder, check_cancel):
                     feedback = (content if isinstance(content, str) else '', _issue(error))
                 else:
                     return story, dict(provider='ollama', model=model['name'], license=model['license'],
-                                       model_digest=model.get('digest'), device_policy=device, attempts=attempts,
-                                       cpu_recovery=cpu_retry, repairs=repairs)
+                                        model_digest=model.get('digest'), device_policy=device, attempts=attempts,
+                                        cpu_recovery=cpu_retry, repairs=repairs,
+                                        **({'compact_issue': compact_issue} if compact_issue else {}))
             raise ValueError(feedback[1])
     except (OSError, ValueError) as error:
         if options.story is not None:

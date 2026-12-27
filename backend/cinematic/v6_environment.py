@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 
 FAMILIES = {
-    'orbital': {'bulan', 'orbit', 'antariksa', 'planet', 'orbital', 'space', 'lunar'},
+    'orbital': {'bulan', 'orbit', 'antariksa', 'planet', 'orbital', 'space', 'lunar', 'moon'},
     'coast': {'mercusuar', 'pantai', 'laut', 'pesisir', 'dermaga', 'lighthouse', 'coast'},
     'transit': {'halte', 'stasiun', 'terminal', 'trotoar', 'bus', 'station', 'avenue'},
     'interior': {'kamar', 'ruang', 'warung', 'bengkel', 'dapur', 'kedai', 'interior', 'workshop'},

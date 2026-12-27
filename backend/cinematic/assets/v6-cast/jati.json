@@ -1870,6 +1870,11 @@
                 0.35
               ]
             }
+          },
+          "visible_when": {
+            "channel": "frown",
+            "threshold": 0.1,
+            "invert": true
           }
         },
         {
@@ -1986,6 +1991,36 @@
             "channel": "mouth_open",
             "threshold": 0.1
           }
+        },
+        {
+          "id": "mouth_frown",
+          "joint": "head",
+          "z": 11,
+          "visible_when": {
+            "channel": "frown",
+            "threshold": 0.1
+          },
+          "shapes": [
+            {
+              "path": [
+                [
+                  3,
+                  12
+                ],
+                [
+                  7,
+                  8,
+                  12,
+                  7,
+                  16,
+                  11
+                ]
+              ],
+              "stroke": "#733f43",
+              "width": 1.4,
+              "closed": false
+            }
+          ]
         }
       ]
     },
@@ -3444,6 +3479,11 @@
                 0.35
               ]
             }
+          },
+          "visible_when": {
+            "channel": "frown",
+            "threshold": 0.1,
+            "invert": true
           }
         },
         {
@@ -3560,6 +3600,36 @@
             "channel": "mouth_open",
             "threshold": 0.1
           }
+        },
+        {
+          "id": "mouth_frown",
+          "joint": "head",
+          "z": 11,
+          "visible_when": {
+            "channel": "frown",
+            "threshold": 0.1
+          },
+          "shapes": [
+            {
+              "path": [
+                [
+                  11,
+                  12
+                ],
+                [
+                  14,
+                  8,
+                  17,
+                  7,
+                  19,
+                  10
+                ]
+              ],
+              "stroke": "#733f43",
+              "width": 1.4,
+              "closed": false
+            }
+          ]
         }
       ]
     }
@@ -3739,5 +3809,26 @@
       "far_stride": 0.5
     }
   },
-  "travel_view": "profil"
+  "travel_view": "profil",
+  "forward": "right",
+  "acting_joints": {
+    "breath": {
+      "chest": 1.6
+    },
+    "settle": {
+      "chest": 3.5,
+      "head": 2
+    },
+    "reaction": {
+      "head": -6,
+      "chest": -2.8
+    }
+  },
+  "camera_focus": {
+    "joint": "head",
+    "offset": [
+      9,
+      -4
+    ]
+  }
 }

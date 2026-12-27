@@ -7,7 +7,7 @@ from random import Random
 from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageOps, UnidentifiedImageError
 
 from . import v6_environment
-from .v6_locomotion import stage_point, stage_scale, travel_at
+from .v6_locomotion import facing_at, stage_point, stage_scale, travel_at
 from .v6_performance import sample_face
 from .v6_rig import smooth
 from .v6_world import sample
@@ -101,17 +101,27 @@ def camera_at(shot, scene, snapshot, positions, rigs, size, frame):
     width, height = size
     subject, framing = shot['subject'], shot['framing']
     settings = shot.get('camera') or {}
+    focal_frame = frame
     if not settings.get('follow_subject', True):
         snapshot, positions = sample(scene, shot['offset'])
+        focal_frame = shot['offset']
     zoom, eye_line = LENSES[framing]
     actor = positions.get(subject)
     prop = snapshot['props'].get(subject)
     center = (.5, .5)
     if actor is not None and zoom > 1:
         x, y = stage_point(actor)
-        stature = rigs[subject].kit.stage_height * min(width, height) / height
+        rig = rigs[subject]
+        stature = rig.kit.stage_height * min(width, height) / height
         center = (x, y - stature*eye_line)
-        zoom = max(zoom, min(3.5, .99/stature)) if framing in {'close', 'detail', 'reaction'} else zoom
+        if framing in {'close', 'detail', 'reaction'}:
+            zoom = max(zoom, min(3.5, .99/stature))
+            focus = rig.kit.camera_focus
+            if focus is not None:
+                anchor_x, anchor_y = rig.rest_world[focus.joint].point(focus.offset)
+                scale = stage_scale(size, rig.kit)
+                facing = facing_at(scene,snapshot,subject,focal_frame,rig.kit)
+                center = (x+anchor_x*scale*facing/width, y+anchor_y*scale/height+.055/zoom)
         if framing in {'pov', 'over_shoulder'}:
             gaze = snapshot['actors'][subject]['gaze']
             target = positions.get(gaze)
@@ -221,12 +231,18 @@ def draw(shot, scene, snapshot, positions, size, rigs, cues, frame, fps, plates=
         x, y = origin
         shadow_pen.ellipse((x-radius, y-4*zoom, x+radius, y+7*zoom), fill=105)
         travel = None
+        facing = facing_at(scene, snapshot, actor, frame, rig.kit)
         stride = next((move for move in scene['moves'] if move['actor'] == actor and
                        move.get('kind') in rig.gaits and move['start'] <= frame < move['end']), None)
         if stride is not None:
-            travel = travel_at(stride, frame, canvas_size, rig.kit)
-        world = rig.motions_at(frame, fps, snapshot['actors'][actor]['pose'], cues[scene['id']][actor], travel)
-        posed[actor] = (rig, origin, scale, world)
+            travel = travel_at(stride, frame, canvas_size, rig.kit, facing)
+        view = rig.shot_view(shot, scene, actor)
+        acting = (sample_face(scene,snapshot,positions,actor,frame,fps,seed)
+                  if rig.performance_channels[view] or rig.kit.acting_joints else None)
+        if acting:
+            acting['gaze_x'] *= facing
+        world = rig.motions_at(frame, fps, snapshot['actors'][actor]['pose'], cues[scene['id']][actor], travel, acting)
+        posed[actor] = (rig, origin, scale, world, view, acting, facing)
     base.paste((27, 25, 40), mask=shadows.filter(ImageFilter.GaussianBlur(radius=3*zoom)))
 
     def draw_prop(location):
@@ -240,18 +256,15 @@ def draw(shot, scene, snapshot, positions, size, rigs, cues, frame, fps, plates=
             x, y = _project(canvas_size, crop, stage_point(prop['position']))
             draw_prop((x, y-5*zoom))
     for actor in sorted(posed, key=lambda identity: positions[identity][1]):
-        rig, (x, y), scale, world = posed[actor]
-        view = rig.shot_view(shot, scene, actor)
-        face = (sample_face(scene, snapshot, positions, actor, frame, fps, seed)
-                if rig.performance_channels[view] else None)
-        rig.draw(base, view, world, (x, y), scale, face)
+        rig, (x, y), scale, world, view, acting, facing = posed[actor]
+        rig.draw(base, view, world, (x, y), scale, acting, facing=facing)
         for prop in snapshot['props'].values():
             if prop['holder'] != actor:
                 continue
             socket = rig.kit.hands.get(prop['hand'])
             if socket is not None:
                 sx, sy = world[socket.joint].point(socket.offset)
-                draw_prop((x+sx*scale, y+sy*scale))
+                draw_prop((x+sx*scale*facing, y+sy*scale))
     if 'foreground' in plates:
         front = plates['foreground'].resize(canvas_size, Image.Resampling.BICUBIC,
                                             box=_crop(canvas_size, camera, 1.25))

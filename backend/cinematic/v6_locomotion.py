@@ -2,6 +2,7 @@
 from math import hypot
 
 from .v6_rig import smooth
+from .v6_performance import sample_face
 from .v6_world import sample
 
 
@@ -14,15 +15,26 @@ def stage_scale(size, kit):
     return min(size)*kit.stage_height/kit.units
 
 
-def travel_at(move, frame, size, kit):
+def travel_at(move, frame, size, kit, facing=1):
     ox, oy = stage_point(move['origin'])
     px, py = stage_point(move['destination'])
     scale = stage_scale(size, kit)
     phase = smooth((frame-move['start'])/(move['end']-move['start']))
-    return move['kind'], (px-ox)*size[0]/scale, (py-oy)*size[1]/scale, phase
+    return move['kind'], (px-ox)*size[0]*facing/scale, (py-oy)*size[1]/scale, phase
 
 
-def inspect_contacts(plan, rigs, cues, size, check_cancel):
+def facing_at(scene, snapshot, actor, frame, kit):
+    if kit.forward is None:
+        return 1
+    directions = [(move['start'], move['destination'][0]-move['origin'][0])
+                  for move in scene['moves'] if move['actor']==actor
+                  and abs(move['destination'][0]-move['origin'][0]) > .01]
+    arrived = [dx for start,dx in directions if start <= frame]
+    signed = arrived[-1] if arrived else snapshot['actors'][actor].get('facing', directions[0][1] if directions else 1)
+    return (1 if signed > 0 else -1)*(1 if kit.forward == 'right' else -1)
+
+
+def inspect_contacts(plan, rigs, cues, size, check_cancel, *, seed=0):
     """Check actual solved supports instead of assuming an IK request planted a foot."""
     findings, inspected, worst = [], 0, 0.
     fps = plan['fps']
@@ -49,13 +61,17 @@ def inspect_contacts(plan, rigs, cues, size, check_cancel):
             step = max(1, (end-first)//180)
             for frame in range(first, end, step):
                 check_cancel()
-                travel = travel_at(move, frame, size, rig.kit)
+                snapshot, positions = sample(scene, frame)
+                facing = facing_at(scene, snapshot, actor, frame, rig.kit)
+                travel = travel_at(move, frame, size, rig.kit, facing)
                 targets, _, _, planted, _ = rig._gait_pose(rig.gaits[kind], *travel[1:])
                 if not planted:
                     continue
-                snapshot, _ = sample(scene, frame)
+                acting = sample_face(scene, snapshot, positions, actor, frame, fps, seed) if rig.kit.acting_joints else None
+                if acting:
+                    acting['gaze_x'] *= facing
                 world = rig.motions_at(frame, fps, snapshot['actors'][actor]['pose'],
-                                       cues[scene['id']][actor], travel)
+                                       cues[scene['id']][actor], travel, acting)
                 for foot in planted:
                     joint = world[rig.kit.chains[foot].end]
                     x, y = targets[foot]

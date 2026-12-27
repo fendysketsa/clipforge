@@ -24,6 +24,9 @@ def _compile_action(action, scene, state, predicate, moves, first, last):
         predicate(action.position is not None, 'Gerak posisi memerlukan titik akhir.')
         moves.append(dict(actor=action.actor, kind=action.kind, start=first, end=last,
                           origin=person['position'], destination=action.position))
+        dx = action.position[0]-person['position'][0]
+        if abs(dx) > .01:
+            person['facing'] = 1 if dx > 0 else -1
         person['position'] = action.position
     elif action.kind in POSTURES:
         person['pose'] = POSTURES[action.kind]

@@ -65,7 +65,8 @@ def pipeline(project, folder, context, check_cancel, progress):
         ])
 
     def direct():
-        story, evidence = v6_local.plan_story(options, folder, check_cancel)
+        story, evidence = v6_local.plan_story(options, folder, check_cancel,
+                                             **({'compact': True} if auto_seed is not None else {}))
         return dict(revision=script_revision, story=story.model_dump(mode='json'), evidence=evidence)
 
     def storyboard():
@@ -95,7 +96,8 @@ def pipeline(project, folder, context, check_cancel, progress):
         if rig_preview:
             rigs, cues, missing = prepare_cast(story, plan, kits)
             rigging = (rigs, cues, options.fps)
-            issues, contacts = inspect_contacts(plan, rigs, cues, v6_preview.SIZES[options.aspect], check_cancel)
+            issues, contacts = inspect_contacts(plan, rigs, cues, v6_preview.SIZES[options.aspect], check_cancel,
+                                               seed=options.seed)
             missing.extend(issues)
         result = v6_preview.capture(folder, options, story, plan, revision, check_cancel, progress,
                                     **({'recordings': recordings()} if any(recordings().values()) else {}),

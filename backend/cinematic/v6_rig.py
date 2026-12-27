@@ -18,8 +18,8 @@ Point = tuple[Coordinate, Coordinate]
 Angle = Annotated[float, Field(ge=-360, le=360)]
 Curve = tuple[Coordinate, Coordinate, Coordinate, Coordinate, Coordinate, Coordinate]
 ShotId = Annotated[str, Field(pattern=r'^[a-z][a-z0-9_-]{0,39}/[a-z][a-z0-9_-]{0,39}$')]
-Channel = Literal['blink', 'gaze_x', 'gaze_y', 'brow', 'smile', 'listen', 'breath',
-                  'mouth_open', 'mouth_round', 'mouth_spread']
+Channel = Literal['blink', 'gaze_x', 'gaze_y', 'brow', 'smile', 'frown', 'listen', 'breath',
+                  'mouth_open', 'mouth_round', 'mouth_spread', 'settle', 'reaction']
 ScaleDelta = Annotated[float, Field(ge=-1, le=3)]
 
 
@@ -63,6 +63,7 @@ class Deform(Contract):
 class Activation(Contract):
     channel: Channel
     threshold: Unit = .08
+    invert: bool = False
 
 
 class Layer(Contract):
@@ -147,10 +148,13 @@ class Kit(Contract):
     views: dict[EntityId, View] = Field(min_length=1, max_length=8)
     default_view: EntityId
     travel_view: EntityId | None = None
+    forward: Literal['left', 'right'] | None = None
+    camera_focus: Socket | None = None
     shot_views: dict[ShotId, EntityId] = Field(default_factory=dict, max_length=160)
     motions: dict[EntityId, Motion] = Field(default_factory=dict, max_length=32)
     gaits: dict[Literal['walk', 'run', 'move'], Gait] = Field(default_factory=dict)
     grounding: Grounding | None = None
+    acting_joints: dict[Channel, dict[EntityId, Angle]] = Field(default_factory=dict, max_length=12)
 
     @model_validator(mode='after')
     def references(self):
@@ -165,6 +169,8 @@ class Kit(Contract):
             raise ValueError('View perjalanan tidak tersedia pada kit.')
         if any(socket.joint not in joints for socket in self.hands.values()):
             raise ValueError('Socket tangan harus terikat ke joint yang tersedia.')
+        if self.camera_focus is not None and self.camera_focus.joint not in joints:
+            raise ValueError('Fokus kamera harus terikat ke joint yang tersedia.')
         skeleton(self)
         for identity, chain in self.chains.items():
             if (not {chain.upper, chain.lower, chain.end} <= joints.keys()
@@ -179,6 +185,8 @@ class Kit(Contract):
                     and self.grounding.counter_swing.keys() <= joints.keys()):
                 raise ValueError('Grounding merujuk rantai kaki atau joint yang tidak tersedia.')
             distinct([self.chains[name].end for name in self.grounding.feet], 'Ujung kaki grounding')
+        if any(not bindings.keys() <= joints.keys() for bindings in self.acting_joints.values()):
+            raise ValueError('Acting merujuk joint yang tidak tersedia.')
         for name, view in self.views.items():
             layers = {layer.id: layer for layer in view.layers}
             distinct([layer.id for layer in view.layers], 'ID layer')
@@ -362,7 +370,7 @@ class CharacterRig:
             drop = max(drop, min(.22*reach, y-hip.y-vertical))
         return feet, angles, drop, supporting, sin(pace*tau)*envelope
 
-    def motions_at(self, frame, fps, posture, cues, travel=None):
+    def motions_at(self, frame, fps, posture, cues, travel=None, acting=None):
         angles, targets = {}, {}
         idle = self.kit.motions.get(posture) or self.kit.motions.get('idle')
         if idle:
@@ -386,6 +394,11 @@ class CharacterRig:
                     tip = current[self.kit.chains[identity].end]
                     weight = smooth(window)
                     targets[identity] = (tip.x+(x-tip.x)*weight, tip.y+(y-tip.y)*weight)
+        if acting:
+            for channel, bindings in self.kit.acting_joints.items():
+                amount = acting.get(channel,0.)
+                for joint, amplitude in bindings.items():
+                    angles[joint] = angles.get(joint,0.)+amplitude*amount
         if travel is None:
             return self.world(angles, targets)
         kind, dx, dy, progress = travel
@@ -396,40 +409,43 @@ class CharacterRig:
         return self.world(angles, {**targets, **feet}, drop=drop, foot_angles=ends)
 
     @staticmethod
-    def _poly(draw, shape, points, transform, origin, scale, mask=False, face=()):
+    def _poly(draw, shape, points, transform, origin, scale, mask=False, face=(), facing=1):
         x, y = origin
         for control, value in face:
             px, py = control.pivot
             dx, dy = control.shift
             sx, sy = (max(.03, 1+delta*value) for delta in control.scale)
             points = [(px+(a-px)*sx+dx*value, py+(b-py)*sy+dy*value) for a,b in points]
-        path = [(x+a*scale, y+b*scale) for a, b in map(transform.point, points)]
+        path = [(x+a*scale*facing, y+b*scale) for a, b in map(transform.point, points)]
         if shape.fill:
             draw.polygon(path, fill=255 if mask else shape.fill)
         if shape.stroke and not mask:
             draw.line(path + [path[0]] if shape.closed else path, fill=shape.stroke,
                       width=max(1, round(scale*shape.width)), joint='curve')
 
-    def draw(self, stage, view, world, origin, scale, performance=None):
+    def draw(self, stage, view, world, origin, scale, performance=None, *, facing=1):
         draw = ImageDraw.Draw(stage)
         performance = performance or {}
         for layer, paths, masks in self.views[view]:
-            if layer.visible_when and performance.get(layer.visible_when.channel, 0) <= layer.visible_when.threshold:
-                continue
+            if layer.visible_when is not None:
+                switch = layer.visible_when
+                active = performance.get(switch.channel,0) > switch.threshold
+                if active == switch.invert:
+                    continue
             transform = world[layer.joint]
             face = [(control, performance[channel]) for channel, control in sorted(layer.performance.items())
                     if performance.get(channel)]
             if not masks:
                 for shape, points in paths:
-                    self._poly(draw, shape, points, transform, origin, scale, face=face)
+                    self._poly(draw, shape, points, transform, origin, scale, face=face, facing=facing)
                 continue
             overlay = Image.new('RGBA', stage.size)
             mask = Image.new('L', stage.size)
             fill, clip = ImageDraw.Draw(overlay), ImageDraw.Draw(mask)
             for shape, points in paths:
-                self._poly(fill, shape, points, transform, origin, scale, face=face)
+                self._poly(fill, shape, points, transform, origin, scale, face=face, facing=facing)
             for shape, points in masks:
-                self._poly(clip, shape, points, transform, origin, scale, mask=True, face=face)
+                self._poly(clip, shape, points, transform, origin, scale, mask=True, face=face, facing=facing)
             stage.paste(overlay, (0, 0), Image.composite(overlay.getchannel('A'), Image.new('L', stage.size), mask))
 
     def validate_overlaps(self):

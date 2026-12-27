@@ -1344,6 +1344,11 @@
                 0.35
               ]
             }
+          },
+          "visible_when": {
+            "channel": "frown",
+            "threshold": 0.1,
+            "invert": true
           }
         },
         {
@@ -1561,6 +1566,36 @@
               "closed": false
             }
           ]
+        },
+        {
+          "id": "mouth_frown",
+          "joint": "head",
+          "z": 11,
+          "visible_when": {
+            "channel": "frown",
+            "threshold": 0.1
+          },
+          "shapes": [
+            {
+              "path": [
+                [
+                  15,
+                  13
+                ],
+                [
+                  18,
+                  10,
+                  22,
+                  9,
+                  24,
+                  12
+                ]
+              ],
+              "stroke": "#733f43",
+              "width": 1.4,
+              "closed": false
+            }
+          ]
         }
       ]
     }
@@ -1671,5 +1706,26 @@
       "neck": -1.35,
       "tail": 1.8
     }
+  },
+  "forward": "right",
+  "acting_joints": {
+    "breath": {
+      "neck": 1.4
+    },
+    "settle": {
+      "neck": 3,
+      "ear": 2
+    },
+    "reaction": {
+      "head": -5,
+      "ear": -4
+    }
+  },
+  "camera_focus": {
+    "joint": "head",
+    "offset": [
+      13,
+      -4
+    ]
   }
 }

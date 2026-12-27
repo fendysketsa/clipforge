@@ -74,7 +74,7 @@ def sample_face(scene, snapshot, positions, actor, frame, fps, seed):
     person = snapshot['actors'][actor]
     time = (scene['start']+frame)/fps
     brow, smile = _expression(person['emotion'])
-    target, attention, focus = person['gaze'], 1., None
+    target, attention, focus, emphasis = person['gaze'], 1., None, 0.
     for cue in scene.get('cues', ()):
         if cue['actor'] != actor or not cue['start'] <= frame < cue['end']:
             continue
@@ -84,6 +84,9 @@ def sample_face(scene, snapshot, positions, actor, frame, fps, seed):
             new_brow, new_smile = _expression(emotion)
             brow += (new_brow-brow)*strength
             smile += (new_smile-smile)*strength
+        if cue['kind'] in EXPRESSIVE_ACTIONS:
+            rest = ramp(frame, max(cue['start'],cue['end']-.22*fps), cue['end'])
+            emphasis = max(emphasis, strength*(1-rest))
         if cue['kind'] == 'look' and cue.get('target'):
             focus = cue['target'], strength
     speech = max((line for line in scene['dialogue'] if line['actor'] == actor and line['start'] <= frame < line['end']),
@@ -110,9 +113,14 @@ def sample_face(scene, snapshot, positions, actor, frame, fps, seed):
         gaze_y += (new_y-gaze_y)*mix
     opening, roundness, spread = _mouth(speech, frame, fps) if speech is not None else REST
     blink = blink_closure(f'{seed}:{actor}', time)
+    settle = max((max(0.,spring((frame-move['end'])/fps)-spring((frame-move['end'])/fps-.14))
+                  for move in scene['moves'] if move['actor']==actor and 0 <= frame-move['end'] < .45*fps),
+                 default=0.)
     return {
         'blink': blink, 'gaze_x': gaze_x*(1-blink), 'gaze_y': gaze_y*(1-blink),
         'brow': max(-1., min(1., brow*2+.26*reaction)), 'smile': max(-1., min(1., smile*2)),
+        'frown': max(0.,-smile*2),
         'listen': min(1., reaction), 'breath': sin(time*2*pi/_breath_period(seed, actor)),
+        'settle': settle, 'reaction': max(emphasis,min(1.,reaction)),
         'mouth_open': opening, 'mouth_round': roundness, 'mouth_spread': spread,
     }
