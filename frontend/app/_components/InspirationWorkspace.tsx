@@ -23,13 +23,41 @@ type CinematicSettings = {
   aspect: string; fps: number; seed: number; director: string; audio: string; demo: boolean;
 };
 type ComicSettings = { title: string; script: string; seconds: number };
+type V6Settings = { script: string; visual_direction?: string; planner: "ollama" | "authored"; max_seconds: number; target_seconds?: number; aspect: string; fps: number };
+type V6Readiness = {
+  hardware: { cpu_threads: number; cpu_percent: number | null; ram_available_mib: number | null; disk_free_mib: number;
+    gpus: { name: string; free_mib: number; total_mib: number }[] };
+  preview: { installed: boolean; error?: string };
+  model: { ready: boolean; name?: string; license?: string; error?: string } | null;
+};
+type RigCatalog = { enabled: boolean; actors: { id: string; name: string; anatomy: string; has_kit: boolean }[] };
+type SceneCue = { actor: string; start: number; end: number };
+type SceneBoard = {
+  id: string; title: string; location: string; purpose: string; plates: string[]; actors: string[];
+  time_of_day?: string | null; atmosphere?: string | null; frames: number;
+  direction?: Partial<Record<"staging" | "visual_motif" | "light" | "sound" | "continuity", string | null>> | null;
+  actions: (SceneCue & { id: string; kind: string; target?: string | null; emotion?: string | null; recipient?: string | null })[];
+  dialogue: (SceneCue & { text: string })[];
+};
+type ImageBoard = {
+  rigged: boolean;
+  fps: number;
+  scenes: SceneBoard[];
+  shots: { number: number; scene: string; framing: string; purpose: string; subject?: string | null }[];
+};
+const imageSamples = { first: "Awal", middle: "Tengah", last: "Akhir" };
+const directionLabels = {
+  staging: "Aksi dan reaksi", visual_motif: "Motif visual", light: "Cahaya",
+  sound: "Rencana suara", continuity: "Kontinuitas",
+} as const;
 type Project = {
   id: string;
   source_url: string;
   status: string;
   options: { local_idea?: string; niche?: string; duration_seconds?: number; style?: string; language?: string;
     video2d?: { frames: number; audio: boolean };
-    mode?: string; islamic?: boolean; cinematic?: CinematicSettings; comic?: ComicSettings; panel_count?: number };
+    mode?: string; islamic?: boolean; cinematic?: CinematicSettings; comic?: ComicSettings; panel_count?: number;
+    animation_v6?: Omit<V6Settings, "script" | "visual_direction">; rig_preview?: boolean };
   created_at?: string;
   updated_at?: string;
   progress?: { completed: number; total: number; percent: number; current_stage?: string };
@@ -46,12 +74,14 @@ type Capabilities = {
   video2d?: { max_bytes: number };
   cinematic?: { max_seconds: number; demo: { title: string; idea: string } };
   comic?: { max_seconds: number; views: string[]; demo: { title: string; idea: string; script: string } };
+  animation_v6?: { max_seconds: number };
 };
 
 const statusText: Record<string, string> = {
   draft: "Draf", queued: "Antrean", running: "Diproses", review: "Menunggu review",
   completed: "Selesai", blocked: "Ditahan", failed: "Gagal", cancelled: "Dibatalkan",
   pending: "Belum jalan", skipped: "Dilewati", interrupted: "Terputus · bisa dilanjutkan",
+  needs_review: "Perlu review",
 };
 
 const cinematicDefaults: CinematicSettings = {
@@ -81,6 +111,40 @@ function stageTone(status: string) {
   return styles.stagePending;
 }
 
+function SceneBreakdown({ scene, fps }: { scene: SceneBoard; fps: number }) {
+  const seconds = (frames: number) => (frames / fps).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+  const span = (cue: SceneCue) => `${seconds(cue.start)}–${seconds(cue.end)} dtk`;
+  return (
+    <details className={styles.sceneBreakdown} open>
+      <summary>Detail naskah · {scene.title} · {seconds(scene.frames)} dtk</summary>
+      <p>{[scene.location, scene.time_of_day, scene.atmosphere].filter(Boolean).join(" · ")}</p>
+      <p>{scene.purpose}</p>
+      {scene.actors.length > 0 && <p><strong>Pemeran:</strong> {scene.actors.join(", ")}</p>}
+      {scene.direction && (Object.keys(directionLabels) as (keyof typeof directionLabels)[]).map(key => (
+        scene.direction?.[key] && <p key={key}><strong>{directionLabels[key]}:</strong> {scene.direction[key]}</p>
+      ))}
+      {scene.actions.length > 0 && <>
+        <strong>Aksi terjadwal</strong>
+        <ul>
+          {scene.actions.map(cue => <li key={cue.id}>
+            {span(cue)} · {cue.actor}: {cue.kind.replaceAll("_", " ")}
+            {cue.target ? ` → ${cue.target}` : ""}{cue.recipient ? ` → ${cue.recipient}` : ""}
+            {cue.emotion ? ` · ${cue.emotion}` : ""}
+          </li>)}
+        </ul>
+      </>}
+      {scene.dialogue.length > 0 && <>
+        <strong>Dialog</strong>
+        <ul>
+          {scene.dialogue.map((line, index) => <li key={index}>
+            {span(line)} · {line.actor}: “{line.text}”
+          </li>)}
+        </ul>
+      </>}
+    </details>
+  );
+}
+
 export function InspirationWorkspace() {
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -92,7 +156,19 @@ export function InspirationWorkspace() {
   const videoInput = useRef<HTMLInputElement>(null);
   const [film, setFilm] = useState(cinematicDefaults);
   const [comic, setComic] = useState<ComicSettings>({ title: "", script: "", seconds: 300 });
+  const [v6, setV6] = useState<V6Settings>({ script: "", planner: "ollama", max_seconds: 60, aspect: "16:9", fps: 24 });
+  const [v6Story, setV6Story] = useState("");
+  const [v6Readiness, setV6Readiness] = useState<V6Readiness | null>(null);
   const [directionText, setDirectionText] = useState("");
+  const [storyboardText, setStoryboardText] = useState("");
+  const [rigCatalog, setRigCatalog] = useState<RigCatalog | null>(null);
+  const [rigActor, setRigActor] = useState("");
+  const [rigText, setRigText] = useState("");
+  const [imageBoard, setImageBoard] = useState<ImageBoard | null>(null);
+  const [imageShot, setImageShot] = useState(1);
+  const [imageSample, setImageSample] = useState<keyof typeof imageSamples>("middle");
+  const [imageRevision, setImageRevision] = useState(0);
+  const [previewShot, setPreviewShot] = useState(0);
   const [idea, setIdea] = useState("");
   const [url, setUrl] = useState("");
   const [niche, setNiche] = useState("islami");
@@ -110,10 +186,14 @@ export function InspirationWorkspace() {
   const local = source === "idea";
   const cinematic = source === "cinematic";
   const comicMode = source === "comic";
+  const v6Mode = source === "animation_v6";
   const selectedFilm = project?.options.cinematic;
   const selectedComic = project?.options.comic;
   const selectedVideo = project?.options.video2d;
-  const selectedLocalRender = Boolean(selectedFilm || selectedComic || selectedVideo);
+  const selectedV6 = project?.options.animation_v6;
+  const viewedShot = imageBoard?.shots.find(shot => shot.number === imageShot);
+  const viewedScene = imageBoard?.scenes.find(scene => scene.id === viewedShot?.scene);
+  const selectedLocalRender = Boolean(selectedFilm || selectedComic || selectedVideo || selectedV6);
   const active = project?.status === "running" || project?.status === "queued";
   const setFilmField = <K extends keyof CinematicSettings>(key: K, value: CinematicSettings[K]) =>
     setFilm(current => ({ ...current, [key]: value }));
@@ -130,6 +210,14 @@ export function InspirationWorkspace() {
       setProject(null);
       setCheckpoint(null);
       setDirectionText("");
+      setStoryboardText("");
+      setRigCatalog(null);
+      setRigActor("");
+      setRigText("");
+      setImageBoard(null);
+      setImageShot(1);
+      setImageSample("middle");
+      setPreviewShot(0);
     }
   }, []);
 
@@ -196,6 +284,27 @@ export function InspirationWorkspace() {
       }, "Bandingkan kedua gambar di bawah. Pilih Render video 2D untuk memproses seluruh durasi.");
       return;
     }
+    if (v6Mode) {
+      if (v6.script.trim().length < 8) {
+        setError("Masukkan naskah lokal.");
+        return;
+      }
+      if (v6.planner === "authored" && !v6Story.trim()) {
+        setError("Masukkan storyboard V6 yang sudah diarahkan.");
+        return;
+      }
+      void perform("create", async () => {
+        let story: unknown;
+        if (v6Story.trim()) {
+          try { story = JSON.parse(v6Story); }
+          catch { throw new Error("Storyboard V6 bukan JSON yang valid."); }
+        }
+        const created = await request<Project>("/projects?plan_only=true",
+          json("POST", { animation_v6: { ...v6, story } }));
+        selectProject(created.id);
+      }, "Proyek V6 tersimpan. Setelah storyboard siap, tinjau Image View lalu render animatik.");
+      return;
+    }
     if (comicMode && (!comic.title.trim() || !comic.script.trim())) {
       setError("Masukkan judul dan naskah komik.");
       return;
@@ -214,12 +323,13 @@ export function InspirationWorkspace() {
     }, "Project inspirasi dibuat.");
   };
 
-  const runProject = (stage?: StageKey) => {
+  const runProject = (stage?: StageKey, planOnly = false) => {
     if (!project) return;
+    if (selectedV6) setPreviewShot(0);
     void perform(`run:${stage || "all"}`, () => request(`/projects/${project.id}/run`, json("POST", {
-      stage: stage || null, ...(selectedLocalRender ? {} : { mode }),
+      stage: stage || null, ...(selectedV6 ? { plan_only: planOnly } : selectedLocalRender ? {} : { mode }),
     })),
-      stage ? `Tahap ${stage} masuk antrean ulang.` : "Project masuk antrean proses.");
+      stage ? `Tahap ${stage} masuk antrean ulang.` : planOnly ? "Storyboard masuk antrean." : "Project masuk antrean proses.");
   };
 
   const openCheckpoint = (stage: StageKey) => {
@@ -268,12 +378,17 @@ export function InspirationWorkspace() {
                 const limit = capabilities.comic.max_seconds;
                 setComic(current => ({ ...current, seconds: Math.min(current.seconds, limit) }));
               }
+              if (event.target.value === "animation_v6" && capabilities?.animation_v6) {
+                const limit = capabilities.animation_v6.max_seconds;
+                setV6(current => ({ ...current, max_seconds: Math.min(current.max_seconds, limit) }));
+              }
             }} disabled={!enabled}>
               <option value="video2d">Video ke 2D · Pertahankan adegan asli</option>
               <option value="url">Link untuk cerita baru</option>
               <option value="idea">Ide lokal · Studio Inspirasi</option>
               {capabilities?.cinematic && <option value="cinematic">Ide lokal · Cinematic Engine</option>}
               {capabilities?.comic && <option value="comic">Naskah lokal · Motion Comic</option>}
+              {capabilities?.animation_v6 && <option value="animation_v6">Animasi V6 · Storyboard dan animatik</option>}
             </select>
           </label>
           {converting ? <>
@@ -289,6 +404,61 @@ export function InspirationWorkspace() {
                 disabled={!enabled || Boolean(busy)} />
               <small>MP4 atau MOV · hingga 512 MB · {capabilities?.max_seconds ?? 300} detik · hasil hingga 720p</small>
             </label>}
+          </> : v6Mode && capabilities?.animation_v6 ? <>
+            <p className={styles.empty}>Susun storyboard lokal, tinjau komposisi di Image View, lalu render animatik. Kit karakter dan gambar latar dapat ditambahkan untuk pratinjau sinematik.</p>
+            <label className={styles.field}>Naskah
+              <textarea value={v6.script} rows={8} maxLength={16000}
+                onChange={event => setV6(current => ({ ...current, script: event.target.value }))} disabled={!enabled} />
+            </label>
+            <div className={styles.grid2}>
+              <label className={styles.field}>Perencana
+                <select value={v6.planner} onChange={event => setV6(current => ({
+                  ...current, planner: event.target.value === "authored" ? "authored" : "ollama",
+                }))} disabled={!enabled}>
+                  <option value="ollama">Otomatis · Ollama lokal</option>
+                  <option value="authored">Manual · JSON storyboard</option>
+                </select>
+              </label>
+              <label className={styles.field}>Batas durasi (detik)
+                <input type="number" min={1} max={capabilities.animation_v6.max_seconds} value={v6.max_seconds}
+                  onChange={event => setV6(current => ({ ...current, max_seconds: Number(event.target.value) }))} disabled={!enabled} />
+              </label>
+              <label className={styles.field}>Target durasi pasti (opsional)
+                <input type="number" min={1} max={v6.max_seconds} value={v6.target_seconds ?? ""}
+                  onChange={event => setV6(current => ({
+                    ...current, target_seconds: event.target.value ? Number(event.target.value) : undefined,
+                  }))} disabled={!enabled} />
+              </label>
+              <label className={styles.field}>Rasio
+                <select value={v6.aspect} onChange={event => setV6(current => ({ ...current, aspect: event.target.value }))} disabled={!enabled}>
+                  <option>16:9</option><option>9:16</option>
+                </select>
+              </label>
+              <label className={styles.field}>FPS
+                <select value={v6.fps} onChange={event => setV6(current => ({ ...current, fps: Number(event.target.value) }))} disabled={!enabled}>
+                  <option>24</option><option>30</option>
+                </select>
+              </label>
+            </div>
+            {v6.planner === "ollama" && <label className={styles.field}>Arahan visual (opsional)
+              <textarea value={v6.visual_direction ?? ""} rows={3} maxLength={500}
+                placeholder="Contoh: mulai dengan siluet, pakai pantulan sebagai motif, tutup dengan close-up reaksi."
+                onChange={event => setV6(current => ({ ...current, visual_direction: event.target.value }))} disabled={!enabled} />
+            </label>}
+            <label className={styles.field}>{v6.planner === "authored" ? "Storyboard V6 (JSON)" : "Storyboard cadangan (JSON, opsional)"}
+              <textarea value={v6Story} rows={4} onChange={event => setV6Story(event.target.value)} disabled={!enabled} />
+            </label>
+            <button type="button" className={styles.secondary} disabled={!enabled || Boolean(busy)}
+              onClick={() => void perform("v6-ready", async () => {
+                setV6Readiness(await request<V6Readiness>("/animation-v6/readiness?check_model=true"));
+              }, "Pemeriksaan perangkat selesai.")}>Cek model dan perangkat lokal</button>
+            {v6Readiness && <div className={styles.checkpoint}>
+              <p>{v6Readiness.preview.installed ? "Renderer siap" : v6Readiness.preview.error} · {v6Readiness.hardware.cpu_threads} thread CPU
+                {v6Readiness.hardware.cpu_percent != null && ` (${v6Readiness.hardware.cpu_percent}%)`}
+                {" · "}RAM bebas {v6Readiness.hardware.ram_available_mib ?? "–"} MiB · Disk bebas {v6Readiness.hardware.disk_free_mib} MiB</p>
+              <p>{v6Readiness.hardware.gpus.map(gpu => `${gpu.name}: ${gpu.free_mib}/${gpu.total_mib} MiB`).join(" · ") || "GPU tidak terdeteksi · perencanaan CPU"}</p>
+              <p>{v6Readiness.model?.ready ? `${v6Readiness.model.name} · ${v6Readiness.model.license}` : v6Readiness.model?.error}</p>
+            </div>}
           </> : comicMode && capabilities?.comic ? <>
             <p className={styles.empty}>Panel komik statis dengan kamera halus, transisi, dan narasi Indonesia lokal. Ekspor 1080p, 16:9.</p>
             <button className={styles.secondary} type="button" disabled={!enabled}
@@ -429,7 +599,7 @@ export function InspirationWorkspace() {
           </>}
           <button className={styles.primary} type="button" onClick={createProject} disabled={!enabled || Boolean(busy) || (converting && !capabilities?.video2d)}>
             {busy === "create" ? <Loader2 size={16} className={styles.spin} /> : <Sparkles size={16} />}
-            {converting ? busy === "create" ? "Menyiapkan pratinjau…" : "Buat pratinjau 2D" : "Buat project"}
+            {converting ? busy === "create" ? "Menyiapkan pratinjau…" : "Buat pratinjau 2D" : v6Mode ? "Susun storyboard" : "Buat project"}
           </button>
         </section>
 
@@ -464,9 +634,13 @@ export function InspirationWorkspace() {
               <span className={`${styles.statusPill} ${project.status === "completed" ? styles.stageDone : project.status === "failed" ? styles.stageFailed : ""}`}>
                 {statusText[project.status] || project.status}
               </span>
+              {selectedV6 && project.stages.blocking?.status !== "completed" && <button type="button"
+                className={styles.secondary} onClick={() => runProject(undefined, true)} disabled={active || Boolean(busy)}>
+                Susun storyboard saja
+              </button>}
               {!(selectedVideo && (active || project.status === "completed")) && <button type="button" className={selectedVideo ? styles.primary : styles.secondary} onClick={() => runProject()} disabled={Boolean(busy) || (selectedLocalRender && active)}>
                 {busy === "run:all" ? <Loader2 size={15} className={styles.spin} /> : <Play size={15} />}
-                {selectedLocalRender && ["interrupted", "failed", "cancelled"].includes(project.status) ? "Lanjutkan" : selectedVideo ? "Render video 2D" : "Jalankan"}
+                {selectedLocalRender && ["interrupted", "failed", "cancelled"].includes(project.status) ? "Lanjutkan" : selectedVideo ? "Render video 2D" : selectedV6 ? "Render animatik" : "Jalankan"}
               </button>}
               {selectedLocalRender && active && <button type="button" className={styles.secondary}
                 onClick={() => void perform("cancel", () => request(`/projects/${project.id}/cancel`, { method: "POST" }), "Pembatalan diminta.")}
@@ -549,6 +723,146 @@ export function InspirationWorkspace() {
               </>}
             </div>
           )}
+          {selectedV6 && (
+            <div className={styles.checkpoint}>
+              <button type="button" className={styles.secondary} disabled={active || Boolean(busy)}
+                onClick={() => void perform("v6-storyboard", async () => {
+                  const story = await request(`/projects/${project.id}/animation-v6/storyboard`);
+                  if (selection.current === project.id) setStoryboardText(JSON.stringify(story, null, 2));
+                }, "Storyboard V6 dimuat.")}>Buka storyboard V6</button>
+              {storyboardText && <>
+                <label className={styles.field}>Storyboard V6 (JSON)
+                  <textarea rows={12} value={storyboardText} onChange={event => setStoryboardText(event.target.value)} disabled={active} />
+                </label>
+                <button type="button" className={styles.secondary} disabled={active || Boolean(busy)}
+                  onClick={() => void perform("v6-save-storyboard", async () => {
+                    let story: object;
+                    try { story = JSON.parse(storyboardText); }
+                    catch { throw new Error("Storyboard V6 bukan JSON yang valid."); }
+                     await request(`/projects/${project.id}/animation-v6/storyboard`, json("PUT", story));
+                     setCheckpoint(null);
+                     setImageBoard(null);
+                     setRigCatalog(null);
+                    setPreviewShot(0);
+                  }, "Storyboard manual disimpan. Jalankan ulang untuk memperbarui animatik.")}>Simpan storyboard</button>
+              </>}
+              <button type="button" className={styles.secondary} disabled={active || Boolean(busy)}
+                onClick={() => void perform("v6-rigs", async () => {
+                  const catalog = await request<RigCatalog>(`/projects/${project.id}/animation-v6/rigs`);
+                  if (selection.current !== project.id) return;
+                  setRigCatalog(catalog);
+                  setRigActor(catalog.actors[0]?.id ?? "");
+                  setRigText("");
+                }, "Kit karakter dimuat.")}>Kelola kit karakter</button>
+              {rigCatalog && <>
+                {rigCatalog.actors.length ? <>
+                  <label className={styles.field}>Karakter
+                    <select value={rigActor} onChange={event => { setRigActor(event.target.value); setRigText(""); }}
+                      disabled={active || Boolean(busy)}>
+                      {rigCatalog.actors.map(actor => <option key={actor.id} value={actor.id}>
+                        {actor.name} · {actor.anatomy} {actor.has_kit ? "· kit siap" : "· belum ada kit"}
+                      </option>)}
+                    </select>
+                  </label>
+                  <button type="button" className={styles.secondary} disabled={Boolean(busy) || !rigCatalog.actors.find(actor => actor.id === rigActor)?.has_kit}
+                    onClick={() => void perform("load-rig", async () => {
+                      const kit = await request(`/projects/${project.id}/animation-v6/rigs/${rigActor}`);
+                      setRigText(JSON.stringify(kit, null, 2));
+                    }, "Kit dibuka.")}>Buka kit tersimpan</button>
+                  <label className={styles.field}>Kit vektor (JSON)
+                    <textarea rows={7} value={rigText} onChange={event => setRigText(event.target.value)} disabled={active} />
+                  </label>
+                  <label className={styles.field}>Atau buka file kit
+                    <input type="file" accept=".json,application/json" disabled={active || Boolean(busy)}
+                      onChange={event => {
+                        const file = event.target.files?.[0];
+                        if (file) void perform("rig-file", async () => setRigText(await file.text()), "File kit dimuat.");
+                      }} />
+                  </label>
+                  <button type="button" className={styles.secondary} disabled={active || Boolean(busy) || !rigText.trim()}
+                    onClick={() => void perform("save-rig", async () => {
+                      let kit: object;
+                      try { kit = JSON.parse(rigText); }
+                      catch { throw new Error("Kit karakter bukan JSON yang valid."); }
+                      await request(`/projects/${project.id}/animation-v6/rigs/${rigActor}`, json("PUT", kit));
+                      setRigCatalog(await request<RigCatalog>(`/projects/${project.id}/animation-v6/rigs`));
+                      setCheckpoint(null);
+                      setImageRevision(current => current + 1);
+                    }, "Kit dan overlap pivot sudah divalidasi.")}>Simpan kit</button>
+                </> : <p className={styles.empty}>Tidak ada karakter aktif di storyboard.</p>}
+                <button type="button" className={styles.secondary}
+                  disabled={active || Boolean(busy) || (!project.options.rig_preview && rigCatalog.actors.some(actor => !actor.has_kit))}
+                  onClick={() => void perform("rig-preview", async () => {
+                    const enabled = !project.options.rig_preview;
+                    await request(`/projects/${project.id}/animation-v6/rig-preview?enabled=${enabled}`, { method: "PUT" });
+                    setCheckpoint(null);
+                    setPreviewShot(0);
+                    setImageBoard(null);
+                  }, "Mode pratinjau berubah. Jalankan proyek untuk merender.")}>
+                  {project.options.rig_preview ? "Kembali ke blocking" : "Aktifkan pratinjau rig"}
+                </button>
+              </>}
+              <button type="button" className={styles.secondary} disabled={Boolean(busy)}
+                onClick={() => void perform("image-view", async () => {
+                  const board = await request<ImageBoard>(`/projects/${project.id}/animation-v6/image-view`);
+                  if (selection.current !== project.id) return;
+                  setImageBoard(board);
+                  setImageShot(current => board.shots.some(shot => shot.number === current) ? current : 1);
+                  setImageRevision(current => current + 1);
+                }, "Image View siap ditinjau.")}>Buka Image View</button>
+              {imageBoard && viewedShot && <>
+                <div className={styles.grid2}>
+                  <label className={styles.field}>Komposisi shot
+                    <select value={imageShot} onChange={event => setImageShot(Number(event.target.value))}>
+                      {imageBoard.shots.map(shot => <option key={shot.number} value={shot.number}>
+                        {shot.number} · {shot.scene} · {shot.framing.replaceAll("_", " ")}
+                      </option>)}
+                    </select>
+                  </label>
+                  <label className={styles.field}>Posisi gambar
+                    <select value={imageSample} onChange={event => setImageSample(event.target.value as keyof typeof imageSamples)}>
+                      {Object.entries(imageSamples).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <figure className={styles.imageView}>
+                  <img key={`${imageShot}-${imageSample}-${imageRevision}`}
+                    src={`${API_BASE}/api/inspiration/projects/${project.id}/animation-v6/image-view/${imageShot}/${imageSample}?v=${imageRevision}`}
+                    alt={`Shot ${imageShot} · ${imageSamples[imageSample]} · ${viewedShot.framing}`} />
+                  <figcaption>{viewedShot.purpose}</figcaption>
+                </figure>
+                {viewedScene && <SceneBreakdown key={viewedScene.id} scene={viewedScene} fps={imageBoard.fps} />}
+                {imageBoard.rigged && viewedScene && <form key={viewedScene.id} onSubmit={event => {
+                  event.preventDefault();
+                  const form = event.currentTarget;
+                  const data = new FormData(form);
+                  const plane = String(data.get("plane"));
+                  data.delete("plane");
+                  void perform("scene-art", async () => {
+                    const base = `/projects/${project.id}/animation-v6`;
+                    await request(`${base}/scene-art/${viewedScene.id}/${plane}`, { method: "PUT", body: data });
+                    setImageBoard(await request<ImageBoard>(`${base}/image-view`));
+                    setImageRevision(current => current + 1);
+                    setCheckpoint(null);
+                    form.reset();
+                  }, "Gambar adegan diterapkan ke Image View dan render berikutnya.");
+                }}>
+                  <div className={styles.grid2}>
+                    <label className={styles.field}>Lapisan gambar · {viewedScene.title}
+                      <select name="plane" disabled={active || Boolean(busy)}>
+                        <option value="background">Latar {viewedScene.plates.includes("background") ? "· tersimpan" : ""}</option>
+                        <option value="foreground">Foreground transparan {viewedScene.plates.includes("foreground") ? "· tersimpan" : ""}</option>
+                      </select>
+                    </label>
+                    <label className={styles.field}>Gambar adegan
+                      <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required disabled={active || Boolean(busy)} />
+                    </label>
+                  </div>
+                  <button type="submit" className={styles.secondary} disabled={active || Boolean(busy)}>Terapkan gambar</button>
+                </form>}
+              </>}
+            </div>
+          )}
           {project.progress ? (
             <div className={styles.progressWrap} aria-label="Progres tahap">
               <div className={styles.progressLabel}>
@@ -561,7 +875,21 @@ export function InspirationWorkspace() {
               </div>
             </div>
           ) : null}
-          {project.stages.qc?.status === "completed" && (!selectedLocalRender || project.status === "completed") && <>
+          {selectedV6 && project.stages.qc?.status === "completed" && ["completed", "needs_review"].includes(project.status) && <>
+            <p className={styles.empty}>{project.options.rig_preview ? "Pratinjau karakter berlapis" : "Pratinjau animatik"} · bukan master film</p>
+            <label className={styles.field}>Pratinjau
+              <select value={previewShot} onChange={event => setPreviewShot(Number(event.target.value))}>
+                <option value={0}>Seluruh animatik</option>
+                {Array.from({ length: project.job?.shots_total ?? 0 }, (_, i) => (
+                  <option key={i+1} value={i+1}>Shot {i+1}</option>
+                ))}
+              </select>
+            </label>
+            <video controls playsInline preload="metadata" style={{ width: "100%", maxHeight: 480 }}
+              key={`${project.id}-${project.stages.qc.updated_at}-${previewShot}`}
+              src={`${API_BASE}/api/inspiration/projects/${project.id}/animation-v6/${previewShot ? `shots/${previewShot}` : "animatic"}`} />
+          </>}
+          {!selectedV6 && project.stages.qc?.status === "completed" && (!selectedLocalRender || project.status === "completed") && <>
             <video controls playsInline preload="metadata" style={{ width: "100%", minWidth: 0, maxHeight: 480 }}
               poster={selectedVideo ? `${API_BASE}/api/inspiration/projects/${project.id}/frame/cel` : undefined}
               key={`${project.id}-${project.stages.qc.updated_at}`}

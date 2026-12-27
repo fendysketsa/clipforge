@@ -2,7 +2,7 @@
 
 from math import sin
 
-from actors import INK, at, grad, l, o, p, rr
+from actors import INK, art, at, grad, l, o, p, rr
 from village import landscape, living_background, show, wind
 
 
@@ -34,8 +34,9 @@ def basket(t, *, natural=False):
             for x, y in [(103, -128), (151, -119), (194, -94)]:
                 p("#b44c23", (x - 21, y), (x + 6, y + 95), (x + 9, y + 30, x + 16, y + 5), edge="#a74626")
             with at(-77, -42, 1, -0.11 + 0.016 * sin(10 * t)):
+                twitch = .13 * sin(19 * t) * art.ease(t, 2, 2.10) * (1 - art.ease(t, 2.40, 2.52))
                 for side in (-1, 1):
-                    with at(0, 0, side, sy=1, a=(0.13 * sin(19 * t) if 2 < t < 2.52 else 0)):
+                    with at(0, 0, side, sy=1, a=twitch):
                         p(
                             orange,
                             (42, -62),

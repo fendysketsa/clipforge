@@ -157,6 +157,7 @@ RUN --mount=type=tmpfs,target=/dev/shm \
     && python -c "from cinematic.local_voice import verify_installation; print(verify_installation())" \
     && python -c "from cinematic.local_capture import verify_installation; print(verify_installation()['renderReady'])" \
     && python -c "from cinematic.comic_render import verify_installation; print(verify_installation())" \
+    && python -c "from cinematic.v6_preview import verify_installation; verify_installation()" \
     && python -c "from cinematic.production import verify_backend, verify_packaged_evidence; print(verify_backend()); evidence = verify_packaged_evidence(); print({'cinematic_mechanical_ready': evidence['passed'], 'cinematic_visual_accepted': evidence.get('visual_passed', False)})" \
     && python -c "from youtube_community_content import verify_artwork; verify_artwork(); print('Community illustrated artwork and typography verified')" \
     && python -c "import api; print('Backend import verified before container recreation')"

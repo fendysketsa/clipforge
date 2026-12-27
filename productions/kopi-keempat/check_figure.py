@@ -1,28 +1,39 @@
 """Regression tests for the vector rig. Run with python3 check_figure.py."""
 from dataclasses import replace
-from math import atan2, cos, dist, radians, sin
+from math import atan2, cos, dist, pi, radians, sin
 import sys
 import unittest
+from unittest.mock import patch
 
 import cairo
+import numpy as np
 
-from actors import arm, art, blend_fingers, HAIR
-from delivery import anatomy_issues, silhouette
+from actors import HAIR, INK, arm, art, blend_fingers, eye, face, hair, phone_prop, scarf_front
+from character_model import HARUN_FACE, NISA_FACE
+from delivery import anatomy_issues, elbow_artifact, silhouette
+from insert import basket
 from natural import ARM, Transform2D, scratch_cue, scratch_head, solve_arm
 from performance import Pose
 from story import H
+from village import context
+
+
+def rasterize(draw, width, height, origin=(0, 0)):
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
+    old = art.C
+    try:
+        context(surface).translate(*origin)
+        draw()
+    finally:
+        art.C = old
+    surface.flush()
+    return surface
 
 
 class FigureTests(unittest.TestCase):
     def draw_harun_arm(self, shoulder, elbow, wrist, *, height=230):
-        original = art.C
-        self.addCleanup(setattr, art, 'C', original)
-        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 320, height)
-        art.C = cairo.Context(surface)
         pose = Pose(wrist, atan2(wrist[1]-elbow[1], wrist[0]-elbow[0]))
-        arm(True, shoulder, pose, elbow)
-        surface.flush()
-        return surface
+        return rasterize(lambda: arm(True, shoulder, pose, elbow), 320, height)
 
     def assert_skin_strip(self, surface, columns, center_row):
         pixels = surface.get_data()
@@ -117,6 +128,94 @@ class FigureTests(unittest.TestCase):
         self.assertIn('scratch_alignment', issues)
         self.assertIn('missed_hair', anatomy_issues(dict(take, pose=replace(pose, wrist=(0., 300.)))))
         self.assertIn('wrist_bend', anatomy_issues(dict(take, pose=replace(pose, angle=.5))))
+
+    def test_render_preflight_rejects_ink_over_healthy_elbow(self):
+        take = dict(actor=H, shoulder=(72, 407), elbow=(72, 541),
+                    pose=Pose((247, 541), 0), body=None)
+        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 96, 96)
+        self.assertFalse(elbow_artifact(take, surface))
+
+        def arm_with_seam(man, shoulder, pose, joint, *, body):
+            arm(man, shoulder, pose, joint, body=body)
+            x, y = joint
+            art.line(INK, 3, (x, y-10), (x, y+10))
+
+        with patch('delivery.arm', arm_with_seam):
+            self.assertTrue(elbow_artifact(take, surface))
+        self.assertFalse(elbow_artifact(take, surface))
+
+
+class ImageTests(unittest.TestCase):
+    def pixels(self, draw, width, height, origin):
+        surface = rasterize(draw, width, height, origin)
+        return np.frombuffer(surface.get_data(), np.uint8).reshape(height, width, 4).copy()
+
+    def test_hair_detail_stays_inside_ink_outline(self):
+        size = (280, 320, (140, 155))
+        outline = self.pixels(lambda: art.shape(INK, *HAIR, edge=INK, w=3.3), *size)
+        for pressure in (0, .5, 1):
+            rendered = self.pixels(lambda: hair(pressure), *size)
+            self.assertFalse(np.any((rendered[:, :, 3] > 4) & (outline[:, :, 3] == 0)))
+
+    def test_face_model_changes_silhouette_and_skin_without_changing_wardrobe(self):
+        self.assertNotEqual(HARUN_FACE.contour(0), NISA_FACE.contour(0))
+        for model in (HARUN_FACE, NISA_FACE):
+            self.assertEqual(model.contour(0)[:4], model.contour(1)[:4])
+            self.assertNotEqual(model.contour(0)[4:6], model.contour(1)[4:6])
+        model = replace(NISA_FACE, skin=("#652f20", "#b57450", "#e0a878"),
+                        eyelid_arch=19, iris="#495036")
+        size = (320, 390, (150, 145))
+        original = self.pixels(lambda: face(False, .5, .2, .1, .3, 0, 0, 0, 0), *size)
+        altered = self.pixels(lambda: face(False, .5, .2, .1, .3, 0, 0, 0, 0, model=model), *size)
+        self.assertFalse(np.array_equal(original[140:205, 140:204], altered[140:205, 140:204]))
+        np.testing.assert_array_equal(original[255:], altered[255:])
+
+    def test_scarf_cover_tracks_the_shoulder_without_covering_forearm(self):
+        joint = (68, 177)
+        pose = Pose((239, 147), -.18)
+        size = (280, 250, (0, 0))
+        for shoulder in ((106, 65), (60, 61)):
+            with self.subTest(shoulder=shoulder):
+                original = self.pixels(lambda: arm(False, shoulder, pose, joint), *size)
+                covered = self.pixels(lambda: arm(
+                    False, shoulder, pose, joint,
+                    shoulder_cover=lambda: art.box(0, 0, 280, 250, "#26746f")), *size)
+                x, y = shoulder
+                self.assertFalse(np.array_equal(original[y, x], covered[y, x]))
+                np.testing.assert_array_equal(original[138:187, 135:248], covered[138:187, 135:248])
+
+    def test_scarf_details_follow_mesh(self):
+        shift = 24
+
+        def translate(path):
+            return [tuple(value+shift if i%2 == 0 else value for i, value in enumerate(segment))
+                    for segment in path]
+
+        size = (360, 400, (170, 140))
+        original = self.pixels(lambda: scarf_front(None), *size)
+        deformed = self.pixels(lambda: scarf_front(translate), *size)
+        np.testing.assert_array_equal(original[:, :-shift], deformed[:, shift:])
+
+    def test_artwork_changes_continuously_at_former_thresholds(self):
+        draws = (
+            ('eyelid', lambda b: eye(0, 0, 1, b, .32, .28, .12, 0, True),
+             (.90,), (80, 62, (40, 34))),
+            ('mouth', lambda j: face(False, j, .24, 0, .32, .25, 0, .3, 0),
+             (.09, .36), (75, 55, (3, -38))),
+            ('teeth', lambda v: face(False, .72, v, 0, .32, .25, 0, .3, 0),
+             (.62,), (75, 55, (3, -38))),
+            ('phone shadow', lambda d: phone_prop(Pose((0, 0), 0, device=(146, 550), depth=d, roll=pi/2)),
+             (.60,), (240, 120, (-45, -480))),
+            ('cat ears', lambda t: basket(t, natural=True),
+             (2, 2.52), (370, 150, (-460, -160))),
+        )
+        for name, draw, thresholds, size in draws:
+            for value in thresholds:
+                with self.subTest(artwork=name, threshold=value):
+                    before = self.pixels(lambda: draw(value-.0001), *size).astype(np.int16)
+                    after = self.pixels(lambda: draw(value+.0001), *size)
+                    changed = np.max(np.abs(after-before), axis=2) > 24
+                    self.assertLess(np.count_nonzero(changed), 10)
 
 
 if __name__ == '__main__':

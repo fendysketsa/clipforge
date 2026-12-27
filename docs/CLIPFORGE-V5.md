@@ -27,7 +27,7 @@ Urutan implementasi: **P0** clock acting, FK/IK dan pose interaksi; **P1** frami
 python3 productions/kopi-keempat/render.py --v5
 ```
 
-Python 3.12 dengan Pycairo, NumPy, SciPy, OpenCV, FFmpeg/FFprobe dan font Lato/DejaVu dipakai untuk produksi ini. Sumbernya `story.py` beserta aset tokoh dan warung; clock dialog yang sudah disetujui dipakai bila tersedia. Jika audio turunan belum ada, pipeline mengambil potongan suara lokal dari cache atau checkpoint Pocket TTS yang sudah dipasang, menyusun mix dan timestamp, lalu merender. Tidak ada panggilan API berbayar, download model pada render, atau publikasi otomatis. Untuk perbaikan lokal `--v5 --shot shot-20` hanya merender ulang shot penutup; jika cache master belum lengkap, shot tetap disimpan dan master lama tetap valid. Hak akses deploy Docker terpisah dari produksi lokal ini; deployment aplikasi mengikuti [AGENTS.md](../AGENTS.md).
+Python 3.12 dengan Pycairo, NumPy, SciPy, OpenCV, FFmpeg/FFprobe dan font Lato/DejaVu dipakai untuk produksi ini. Sumbernya `story.py` beserta aset tokoh dan warung; clock dialog yang sudah disetujui dipakai bila tersedia. Jika audio turunan belum ada, pipeline mengambil potongan suara lokal dari cache atau checkpoint Pocket TTS yang sudah dipasang, menyusun mix dan timestamp, lalu merender. Tidak ada panggilan API berbayar, download model pada render, atau publikasi otomatis. Untuk perbaikan lokal `--v5 --shot shot-19` hanya merender ulang shot penutup sejak V5.4; jika cache master belum lengkap, shot tetap disimpan dan master lama tetap valid. Hak akses deploy Docker terpisah dari produksi lokal ini; deployment aplikasi mengikuti [AGENTS.md](../AGENTS.md).
 
 ## Perbandingan dan batas QC
 

@@ -4,6 +4,22 @@
 
 Di warung pinggir sawah, Pak Harun sibuk membantah hitungan kopi. Nisa melayani pesanan di ponselnya. Baru saat Bapak salah hitung sendiri, Nisa sadar sudah berapa lama beliau menunggu.
 
+## Penyutradaraan dan model karakter V5.4
+
+[Putar revisi 5.4](outputs/Kopi-Keempat-v5.4.mp4) · [Bandingkan V5.3 dan V5.4](outputs/Kopi-Keempat-v5.3-vs-v5.4.mp4) · [Laporan QC V5.4](outputs/qc-v5.4.json)
+
+Sekitar 00:25, kamera beralih ke Nisa selagi Pak Harun masih bicara. Pada 00:34, lensa meninggalkan ponsel setelah jari mulai lepas, cukup awal untuk melihat Nisa mengangkat tatapan sebelum menjawab. Sejak 00:52.5, kedua pemeran berada dalam satu shot penutup yang melebar perlahan sampai cangkir kembali ke meja.
+
+[`character_model.py`](character_model.py) menyimpan kontur rahang, palet kulit, bentuk kelopak, iris, dan ketebalan garis sebagai `FaceModel` yang bisa diberikan ke `actors.face`. Kontur menerima bukaan rahang dari rig, sehingga dua desain wajah bisa memakai kontrol ekspresi yang sama. [`actors.py`](actors.py) menggambar motif batik yang sama pada badan, saku, dan kedua lengan Pak Harun. Jahitan mengikuti mesh kerudung Nisa; maskernya mengikuti putaran bahu agar lengan bawah dan ponsel tetap di depan kain.
+
+## Audit generator gambar V5.3
+
+[Putar revisi 5.3](outputs/Kopi-Keempat-v5.3.mp4) · [Bandingkan V5.2 dan V5.3](outputs/Kopi-Keempat-v5.2-vs-v5.3.mp4) · [Laporan QC V5.3](outputs/qc-v5.3.json)
+
+Detail rambut dan bayangan rahang dibatasi oleh kontur masing-masing. Kelopak, rongga mulut, gigi, dan lidah berubah bertahap saat ekspresi berganti. Lipatan dan bros Nisa bergerak bersama bentuk kerudung. Bayangan ponsel dan tangan mengikuti jaraknya dari meja; gerak telinga Oyen mengalun masuk dan keluar.
+
+Render V5 sekarang memeriksa piksel di bagian dalam siku kedua pemeran pada setiap frame pose. Garis gelap yang melintang atau celah tembus latar menggagalkan pemeriksaan sebelum encode, meski panjang tulang dan kontak properti sudah benar.
+
 ## Kontur siku V5.2
 
 [Putar revisi 5.2](outputs/Kopi-Keempat-v5.2.mp4) · [Bandingkan V5.1 dan V5.2](outputs/Kopi-Keempat-v5.1-vs-v5.2.mp4)
@@ -36,9 +52,9 @@ Pada 00:22, ketika Pak Harun bilang “Aduh, lupa”, versi 4 membuat bagian ata
 
 Versi 5 mempertahankan pemeran dan dialog. Pada 00:22 Pak Harun menggaruk sisi kepala sambil melirik ke bawah dengan senyum canggung saat bilang “Aduh, lupa”. Perhatikan juga Nisa membaca pesanan di 00:18, HP ditaruh di 00:34, dan Pak Harun mengangkat cangkir, menyeruput, lalu meletakkannya kembali pada 00:57–00:59. [Baseline V4](outputs/Kopi-Keempat-v4.mp4) tetap tersedia.
 
-Jalankan dari root repo: `python3 productions/kopi-keempat/render.py --v5`. Naskah, model/aset suara lokal, dan cache produksi yang sudah ada digunakan kembali. Tambahkan `--shot shot-20` untuk merender ulang hanya penutup; `--encoder cpu` memilih fallback software. Detail audit ada di [laporan V5](../../docs/CLIPFORGE-V5.md).
+Jalankan dari root repo: `python3 productions/kopi-keempat/render.py --v5`. Naskah, model/aset suara lokal, dan cache produksi yang sudah ada digunakan kembali. Tambahkan `--shot shot-19` untuk merender ulang hanya penutup V5.4; `--encoder cpu` memilih fallback software. Detail audit awal ada di [laporan V5](../../docs/CLIPFORGE-V5.md).
 
-Jalankan `python check_contacts.py` untuk menguji posisi sendi, kontak jari tengah dengan bidang HP sebelum dilepas, kestabilan HP di meja dan jarak pergelangan ke cangkir saat diangkat. Pemeriksaan visual tetap diperlukan untuk menilai bentuk jari dan tumpang tindihnya. Versi awal tersimpan di `outputs/Kopi-Keempat-v1.mp4`.
+Jalankan `python check_contacts.py` untuk menguji posisi sendi, kontak jari tengah dengan bidang HP sebelum dilepas, kestabilan HP di meja, jarak pergelangan ke cangkir saat diangkat, serta waktu cut terhadap dialog dan tatapan. Pemeriksaan visual tetap diperlukan untuk menilai bentuk jari dan tumpang tindihnya. Versi awal tersimpan di `outputs/Kopi-Keempat-v1.mp4`.
 
 ## Catatan penyutradaraan
 

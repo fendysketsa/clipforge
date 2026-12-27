@@ -204,6 +204,7 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
         lean -= 28 * pulse(t, a[20], a[21], 0.45, 0.68) + 23 * pulse(t, a[25], a[26] - 0.23)
     breath = sin(t * 1.72 + phase) + 0.3 * sin(t * 2.54)
     sip = 0.
+    meet_eyes = 0.
     if natural:
         blink = max(acting.blink, .54 * laugh)
         breath = .35 * breath + .85 * acting.breath
@@ -226,6 +227,15 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
             smile = art.lerp(smile, .21 + .53*cinema.ramp(t, cue.contact-.10, cue.contact+.28), shy)
             brow += .52*shy - .28*settle + .26*glance_back
             blink = max(blink, .18*shy, .96*pulse(t, a[11]+.22, a[11]+.24, .075, .12))
+        else:
+            hearing = pulse(t, a[12]+.92, a[12]+2.40, .46, .78)
+            smile = art.lerp(smile, -.13, .68 * hearing)
+            brow -= .16 * hearing
+            phone = cinema.phone_cue(a)
+            meet_eyes = cinema.ramp(t, phone.contact+.04, a[16]-.02) * (1-cinema.ramp(t, a[17], a[17]+.42))
+            lift_head = cinema.ramp(t, phone.contact+.15, a[16]+.18) * (1-cinema.ramp(t, a[17], a[17]+.42))
+            down = art.lerp(down, .07, lift_head)
+            smile = art.lerp(smile, .46, .57 * lift_head)
     dx = lean + 2 * breath + talk * 4 + nod * 3
     dy = 2.2 * breath + nod * 6 + 5 * down + laugh * 4 * sin(t * 16 + phase)
     tilt = 0.022 * sin(t * 1.41 + phase) + 0.056 * nod + 0.163 * down - 0.058 * brow - 0.0013 * lean
@@ -250,6 +260,7 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
             pose = harun(t, a, cup=cup)
             pose, scratch_target = cinema.scratch_head(t, cue, head, pose)
         else:
+            gaze = art.lerp(gaze, .83, meet_eyes)
             lag = cinema.spring(max(0., t - a[16] + .74)) - cinema.spring(max(0., t - a[16] + .33))
             follow = .53 * sin(1.44 * t + 2) + .34 * acting.breath + .72 * lag
             cloth = lambda outline: cinema.scarf_mesh(outline, follow)
@@ -294,20 +305,18 @@ def actor(t, man, follow_neck=False, *, natural=False, sample_only=False):
             arm(True, shoulder, pose, joint, body=body)
             mug(t, cup)
         else:
+            support = art.ease(pose.wrist[1], 516, 554) * art.ease(1 - pose.grip, 0, .55)
+            if support:
+                o(pose.wrist[0] + 40, 573, 46, 6, f"#411922{round(64 * support):02x}")
             if pose.grip > 0:
                 grip_thumb(pose)
             phone_prop(pose)
-            if pose.grip < 1:
-                o(pose.wrist[0] + 40, 573, 46, 6, "#41192240")
-            arm(False, shoulder, pose, joint)
-            if natural:
-                # The scarf hangs over the shoulder, the forearm and phone
-                # travel in front. Keep the overdraw local to the sleeve.
-                with at():
-                    art.C.rectangle(shoulder[0]-65, shoulder[1]-67, 111, 140)
-                    art.C.clip()
-                    with at(head.x, head.y, 1, head.angle):
-                        scarf_front(cloth)
+
+            def cover_shoulder():
+                with at(head.x, head.y, 1, head.angle):
+                    scarf_front(cloth)
+
+            arm(False, shoulder, pose, joint, shoulder_cover=cover_shoulder if natural else None)
         hand(man, pose)
 
 
@@ -338,24 +347,24 @@ def shot_plan(*, natural=False):
         (a[25] - 0.16, 637, 346, 1.11, 1.01),
         (DURATION, 0, 0, 1, 1),
     ]
-    kinds = (
+    kinds = [
         'establishing', 'close', 'reaction', 'wide', 'medium', 'wide',
         'close', 'reaction', 'close', 'reaction', 'wide', 'insert_phone',
         'medium', 'two_shot', 'close', 'reaction', 'insert_cat',
         'close', 'two_shot', 'two_shot',
-    )
+    ]
     if natural:
-        # Keep the cuts at their performance cues. The orders, 'lupa', phone,
-        # and closing sip use different framing and focus treatment.
-        for index, geometry in {
-            0: (640, 355, 1., 1.032),
-            7: (861, 302, 1.50, 1.59),
-            8: (385, 278, 1.49, 1.59),
-            11: (858, 497, 1.76, 1.81),
-            17: (393, 304, 1.51, 1.56),
-            19: (625, 350, 1.065, 1.035),
-        }.items():
-            cuts[index] = (cuts[index][0], *geometry)
+        cuts[0] = (0, 640, 355, 1., 1.032)
+        cuts[7] = (cuts[7][0], 861, 302, 1.50, 1.59)
+        cuts[8] = (forget_start, 385, 278, 1.49, 1.59)
+        cuts[9] = (a[12] + .88, 863, 264, 1.62, 1.70)
+        cuts[11] = (cuts[11][0], 858, 497, 1.76, 1.81)
+        # See the phone land and the fingers start to release, then see
+        # Nisa meet Harun's eyes before she says she's listening.
+        cuts[12] = (cinema.phone_cue(a).execution + .15, 852, 266, 1.57, 1.63)
+        cuts[17] = (cuts[17][0], 393, 304, 1.51, 1.56)
+        cuts[18] = (cuts[18][0], 629, 344, 1.105, 1.035)
+        del cuts[19], kinds[19]
     return [(kind, start, end, x, y, z1, z2)
             for kind, ((start, x, y, z1, z2), (end, *_)) in zip(kinds, itertools.pairwise(cuts), strict=True)]
 
@@ -371,7 +380,10 @@ def scene(t, *, natural=False):
             # cutaway covered the tail of the preceding reaction.
             if kind == 'reaction' and start == a[20] - 0.24 and not natural:
                 end = a[23] - .12
-            u = art.ease(t, start, end)
+            if natural and end == DURATION:
+                u = art.ease(t, a[25]-.05, a[26]+2.6)
+            else:
+                u = art.ease(t, start, end)
             zoom = z1 + (z2 - z1) * u
             break
     x += (2.8 if natural else 5.) * sin(t * .74)

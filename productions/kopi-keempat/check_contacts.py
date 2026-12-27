@@ -1,9 +1,10 @@
 """Periksa waktu kontak properti dan kontinuitas pose jari pada 24 fps."""
 
-from math import cos, dist, sin
+from math import ceil, cos, dist, sin
 
 from actors import blend_fingers
-from film import score
+from film import actor, score, shot_plan
+from natural import phone_cue
 from performance import coffee, harun, nisa
 from story import DURATION, FPS
 
@@ -46,5 +47,27 @@ def check():
     print("Kontak HP dan cangkir serta gerak pergelangan lulus di", i + 1, "frame.")
 
 
+def check_camera_beats():
+    rows, anchors, _ = score()
+    timeline = shot_plan(natural=True)
+    complaint = timeline[9]
+    assert anchors[12] < complaint[1] < rows[12]['end']
+
+    phone = phone_cue(anchors)
+    insert, reaction = timeline[11:13]
+    cut_time = ceil(reaction[1]*FPS)/FPS
+    assert insert[0] == 'insert_phone' and insert[2] == reaction[1]
+    assert phone.execution < cut_time < anchors[16]
+    landing = actor(phone.contact, False, natural=True, sample_only=True)
+    look = actor(cut_time, False, natural=True, sample_only=True)
+    assert look['pose'].grip < landing['pose'].grip and look['gaze'] > landing['gaze'] + .3
+    assert look['down'] < landing['down']
+
+    kind, start, end, *_ = timeline[-1]
+    assert kind == 'two_shot' and start < anchors[24] < anchors[25] < anchors[26] < end == DURATION
+    print("Kamera lulus: reaksi atas keluhan, tatapan setelah HP mendarat, dan penutup satu shot.")
+
+
 if __name__ == "__main__":
     check()
+    check_camera_beats()

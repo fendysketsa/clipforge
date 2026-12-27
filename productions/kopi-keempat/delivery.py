@@ -6,7 +6,7 @@ import fcntl
 from functools import partial
 from hashlib import sha256
 import json
-from math import atan2, ceil, cos, dist, remainder, sin, tau
+from math import atan2, ceil, cos, dist, hypot, remainder, sin, tau
 import os
 from pathlib import Path
 import shutil
@@ -18,11 +18,12 @@ import cairo
 import cv2
 
 from film import actor, score, shot_plan
-from actors import HAIR, blend_fingers, jaw_profile
+from actors import HAIR, arm, art, blend_fingers
+from character_model import HARUN_FACE
 import natural
 import render
 from story import DURATION, FPS, H, HERE, N, OUT
-from village import crown_plate, live_landscape, plate, soft_landscape, stall, counter
+from village import context, crown_plate, live_landscape, plate, soft_landscape, stall, counter
 
 import cinematic_media_qc as media_qc
 import facebook_timeline as tracks
@@ -188,7 +189,7 @@ def anatomy_issues(take):
         return
     head = natural.Transform2D(*take['head'])
     face = head.compose(natural.Transform2D(take['turn']*7, take['down']*5))
-    profile = silhouette(jaw_profile(take['jaw']))
+    profile = silhouette(HARUN_FACE.contour(take['jaw']))
     if not take['neck'] or not all(profile.in_fill(*face.inverse_point(take['body'].point(pt)))
                                    for pt in take['neck']):
         yield 'exposed_neck_seam'
@@ -205,6 +206,43 @@ def anatomy_issues(take):
                 yield 'scratch_alignment'
 
 
+def elbow_artifact(take, surface):
+    """Check the same ink and fill the renderer draws, with no backdrop to mask holes."""
+    man = take['actor'] == H
+    pose = take['pose']
+    ex, ey = joint = take['elbow']
+    dx, dy = pose.wrist[0]-ex, pose.wrist[1]-ey
+    length = hypot(dx, dy)
+    if not length:
+        return True
+    ux, uy = dx/length, dy/length
+    center = surface.get_width()//2
+    old = art.C
+    try:
+        ctx = context(surface)
+        ctx.set_operator(cairo.OPERATOR_CLEAR)
+        ctx.paint()
+        ctx.set_operator(cairo.OPERATOR_OVER)
+        ctx.translate(center-ex, center-ey)
+        arm(man, take['shoulder'], pose, joint, body=take['body'])
+    finally:
+        art.C = old
+
+    surface.flush()
+    pixels = memoryview(surface.get_data()).cast('I')  # native Cairo ARGB32
+    stride = surface.get_stride()//4
+    red_floor = 175 if man else 120
+    # Sample the core of the bend where neither a crease nor edge ink belongs.
+    for along in range(-8, 28):
+        for across in (-4, 0, 4):
+            x = round(center + along*ux - across*uy)
+            y = round(center + along*uy + across*ux)
+            pixel = pixels[y*stride+x]
+            if pixel >> 24 < 250 or (pixel >> 16) & 255 < red_floor:
+                return True
+    return False
+
+
 def inspect_poses(plan, samples):
     rows, a, _ = score()
     report = {}
@@ -215,6 +253,7 @@ def inspect_poses(plan, samples):
     phone_rest = (146., 562.)
     sip = natural.sip_cue(a)
     scratch = natural.scratch_cue(a[11])
+    elbow_patch = cairo.ImageSurface(cairo.FORMAT_ARGB32, 96, 96)
     for shot in plan:
         contact = {'held_phone': 0, 'held_cup': 0, 'rim_at_lips': 0, 'scratch_at_temple': 0}
         movement = {H: [], N: []}
@@ -257,6 +296,8 @@ def inspect_poses(plan, samples):
             for take in seq:
                 who, elbow, wrist = take['actor'], take['elbow'], take['pose'].wrist
                 checks.extend((f, issue) for issue in anatomy_issues(take))
+                if elbow_artifact(take, elbow_patch):
+                    checks.append((f, f'elbow_ink_or_gap:{who}'))
                 # A near arm can cross its own projection. Measure the hinge
                 # in three dimensions before projecting it onto the drawing.
                 bend = take['chain'].flexion
@@ -278,6 +319,7 @@ def inspect_poses(plan, samples):
         if shot['kind'] != 'insert_cat' and min(variety.values()) < .23:
             checks.append((start, 'static_or_repeated_actor'))
         report[shot['id']] = dict(passed=not checks, issues=checks[:24], contact_frames=contact,
+                                  raster_checked_arms=2*(end-start),
                                   max_elbow_step_px=round(max_elbow_step, 3), max_hinge_rad=round(peak_hinge, 4),
                                   motion_variety=variety, voiced_frames=spoken,
                                   visual_identity='fixed assets; inspect silhouette and expression in comparison')
@@ -310,7 +352,7 @@ def workers():
 
 def revision():
     assets = [
-        *(HERE/name for name in ('actors.py', 'film.py', 'insert.py', 'natural.py', 'performance.py',
+        *(HERE/name for name in ('actors.py', 'character_model.py', 'film.py', 'insert.py', 'natural.py', 'performance.py',
                                  'render.py', 'story.py', 'village.py')),
         HERE.parent / 'copet-pasar/art.py', HERE.parent / 'figure_rig.py',
         HERE.parents[1] / 'backend/animation_rig.py',

@@ -13,7 +13,7 @@ class GenerationBusyError(TimeoutError):
 
 
 @contextmanager
-def generation_gpu(timeout=2400, path=None):
+def generation_gpu(timeout=2400, path=None, *, check_cancel=lambda: None):
     path = Path(path) if path is not None else LOCK_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     # Linux flock works on a read-only descriptor. Both the host user and the
@@ -22,6 +22,7 @@ def generation_gpu(timeout=2400, path=None):
     deadline=time.monotonic()+timeout
     try:
         while True:
+            check_cancel()
             try:
                 fcntl.flock(descriptor,fcntl.LOCK_EX|fcntl.LOCK_NB)
                 break

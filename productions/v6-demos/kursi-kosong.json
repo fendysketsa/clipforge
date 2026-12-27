@@ -1,0 +1,29 @@
+{
+  "script": "Di ruang makan saat hujan mulai turun, Laras diam di kursi kosong milik almarhum Kakek. Ibu duduk di sampingnya. Laras berkata, \"Kalau lampunya kita nyalakan, kursinya enggak terlalu sepi.\" Ibu menatap Laras dan menjawab, \"Besok kita geser kursinya ke jendela.\" Mereka tetap duduk, saling menemani.",
+  "planner": "authored",
+  "max_seconds": 9,
+  "story": {
+    "title": "Kursi Kosong",
+    "genre": "Drama keluarga",
+    "theme": "Merawat kenangan bersama.",
+    "arc": "Ruang makan yang terasa kosong menjadi tempat dua orang berani membicarakan kehilangan.",
+    "characters": [
+      {"id": "laras", "name": "Laras", "anatomy": "manusia anak", "appearance": "Rambut pendek dan kaus biru.", "personality": "Peka dan terus terang.", "goal": "Menemani ibu mengingat Kakek.", "color": "#84c8ff"},
+      {"id": "ibu", "name": "Ibu", "anatomy": "manusia dewasa", "appearance": "Rambut diikat dan kardigan marun.", "personality": "Hangat, menunggu kata yang tepat.", "goal": "Menjawab Laras dengan tindakan yang bisa dilakukan.", "color": "#e69cb3"}
+    ],
+    "props": [{"id": "kursi", "name": "Kursi Kakek", "position": [0.51, 0.42], "initial_location": "Ruang makan"}],
+    "scenes": [{
+      "id": "ruang_makan", "title": "Lampu di ruang makan", "location": "Ruang makan", "purpose": "Awali dari ruang yang kosong lalu tahan reaksi Ibu.",
+      "seconds": 9, "time_of_day": "senja", "atmosphere": "Hujan tipis di luar jendela.", "actors": ["laras", "ibu"], "props": ["kursi"],
+      "placements": [{"actor": "laras", "position": [0.28, 0.63]}, {"actor": "ibu", "position": [0.74, 0.64]}],
+      "dialogue": [{"actor": "laras", "text": "Kalau lampunya kita nyalakan, kursinya enggak terlalu sepi.", "start": 1.1, "end": 4.0}, {"actor": "ibu", "text": "Besok kita geser kursinya ke jendela.", "start": 5.1, "end": 7.4}],
+      "actions": [
+        {"id": "duduk_laras", "actor": "laras", "kind": "sit", "start": 0, "end": 0.5},
+        {"id": "duduk_ibu", "actor": "ibu", "kind": "sit", "start": 0.1, "end": 0.8},
+        {"id": "pandang_kursi", "actor": "laras", "kind": "look", "target": "kursi", "start": 0.6, "end": 1.0},
+        {"id": "pandang_laras", "actor": "ibu", "kind": "look", "target": "laras", "start": 3.4, "end": 4.2, "emotion": "sympathetic"}
+      ],
+      "shots": [{"id": "kenangan", "framing": "wide", "purpose": "Kursi kosong menjadi pusat jarak kedua tokoh.", "weight": 5}, {"id": "jawaban", "framing": "reaction", "subject": "ibu", "purpose": "Tahan reaksi Ibu sebelum jawaban.", "weight": 4}]
+    }]
+  }
+}

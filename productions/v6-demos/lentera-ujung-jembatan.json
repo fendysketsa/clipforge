@@ -1,0 +1,39 @@
+{
+  "script": "Di pelataran pos, Banu mengambil lentera dari bangku. Ia berjalan menuju Sari dan menyerahkan lentera. Sari menunggu sampai Banu melepasnya, lalu menaruh lentera di ambang jembatan untuk menandai jalan pulang.",
+  "planner": "authored",
+  "max_seconds": 11,
+  "aspect": "9:16",
+  "story": {
+    "title": "Lentera Ujung Jembatan",
+    "genre": "Petualangan",
+    "theme": "Saling percaya saat bekerja.",
+    "arc": "Banu mempercayakan lentera kepada Sari, yang mengubahnya menjadi tanda arah.",
+    "characters": [
+      {"id": "banu", "name": "Banu", "anatomy": "manusia dewasa", "appearance": "Jaket hujan kuning dan sepatu bot.", "personality": "Tergesa tetapi perhatian.", "goal": "Membawa cahaya ke ambang jembatan.", "color": "#ffd47d"},
+      {"id": "sari", "name": "Sari", "anatomy": "manusia dewasa", "appearance": "Topi hijau dan jaket kerja.", "personality": "Tenang dan praktis.", "goal": "Menandai jalur pulang tim.", "color": "#91deb3"}
+    ],
+    "props": [{"id": "lentera", "name": "Lentera", "position": [0.21, 0.38], "initial_location": "Pelataran pos"}],
+    "scenes": [
+      {
+        "id": "pelataran", "title": "Dari bangku ke tangan", "location": "Pelataran pos", "purpose": "Tetapkan sumber cahaya dan perlihatkan perpindahan kepemilikan.",
+        "seconds": 7.5, "time_of_day": "malam", "actors": ["banu", "sari"], "props": ["lentera"],
+        "placements": [{"actor": "banu", "position": [0.16, 0.54]}, {"actor": "sari", "position": [0.78, 0.62]}],
+        "actions": [
+          {"id": "bidik", "actor": "banu", "kind": "look", "target": "lentera", "start": 0.2, "end": 0.65},
+          {"id": "ambil", "actor": "banu", "kind": "pick_up", "target": "lentera", "start": 0.8, "end": 1.3},
+          {"id": "bawa", "actor": "banu", "kind": "walk", "position": [0.65, 0.6], "start": 1.7, "end": 5.1},
+          {"id": "ikut_lihat", "actor": "sari", "kind": "look", "target": "banu", "start": 4.7, "end": 5.2},
+          {"id": "serah", "actor": "banu", "kind": "pass", "target": "lentera", "recipient": "sari", "start": 5.6, "end": 6.6}
+        ],
+        "shots": [{"id": "ambil", "framing": "insert", "subject": "lentera", "purpose": "Ambil lentera dari titik yang terlihat.", "weight": 2}, {"id": "kerja_sama", "framing": "wide", "purpose": "Lentera bergerak bersama Banu dan berpindah ke Sari.", "weight": 5.5}]
+      },
+      {
+        "id": "jembatan", "title": "Tanda untuk pulang", "location": "Ambang jembatan", "purpose": "Lentera tetap bersama Sari setelah berpindah lokasi, lalu diletakkan.",
+        "seconds": 3.5, "time_of_day": "malam", "actors": ["sari"], "props": ["lentera"],
+        "placements": [{"actor": "sari", "position": [0.7, 0.61]}],
+        "actions": [{"id": "taruh", "actor": "sari", "kind": "put_down", "target": "lentera", "position": [0.76, 0.72], "start": 1.05, "end": 2.0}],
+        "shots": [{"id": "penanda", "framing": "detail", "subject": "lentera", "purpose": "Akhiri dengan lentera dalam keadaan lepas dan menetap."}]
+      }
+    ]
+  }
+}

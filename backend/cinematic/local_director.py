@@ -97,7 +97,7 @@ def local_json(base: str, path: str, payload=None, *, timeout=3, check_cancel=la
     if not LOOPBACK.fullmatch(base):
         raise ValueError('Layanan cinematic harus memakai URL HTTP loopback dengan port eksplisit.')
     base = base.replace('http://localhost:', 'http://127.0.0.1:')
-    command = ['curl', '-q', '--silent', '--show-error', '--fail', '--noproxy', '*',
+    command = ['curl', '-q', '--silent', '--show-error', '--fail-with-body', '--noproxy', '*',
                '--proto', '=http', '--max-time', str(timeout), '--max-filesize', '2000000']
     body = json.dumps(payload).encode() if payload is not None else None
     if body is not None:
@@ -117,7 +117,14 @@ def local_json(base: str, path: str, payload=None, *, timeout=3, check_cancel=la
             process.communicate()
             raise
     if process.returncode:
-        raise OSError(error.decode(errors='replace').strip())
+        detail = error.decode(errors='replace').strip()
+        try:
+            server_error = json.loads(data).get('error')
+        except (ValueError, AttributeError):
+            server_error = None
+        if isinstance(server_error, str):
+            detail = f'{detail}: {server_error[:600]}'
+        raise OSError(detail)
     value = json.loads(data)
     if not isinstance(value, dict):
         raise ValueError('Respons Ollama bukan objek JSON.')
