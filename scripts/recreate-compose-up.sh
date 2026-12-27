@@ -428,6 +428,14 @@ if [[ "$image_provider" =~ ^(stable-diffusion-cpp|stable_diffusion_cpp|sdcpp)$ ]
   "$ROOT_DIR/scripts/start-local-image-model.sh"
 fi
 
+# ComfyUI (DreamShaper 8 + IP-Adapter Plus + ControlNet) is the preferred
+# visual_director image backend once installed. Start and probe it before the
+# backend is recreated so it is ready when a job asks for it.
+if [[ -x "$ROOT_DIR/backend/data/comfyui/venv/bin/python" ]]; then
+  "$ROOT_DIR/scripts/start-comfyui.sh" \
+    || echo "Peringatan: ComfyUI lokal belum siap; visual_director kembali ke sd.cpp." >&2
+fi
+
 if [[ "$FORCE_ACTIVE" == "true" ]]; then
   echo "Mode paksa: membatalkan worker API lalu menghentikan seluruh container ClipForge."
   cancel_active_clipforge_work || echo "Peringatan: cancel API tidak lengkap; compose down tetap dilanjutkan." >&2

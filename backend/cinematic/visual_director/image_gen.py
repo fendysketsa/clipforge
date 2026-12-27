@@ -25,6 +25,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from gpu_lease import generation_gpu
 from .resources import write_json, sha256_file, vram_mib
 
 LOOPBACK = re.compile(r'^http://(?:127\.0\.0\.1|localhost|\[::1\]):[1-9][0-9]{0,4}(?:/v1)?$')
@@ -110,10 +111,12 @@ def _multipart(fields: dict[str, str], files: list[tuple[str, Path]]) -> tuple[b
     for key, value in fields.items():
         parts.append(
             f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode('utf-8'))
-    for key, path in files:
+    for item in files:
+        key, path = item[0], item[1]
+        upload_name = item[2] if len(item) > 2 else Path(path).name
         data = Path(path).read_bytes()
         parts.append(
-            f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"; filename="{Path(path).name}"\r\n'
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"; filename="{upload_name}"\r\n'
             'Content-Type: image/png\r\n\r\n'.encode('utf-8'))
         parts.append(data)
         parts.append(b'\r\n')
@@ -195,7 +198,9 @@ class LocalSdCppBackend:
         started = time.monotonic()
         with _GENERATION_LOCK:
             if request.reference is None and request.init_image is None:
-                body = json.dumps(fields).encode('utf-8')
+                json_fields = dict(fields)
+                json_fields['n'] = 1
+                body = json.dumps(json_fields).encode('utf-8')
                 payload = json.loads(_http(self.base_url + '/images/generations', body=body,
                                             headers={'Content-Type': 'application/json'}, timeout=self.timeout))
                 operation = 'text_to_image'
@@ -215,7 +220,7 @@ class LocalSdCppBackend:
                 except LocalImageUnavailable:
                     # Reference edits are not available on every sd.cpp supervisor.
                     # Fall back to a text-only generation with identity described in the prompt.
-                    fallback_fields = dict(prompt=native_prompt, size=size, n='1',
+                    fallback_fields = dict(prompt=native_prompt, size=size, n=1,
                                            response_format='b64_json', output_format='png')
                     body = json.dumps(fallback_fields).encode('utf-8')
                     payload = json.loads(_http(self.base_url + '/images/generations', body=body,
@@ -262,6 +267,53 @@ class ComfyUIBackend:
         self.base_url = _loopback(base_url or os.getenv('CLIPFORGE_COMFYUI_URL', DEFAULT_COMFY_URL))
         self.timeout = timeout or int(os.getenv('CLIPFORGE_VISUAL_IMAGE_TIMEOUT', '900'))
         self.client_id = 'clipforge-visual-director'
+        self._uploaded: dict[str, str] = {}
+
+    def _upload_image(self, path: str | Path) -> str:
+        """Copy a local image into ComfyUI's input folder and return its name."""
+        path = Path(path)
+        if not path.is_file():
+            raise ValueError(f'Gambar input ComfyUI tidak ditemukan: {path}')
+        data = path.read_bytes()
+        name = 'clipforge-' + hashlib.sha256(data).hexdigest()[:20] + '.png'
+        if self._uploaded.get(str(path)) == name:
+            return name
+        # Keep the hashed filename so an identical upload is reused by ComfyUI.
+        body, content_type = _multipart(
+            dict(overwrite='true', type='input'), [('image', path, name)])
+        payload = json.loads(_http(self.base_url + '/upload/image', body=body,
+                                   headers={'Content-Type': content_type}, timeout=60))
+        uploaded = payload.get('name') or name
+        subfolder = payload.get('subfolder')
+        if subfolder:
+            uploaded = f'{subfolder}/{uploaded}'
+        self._uploaded[str(path)] = uploaded
+        return uploaded
+
+    def _prepare_inputs(self, request: ImageRequest) -> ImageRequest:
+        """Resolve every image input to a ComfyUI-visible input name."""
+        def resolve(value):
+            if value is None:
+                return None
+            if isinstance(value, str) and not Path(value).is_file():
+                return value
+            return self._upload_image(value)
+
+        controlnets = {}
+        for kind, cfg in (request.controlnets or {}).items():
+            if not cfg:
+                continue
+            entry = dict(cfg)
+            if entry.get('image') is not None:
+                entry['image'] = resolve(entry['image'])
+            controlnets[kind] = entry
+        return ImageRequest(**{
+            **request.__dict__,
+            'reference': resolve(request.reference),
+            'init_image': resolve(request.init_image),
+            'mask': resolve(request.mask),
+            'controlnets': controlnets,
+        })
 
     def _json(self, path: str, payload=None, timeout: int = 30) -> dict:
         if payload is None:
@@ -394,7 +446,7 @@ class ComfyUIBackend:
                     pixels=['9', 0], vae=['1', 2], mask=['10', 0], grow_mask_by=6))
                 nodes['5']['inputs']['latent_image'] = ['11', 0]
                 nodes['5']['inputs']['denoise'] = 1.0
-        elif request.init_image is not None and not request.ip_adapter and not request.regions:
+        elif request.init_image is not None and not request.regions:
             self._require(info, 'i2i')
             nodes['9'] = dict(class_type='LoadImage', inputs=dict(image=str(request.init_image)))
             nodes['10'] = dict(class_type='VAEEncode', inputs=dict(pixels=['9', 0], vae=['1', 2]))
@@ -427,9 +479,21 @@ class ComfyUIBackend:
             pre = cfg.get('preprocessor_node') or info.get(f'preprocessor_{kind}')
             if not pre:
                 raise UnsupportedCapability(f'Preprocessor ControlNet {kind} tidak tersedia.')
+            model_name = cfg.get('model')
+            if not model_name:
+                available = info.get('controlnet_models') or []
+                matches = [m for m in available
+                           if kind in m.lower() or (kind == 'openpose' and 'open' in m.lower())]
+                if not matches:
+                    raise UnsupportedCapability(f'Model ControlNet {kind} tidak tersedia.')
+                model_name = matches[0]
+            control_source = cfg.get('image') or request.init_image or request.reference
+            if control_source is None:
+                raise UnsupportedCapability(f'ControlNet {kind} butuh gambar sumber pose atau depth.')
             base_id = 20 + index * 10
-            nodes[str(base_id)] = dict(class_type='ControlNetLoader', inputs=dict(control_net_name=cfg['model']))
-            nodes[str(base_id + 1)] = dict(class_type=pre, inputs=dict(image=['8', 0]))
+            nodes[str(base_id)] = dict(class_type='ControlNetLoader', inputs=dict(control_net_name=model_name))
+            nodes[str(base_id + 3)] = dict(class_type='LoadImage', inputs=dict(image=str(control_source)))
+            nodes[str(base_id + 1)] = dict(class_type=pre, inputs=dict(image=[str(base_id + 3), 0]))
             nodes[str(base_id + 2)] = dict(class_type='ControlNetApplyAdvanced', inputs=dict(
                 positive=positive_ref, negative=negative_ref, control_net=[str(base_id), 0],
                 image=[str(base_id + 1), 0], strength=float(cfg.get('strength', 0.8)),
@@ -469,11 +533,16 @@ class ComfyUIBackend:
                 f'VRAM bebas {free} MiB tidak cukup untuk IP-Adapter + ControlNet sekaligus.')
 
     def generate(self, request: ImageRequest, target: Path) -> GenerationResult:
+        with generation_gpu(timeout=1800):
+            return self._generate(request, target)
+
+    def _generate(self, request: ImageRequest, target: Path) -> GenerationResult:
         info = self.probe()
         if not info.get('available'):
             raise LocalImageUnavailable(info.get('error') or 'ComfyUI lokal tidak menjawab.')
         self._hardware_ok(request, info)
-        workflow = self.build_workflow(request, info)
+        prepared = self._prepare_inputs(request)
+        workflow = self.build_workflow(prepared, info)
         nodes = workflow.pop('_nodes')
         prompt_id = self._queue(dict(nodes), workflow.get('_checkpoint'))
         started = time.monotonic()

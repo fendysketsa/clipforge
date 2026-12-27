@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import time
 
@@ -16,7 +17,7 @@ from .ollama_local import select_text_model, select_vision_model, status as olla
 from .prompts import compile_scene_prompt
 from .render import build_project, render_project
 from .repair import repair_scene
-from .resources import generation_size, single_diffusion_job, write_json, sha256_json
+from .resources import generation_size, write_json, sha256_json
 from .schemas import StoryUnderstanding, SceneVisualContract
 from .storyboard import build_contracts, draft_storyboard, scene_durations
 from .understanding import understand_script
@@ -45,14 +46,13 @@ def run_pipeline(script: str, out_dir: str | Path, *, aspect: str = '16:9', fps:
     report['stages']['bibles_llm'] = ev
     backend = make_backend(backend_name)
     width, height = generation_size(aspect)
-    with single_diffusion_job():
-        unload_models()
-        character_bibles = build_character_bible(
-            draft, folder, backend=backend, sheets=sheets, aspect=aspect,
-            style_lock=style_lock, seed_base=seed + 1000, progress=progress)
-        environment_bibles = build_environment_bible(
-            draft, folder, backend=backend, aspect=aspect, style_lock=style_lock,
-            seed_base=seed + 2000, progress=progress)
+    unload_models()
+    character_bibles = build_character_bible(
+        draft, folder, backend=backend, sheets=sheets, aspect=aspect,
+        style_lock=style_lock, seed_base=seed + 1000, progress=progress)
+    environment_bibles = build_environment_bible(
+        draft, folder, backend=backend, aspect=aspect, style_lock=style_lock,
+        seed_base=seed + 2000, progress=progress)
     report['stages']['bibles'] = dict(characters=list(character_bibles), locations=list(environment_bibles),
                                      backend=backend.name, capabilities=backend.capabilities(),
                                      sheets=sheets)
@@ -94,29 +94,44 @@ def run_pipeline(script: str, out_dir: str | Path, *, aspect: str = '16:9', fps:
     image_paths: dict[str, Path] = {}
     vision_model = select_vision_model()
     other_paths = []
-    with single_diffusion_job():
-        unload_models()
-        for contract in contracts:
-            check_cancel()
-            progress(f'generate {contract.scene_id}')
-            path = folder / 'images' / f'{contract.scene_id}.png'
-            path.parent.mkdir(parents=True, exist_ok=True)
-            ref = None
-            for cid in contract.characters:
-                bible = character_bibles.get(cid)
-                if bible and bible.reference_image:
-                    candidate = folder / bible.reference_image
-                    if candidate.is_file():
-                        ref = candidate
-                        break
-            from .image_gen import ImageRequest
-            request = ImageRequest(
-                prompt=contract.generation_prompt, negative_prompt=contract.negative_prompt,
-                width=width, height=height, seed=seed + int(contract.scene_id.split('_')[1]) * 31,
-                reference=ref, operation='reference_conditioned' if ref else 'text_to_image')
-            result = backend.generate(request, path)
-            image_paths[contract.scene_id] = Path(result.path)
-            other_paths.append(Path(result.path))
+    unload_models()
+    backend_caps = {}
+    try:
+        backend_caps = backend.capabilities()
+    except Exception:
+        backend_caps = {}
+    for contract in contracts:
+        check_cancel()
+        progress(f'generate {contract.scene_id}')
+        path = folder / 'images' / f'{contract.scene_id}.png'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        ref = None
+        for cid in contract.characters:
+            bible = character_bibles.get(cid)
+            if bible and bible.reference_image:
+                candidate = folder / bible.reference_image
+                if candidate.is_file():
+                    ref = candidate
+                    break
+        from .image_gen import ImageRequest
+        ip_adapter = None
+        if ref is not None and backend_caps.get('ip_adapter'):
+            ip_adapter = dict(preset=os.getenv('CLIPFORGE_VISUAL_IPADAPTER_PRESET', 'PLUS (high strength)'),
+                              weight=float(os.getenv('CLIPFORGE_VISUAL_IPADAPTER_WEIGHT', '0.75')))
+        controlnets = {}
+        env = environment_bibles.get(contract.location_id)
+        env_ref = folder / env.reference_image if env and env.reference_image else None
+        if env_ref is not None and env_ref.is_file() and backend_caps.get('controlnet_depth'):
+            controlnets['depth'] = dict(image=str(env_ref),
+                                        strength=float(os.getenv('CLIPFORGE_VISUAL_DEPTH_STRENGTH', '0.5')))
+        request = ImageRequest(
+            prompt=contract.generation_prompt, negative_prompt=contract.negative_prompt,
+            width=width, height=height, seed=seed + int(contract.scene_id.split('_')[1]) * 31,
+            reference=ref, operation='reference_conditioned' if ref else 'text_to_image',
+            ip_adapter=ip_adapter, controlnets=controlnets)
+        result = backend.generate(request, path)
+        image_paths[contract.scene_id] = Path(result.path)
+        other_paths.append(Path(result.path))
     report['stages']['images'] = dict(paths={k: str(v) for k, v in image_paths.items()},
                                      count=len(image_paths), backend=backend.name)
 

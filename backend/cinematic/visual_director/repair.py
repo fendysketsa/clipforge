@@ -1,6 +1,7 @@
 """Automatic Visual Repair: localized fixes and bounded scene-only retries."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import re
 
@@ -54,11 +55,34 @@ def repair_scene(contract, image_path: Path, validation, context: dict, backend,
         seed = context.get('seed', 0) + attempt * 97 + len(current_contract.scene_id)
         image_path = Path(save_dir or current_image.parent) / f'{current_contract.scene_id}-repair-{attempt}.png'
         try:
+            reference = _resolve_reference(current_contract, character_bibles, context.get('folder'))
+            caps = {}
+            try:
+                caps = backend.capabilities() or {}
+            except Exception:
+                caps = {}
+            ip_adapter = None
+            if reference is not None and caps.get('ip_adapter'):
+                ip_adapter = dict(preset=os.getenv('CLIPFORGE_VISUAL_IPADAPTER_PRESET', 'PLUS (high strength)'),
+                                  weight=float(os.getenv('CLIPFORGE_VISUAL_IPADAPTER_WEIGHT', '0.75')))
+            controlnets = {}
+            if current_image.is_file():
+                if caps.get('controlnet_openpose'):
+                    controlnets['openpose'] = dict(
+                        image=str(current_image),
+                        strength=float(os.getenv('CLIPFORGE_VISUAL_OPENPOSE_STRENGTH', '0.6')))
+                if caps.get('controlnet_depth'):
+                    controlnets['depth'] = dict(
+                        image=str(current_image),
+                        strength=float(os.getenv('CLIPFORGE_VISUAL_DEPTH_STRENGTH', '0.5')))
             request = __import__('cinematic.visual_director.image_gen', fromlist=['ImageRequest']).ImageRequest(
                 prompt=positive, negative_prompt=negative,
                 width=context.get('width', 768), height=context.get('height', 432),
-                seed=seed,                 reference=_resolve_reference(current_contract, character_bibles, context.get('folder')),
-                operation='reference_conditioned' if _first_reference(current_contract, character_bibles) else 'text_to_image')
+                seed=seed, reference=reference,
+                init_image=current_image if controlnets else None,
+                denoise=float(os.getenv('CLIPFORGE_VISUAL_REPAIR_DENOISE', '0.55')),
+                ip_adapter=ip_adapter, controlnets=controlnets,
+                operation='reference_conditioned' if reference else 'text_to_image')
             result = backend.generate(request, image_path)
             current_image = Path(result.path)
             attempt_record['image'] = str(current_image)

@@ -23,6 +23,7 @@ SEGMENT_RULES = (
     'complex_action=true hanya jika ada gerakan tubuh/properti rumit yang butuh beberapa keyframe. '
     'action_weight 0.5-3 sesuai kepadatan isi adegan. '
     'Tulis character_actions, facial_expressions, gaze_targets dalam format "Nama: deskripsi". '
+    'Gunakan persis nama karakter dan lokasi dari analisis cerita; jangan parafrase. '
     'Jangan mengarang tokoh, lokasi, atau properti baru. Balas hanya JSON sesuai skema.'
 )
 
@@ -51,6 +52,18 @@ class NameMap:
             token = _norm(name)
             if token and (token in key or key in token):
                 return identity
+        # Fallback: best token overlap, then the only available item.
+        best, score = None, 0
+        key_tokens = set(re.findall(r'[a-z0-9]+', (value or '').casefold()))
+        for name, identity in self.pairs:
+            name_tokens = set(re.findall(r'[a-z0-9]+', name.casefold()))
+            overlap = len(key_tokens & name_tokens)
+            if overlap > score:
+                best, score = identity, overlap
+        if best is not None and score > 0:
+            return best
+        if len(self.pairs) == 1:
+            return self.pairs[0][1]
         return None
 
 

@@ -1,0 +1,17 @@
+[Unit]
+Description=Fendy Clipper Local ComfyUI (DreamShaper 8 + IP-Adapter Plus + ControlNet)
+After=graphical-session.target network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/www/wwwroot/clipper/clipforge
+Environment=COMFYUI_PORT=8188
+Environment=COMFYUI_HOST=127.0.0.1
+Environment=COMFYUI_LOWVRAM=true
+ExecStart=/www/wwwroot/clipper/clipforge/scripts/run-comfyui.sh
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target
