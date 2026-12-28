@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, PointerEvent, ReactNode } from "react";
 import { ArrowLeft, AudioLines, Check, Clapperboard, Download, ImagePlus, Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
-import styles from "./studio.module.css";
 
 type Point = [number, number];
 type Box = [number, number, number, number];
@@ -70,7 +69,7 @@ function Choice({ label, value, options, onChange }: {
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <section className={styles.section}><h2>{title}</h2>{children}</section>;
+  return <section className="section"><h2>{title}</h2>{children}</section>;
 }
 
 export default function ImageMotionPage() {
@@ -323,20 +322,20 @@ export default function ImageMotionPage() {
   const regions = draft ? [...draft.scene.actors, ...draft.scene.elements] : [];
   const selectedIndex = regions.findIndex(item => item.id === selected);
 
-  return <main className={styles.shell}>
-    <header className={styles.header}>
-      <a className={styles.back} href="/"><ArrowLeft size={17} /> ClipForge</a>
+  return <main className="shell">
+    <header className="header">
+      <a className="back" href="/"><ArrowLeft size={17} /> ClipForge</a>
       {project && <a href="/image-motion"><Plus size={16} /> Proyek baru</a>}
     </header>
-    <div className={styles.title}>
-      <div className={styles.icon}><Clapperboard size={26} /></div>
+    <div className="title">
+      <div className="icon"><Clapperboard size={26} /></div>
       <div><h1>Animasi Karakter</h1><p>Animasikan gambar atau keyframe storyboard dengan renderer 2D lokal.</p></div>
     </div>
-    {error && <p className={styles.error} role="alert">{error}</p>}
-    {notice && <p className={styles.notice} role="status">{notice}</p>}
+    {error && <p className="error" role="alert">{error}</p>}
+    {notice && <p className="notice" role="status">{notice}</p>}
     {!loaded && <p role="status">Memuat proyek…</p>}
-    {loaded && !project && <form className={styles.intake} onSubmit={create}>
-      <label className={styles.upload}><ImagePlus size={27} /><strong>{image?.name || (keyframe ? "Keyframe storyboard dipilih" : "Pilih ilustrasi")}</strong>
+    {loaded && !project && <form className="intake" onSubmit={create}>
+      <label className="upload"><ImagePlus size={27} /><strong>{image?.name || (keyframe ? "Keyframe storyboard dipilih" : "Pilih ilustrasi")}</strong>
         <small>PNG, JPG, WebP · Maksimal 16 MB</small>
         <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event => setImage(event.target.files?.[0] || null)} />
       </label>
@@ -344,16 +343,16 @@ export default function ImageMotionPage() {
         placeholder="Contoh: Karakter kiri mengetik. Karakter kanan mengangguk. Kamera mendekat." /></label>
       <Choice label="Format video" value={inputAspect} options={[["9:16", "9:16 · Shorts"], ["16:9", "16:9 · Layar lebar"]]}
         onChange={value => setInputAspect(value as Draft["aspect"])} />
-      <button className={styles.primary} disabled={busy || (!image && !keyframe)}>{busy ? "Menganalisis…" : "Analisis gambar"}</button>
+      <button className="primary" disabled={busy || (!image && !keyframe)}>{busy ? "Menganalisis…" : "Analisis gambar"}</button>
     </form>}
-    {project && draft && <div className={styles.workspace}>
-      <div className={styles.visual}>
+    {project && draft && <div className="workspace">
+      <div className="visual">
         <Section title="Peta adegan">
-          <div className={styles.stage}>
-            <div className={styles.art} style={{ aspectRatio: project.size.join("/"), maxWidth: Math.min(760, 660 * project.size[0] / project.size[1]) }}>
+          <div className="stage">
+            <div className="art" style={{ aspectRatio: project.size.join("/"), maxWidth: Math.min(760, 660 * project.size[0] / project.size[1]) }}>
               <img src={project.image_url} width={project.size[0]} height={project.size[1]} alt="Gambar sumber animasi" />
               <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" onPointerDown={placeOnImage}
-                className={editing || !region ? "" : styles.marking} aria-hidden="true">
+                className={editing || !region ? "" : "marking"} aria-hidden="true">
                 {regions.map((item, index) => {
                   const [x, y, x1, y1] = item.bbox;
                   const color = rigColors[index % rigColors.length];
@@ -378,25 +377,25 @@ export default function ImageMotionPage() {
               </svg>
             </div>
           </div>
-          {region && <p className={styles.hint}>{tool === "box" ? (firstCorner ? "Pilih sudut kedua kotak." : "Pilih dua sudut kotak pada gambar.")
+          {region && <p className="hint">{tool === "box" ? (firstCorner ? "Pilih sudut kedua kotak." : "Pilih dua sudut kotak pada gambar.")
             : tool === "mask" ? `Klik tepi objek untuk menggambar poligon · ${region.mask.length} titik.`
               : "Klik posisi titik yang dipilih pada gambar."}</p>}
-          {draft.scene.notes.map(note => <p className={styles.hint} key={note}>{note}</p>)}
+          {draft.scene.notes.map(note => <p className="hint" key={note}>{note}</p>)}
         </Section>
         {(shownJob || job) && <Section title={shownJob?.mode === "final" ? "Ekspor" : "Preview"}>
-          {job && <p className={styles.hint} role="status">{labels[job.status] || job.status} {active ? `· ${job.progress}%` : ""}</p>}
-          {active && <progress className={styles.progress} max={100} value={job.progress} />}
-          {job?.error && <p className={styles.error} role="alert">{job.error}</p>}
+          {job && <p className="hint" role="status">{labels[job.status] || job.status} {active ? `· ${job.progress}%` : ""}</p>}
+          {active && <progress className="progress" max={100} value={job.progress} />}
+          {job?.error && <p className="error" role="alert">{job.error}</p>}
           {shownJob?.video_url && <>
-            <video className={styles.video} key={shownJob.video_url} src={shownJob.video_url} controls playsInline preload="metadata" />
-            <p className={styles.hint}>
+            <video className="video" key={shownJob.video_url} src={shownJob.video_url} controls playsInline preload="metadata" />
+            <p className="hint">
               {shownJob.qc?.width} × {shownJob.qc?.height} · 30 fps · {shownJob.qc?.duration_seconds.toFixed(2)} detik
               {shownJob.qc?.rendered_layers.length ? " · Gerak berlapis" : " · Kamera / gambar diam"}
             </p>
-            {shownJob.revision !== project.revision || dirty ? <p className={styles.hint}>Preview berasal dari revisi sebelumnya.</p> : null}
-            {shownJob.qc?.issues.map(issue => <p key={issue} className={styles.error}>{issue}</p>)}
-            {shownJob.qc?.notes.filter(note => !draft.scene.notes.includes(note)).map(note => <p className={styles.hint} key={note}>{note}</p>)}
-            <div className={styles.actions}>
+            {shownJob.revision !== project.revision || dirty ? <p className="hint">Preview berasal dari revisi sebelumnya.</p> : null}
+            {shownJob.qc?.issues.map(issue => <p key={issue} className="error">{issue}</p>)}
+            {shownJob.qc?.notes.filter(note => !draft.scene.notes.includes(note)).map(note => <p className="hint" key={note}>{note}</p>)}
+            <div className="actions">
               {shownJob.mode === "final" && <a href={`${shownJob.video_url}?download=true`}><Download size={16} /> MP4</a>}
               {["rig", "timeline", "qc"].map(asset => <a key={asset} href={`${base}/${project.id}/renders/${shownJob.id}/${asset}?download=true`}>
                 {asset === "rig" ? "Peta rig" : asset === "timeline" ? "Timeline" : "Laporan QC"}</a>)}
@@ -404,30 +403,30 @@ export default function ImageMotionPage() {
           </>}
         </Section>}
       </div>
-      <div className={styles.controls}>
+      <div className="controls">
         <fieldset disabled={editing}>
           <Section title="Karakter dan objek">
-            <div className={styles.actions}>
+            <div className="actions">
               <button onClick={() => addRegion("actor")} disabled={draft.scene.actors.length >= 8}><Plus size={16} /> Karakter</button>
               <button onClick={() => addRegion("element")} disabled={draft.scene.elements.length >= 8}><Plus size={16} /> Objek</button>
             </div>
-            {regions.length > 0 && <div className={styles.regionList}>
+            {regions.length > 0 && <div className="regionList">
               {regions.map((item, index) => <button key={item.id} aria-pressed={selected === item.id} onClick={() => choose(item.id)}>
                 <span style={{ background: rigColors[index % rigColors.length] }} />{item.label}</button>)}
             </div>}
-            {region && <div className={styles.stack}>
+            {region && <div className="stack">
               <label>Nama area<input value={region.label} maxLength={80} onChange={event => updateRegion({ label: event.target.value })} /></label>
               <Choice label="Tandai pada gambar" value={tool} options={[["box", "Kotak area"], ["mask", "Poligon mask"],
                 ...(actor ? Object.entries(anchors) : [])]} onChange={value => { setTool(value); setFirstCorner(null); }} />
               <details>
                 <summary>Koordinat titik</summary>
-                <div className={styles.duo}>
+                <div className="duo">
                   <label>X <input type="number" min={0} max={1} step={.01} value={spot[0]} onChange={event => setSpot([Number(event.target.value), spot[1]])} /></label>
                   <label>Y <input type="number" min={0} max={1} step={.01} value={spot[1]} onChange={event => setSpot([spot[0], Number(event.target.value)])} /></label>
                 </div>
                 <button onClick={() => place(spot)}>Tempatkan titik</button>
               </details>
-              {tool === "mask" && <div className={styles.actions}>
+              {tool === "mask" && <div className="actions">
                 <button disabled={!region.mask.length} onClick={() => updateRegion({ mask: region.mask.slice(0, -1) })}>Urungkan titik</button>
                 <button disabled={region.mask.length < 3 || region.mask_parts.length >= 4}
                   onClick={() => updateRegion({ mask: [], mask_parts: [...region.mask_parts, region.mask] })}>Simpan poligon</button>
@@ -439,21 +438,21 @@ export default function ImageMotionPage() {
               <label>Kedalaman · {Math.round(region.depth * 100)}% <input type="range" min={0} max={1} step={.01} value={region.depth}
                 onChange={event => updateRegion({ depth: Number(event.target.value) })} /></label>
               {actor && <>
-                <div className={styles.duo}>
+                <div className="duo">
                   <Choice label="Aksi" value={actor.action} options={actorActions} onChange={value => updateRegion({ action: value })} />
                   <Choice label="Ekspresi" value={actor.expression} options={[["neutral", "Netral"], ["smile", "Senyum"],
                     ["alert", "Waspada"], ["sad", "Sedih"]]} onChange={value => updateRegion({ expression: value })} />
                 </div>
                 <Choice label="Target pandangan / tangan" value={actor.target || ""} options={[["", "Bebas"], ...regions
                   .filter((_, index) => index !== selectedIndex).map(item => [item.id, item.label])]} onChange={value => updateRegion({ target: value || null })} />
-                <label className={styles.check}><input type="checkbox" checked={actor.enabled} onChange={event => updateRegion({ enabled: event.target.checked })} /> Animasi aktif</label>
+                <label className="check"><input type="checkbox" checked={actor.enabled} onChange={event => updateRegion({ enabled: event.target.checked })} /> Animasi aktif</label>
               </>}
               {element && <Choice label="Gerak objek" value={element.effect} options={elementEffects} onChange={value => updateRegion({ effect: value })} />}
-              <button className={styles.remove} onClick={removeRegion}><Trash2 size={15} /> Hapus area</button>
+              <button className="remove" onClick={removeRegion}><Trash2 size={15} /> Hapus area</button>
             </div>}
           </Section>
           <Section title="Kamera dan audio">
-            <div className={styles.duo}>
+            <div className="duo">
               <Choice label="Kamera" value={draft.scene.camera} options={cameras} onChange={value => patch({ scene: { ...draft.scene, camera: value } })} />
               <Choice label="Format" value={draft.aspect} options={[["9:16", "9:16 · Shorts"], ["16:9", "16:9 · Layar lebar"]]}
                 onChange={value => patch({ aspect: value as Draft["aspect"] })} />
@@ -462,36 +461,36 @@ export default function ImageMotionPage() {
               <label>Intensitas · {Math.round(draft.intensity * 100)}%<input type="range" min={0} max={1} step=".01" value={draft.intensity}
                 onChange={event => patch({ intensity: Number(event.target.value) })} /></label>
             </div>
-            <div className={styles.actions}>
-              <label className={styles.check}><input type="checkbox" checked={draft.effects} onChange={event => patch({ effects: event.target.checked })} /> Efek suara</label>
-              <label className={styles.check}><input type="checkbox" checked={draft.music} onChange={event => patch({ music: event.target.checked })} /> Musik lokal</label>
+            <div className="actions">
+              <label className="check"><input type="checkbox" checked={draft.effects} onChange={event => patch({ effects: event.target.checked })} /> Efek suara</label>
+              <label className="check"><input type="checkbox" checked={draft.music} onChange={event => patch({ music: event.target.checked })} /> Musik lokal</label>
             </div>
-            <label className={styles.audio}><AudioLines size={16} /> Unggah narasi / dialog
+            <label className="audio"><AudioLines size={16} /> Unggah narasi / dialog
               <input type="file" accept="audio/*" onChange={event => attachAudio(event.target.files?.[0])} /></label>
-            {project.audio && <div className={styles.actions}><small>Narasi · {project.audio.seconds.toFixed(2)} detik</small>
+            {project.audio && <div className="actions"><small>Narasi · {project.audio.seconds.toFixed(2)} detik</small>
               <button onClick={() => attachAudio()}><Trash2 size={15} /> Lepas audio</button></div>}
             <details><summary>Timeline, dialog, dan subtitle</summary>
-              <label>JSON timeline<textarea spellCheck={false} className={styles.code} rows={9} value={timelineText} onChange={event => setTimelineText(event.target.value)} /></label>
-              <p className={styles.hint}>Koreksi trek dengan <code>tracks</code>, potongan kamera dengan <code>shots</code>, efek dengan <code>sounds</code>, pembicara dengan <code>dialogue</code>, dan subtitle dengan <code>captions</code>. Waktu dalam detik.</p>
-              <pre className={styles.example}>{'{\n  "dialogue": [{"actor":"actor-1","start":0,"end":2}],\n  "captions": [{"start":0,"end":2,"text":"Halo!"}]\n}'}</pre>
+              <label>JSON timeline<textarea spellCheck={false} className="code" rows={9} value={timelineText} onChange={event => setTimelineText(event.target.value)} /></label>
+              <p className="hint">Koreksi trek dengan <code>tracks</code>, potongan kamera dengan <code>shots</code>, efek dengan <code>sounds</code>, pembicara dengan <code>dialogue</code>, dan subtitle dengan <code>captions</code>. Waktu dalam detik.</p>
+              <pre className="example">{'{\n  "dialogue": [{"actor":"actor-1","start":0,"end":2}],\n  "captions": [{"start":0,"end":2,"text":"Halo!"}]\n}'}</pre>
             </details>
             <details><summary>Muat preset dari gambar ini</summary>
-              <label>JSON peta rig<textarea className={styles.code} spellCheck={false} rows={4} value={presetText}
+              <label>JSON peta rig<textarea className="code" spellCheck={false} rows={4} value={presetText}
                 onChange={event => setPresetText(event.target.value)} /></label>
               <button onClick={importPreset} disabled={!presetText.trim()}>Muat preset</button>
             </details>
           </Section>
         </fieldset>
-        <div className={styles.renderBar}>
-          {dirty && <span className={styles.hint}>Perubahan belum disimpan.</span>}
-          <div className={styles.actions}>
+        <div className="renderBar">
+          {dirty && <span className="hint">Perubahan belum disimpan.</span>}
+          <div className="actions">
             <button disabled={editing || !dirty} onClick={() => void run(async () => { await save(); setNotice("Perubahan disimpan."); })}>
               <Pencil size={15} /> Simpan</button>
             {active ? <button onClick={() => void run(async () => {
               await request<Job>(`${base}/${project.id}/renders/${job.id}`, { method: "DELETE" });
               setNotice("Pembatalan diminta.");
             })}><Square size={15} /> Batalkan render</button>
-              : <button className={styles.primary} disabled={busy} onClick={() => start("preview")}><Play size={16} /> Buat preview</button>}
+              : <button className="primary" disabled={busy} onClick={() => start("preview")}><Play size={16} /> Buat preview</button>}
             <button disabled={editing || !availablePreview} onClick={() => start("final")}><Download size={16} /> Ekspor MP4</button>
             {project.storyboard_keyframe && <button disabled={editing || !availablePreview || !availablePreview.qc?.rendered_layers.length}
               onClick={() => void run(async () => {

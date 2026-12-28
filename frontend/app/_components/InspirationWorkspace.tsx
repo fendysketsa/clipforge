@@ -14,7 +14,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { API_BASE } from "../../lib/apiClient";
-import styles from "./InspirationWorkspace.module.css";
 
 type StageKey = string;
 type StageState = { status: string; attempts: number; updated_at?: string; error?: string; label?: string };
@@ -105,17 +104,17 @@ const json = (method: string, body: object): RequestInit => ({
 });
 
 function stageTone(status: string) {
-  if (status === "completed") return styles.stageDone;
-  if (status === "failed") return styles.stageFailed;
-  if (status === "running") return styles.stageRunning;
-  return styles.stagePending;
+  if (status === "completed") return "stageDone";
+  if (status === "failed") return "stageFailed";
+  if (status === "running") return "stageRunning";
+  return "stagePending";
 }
 
 function SceneBreakdown({ scene, fps }: { scene: SceneBoard; fps: number }) {
   const seconds = (frames: number) => (frames / fps).toLocaleString("id-ID", { maximumFractionDigits: 2 });
   const span = (cue: SceneCue) => `${seconds(cue.start)}–${seconds(cue.end)} dtk`;
   return (
-    <details className={styles.sceneBreakdown} open>
+    <details className="sceneBreakdown" open>
       <summary>Detail naskah · {scene.title} · {seconds(scene.frames)} dtk</summary>
       <p>{[scene.location, scene.time_of_day, scene.atmosphere].filter(Boolean).join(" · ")}</p>
       <p>{scene.purpose}</p>
@@ -341,14 +340,14 @@ export function InspirationWorkspace() {
   };
 
   return (
-    <section className={styles.workspace} aria-label="Studio Inspirasi">
-      <header className={styles.hero}>
+    <section className="workspace" aria-label="Studio Inspirasi">
+      <header className="hero">
         <div>
-          <span className={styles.eyebrow}><Sparkles size={14} /> STUDIO INSPIRASI</span>
+          <span className="eyebrow"><Sparkles size={14} /> STUDIO INSPIRASI</span>
           <h2>Video ke 2D dan studio cerita</h2>
           <p>Ubah tampilan video Anda atau buat animasi baru dari ide, naskah, dan referensi.</p>
         </div>
-        <div className={styles.heroBadges}>
+        <div className="heroBadges">
           <span><ShieldCheck size={14} /> {enabled ? "Siap dipakai" : "Nonaktif"}</span>
           <span><Clock3 size={14} /> Cron {capabilities?.cron_enabled ? "aktif" : "dijeda"}</span>
           <span><FileText size={14} /> Ambang kemiripan {Math.round((capabilities?.similarity_max ?? 0.18) * 100)}%</span>
@@ -356,22 +355,22 @@ export function InspirationWorkspace() {
       </header>
 
       {!enabled && capabilities ? (
-        <p className={styles.notice} role="status">
+        <p className="notice" role="status">
           Studio Inspirasi sedang nonaktif. Operator dapat mengaktifkannya dengan <code>INSPIRATION_ENABLED=true</code>.
         </p>
       ) : null}
       {source === "url" && capabilities && !capabilities.llm.configured ? (
-        <p className={styles.warning} role="status">
+        <p className="warning" role="status">
           Model AI belum dikonfigurasi: {capabilities.llm.message || "set INSPIRATION_AI_BASE_URL dan INSPIRATION_AI_MODEL."}
         </p>
       ) : null}
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      {notice && !(selectedVideo && project?.status === "completed") ? <p className={styles.notice} role="status">{notice}</p> : null}
+      {error ? <p className="error" role="alert">{error}</p> : null}
+      {notice && !(selectedVideo && project?.status === "completed") ? <p className="notice" role="status">{notice}</p> : null}
 
-      <div className={styles.layout}>
-        <section className={styles.panel} aria-labelledby="inspiration-start">
+      <div className="layout">
+        <section className="panel" aria-labelledby="inspiration-start">
           <h3 id="inspiration-start"><Link2 size={16} /> Proyek baru</h3>
-          <label className={styles.field}>Jenis proyek
+          <label className="field">Jenis proyek
             <select value={source} onChange={event => {
               setSource(event.target.value);
               if (event.target.value === "comic" && capabilities?.comic) {
@@ -392,26 +391,26 @@ export function InspirationWorkspace() {
             </select>
           </label>
           {converting ? <>
-            <p className={styles.empty}>
+            <p className="empty">
               Kontur tinta dan warna datar mengikuti adegan asli. Saat render, peralihan adegan diperhalus.
               Kedipan dan gerak bibir mengikuti video Anda.
               Hasil disimpan lokal tanpa publikasi otomatis.
             </p>
             {capabilities && !capabilities.video2d ? (
-              <p className={styles.warning}>Backend belum mendukung Video ke 2D. Perbarui layanan ClipForge.</p>
-            ) : <label className={styles.field}>Video asli
+              <p className="warning">Backend belum mendukung Video ke 2D. Perbarui layanan ClipForge.</p>
+            ) : <label className="field">Video asli
               <input type="file" accept=".mp4,.mov,video/mp4,video/quicktime" ref={videoInput}
                 disabled={!enabled || Boolean(busy)} />
               <small>MP4 atau MOV · hingga 512 MB · {capabilities?.max_seconds ?? 300} detik · hasil hingga 720p</small>
             </label>}
           </> : v6Mode && capabilities?.animation_v6 ? <>
-            <p className={styles.empty}>Susun storyboard lokal, tinjau komposisi di Image View, lalu render animatik. Kit karakter dan gambar latar dapat ditambahkan untuk pratinjau sinematik.</p>
-            <label className={styles.field}>Naskah
+            <p className="empty">Susun storyboard lokal, tinjau komposisi di Image View, lalu render animatik. Kit karakter dan gambar latar dapat ditambahkan untuk pratinjau sinematik.</p>
+            <label className="field">Naskah
               <textarea value={v6.script} rows={8} maxLength={16000}
                 onChange={event => setV6(current => ({ ...current, script: event.target.value }))} disabled={!enabled} />
             </label>
-            <div className={styles.grid2}>
-              <label className={styles.field}>Perencana
+            <div className="grid2">
+              <label className="field">Perencana
                 <select value={v6.planner} onChange={event => setV6(current => ({
                   ...current, planner: event.target.value === "authored" ? "authored" : "ollama",
                 }))} disabled={!enabled}>
@@ -419,40 +418,40 @@ export function InspirationWorkspace() {
                   <option value="authored">Manual · JSON storyboard</option>
                 </select>
               </label>
-              <label className={styles.field}>Batas durasi (detik)
+              <label className="field">Batas durasi (detik)
                 <input type="number" min={1} max={capabilities.animation_v6.max_seconds} value={v6.max_seconds}
                   onChange={event => setV6(current => ({ ...current, max_seconds: Number(event.target.value) }))} disabled={!enabled} />
               </label>
-              <label className={styles.field}>Target durasi pasti (opsional)
+              <label className="field">Target durasi pasti (opsional)
                 <input type="number" min={1} max={v6.max_seconds} value={v6.target_seconds ?? ""}
                   onChange={event => setV6(current => ({
                     ...current, target_seconds: event.target.value ? Number(event.target.value) : undefined,
                   }))} disabled={!enabled} />
               </label>
-              <label className={styles.field}>Rasio
+              <label className="field">Rasio
                 <select value={v6.aspect} onChange={event => setV6(current => ({ ...current, aspect: event.target.value }))} disabled={!enabled}>
                   <option>16:9</option><option>9:16</option>
                 </select>
               </label>
-              <label className={styles.field}>FPS
+              <label className="field">FPS
                 <select value={v6.fps} onChange={event => setV6(current => ({ ...current, fps: Number(event.target.value) }))} disabled={!enabled}>
                   <option>24</option><option>30</option>
                 </select>
               </label>
             </div>
-            {v6.planner === "ollama" && <label className={styles.field}>Arahan visual (opsional)
+            {v6.planner === "ollama" && <label className="field">Arahan visual (opsional)
               <textarea value={v6.visual_direction ?? ""} rows={3} maxLength={500}
                 placeholder="Contoh: mulai dengan siluet, pakai pantulan sebagai motif, tutup dengan close-up reaksi."
                 onChange={event => setV6(current => ({ ...current, visual_direction: event.target.value }))} disabled={!enabled} />
             </label>}
-            <label className={styles.field}>{v6.planner === "authored" ? "Storyboard V6 (JSON)" : "Storyboard cadangan (JSON, opsional)"}
+            <label className="field">{v6.planner === "authored" ? "Storyboard V6 (JSON)" : "Storyboard cadangan (JSON, opsional)"}
               <textarea value={v6Story} rows={4} onChange={event => setV6Story(event.target.value)} disabled={!enabled} />
             </label>
-            <button type="button" className={styles.secondary} disabled={!enabled || Boolean(busy)}
+            <button type="button" className="secondary" disabled={!enabled || Boolean(busy)}
               onClick={() => void perform("v6-ready", async () => {
                 setV6Readiness(await request<V6Readiness>("/animation-v6/readiness?check_model=true"));
               }, "Pemeriksaan perangkat selesai.")}>Cek model dan perangkat lokal</button>
-            {v6Readiness && <div className={styles.checkpoint}>
+            {v6Readiness && <div className="checkpoint">
               <p>{v6Readiness.preview.installed ? "Renderer siap" : v6Readiness.preview.error} · {v6Readiness.hardware.cpu_threads} thread CPU
                 {v6Readiness.hardware.cpu_percent != null && ` (${v6Readiness.hardware.cpu_percent}%)`}
                 {" · "}RAM bebas {v6Readiness.hardware.ram_available_mib ?? "–"} MiB · Disk bebas {v6Readiness.hardware.disk_free_mib} MiB</p>
@@ -460,102 +459,102 @@ export function InspirationWorkspace() {
               <p>{v6Readiness.model?.ready ? `${v6Readiness.model.name} · ${v6Readiness.model.license}` : v6Readiness.model?.error}</p>
             </div>}
           </> : comicMode && capabilities?.comic ? <>
-            <p className={styles.empty}>Panel komik statis dengan kamera halus, transisi, dan narasi Indonesia lokal. Ekspor 1080p, 16:9.</p>
-            <button className={styles.secondary} type="button" disabled={!enabled}
+            <p className="empty">Panel komik statis dengan kamera halus, transisi, dan narasi Indonesia lokal. Ekspor 1080p, 16:9.</p>
+            <button className="secondary" type="button" disabled={!enabled}
               onClick={() => {
                 const { demo, max_seconds } = capabilities.comic!;
                 setComic({ title: demo.title, script: demo.script, seconds: max_seconds });
               }}>
               Muat demo · {capabilities.comic.demo.title}
             </button>
-            <label className={styles.field}>Judul cerita
+            <label className="field">Judul cerita
               <input value={comic.title} maxLength={100} required disabled={!enabled}
                 onChange={event => setComic(current => ({ ...current, title: event.target.value }))} />
             </label>
-            <label className={styles.field}>Batas durasi (detik)
+            <label className="field">Batas durasi (detik)
               <input type="number" min={15} max={capabilities.comic.max_seconds} value={comic.seconds || ""}
                 onChange={event => setComic(current => ({ ...current, seconds: Number(event.target.value) }))} disabled={!enabled} />
             </label>
-            <label className={styles.field}>Naskah panel
+            <label className="field">Naskah panel
               <textarea value={comic.script} rows={11} maxLength={20000} disabled={!enabled}
                 placeholder={"pasar | Pagi di Pasar Pucuk\nNarasi panel pertama.\n\ngambar | Adegan berikutnya\nNarasi panel kedua."}
                 onChange={event => setComic(current => ({ ...current, script: event.target.value }))} />
             </label>
-            <p className={styles.empty}>
+            <p className="empty">
               Pisahkan 2–36 panel dengan baris kosong. Tulis <code>adegan | judul pendek</code>, lalu narasi.
               Pilihan: {capabilities.comic.views.join(", ")}. Pakai <code>gambar</code> untuk panel yang akan diunggah setelah project dibuat.
             </p>
           </> : cinematic ? <>
-            <p className={styles.empty}>Film lokal dua tokoh dengan empat shot. Pilih preset untuk berkarya tanpa Ollama.</p>
-            {capabilities?.cinematic && <button className={styles.secondary} type="button" disabled={!enabled}
+            <p className="empty">Film lokal dua tokoh dengan empat shot. Pilih preset untuk berkarya tanpa Ollama.</p>
+            {capabilities?.cinematic && <button className="secondary" type="button" disabled={!enabled}
               onClick={() => setFilm({ ...cinematicDefaults, idea: capabilities.cinematic!.demo.idea,
                 demo: true, director: "preset", audio: "local_voice" })}>
               Muat demo · {capabilities.cinematic.demo.title}
             </button>}
-            <label className={styles.field}>Ide cerita
+            <label className="field">Ide cerita
               <textarea value={film.idea} rows={4} maxLength={1600}
                 onChange={event => setFilm(current => ({ ...current, idea: event.target.value, demo: false }))} disabled={!enabled} />
             </label>
-            <div className={styles.grid2}>
-              <label className={styles.field}>Genre
+            <div className="grid2">
+              <label className="field">Genre
                 <input value={film.genre} maxLength={80} onChange={event => setFilmField("genre", event.target.value)}
                   disabled={!enabled || film.demo} />
               </label>
-              <label className={styles.field}>Durasi (detik)
+              <label className="field">Durasi (detik)
                 <input type="number" min={15} max={capabilities?.cinematic?.max_seconds ?? 60} value={film.seconds}
                   onChange={event => setFilmField("seconds", Number(event.target.value))} disabled={!enabled || film.demo} />
               </label>
-              <label className={styles.field}>Pencahayaan
+              <label className="field">Pencahayaan
                 <select value={film.style} onChange={event => setFilmField("style", event.target.value)} disabled={!enabled || film.demo}>
                   <option value="golden">Senja emas</option><option value="daylight">Siang</option>
                   <option value="moody">Fajar</option><option value="night">Malam</option>
                 </select>
               </label>
-              <label className={styles.field}>Profil ekspor
+              <label className="field">Profil ekspor
                 <select value={film.profile} onChange={event => setFilmField("profile", event.target.value)} disabled={!enabled}>
                   <option value="low">Draft · 360p</option><option value="balanced">Preview · 720p</option>
                   <option value="high">Full HD · 1080p</option>
                 </select>
               </label>
-              <label className={styles.field}>Rasio
+              <label className="field">Rasio
                 <select value={film.aspect} onChange={event => setFilmField("aspect", event.target.value)} disabled={!enabled}>
                   <option>16:9</option><option>9:16</option>
                 </select>
               </label>
-              <label className={styles.field}>FPS
+              <label className="field">FPS
                 <select value={film.fps} onChange={event => setFilmField("fps", Number(event.target.value))} disabled={!enabled}>
                   <option>24</option><option>30</option>
                 </select>
               </label>
-              <label className={styles.field}>Director
+              <label className="field">Director
                 <select value={film.director} onChange={event => setFilmField("director", event.target.value)} disabled={!enabled || film.demo}>
                   <option value="auto">Ollama lokal</option><option value="preset">Preset tanpa model</option>
                   <option value="manual">Manual · JSON</option>
                 </select>
               </label>
-              <label className={styles.field}>Audio
+              <label className="field">Audio
                 <select value={film.audio} onChange={event => setFilmField("audio", event.target.value)} disabled={!enabled}>
                   <option value="silent">Tanpa audio</option><option value="local_voice">Dialog neural Indonesia · lokal</option>
                 </select>
               </label>
-              <label className={styles.field}>Seed angin
+              <label className="field">Seed angin
                 <input type="number" min={0} max={2147483647} value={film.seed}
                   onChange={event => setFilmField("seed", Number(event.target.value))} disabled={!enabled} />
               </label>
             </div>
-          </> : <>{local ? <label className={styles.field}>Ide cerita
+          </> : <>{local ? <label className="field">Ide cerita
             <textarea value={idea} maxLength={1600} rows={4} onChange={event => setIdea(event.target.value)}
               placeholder="Ceritakan dua tokoh, masalah dan penyelesaiannya." disabled={!enabled} />
           </label> : (<>
-          <p className={styles.warning}>
+          <p className="warning">
             Mode ini memakai transkrip untuk menulis cerita dengan tokoh dan adegan baru.
             Untuk mempertahankan adegan asli, pilih Video ke 2D dan unggah file.
           </p>
-          <label className={styles.field}>Link referensi dengan subtitel
+          <label className="field">Link referensi dengan subtitel
             <input value={url} onChange={event => setUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." inputMode="url" disabled={!enabled} />
           </label></>)}
-          <div className={styles.grid2}>
-            <label className={styles.field}>Niche
+          <div className="grid2">
+            <label className="field">Niche
               <select value={niche} onChange={event => setNiche(event.target.value)} disabled={!enabled}>
                 <option value="islami">Islami</option>
                 <option value="kisah hidup">Kisah hidup</option>
@@ -564,11 +563,11 @@ export function InspirationWorkspace() {
                 <option value="horor">Horor</option>
               </select>
             </label>
-            <label className={styles.field}>Durasi (detik)
+            <label className="field">Durasi (detik)
               <input type="number" min={15} max={capabilities?.max_seconds ?? 300} value={duration}
                 onChange={event => setDuration(Number(event.target.value) || 60)} disabled={!enabled} />
             </label>
-            {!local && <label className={styles.field}>Gaya visual
+            {!local && <label className="field">Gaya visual
               <select value={style} onChange={event => setStyle(event.target.value)} disabled={!enabled}>
                 <option>2D monokrom</option>
                 <option>2D editorial</option>
@@ -576,7 +575,7 @@ export function InspirationWorkspace() {
                 <option>2D sinematik</option>
               </select>
             </label>}
-            {!local && <label className={styles.field}>Bahasa
+            {!local && <label className="field">Bahasa
               <select value={language} onChange={event => setLanguage(event.target.value)} disabled={!enabled}>
                 <option value="id">Indonesia</option>
                 <option value="en">English</option>
@@ -584,32 +583,32 @@ export function InspirationWorkspace() {
                 <option value="su">Sunda</option>
               </select>
             </label>}
-            <label className={styles.field}>Mode
+            <label className="field">Mode
               <select value={mode} onChange={event => setMode(event.target.value)} disabled={!enabled}>
                 <option value="review">Review</option>
                 <option value="full_auto">Full auto</option>
                 <option value="manual">Manual</option>
               </select>
             </label>
-            <label className={styles.check}>
+            <label className="check">
               <input type="checkbox" checked={islamic} onChange={event => setIslamic(event.target.checked)} disabled={!enabled} />
               Konten Islami (gate akurasi ketat)
             </label>
           </div>
           </>}
-          <button className={styles.primary} type="button" onClick={createProject} disabled={!enabled || Boolean(busy) || (converting && !capabilities?.video2d)}>
-            {busy === "create" ? <Loader2 size={16} className={styles.spin} /> : <Sparkles size={16} />}
+          <button className="primary" type="button" onClick={createProject} disabled={!enabled || Boolean(busy) || (converting && !capabilities?.video2d)}>
+            {busy === "create" ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />}
             {converting ? busy === "create" ? "Menyiapkan pratinjau…" : "Buat pratinjau 2D" : v6Mode ? "Susun storyboard" : "Buat project"}
           </button>
         </section>
 
-        <section className={styles.panel} aria-labelledby="inspiration-projects">
+        <section className="panel" aria-labelledby="inspiration-projects">
           <h3 id="inspiration-projects"><FileText size={16} /> Project ({projects.length})</h3>
-          {!projects.length ? <p className={styles.empty}>Belum ada proyek.</p> : (
-            <ul className={styles.projectList}>
+          {!projects.length ? <p className="empty">Belum ada proyek.</p> : (
+            <ul className="projectList">
               {projects.map(row => (
                 <li key={row.id}>
-                  <button type="button" className={row.id === selectedId ? styles.projectActive : styles.projectButton}
+                  <button type="button" className={row.id === selectedId ? "projectActive" : "projectButton"}
                     disabled={Boolean(busy)}
                     onClick={() => { selectProject(row.id); void loadProject(row.id).catch(reason => setError(String(reason))); }}>
                     <span>
@@ -627,35 +626,35 @@ export function InspirationWorkspace() {
       </div>
 
       {project ? (
-        <section className={styles.panel} aria-labelledby="inspiration-stages">
-          <div className={styles.stageHeader}>
+        <section className="panel" aria-labelledby="inspiration-stages">
+          <div className="stageHeader">
             <h3 id="inspiration-stages"><Play size={16} /> Tahap project</h3>
-            <div className={styles.stageActions}>
-              <span className={`${styles.statusPill} ${project.status === "completed" ? styles.stageDone : project.status === "failed" ? styles.stageFailed : ""}`}>
+            <div className="stageActions">
+              <span className={`statusPill ${project.status === "completed" ? "stageDone" : project.status === "failed" ? "stageFailed" : ""}`}>
                 {statusText[project.status] || project.status}
               </span>
               {selectedV6 && project.stages.blocking?.status !== "completed" && <button type="button"
-                className={styles.secondary} onClick={() => runProject(undefined, true)} disabled={active || Boolean(busy)}>
+                className="secondary" onClick={() => runProject(undefined, true)} disabled={active || Boolean(busy)}>
                 Susun storyboard saja
               </button>}
-              {!(selectedVideo && (active || project.status === "completed")) && <button type="button" className={selectedVideo ? styles.primary : styles.secondary} onClick={() => runProject()} disabled={Boolean(busy) || (selectedLocalRender && active)}>
-                {busy === "run:all" ? <Loader2 size={15} className={styles.spin} /> : <Play size={15} />}
+              {!(selectedVideo && (active || project.status === "completed")) && <button type="button" className={selectedVideo ? "primary" : "secondary"} onClick={() => runProject()} disabled={Boolean(busy) || (selectedLocalRender && active)}>
+                {busy === "run:all" ? <Loader2 size={15} className="spin" /> : <Play size={15} />}
                 {selectedLocalRender && ["interrupted", "failed", "cancelled"].includes(project.status) ? "Lanjutkan" : selectedVideo ? "Render video 2D" : selectedV6 ? "Render animatik" : "Jalankan"}
               </button>}
-              {selectedLocalRender && active && <button type="button" className={styles.secondary}
+              {selectedLocalRender && active && <button type="button" className="secondary"
                 onClick={() => void perform("cancel", () => request(`/projects/${project.id}/cancel`, { method: "POST" }), "Pembatalan diminta.")}
                 disabled={Boolean(busy) || project.job?.cancel_requested}>
                 Batalkan
               </button>}
             </div>
           </div>
-          <p className={styles.projectUrl}>{selectedLocalRender ? project.options.local_idea : project.source_url}</p>
-          {project.source_url && <p className={styles.warning}>
+          <p className="projectUrl">{selectedLocalRender ? project.options.local_idea : project.source_url}</p>
+          {project.source_url && <p className="warning">
             Proyek ini membuat cerita baru dari link. Untuk mengubah video yang sama, unggah file asli di Video ke 2D.
           </p>}
           {selectedVideo && <>
-            <p className={styles.empty}>{project.options.duration_seconds} detik · {selectedVideo.frames} frame · {selectedVideo.audio ? "Audio asli" : "Tanpa audio"}</p>
-            <div className={styles.framePair}>
+            <p className="empty">{project.options.duration_seconds} detik · {selectedVideo.frames} frame · {selectedVideo.audio ? "Audio asli" : "Tanpa audio"}</p>
+            <div className="framePair">
               {(["original", "cel"] as const).map(view => (
                 <figure key={view}>
                   <figcaption>{view === "original" ? "Asli" : "Pratinjau 2D"}</figcaption>
@@ -666,14 +665,14 @@ export function InspirationWorkspace() {
             </div>
           </>}
           {selectedLocalRender && project.job?.message && (
-            <p className={styles.empty} role="status">
+            <p className="empty" role="status">
               {project.job.message}
               {project.job.shots_total ? ` · ${project.job.shots_done ?? 0}/${project.job.shots_total} ${selectedVideo ? "frame" : selectedComic ? "panel" : "shot"}` : ""}
             </p>
           )}
           {selectedComic && (
-            <div className={styles.checkpoint}>
-              <button className={styles.secondary} type="button" disabled={!enabled || Boolean(busy)}
+            <div className="checkpoint">
+              <button className="secondary" type="button" disabled={!enabled || Boolean(busy)}
                 onClick={() => { setComic(selectedComic); setSource("comic"); }}>
                 Salin naskah ke project baru
               </button>
@@ -689,24 +688,24 @@ export function InspirationWorkspace() {
                   form.reset();
                 }, `Ilustrasi panel ${panel} disimpan.`);
               }}>
-                <div className={styles.grid2}>
-                  <label className={styles.field}>Nomor panel
+                <div className="grid2">
+                  <label className="field">Nomor panel
                     <input name="panel" type="number" min={1} max={project.options.panel_count} defaultValue={1}
                       required disabled={active || Boolean(busy)} />
                   </label>
-                  <label className={styles.field}>Ilustrasi sendiri (opsional)
+                  <label className="field">Ilustrasi sendiri (opsional)
                     <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required
                       disabled={active || Boolean(busy)} />
                   </label>
                 </div>
-                <p className={styles.empty}>JPEG, PNG, atau WebP, maks. 12 MB. Gambar dipotong ke rasio 16:9 dari tengah.</p>
-                <button type="submit" className={styles.secondary} disabled={active || Boolean(busy)}>Simpan ilustrasi panel</button>
+                <p className="empty">JPEG, PNG, atau WebP, maks. 12 MB. Gambar dipotong ke rasio 16:9 dari tengah.</p>
+                <button type="submit" className="secondary" disabled={active || Boolean(busy)}>Simpan ilustrasi panel</button>
               </form>
             </div>
           )}
           {selectedFilm?.director === "manual" && !selectedFilm.demo && (
-            <div className={styles.checkpoint}>
-              <button type="button" className={styles.secondary} disabled={active || Boolean(busy)}
+            <div className="checkpoint">
+              <button type="button" className="secondary" disabled={active || Boolean(busy)}
                 onClick={() => void perform("direction", async () => {
                   const direction = await request(`/projects/${project.id}/cinematic/direction`);
                   setDirectionText(JSON.stringify(direction, null, 2));
@@ -714,27 +713,27 @@ export function InspirationWorkspace() {
                 Buka arah manual
               </button>
               {directionText && <>
-                <label className={styles.field}>Arah manual (JSON)
+                <label className="field">Arah manual (JSON)
                   <textarea rows={12} value={directionText} onChange={event => setDirectionText(event.target.value)} disabled={active} />
                 </label>
-                <button type="button" className={styles.secondary} disabled={active || Boolean(busy)}
+                <button type="button" className="secondary" disabled={active || Boolean(busy)}
                   onClick={() => void perform("save-direction", () => request(`/projects/${project.id}/cinematic/direction`,
                     json("PUT", JSON.parse(directionText))), "Arah manual disimpan.")}>Simpan arah</button>
               </>}
             </div>
           )}
           {selectedV6 && (
-            <div className={styles.checkpoint}>
-              <button type="button" className={styles.secondary} disabled={active || Boolean(busy)}
+            <div className="checkpoint">
+              <button type="button" className="secondary" disabled={active || Boolean(busy)}
                 onClick={() => void perform("v6-storyboard", async () => {
                   const story = await request(`/projects/${project.id}/animation-v6/storyboard`);
                   if (selection.current === project.id) setStoryboardText(JSON.stringify(story, null, 2));
                 }, "Storyboard V6 dimuat.")}>Buka storyboard V6</button>
               {storyboardText && <>
-                <label className={styles.field}>Storyboard V6 (JSON)
+                <label className="field">Storyboard V6 (JSON)
                   <textarea rows={12} value={storyboardText} onChange={event => setStoryboardText(event.target.value)} disabled={active} />
                 </label>
-                <button type="button" className={styles.secondary} disabled={active || Boolean(busy)}
+                <button type="button" className="secondary" disabled={active || Boolean(busy)}
                   onClick={() => void perform("v6-save-storyboard", async () => {
                     let story: object;
                     try { story = JSON.parse(storyboardText); }
@@ -746,7 +745,7 @@ export function InspirationWorkspace() {
                     setPreviewShot(0);
                   }, "Storyboard manual disimpan. Jalankan ulang untuk memperbarui animatik.")}>Simpan storyboard</button>
               </>}
-              <button type="button" className={styles.secondary} disabled={active || Boolean(busy)}
+              <button type="button" className="secondary" disabled={active || Boolean(busy)}
                 onClick={() => void perform("v6-rigs", async () => {
                   const catalog = await request<RigCatalog>(`/projects/${project.id}/animation-v6/rigs`);
                   if (selection.current !== project.id) return;
@@ -756,7 +755,7 @@ export function InspirationWorkspace() {
                 }, "Kit karakter dimuat.")}>Kelola kit karakter</button>
               {rigCatalog && <>
                 {rigCatalog.actors.length ? <>
-                  <label className={styles.field}>Karakter
+                  <label className="field">Karakter
                     <select value={rigActor} onChange={event => { setRigActor(event.target.value); setRigText(""); }}
                       disabled={active || Boolean(busy)}>
                       {rigCatalog.actors.map(actor => <option key={actor.id} value={actor.id}>
@@ -764,22 +763,22 @@ export function InspirationWorkspace() {
                       </option>)}
                     </select>
                   </label>
-                  <button type="button" className={styles.secondary} disabled={Boolean(busy) || !rigCatalog.actors.find(actor => actor.id === rigActor)?.has_kit}
+                  <button type="button" className="secondary" disabled={Boolean(busy) || !rigCatalog.actors.find(actor => actor.id === rigActor)?.has_kit}
                     onClick={() => void perform("load-rig", async () => {
                       const kit = await request(`/projects/${project.id}/animation-v6/rigs/${rigActor}`);
                       setRigText(JSON.stringify(kit, null, 2));
                     }, "Kit dibuka.")}>Buka kit tersimpan</button>
-                  <label className={styles.field}>Kit vektor (JSON)
+                  <label className="field">Kit vektor (JSON)
                     <textarea rows={7} value={rigText} onChange={event => setRigText(event.target.value)} disabled={active} />
                   </label>
-                  <label className={styles.field}>Atau buka file kit
+                  <label className="field">Atau buka file kit
                     <input type="file" accept=".json,application/json" disabled={active || Boolean(busy)}
                       onChange={event => {
                         const file = event.target.files?.[0];
                         if (file) void perform("rig-file", async () => setRigText(await file.text()), "File kit dimuat.");
                       }} />
                   </label>
-                  <button type="button" className={styles.secondary} disabled={active || Boolean(busy) || !rigText.trim()}
+                  <button type="button" className="secondary" disabled={active || Boolean(busy) || !rigText.trim()}
                     onClick={() => void perform("save-rig", async () => {
                       let kit: object;
                       try { kit = JSON.parse(rigText); }
@@ -789,8 +788,8 @@ export function InspirationWorkspace() {
                       setCheckpoint(null);
                       setImageRevision(current => current + 1);
                     }, "Kit dan overlap pivot sudah divalidasi.")}>Simpan kit</button>
-                </> : <p className={styles.empty}>Tidak ada karakter aktif di storyboard.</p>}
-                <button type="button" className={styles.secondary}
+                </> : <p className="empty">Tidak ada karakter aktif di storyboard.</p>}
+                <button type="button" className="secondary"
                   disabled={active || Boolean(busy) || (!project.options.rig_preview && rigCatalog.actors.some(actor => !actor.has_kit))}
                   onClick={() => void perform("rig-preview", async () => {
                     const enabled = !project.options.rig_preview;
@@ -802,7 +801,7 @@ export function InspirationWorkspace() {
                   {project.options.rig_preview ? "Kembali ke blocking" : "Aktifkan pratinjau rig"}
                 </button>
               </>}
-              <button type="button" className={styles.secondary} disabled={Boolean(busy)}
+              <button type="button" className="secondary" disabled={Boolean(busy)}
                 onClick={() => void perform("image-view", async () => {
                   const board = await request<ImageBoard>(`/projects/${project.id}/animation-v6/image-view`);
                   if (selection.current !== project.id) return;
@@ -811,21 +810,21 @@ export function InspirationWorkspace() {
                   setImageRevision(current => current + 1);
                 }, "Image View siap ditinjau.")}>Buka Image View</button>
               {imageBoard && viewedShot && <>
-                <div className={styles.grid2}>
-                  <label className={styles.field}>Komposisi shot
+                <div className="grid2">
+                  <label className="field">Komposisi shot
                     <select value={imageShot} onChange={event => setImageShot(Number(event.target.value))}>
                       {imageBoard.shots.map(shot => <option key={shot.number} value={shot.number}>
                         {shot.number} · {shot.scene} · {shot.framing.replaceAll("_", " ")}
                       </option>)}
                     </select>
                   </label>
-                  <label className={styles.field}>Posisi gambar
+                  <label className="field">Posisi gambar
                     <select value={imageSample} onChange={event => setImageSample(event.target.value as keyof typeof imageSamples)}>
                       {Object.entries(imageSamples).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                     </select>
                   </label>
                 </div>
-                <figure className={styles.imageView}>
+                <figure className="imageView">
                   <img key={`${imageShot}-${imageSample}-${imageRevision}`}
                     src={`${API_BASE}/api/inspiration/projects/${project.id}/animation-v6/image-view/${imageShot}/${imageSample}?v=${imageRevision}`}
                     alt={`Shot ${imageShot} · ${imageSamples[imageSample]} · ${viewedShot.framing}`} />
@@ -847,37 +846,37 @@ export function InspirationWorkspace() {
                     form.reset();
                   }, "Gambar adegan diterapkan ke Image View dan render berikutnya.");
                 }}>
-                  <div className={styles.grid2}>
-                    <label className={styles.field}>Lapisan gambar · {viewedScene.title}
+                  <div className="grid2">
+                    <label className="field">Lapisan gambar · {viewedScene.title}
                       <select name="plane" disabled={active || Boolean(busy)}>
                         <option value="background">Latar {viewedScene.plates.includes("background") ? "· tersimpan" : ""}</option>
                         <option value="foreground">Foreground transparan {viewedScene.plates.includes("foreground") ? "· tersimpan" : ""}</option>
                       </select>
                     </label>
-                    <label className={styles.field}>Gambar adegan
+                    <label className="field">Gambar adegan
                       <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required disabled={active || Boolean(busy)} />
                     </label>
                   </div>
-                  <button type="submit" className={styles.secondary} disabled={active || Boolean(busy)}>Terapkan gambar</button>
+                  <button type="submit" className="secondary" disabled={active || Boolean(busy)}>Terapkan gambar</button>
                 </form>}
               </>}
             </div>
           )}
           {project.progress ? (
-            <div className={styles.progressWrap} aria-label="Progres tahap">
-              <div className={styles.progressLabel}>
+            <div className="progressWrap" aria-label="Progres tahap">
+              <div className="progressLabel">
                 <span>Progres {project.progress.completed}/{project.progress.total} tahap</span>
                 <strong>{project.progress.percent}%</strong>
               </div>
-              <div className={styles.progressBar} role="progressbar" aria-valuenow={project.progress.percent}
+              <div className="progressBar" role="progressbar" aria-valuenow={project.progress.percent}
                 aria-valuemin={0} aria-valuemax={100}>
-                <span className={styles.progressFill} style={{ width: `${project.progress.percent}%` }} />
+                <span className="progressFill" style={{ width: `${project.progress.percent}%` }} />
               </div>
             </div>
           ) : null}
           {selectedV6 && project.stages.qc?.status === "completed" && ["completed", "needs_review"].includes(project.status) && <>
-            <p className={styles.empty}>{project.options.rig_preview ? "Pratinjau karakter berlapis" : "Pratinjau animatik"} · bukan master film</p>
-            <label className={styles.field}>Pratinjau
+            <p className="empty">{project.options.rig_preview ? "Pratinjau karakter berlapis" : "Pratinjau animatik"} · bukan master film</p>
+            <label className="field">Pratinjau
               <select value={previewShot} onChange={event => setPreviewShot(Number(event.target.value))}>
                 <option value={0}>Seluruh animatik</option>
                 {Array.from({ length: project.job?.shots_total ?? 0 }, (_, i) => (
@@ -894,16 +893,16 @@ export function InspirationWorkspace() {
               poster={selectedVideo ? `${API_BASE}/api/inspiration/projects/${project.id}/frame/cel` : undefined}
               key={`${project.id}-${project.stages.qc.updated_at}`}
               src={`${API_BASE}/api/inspiration/projects/${project.id}/video`} />
-            {selectedLocalRender && <a className={styles.secondary}
+            {selectedLocalRender && <a className="secondary"
               href={`${API_BASE}/api/inspiration/projects/${project.id}/video?download=true`}>Unduh MP4</a>}
           </>}
-          <ol className={styles.stageList}>
+          <ol className="stageList">
             {Object.entries(project.stages).map(([key, state], index) => {
               const label = state.label || key;
               return (
                 <li key={key} className={stageTone(state.status)}>
-                  <span className={styles.stageIndex}>{index + 1}</span>
-                  <div className={styles.stageBody}>
+                  <span className="stageIndex">{index + 1}</span>
+                  <div className="stageBody">
                     <strong>{label}</strong>
                     <small>{statusText[state.status] || state.status}
                       {state.attempts ? ` · ${state.attempts} percobaan` : ""}
@@ -911,7 +910,7 @@ export function InspirationWorkspace() {
                     </small>
                     {state.error ? <em>{state.error}</em> : null}
                   </div>
-                  <div className={styles.stageButtons}>
+                  <div className="stageButtons">
                     {state.status === "completed" ? (
                       <button type="button" onClick={() => openCheckpoint(key)} disabled={Boolean(busy)} title="Lihat checkpoint">
                         <FileText size={14} /> Checkpoint
@@ -926,7 +925,7 @@ export function InspirationWorkspace() {
             })}
           </ol>
           {checkpoint ? (
-            <div className={styles.checkpoint}>
+            <div className="checkpoint">
               <div><CheckCircle2 size={15} /> Checkpoint <strong>{checkpoint.stage}</strong></div>
               <pre>{JSON.stringify(checkpoint.checkpoint, null, 2).slice(0, 6000)}</pre>
             </div>

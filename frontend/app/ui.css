@@ -1,0 +1,68 @@
+/* ClipForge Studio - modern minimal UI (single stylesheet) */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+h1, h2, h3, h4 { margin: 0; font-weight: 600; }
+h1 { font-size: 24px; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
+p { margin: 0 0 8px; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; }
+button { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; cursor: pointer; }
+img, video { display: block; max-width: 100%; }
+ul, ol { padding-left: 20px; }
+li { margin: 4px 0; }
+pre { margin: 0; overflow: auto; }
+code { font-family: ui-monospace, monospace; }
+.workspace, .layout, .grid2, .duo, .stack, .framePair, .clipGrid, .connectionGrid, .officeLiveGrid, .officeWorkspaceGrid, .productionTeamGrid, .shortTargetGrid, .shortTargetGrid--compact, .longTargetGrid, .longFeatureGrid, .shortFeatureGrid, .storyboardKeyframeGrid, .thumbnailVariantGrid, .jobDetailGrid, .storyDirectionGrid, .sourceActionGrid, .shortToggleGrid, .longDurationGrid, .studioCreateColumns, .storyboardDirectionGrid, .viralCandidateGrid, .sourceArchiveList, .jobPlatformQueue, .jobPlatformStatuses, .officeLiveFeed, .officeIncidentList, .officeTodoList, .officeWorkList, .clipStageList, .stageList, .projectList, .jobList, .automaticQcChecks, .uploadCleanupSteps, .communityHistory, .officeFloorRooms { display: grid; gap: 12px; }
+.actions, .stageActions, .regionList, .stageButtons, .heroBadges, .header, .title, .section, .controls, .studioTopbarActions, .officeReviewActions, .officeDioramaBarActions, .communityActions, .resourceManagerActions, .connectionActions, .historyActions, .resultsActions, .fbActions, .clipStatusActions, .storyComposerActions, .officeLiveCardTop, .officeSceneTools, .officeWorkTools, .officeTodoTools, .sourceArchiveCardActions, .clipActions, .clipStatusBody, .studioQueueFilters, .studioQueueList, .studioResultPicker { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.panel, .section, .clipCard, .jobRow, .connectionCard, .communityPanel, .fbConnection, .resourceManagerPanel, .automaticQcPanel, .officeLiveCard, .clipStatus, .viralCandidate, .outputWorkspacePane, .officeHQ, .officeFloor, .officeTodoBoard, .officeWorkBoard, .officeSceneDock, .sourceArchiveCard, .emptyState, .historyEmptyState, .fbEmpty, .officeWorkEmpty, .officeSceneFallback, .clipStatusEmpty, .emptyShortFrame, .confirmToast, .cacheMaintenancePanel, .viralAnalysisHero, .officeMasthead, .sourceArchiveShell, .settingsCommunitySection, .studioAutomation, .studioOverview, .outputWorkspace, .productionTeamDesk, .studioWorkspace, .officeWorkspaceDetails, .officeSceneHero, .officeIncidentBoard, .storyboardPreview, .storyboardSceneEditor, .storyboardSummary, .viralRealityCheck, .viralScoreDial, .viralAnalysisCta { border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; padding: 16px; }
+.primary, .secondary, .ghostButton, .dangerButton, .uiButton, .uiButton--danger, .uiButton--ghostDanger, .uiButton--primary, .uiButton--tiktok, .uiButton--youtube, .projectButton, .projectActive, .shortToggle, .communityEngagementToggle, .fbSubmit, .stopJobRowButton, .deleteJobRowButton, .clipDeleteButton, .clipDownloadButton, .copyTitleButton, .createShortButton, .officeQuietButton, .studioMenuButton, .studioThemeToggle, .studioSync, .studioSkipLink, .motionStudioLink, .officeFullPageLink, .back, .remove, .deleteAllToast, .confirmToast, .tiktokUploadButton, .youtubeUploadButton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
+.field, .check, .checkpoint, .select, .selectAllClips, .formatChoice, .shortTargetSelect, .advancedFields, .storyPromptInputs, .sourceUrlInput, .colorInput, .adaptivePolishSelect, .storyInputField, .targetSourceNote, .sourceUrlField, .queuePositionBadge, .sectionBadge, .personLabel, .roomLabel, .floorShape, .roomShape, .advancedNumber { display: grid; gap: 6px; min-width: 0; }
+.stageList, .projectList, .jobList, .officeLiveFeed, .officeIncidentList, .officeTodoList, .officeWorkList, .storyComposerActions, .communityHistory, .officeFloorRooms, .sourceArchiveList, .clipStageList, .jobPlatformStatuses, .jobPlatformQueue, .automaticQcChecks, .uploadCleanupSteps, .officeWorkTools, .officeTodoTools, .resourceManagerRows, .cacheMaintenanceRows, .jobCardBody { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hint, .notice, .warning, .error, .empty, .code, .example, .eyebrow, .sectionTitle, .sectionEyebrow, .statusPill, .clipEyebrow, .fbEyebrow, .officeSceneEyebrow, .targetSourceNote, .officeFallbackNote, .jobOpenHint, .clipProcessNarrative, .clipProcessSpotlight, .clipMetric, .clipInfo, .clipActions, .clipFlowCopy, .clipFlowIndex, .clipFlowArrow, .clipTitleBlock, .clipProcessLive, .clipMetrics, .clipRepairNotice, .clipValidation, .clipMedia, .clipFlow, .clipCardFooter, .compactLogs, .dialoguePerformance, .dialoguePronunciation, .personLabel, .roomLabel, .queuePositionBadge, .sectionBadge, .clipStatusHeader, .clipStatusBody, .clipStatusActions, .clipStatusIcon, .clipStatusError, .clipStatusEmpty, .jobRow-statusLabel, .jobRow-statusIcon, .jobRow-statusPercent, .storyPromptExamples, .sourceHint, .sourceLogEmpty, .sourceLogError, .sourceLogEyebrow, .officeSceneLabels, .officeTotal, .officeTodoMood, .officeTodoUrgency, .officeWorkState, .officeWorkMore, .historyLiveCount, .historyReadyCount, .sourceQuickCopy, .sourceQuickMetrics, .sourceQuickScore, .sourceLogDate, .sourceLogFilters, .sourceLogOutputs, .title, .header, .stageHeader, .stageBody, .stageIndex, .stageActions, .stageButtons { color: #64748b; }
+.isReady, .isComplete, .isSuccess, .stageDone { color: #16a34a; }
+.isRunning, .isWarning, .stageRunning { color: #d97706; }
+.isDanger, .stageFailed { color: #dc2626; }
+.isActive, .isOpen, .selected, .active, .checked, .isCurrent, .isSingle, .isYoutube { color: #0f172a; }
+.progress, .progressBar, .progressTrack, .jobProgress, .jobProgressTrack, .uploadCleanupProgress, .fbProgress, .cronActivityProgress, .officeWorkProgress, .storyboardLiveProgress, .officeLiveMeter, .officeRoomMeter, .officeWorkMeter { display: block; height: 8px; border-radius: 999px; background: #e2e8f0; }
+.progressFill, .jobProgressFill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0f172a, #334155); }
+.progressLabel, .jobProgressMeta, .progressWrap { display: grid; gap: 6px; }
+.progressLabel, .jobProgressMeta { display: flex; justify-content: space-between; }
+.progressWrap { display: grid; gap: 6px; }
+.error, .warning { color: #dc2626; }
+.notice { color: #0f172a; }
+.empty { color: #94a3b8; }
+.framePair figure { margin: 0; text-align: center; color: #64748b; }
+.framePair img { display: block; width: 100%; max-height: 460px; margin-top: 8px; object-fit: contain; border-radius: 6px; background: #101212; }
+.sceneBreakdown summary { cursor: pointer; font-weight: 600; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.adaptivePolishCard, .adaptivePolishCopy, .adaptivePolishIcon, .archiveContent, .archiveCurrentFolder, .archiveDataBar, .archiveFolderTab, .archiveModeMark, .archiveMonthGroup, .archiveMonthHeader, .archivePageSize, .archivePagination, .archivePaginationButtons, .archiveQueryStatus, .archiveRangeStatus { }
+.archiveResults, .archiveSidebar, .archiveSidebarTitle, .archiveTree, .archiveYearGroup, .archiveYearNode, .art, .audio, .autoPolishBanner, .automaticQcCheck, .automaticQcHeader, .automaticQcHuman, .automaticQcWarnings, .cacheMaintenanceFeedback, .cleanupCountdownBadge { }
+.cleanupInfoIcon, .clipMetric--blocked, .clipMetric--growth, .clipProgressTrack, .clipScoreBadge, .clipSelect, .clipperHeroCopy, .clipperKicker, .communityEmpty, .communityError, .communityHeading, .communityMessage, .communityNext, .communityNotice, .communityPreview { }
+.communityReconcile, .communitySettings, .communityStatus, .confirmToast-actions, .confirmToast-copy, .connectionAdvanced, .connectionLogo, .connectionState, .cronActivity, .cronActivityChecked, .cronActivityCopy, .cronActivityDetails, .cronActivityHeading, .cronActivityIcon, .cronActivityMain { }
+.cronActivityMeta, .cronActivitySource, .cronActivityWarning, .cronDailyLane, .cronDailyLanes, .cronDailyPlan, .cronDailyPlanHeading, .cronLaneDisabled, .danger, .emptyStateHint, .emptyStateIcon, .fbAccountState, .fbAudit, .fbAutoLive, .fbAutopilot { }
+.fbBuildForm, .fbBuildGrid, .fbBuildHeading, .fbBuildIcon, .fbBuildOptions, .fbCaption, .fbCaptionDetails, .fbCheck, .fbComposer, .fbConnectionMessage, .fbCreationColumn, .fbError, .fbFailureDetail, .fbFile, .fbFormPair { }
+.fbHint, .fbIntro, .fbLogo, .fbManual, .fbManualIcon, .fbOptional, .fbPost, .fbPreview, .fbProduction, .fbResult, .fbResultDetail, .fbResults, .fbResultsHeading, .fbRouting, .fbScheduleBar { }
+.fbScheduleTime, .fbState, .fbStatusDot, .fbUploadOnly, .fbWorkspace, .hero, .history, .icon, .imageProviderCheck, .imageView, .intake, .is-clear, .isDirect, .jobAutomaticHandling, .jobCardError { }
+.jobCardPreviewFallback, .jobClipCount, .jobDeleteLabel, .jobDirectorRecovery, .jobFormatBadge, .jobPlatformHold, .jobPlatformStatus, .jobPreviewOpen, .jobPreviousFailure, .jobRow-status, .jobRowCore, .jobRowMain, .jobRowTop, .jobSelect, .jobSourceLine { }
+.jobSourceRecovery, .jobTikTokPostLinks, .jobTikTokPostReview, .map, .office3dFloor, .officeAreaLabel, .officeCanvas, .officeCommand, .officeDecisionRow, .officeDioramaBar, .officeDioramaFooter, .officeDioramaMark, .officeDioramaStage, .officeDockPill, .officeFloorLoading { }
+.officeHQHeading, .officeIncidentMeta, .officeLiveDesk, .officeLiveFocus, .officeLiveHead, .officeLiveMeta, .officeLiveStage, .officeLiveTitle, .officeLiveWork, .officeMastheadIdentity, .officeMastheadInner, .officePersonDetail, .officePersonName, .officeRoom, .officeSceneLoading { }
+.officeScenePulse, .officeSceneSpotlight, .officeSectionHead, .officeSpeech, .officeStudioBack, .officeWalker, .officeWorkspace, .officeWorkspaceContent, .overviewColumns, .overviewEmpty, .overviewFormatArrow, .overviewFormatCopy, .overviewFormatIcon, .overviewFormats, .overviewGuide { }
+.overviewGuideTop, .overviewLaunch, .overviewLaunchHeader, .overviewMetric, .overviewMetrics, .overviewRecent, .overviewRecentCopy, .overviewRecentIcon, .overviewRecentRow, .overviewRecentState, .overviewStepHint, .personShape, .polishAdvanced, .polishAdvancedBody, .polishSection { }
+.productionQcStatus, .projectUrl, .renderBar, .resourceManagerDecision, .resourceManagerDetails, .resourceManagerFeedback, .resourceManagerForm, .results, .sceneBreakdown, .sectionHeader, .shell, .shortPolish, .shortPolishBody, .shortPolishFooter, .shortPolishIcon { }
+.shortPolishSnapshot, .shortPolishSummary, .shortToggleIcon, .sourceArchiveCardBody, .sourceArchiveCardMeta, .sourceArchiveCardTitle, .sourceArchiveHero, .sourceArchiveHeroCopy, .sourceArchivePage, .sourceArchiveStats, .sourceArchiveToolbar, .sourceComposer, .sourceComposerTop, .sourceDetected, .sourceDetectedIcon { }
+.sourceError, .sourceLogModeBadge, .sourceLogPage, .sourceLogSearch, .sourceNotice, .sourceQuickCheck, .spin, .stage, .storyStudioComposer, .storyboardDialogueEditor, .storyboardInlineError, .storyboardKeyframe, .storyboardRenderBar, .storyboardSceneFields, .storyboardSceneList { }
+.storyboardSceneMeta, .studioApp, .studioBrand, .studioBrandMark, .studioCreateAside, .studioCreateFlow, .studioCreateMain, .studioDataNotice, .studioEyebrow, .studioHelperText, .studioHistoryToolbar, .studioMobileNavHeading, .studioNavBackdrop, .studioNavCaption, .studioNavGroup { }
+.studioNewVideo, .studioOfficeLink, .studioOfficeNav, .studioPageHeading, .studioPagination, .studioPanelLoading, .studioPlatformMark, .studioProductionStatus, .studioQueue, .studioQueueCopy, .studioQueueEmpty, .studioQueueHeader, .studioQueueNextCheck, .studioQueueRecoveryMessage, .studioQueueRow { }
+.studioQueueState, .studioSearch, .studioSidebarFooter, .studioTopbar, .studioTopbarClock, .studioTopbarContext, .studioWorkspaceAvatar, .thumbnailVariantDesk, .tiktokSummary, .tiktokUploadError, .tiktokUploadStatus, .upload, .uploadCleanupStepCopy, .uploadCleanupStepIcon, .uploadCleanupTooltip { }
+.uploadCleanupTooltipHeader, .uploadCleanupTooltipIcon, .video, .viralAnalysis, .viralAnalysisEyebrow, .viralAnalysisHeading, .viralAnalysisIcon, .viralAnalysisStats, .viralBreakdown, .viralCandidateMeta, .viralCandidateReason, .viralCandidateTitle, .viralCandidateTop, .viralRank, .viralTone { }
+.visual, .youtubeUploadError, .youtubeUploadStatus, .youtubeUploadStatusText { }
