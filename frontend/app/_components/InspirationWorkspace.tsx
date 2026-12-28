@@ -340,7 +340,7 @@ export function InspirationWorkspace() {
   };
 
   return (
-    <section className="workspace" aria-label="Studio Inspirasi">
+    <section className="inspirationPage" aria-label="Studio Inspirasi">
       <header className="hero">
         <div>
           <span className="eyebrow"><Sparkles size={14} /> STUDIO INSPIRASI</span>

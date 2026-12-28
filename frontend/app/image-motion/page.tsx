@@ -322,7 +322,7 @@ export default function ImageMotionPage() {
   const regions = draft ? [...draft.scene.actors, ...draft.scene.elements] : [];
   const selectedIndex = regions.findIndex(item => item.id === selected);
 
-  return <main className="shell">
+  return <main className="imageMotionPage">
     <header className="header">
       <a className="back" href="/"><ArrowLeft size={17} /> ClipForge</a>
       {project && <a href="/image-motion"><Plus size={16} /> Proyek baru</a>}
