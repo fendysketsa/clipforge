@@ -78,3 +78,42 @@ production trees, and persistent runtime directories even when empty. Never
 remove active render assets, browser profiles, model caches, operator settings,
 publication holds, or assets for supported features. Apply the Docker cache
 rules above and verify what remains before reporting storage reclaimed.
+
+# Whole-system housekeeping
+
+For a host cleanup, audit the Ubuntu system, the operator's home directory,
+and `/www`, including files outside the ClipForge workspace. Start with
+`df -h /` and a disk-usage scan that stays within each filesystem. Inspect the
+largest directories first. Size and age help prioritize the scan; confirm
+ownership, open files, and references from running services, scheduled tasks,
+builds, or deployments before removing anything.
+
+- **Ubuntu packages:** Run `dpkg --audit`, preview `apt-get -s autoremove`,
+  and check Snap revisions and Flatpak runtimes. Clear disposable package
+  downloads and remove only verified obsolete package remnants. Keep the
+  running kernel, a known-good fallback kernel, and dependencies of installed
+  applications. Preview any package removal before applying it.
+- **Caches and temporary files:** Check both user and root-owned package
+  caches. On this host, include `/www/server/nodejs/cache` and `cache/` under
+  each installed Node.js version. Use the package manager's cleanup commands
+  with the exact cache path after confirming no installer or build is using
+  it. Remove proven-unused previews, temporary files, and duplicate crash
+  artifacts; keep the latest relevant diagnostic and any pending crash
+  report. Leave active journal files and model, browser, and tool data needed
+  by supported workflows in place.
+- **Services and Docker:** Check `systemctl --failed`, active swap, and
+  `docker system df`. Diagnose failed units and check their dependants and
+  configuration before changing startup. If duplicate swap managers are
+  enabled, select one for the next boot without stopping or resetting a
+  swap device in use. Follow the Docker cache rules above. Preserve
+  containers, images, and volumes needed by active projects or deployments.
+- **User and production data:** Preserve personal files, downloads, backups,
+  browser profiles, project dependencies, publication records and holds,
+  and anything whose use cannot be verified. Do not store administrator
+  credentials in this file, scripts, or logs.
+
+Repeat the disk-usage and cache checks after cleanup. Verify active services,
+ClipForge health, and `/api/runtime/cache` again. Report measured space freed,
+remaining filesystem usage, and any unresolved items with the reason they
+remain. If a change applies only after reboot, distinguish it from the
+currently verified state.
