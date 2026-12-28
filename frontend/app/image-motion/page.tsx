@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, PointerEvent, ReactNode } from "react";
 import { ArrowLeft, AudioLines, Check, Clapperboard, Download, ImagePlus, Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
+import { ThemeSwitch } from "../_components/ThemeSwitch";
 
 type Point = [number, number];
 type Box = [number, number, number, number];
@@ -324,8 +325,11 @@ export default function ImageMotionPage() {
 
   return <main className="imageMotionPage">
     <header className="header">
-      <a className="back" href="/"><ArrowLeft size={17} /> ClipForge</a>
-      {project && <a href="/image-motion"><Plus size={16} /> Proyek baru</a>}
+      <a className="back" href="/"><ArrowLeft size={17} /> Kembali ke Studio</a>
+      <div className="actions">
+        {project && <a href="/image-motion"><Plus size={16} /> Proyek baru</a>}
+        <ThemeSwitch />
+      </div>
     </header>
     <div className="title">
       <div className="icon"><Clapperboard size={26} /></div>

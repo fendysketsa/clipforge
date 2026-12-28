@@ -18,7 +18,7 @@ const navigation = [
   { key: "create", href: "/#create", label: "Buat video", icon: Plus, group: "Workspace" },
   { key: "results", href: "/#results", label: "Hasil video", icon: Film, group: "Workspace" },
   { key: "history", href: "/#history", label: "Riwayat produksi", icon: Clock3, group: "Workspace" },
-  { key: "automation", href: "/#automation", label: "Jadwal & antrean", icon: Activity, group: "Kelola" },
+  { key: "automation", href: "/#automation", label: "Jadwal produksi", icon: Activity, group: "Kelola" },
   { key: "facebook", href: "/#facebook", label: "Facebook Studio", icon: Facebook, group: "Kelola" },
   { key: "inspiration", href: "/#inspiration", label: "Inspirasi", icon: Sparkles, group: "Kelola" },
   { key: "source-log", href: "/source-history", label: "Arsip sumber", icon: FolderArchive, group: "Kelola" },

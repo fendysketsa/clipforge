@@ -1,14 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Crosshair, ExternalLink, LocateFixed, Maximize2, MessageCircle, Minimize2, Minus, Plus, Power, PowerOff, Radio, RotateCcw, RotateCw, Sun, Moon, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Crosshair, LocateFixed, Maximize2, MessageCircle, Minimize2, Minus, MoveVertical, Plus, Power, PowerOff, Radio, RotateCcw, RotateCw, Sun, Moon, Users } from "lucide-react";
+import toast from "react-hot-toast";
 import { officeActivityStatus, officeAgentWork, officeEmotion, officeRepairAction, officeWorkLabel, officeSpeech, type AIOfficeSnapshot } from "../../lib/aiOffice";
 import { OFFICE_PEOPLE, type OfficeActivity, type OfficeWorkCue } from "../../lib/officeChoreography";
 import type { createOfficeScene, OfficeProjection } from "../../lib/createOfficeScene";
 import { useOfficeRuntime } from "./OfficeRuntimeProvider";
 import { setAIOfficeEnabled } from "../../lib/apiClient";
 
-const areaLabels = ["Ruang rapat", "Produksi & QC", "Distribusi & pemulihan", "Studio sosial & aset", "Lounge", "Coffee bar"];
-const areaIds = ["meeting", "creative", "media", "assets", "lounge", "pantry"];
 const officeFloorAreas = [
   { id: "meeting", label: "Ruang rapat", x: -8, z: 1.7 },
   { id: "creative", label: "Produksi & QC", x: 0, z: -5.9 },
@@ -28,6 +27,11 @@ const floorFailureMessage: Record<FloorFailure, string> = {
   scene: "Adegan Kantor AI gagal disiapkan. Denah kantor tetap tersedia.",
 };
 
+function readViewPreferences() {
+  try { return JSON.parse(localStorage.getItem("office3d-view") || "{}") as Record<string, unknown> || {}; }
+  catch { return {}; }
+}
+
 export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect, animate }: {
   snapshot: AIOfficeSnapshot; now: number; refreshFailed: boolean; selected: string; onSelect: (value: string) => void; animate: boolean;
 }) {
@@ -39,9 +43,14 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
     document.addEventListener("fullscreenchange", change);
     return () => document.removeEventListener("fullscreenchange", change);
   }, []);
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void stage.current?.requestFullscreen?.();
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement === stage.current) await document.exitFullscreen();
+      else if (stage.current?.requestFullscreen) await stage.current.requestFullscreen();
+      else toast.error("Layar penuh tidak tersedia di browser ini.");
+    } catch {
+      toast.error("Layar penuh belum bisa dibuka.");
+    }
   };
   const labels = useRef(new Map<string, HTMLButtonElement>()), areas = useRef(new Map<string, HTMLSpanElement>());
   const scene = useRef<ReturnType<typeof createOfficeScene> | null>(null);
@@ -56,16 +65,20 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
     setAttempt(value => value + 1);
   };
   const { enabled, setEnabled } = useOfficeRuntime();
+  const [monitorUpdating, setMonitorUpdating] = useState(false);
   const toggleOffice = async () => {
-    const next = !enabled;
-    setEnabled(next);
+    if (monitorUpdating) return;
+    setMonitorUpdating(true);
     try {
-      const result = await setAIOfficeEnabled(next);
+      const result = await setAIOfficeEnabled(!snapshot.enabled);
       if (result && typeof result.enabled === "boolean") setEnabled(result.enabled);
-    } catch { /* kegagalan backend tidak menarik kembali keadaan lokal */ }
+    } catch {
+      toast.error("Status pemantauan belum bisa diubah.");
+    } finally {
+      setMonitorUpdating(false);
+    }
   };
-  const saved = () => { try { return JSON.parse(localStorage.getItem('office3d-view') || '{}') as Record<string, unknown>; } catch { return {}; } };
-  const initial = saved();
+  const [initial] = useState(readViewPreferences);
   const [bubbles, setBubbles] = useState(initial.bubbles !== false), [zoom, setZoom] = useState(typeof initial.zoom === 'number' ? initial.zoom : 1),
     [lighting, setLighting] = useState<"auto" | "day" | "night">(initial.lighting === 'day' || initial.lighting === 'night' ? initial.lighting : 'auto'),
     [follow, setFollow] = useState(initial.follow === true), [autoFocus, setAutoFocus] = useState(initial.autoFocus !== false),
@@ -78,11 +91,12 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
   const night = lighting === "night" || lighting === "auto" && hour >= 12 && hour < 22;
   const workRows = OFFICE_PEOPLE.map(person => officeAgentWork(snapshot, person.id, now, refreshFailed));
   const states = Object.fromEntries(workRows.map(row => [row.id, row.state]));
-  const workCues: Record<string, OfficeWorkCue> = Object.fromEntries(workRows.map(row => [row.id, {
-    state: row.state, stage: row.work[0]?.stage || "", stage_key: row.work[0]?.stage_key || "",
-    title: row.work[0]?.title || "",
-    mood: officeEmotion(snapshot, row.id, now, refreshFailed).mood,
-    urgent: officeEmotion(snapshot, row.id, now, refreshFailed).urgent }]));
+  const workCues: Record<string, OfficeWorkCue> = Object.fromEntries(workRows.map(row => {
+    const { mood, urgent } = officeEmotion(snapshot, row.id, now, refreshFailed);
+    const work = row.work[0];
+    return [row.id, { state: row.state, stage: work?.stage || "", stage_key: work?.stage_key || "",
+      title: work?.title || "", mood, urgent }];
+  }));
   const activeRepair = snapshot.director?.active_repair || null;
   const leadIncident = (snapshot.incidents || []).find(row => row.state !== "needs_operator" && row.automatic) || null;
   const attentionSeat = repairSeat[activeRepair?.department || leadIncident?.department || ""] ?? null;
@@ -102,6 +116,8 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
     const element = host.current;
     let disposed = false;
     const project = (people: OfficeProjection[], rooms: OfficeProjection[]) => {
+      const width = element.clientWidth;
+      const bubbleHalfWidth = width < 640 ? 57.5 : 76.5;
       const priority: Record<string,number> = { running:0,blocked:1,queued:2 };
       const candidates = people.filter(person => latest.current.states[person.id] in priority)
         .sort((a,b)=>priority[latest.current.states[a.id]]-priority[latest.current.states[b.id]]);
@@ -117,8 +133,7 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
           || focus === person.id || focus === "all" && (person.id === lead?.id || person.id === second?.id));
         label.dataset.bubble = String(talking);
         label.style.zIndex = focus === person.id ? "9" : talking ? "6" : "3";
-        const half = element.clientWidth < 640 ? 57.5 : 76.5;
-        const shift = Math.max(half + 10 - person.x, Math.min(0, element.clientWidth - half - 10 - person.x));
+        const shift = Math.max(bubbleHalfWidth + 10 - person.x, Math.min(0, width - bubbleHalfWidth - 10 - person.x));
         label.style.setProperty("--speech-shift", `${shift}px`);
         label.dataset.activity = person.activity;
         label.dataset.worldX = String(person.worldX);
@@ -206,8 +221,8 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
   const blockedCount = workRows.filter(row => row.state === "blocked").length;
   return <div className={`officeDiorama${night ? " is-night" : ""}${wide ? " is-wide" : ""}`} data-live={status.fresh ? "true" : "false"}>
     <div className="officeDioramaBar"><div><span className="officeDioramaMark"><Users size={14} /></span><strong>RYUUNDY HQ <span>/ LANTAI 01</span></strong></div>
-      <div className="officeDioramaBarActions"><span className={`officeConnection${!status.fresh ? " is-stale" : ""}`}><i />{!status.fresh ? "Data terakhir" : "Antrean langsung"}</span>
-        <a className="officeFullPageLink" href="/office" title="Buka halaman penuh Kantor AI"><ExternalLink size={13} />Halaman penuh</a></div></div>
+      <span className={`officeConnection${!status.fresh ? " is-stale" : ""}`}><i />{!status.fresh ? "Data terakhir" : "Antrean langsung"}</span>
+    </div>
     <div ref={stage} className="office3dFloor officeDioramaStage" data-ready={ready} data-animated={animate && enabled && inView} data-fullscreen={fullscreen} aria-label="AI Office 3D: ruangan kantor, karyawan berjalan, dan bubble percakapan">
       <div ref={host} className="officeCanvas" aria-hidden="true" />
       {!ready && !failure ? <div className="officeSceneLoading" role="status"><Users size={28} /><strong>Membuka pintu studio…</strong><span>Menyiapkan ruangan & tim Anda</span></div> : null}
@@ -238,17 +253,17 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
       {ready ? <>
         <div className="officeSceneHero"><span className="officeSceneEyebrow"><i />LIVE CONTROL FLOOR</span><strong>AI Office <em>3D</em></strong><small>{status.fresh ? `${activeCount} bekerja · ${blockedCount} tertahan` : "Menunggu data worker"}</small></div>
         <div className="officeScenePulse" data-live={status.fresh && activeCount > 0 ? "true" : "false"} aria-hidden="true"><i /><i /><i /><i /></div>
-        <div className="officeSceneDock" role="group" aria-label="Pilih ruangan">{snapshot.departments.map(row => <button type="button" key={row.id}
+        {fullscreen && <div className="officeSceneDock" role="group" aria-label="Pilih ruangan">{snapshot.departments.map(row => <button type="button" key={row.id}
           className={`officeDockPill is-${states[row.id] || "unavailable"}${selected === row.id ? " is-selected" : ""}`}
           data-department={row.id} aria-pressed={selected === row.id} onClick={() => onSelect(selected === row.id ? "all" : row.id)}>
-          <i />{dockNames[row.id] || row.name}</button>)}</div>
+          <i />{dockNames[row.id] || row.name}</button>)}</div>}
         {autoFocus && spotlight && spotlightWork ? <div className="officeSceneSpotlight" data-state={spotlightWork.state}>
           <span>FOKUS TUGAS · {spotlight.name.toUpperCase()}</span>
           <strong>{spotlightWork.title}</strong>
           <small>{spotlightWork.stage}{spotlightWork.state === 'running' && spotlightWork.progress_percent != null ? ` · ${Math.round(spotlightWork.progress_percent)}%` : ''}</small>
         </div> : null}
       </> : null}
-      {ready ? <div className="officeSceneLabels" data-bubbles={bubbles}>{areaIds.map((id, index) => <span className={`officeAreaLabel is-${id}`} key={id} ref={element => { if (element) areas.current.set(id, element); else areas.current.delete(id); }}>{areaLabels[index]}</span>)}
+      {ready ? <div className="officeSceneLabels" data-bubbles={bubbles}>{officeFloorAreas.map(({ id, label }) => <span className={`officeAreaLabel is-${id}`} key={id} ref={element => { if (element) areas.current.set(id, element); else areas.current.delete(id); }}>{label}</span>)}
         {OFFICE_PEOPLE.map(person => {
           const activity = activities[person.id] || "desk";
           const work = officeAgentWork(snapshot,person.id,now,refreshFailed);
@@ -274,7 +289,7 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
             <span className="officePersonName"><i />{emotion.emoticon} {person.name}<small>{person.role} · {emotion.label}</small></span>
           </button>;
         })}</div> : null}
-      <div className="officeSceneTools" aria-label="Kontrol tampilan kantor"><button type="button" aria-pressed={enabled} aria-label={enabled ? "Matikan kantor AI 3D" : "Nyalakan kantor AI 3D"} title={enabled ? "Matikan kantor AI 3D" : "Nyalakan kantor AI 3D"} onClick={() => void toggleOffice()}>{enabled ? <PowerOff size={15} /> : <Power size={15} />}</button>
+      {ready && !contextLost && <div className="officeSceneTools" role="group" aria-label="Kontrol tampilan kantor"><button type="button" aria-pressed={snapshot.enabled} disabled={monitorUpdating} aria-label="Pemantauan Kantor AI" title={snapshot.enabled ? "Jeda pemantauan Kantor AI" : "Aktifkan pemantauan Kantor AI"} onClick={() => void toggleOffice()}>{snapshot.enabled ? <PowerOff size={15} /> : <Power size={15} />}</button>
         <button type="button" aria-label="Putar sudut pandang ke kiri" onClick={() => scene.current?.rotate(-Math.PI / 8)}><RotateCcw size={14} /></button>
         <button type="button" aria-label="Putar sudut pandang ke kanan" onClick={() => scene.current?.rotate(Math.PI / 8)}><RotateCw size={14} /></button>
         <button type="button" aria-label="Kembalikan sudut pandang dan pembesaran" onClick={() => { scene.current?.resetView(); setZoom(1); }}><RotateCcw size={13} /></button>
@@ -285,11 +300,11 @@ export function Office3DFloor({ snapshot, now, refreshFailed, selected, onSelect
         <button type="button" aria-label="Perkecil kantor" disabled={zoom <= .6} onClick={() => setZoom(value => Math.max(.6, value - .2))}><Minus size={15} /></button>
         <button type="button" aria-label="Perbesar kantor" disabled={zoom >= 2.6} onClick={() => setZoom(value => Math.min(2.6, value + .2))}><Plus size={15} /></button>
         <span /><button type="button" aria-pressed={autoFocus} aria-label="Auto fokus ke tugas penting" title="Auto fokus ke tugas penting" onClick={() => setAutoFocus(value => !value)}><LocateFixed size={15} /></button>
-        <button type="button" aria-pressed={wide} aria-label="Perluas panggung kantor" title="Perluas panggung" onClick={() => setWide(value => !value)}><Maximize2 size={15} /></button>
-        <button type="button" aria-pressed={fullscreen} aria-label="Layar penuh kantor 3D" title="Layar penuh (F11 / tombol ini)" onClick={toggleFullscreen}>{fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
+        <button type="button" aria-pressed={wide} aria-label="Perluas panggung kantor" title="Perluas panggung" onClick={() => setWide(value => !value)}><MoveVertical size={15} /></button>
+        <button type="button" aria-pressed={fullscreen} aria-label="Layar penuh kantor 3D" title={fullscreen ? "Keluar dari layar penuh" : "Layar penuh"} onClick={() => void toggleFullscreen()}>{fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
         <button type="button" aria-pressed={follow} aria-label="Ikuti agen yang dipilih" onClick={() => setFollow(value => !value)}><Crosshair size={15} /></button>
         <button type="button" aria-pressed={bubbles} aria-label="Tampilkan bubble percakapan" onClick={() => setBubbles(value => !value)}><MessageCircle size={15} /></button>
-        <button type="button" aria-label={lighting === "auto" ? "Pencahayaan otomatis, ubah ke siang" : lighting === "day" ? "Pencahayaan siang, ubah ke malam" : "Pencahayaan malam, ubah ke otomatis"} onClick={() => setLighting(value => value === "auto" ? "day" : value === "day" ? "night" : "auto")}>{night ? <Moon size={15} /> : <Sun size={15} />}</button></div>
+        <button type="button" aria-label={lighting === "auto" ? "Pencahayaan otomatis, ubah ke siang" : lighting === "day" ? "Pencahayaan siang, ubah ke malam" : "Pencahayaan malam, ubah ke otomatis"} onClick={() => setLighting(value => value === "auto" ? "day" : value === "day" ? "night" : "auto")}>{night ? <Moon size={15} /> : <Sun size={15} />}</button></div>}
     </div>
     <div className="officeDioramaFooter"><span><Radio size={13} />{status.fresh ? "Aktivitas mengikuti antrean sistem" : "Menunggu pembaruan aktivitas"}</span></div>
     {chosen && department ? <div className="officePersonDetail"><span style={{ background: chosen.color }}>{chosen.name.charAt(0)}</span><div><strong>{chosen.name} <small>{department.name}</small></strong><p>{chosenWork.work[0] ? `${chosenWork.work[0].stage} · ${chosenWork.work[0].title}` : chosenWork.detail}</p></div><span>{officeWorkLabel[chosenWork.state]}</span></div> : null}

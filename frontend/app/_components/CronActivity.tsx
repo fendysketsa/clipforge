@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Activity, AlertCircle, ChevronDown, Clock3, Loader2, Power } from "lucide-react";
+import { AlertCircle, ChevronDown, Clock3, Loader2, Power } from "lucide-react";
 import type { AutoViralScheduleStatus } from "../../types/clip.type";
 import { cronActivityView, cronDate, cronLaneView, cronLongActivity } from "../../lib/cronActivity";
 
@@ -21,7 +21,6 @@ export function CronActivity({ schedule, receivedAt, refreshFailed }: Props) {
   const view = cronActivityView(schedule, receivedAt, now, refreshFailed);
   const health = schedule?.scheduler_health;
   const capacity = schedule?.capacity;
-  const queue = schedule?.upload_queue;
   const plan = schedule?.daily_plan;
   const Icon = view.issue || view.tone === "warning" ? AlertCircle
     : view.busy ? Loader2 : view.state === "disabled" ? Power : Clock3;
@@ -87,8 +86,7 @@ export function CronActivity({ schedule, receivedAt, refreshFailed }: Props) {
       </div>
       <div className="cronActivityMeta">
         <div><span>{view.nextLabel}</span><strong>{cronDate(schedule?.next_run_at)}</strong></div>
-        {capacity?.enabled ? <div><span>{capacity.daily_mode ? "Antrean tersimpan lintas tanggal" : "Kapasitas YouTube"}</span><strong>{capacity.daily_mode ? `Jadwal ${capacity.scheduled_count} · cadangan lama Private ${capacity.private_count}` : `Jadwal ${capacity.scheduled_count}/${capacity.scheduled_limit} · Private ${capacity.private_count}/${capacity.private_limit}`}</strong>{capacity.daily_mode ? <span>Antrean ini terpisah dari target produksi hari ini.</span> : null}</div> : null}
-        {queue ? <div><span><Activity size={12} aria-hidden="true" /> Antrean upload studio</span><strong>YouTube {queue.youtube.running} berjalan, {queue.youtube.queued} menunggu <i>·</i> TikTok {queue.tiktok.running} berjalan, {queue.tiktok.queued} menunggu</strong></div> : null}
+        {capacity?.enabled ? <div><span>{capacity.daily_mode ? "Jadwal tersimpan lintas tanggal" : "Kapasitas YouTube"}</span><strong>{capacity.daily_mode ? `Jadwal ${capacity.scheduled_count} · cadangan lama Private ${capacity.private_count}` : `Jadwal ${capacity.scheduled_count}/${capacity.scheduled_limit} · Private ${capacity.private_count}/${capacity.private_limit}`}</strong>{capacity.daily_mode ? <span>Jadwal ini terpisah dari target produksi hari ini.</span> : null}</div> : null}
       </div>
     </section>
   );

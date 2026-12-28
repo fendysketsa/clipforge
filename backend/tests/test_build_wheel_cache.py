@@ -53,4 +53,10 @@ def test_cache_symlink_cannot_read_files_outside_the_manifest_directory(tmp_path
 def test_root_build_context_only_allows_disposable_wheel_cache():
     root=Path(__file__).resolve().parents[2]
     patterns=[line for line in (root/'.dockerignore').read_text().splitlines() if line and not line.startswith('#')]
-    assert patterns==['**','!.build-cache/','!.build-cache/wheels/','!.build-cache/wheels/**']
+    assert patterns == [
+        '**',
+        '!.build-cache/',
+        '.build-cache/*',
+        '!.build-cache/wheels/',
+        '!.build-cache/wheels/**',
+    ]

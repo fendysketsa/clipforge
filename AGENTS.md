@@ -13,11 +13,16 @@ sudo docker builder prune -f
 sudo docker buildx prune --all -f
 ```
 
-After rebuilding, remove dangling images and report the remaining buildx disk usage:
+After the build/export has finished and the services are healthy, reclaim
+unused Docker build data and dangling images, then report the remaining
+buildx and filesystem usage:
 
 ```bash
+sudo docker builder prune -f
+sudo docker buildx prune --all -f
 sudo docker image prune -f
 sudo docker buildx du
+df -h .
 ```
 
 The same standard command automatically runs `deployment-cache-cleanup` after
@@ -54,3 +59,22 @@ require or recommend a separate activation script or a different deployment
 command. Preserve persisted operator settings, publication holds and remote
 upload identity across rebuilds. Verify the running services before claiming
 deployment success; a build or a prepared command alone is not activation.
+
+# Housekeeping
+
+After every rebuild and maintenance pass, check for leftover generated files
+and empty directories in the ClipForge workspace. Use the runtime cache
+preview at `/api/runtime/cache` to identify eligible cache files. Remove only
+artifacts with no dependency in current code, jobs, retry/QC state, upload
+records, or production deliveries.
+Terminal render output can be removed once recovery is exhausted, no job or
+platform still needs the files, and there is no publication hold. Keep the
+job and upload records. Do not treat a failed status or an old timestamp alone
+as proof that an artifact is unused.
+
+Remove empty generated folders with `rmdir` so newly written files cannot be
+deleted by the cleanup. Preserve service mount points, shared asset roots,
+production trees, and persistent runtime directories even when empty. Never
+remove active render assets, browser profiles, model caches, operator settings,
+publication holds, or assets for supported features. Apply the Docker cache
+rules above and verify what remains before reporting storage reclaimed.

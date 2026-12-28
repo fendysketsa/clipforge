@@ -8,7 +8,7 @@ import { useOfficeRuntime } from "./OfficeRuntimeProvider";
 export function OfficeStudioFloor({ snapshot, now, refreshFailed, selected, onSelect }: {
   snapshot: AIOfficeSnapshot; now: number; refreshFailed: boolean; selected: string; onSelect: (value: string) => void;
 }) {
-  const { enabled } = useOfficeRuntime();
+  const { enabled, setEnabled } = useOfficeRuntime();
   const [paused, setPaused] = useState(false), [visible, setVisible] = useState(true), [reduced, setReduced] = useState(false);
   const [motionRequested, setMotionRequested] = useState(false);
   useEffect(() => {
@@ -17,11 +17,11 @@ export function OfficeStudioFloor({ snapshot, now, refreshFailed, selected, onSe
     update(); document.addEventListener("visibilitychange", update); media.addEventListener("change", update);
     return () => { document.removeEventListener("visibilitychange", update); media.removeEventListener("change", update); };
   }, []);
-  const motionPaused = paused || reduced && !motionRequested;
-  const animate = officeActivityStatus(snapshot,now,refreshFailed).fresh && visible && !motionPaused && enabled;
-  return <section className="officeFloor" aria-label="Kantor AI 3D" data-motion={animate ? "live" : "paused"}>
-    <header className="officeSectionHead"><h2>Denah kantor 3D</h2><button type="button" className="officeQuietButton" aria-pressed={motionPaused} title="Jeda tampilan; pekerjaan server tetap berjalan." onClick={() => {
-      if (motionPaused) { setMotionRequested(true); setPaused(false); }
+  const motionPaused = !enabled || paused || reduced && !motionRequested;
+  const animate = snapshot.enabled && officeActivityStatus(snapshot, now, refreshFailed).fresh && visible && !motionPaused;
+  return <section className="officeFloor" id="office-floor" aria-labelledby="office-floor-title" data-motion={animate ? "live" : "paused"}>
+    <header className="officeSectionHead"><h2 id="office-floor-title">Denah kantor 3D</h2><button type="button" className="officeQuietButton" aria-pressed={motionPaused} title="Jeda tampilan; pekerjaan server tetap berjalan." onClick={() => {
+      if (motionPaused) { setEnabled(true); setMotionRequested(true); setPaused(false); }
       else setPaused(true);
     }}>{motionPaused ? <Play size={13} /> : <Pause size={13} />}{motionPaused ? "Aktifkan gerak" : "Jeda gerak"}</button></header>
     <Office3DFloor snapshot={snapshot} now={now} refreshFailed={refreshFailed} selected={selected} onSelect={onSelect} animate={animate} />

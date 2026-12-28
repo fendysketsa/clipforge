@@ -2,5 +2,6 @@
 # have their own ignore files; never send persisted accounts or media here.
 **
 !.build-cache/
+.build-cache/*
 !.build-cache/wheels/
 !.build-cache/wheels/**

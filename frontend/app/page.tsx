@@ -1,11 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { StudioOverview } from "./_components/StudioOverview";
-const ConnectionsPanel = dynamic(() => import("./_components/ConnectionsPanel").then(module => module.ConnectionsPanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
-const FacebookWorkspace = dynamic(() => import("./_components/FacebookWorkspace").then(module => module.FacebookWorkspace), { loading: () => <div className="studioPanelLoading" role="status">Memuat Facebook Studio…</div> });
-const InspirationWorkspace = dynamic(() => import("./_components/InspirationWorkspace").then(module => module.InspirationWorkspace), { loading: () => <div className="studioPanelLoading" role="status">Memuat Studio Inspirasi…</div> });
-import { studioViewFromHash, type StudioView } from "../lib/workspaceNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -26,8 +21,9 @@ import {
   RECENT_LOG_LIMIT,
   TAB_JOB_STORAGE_KEY,
 } from "../lib/constants";
-import { isActiveJob } from "../lib/utils";
 import { createPollingTask } from "../lib/pollTask";
+import { isActiveJob } from "../lib/utils";
+import { studioViewFromHash, type StudioView } from "../lib/workspaceNavigation";
 import type {
   AutoViralScheduleStatus,
   ClipJob,
@@ -36,24 +32,60 @@ import type {
   YouTubeConfig,
   YouTubeUploadJob,
 } from "../types/clip.type";
-const ControlPanel = dynamic(() => import("./_components/ControlPanel").then(module => module.ControlPanel), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
 import { BrowserTaskIndicator } from "./_components/BrowserTaskIndicator";
-const HistorySection = dynamic(() => import("./_components/HistorySection").then(module => module.HistorySection), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
-import { QuickStartCard } from "./_components/QuickStartCard";
-const ResultsSection = dynamic(() => import("./_components/ResultsSection").then(module => module.ResultsSection), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
-import { StatusPanel } from "./_components/StatusPanel";
-import { Topbar } from "./_components/Topbar";
-const ViralAnalysisResults = dynamic(() => import("./_components/ViralAnalysisResults").then(module => module.ViralAnalysisResults), { loading: () => <div className="studioPanelLoading" role="status">Memuat panel…</div> });
-import { StudioPageHeading } from "./_components/StudioPageHeading";
 import { CreateWorkspace } from "./_components/CreateWorkspace";
 import { ResultsWorkspace } from "./_components/ResultsWorkspace";
-import { AutomationWorkspace } from "./_components/AutomationWorkspace";
+import { StatusPanel } from "./_components/StatusPanel";
+import { StudioOverview } from "./_components/StudioOverview";
+import { StudioPageHeading } from "./_components/StudioPageHeading";
+import { Topbar } from "./_components/Topbar";
 import { useCreateForm } from "./_hooks/useCreateForm";
 import { useJobActions } from "./_hooks/useJobActions";
 import { usePlatformActions } from "./_hooks/usePlatformActions";
 
-const isProcessJob = (item: ClipJob | null) =>
-  item?.status === "queued" || item?.status === "running" || item?.status === "failed" || item?.status === "cancelled";
+function PanelLoading({ message = "Memuat panel…" }: { message?: string }) {
+  return <div className="studioPanelLoading" role="status">{message}</div>;
+}
+
+const renderPanelLoading = () => <PanelLoading />;
+
+const CronActivity = dynamic(
+  () => import("./_components/CronActivity").then(module => module.CronActivity),
+  { loading: renderPanelLoading },
+);
+const ConnectionsPanel = dynamic(
+  () => import("./_components/ConnectionsPanel").then(module => module.ConnectionsPanel),
+  { loading: renderPanelLoading },
+);
+const ControlPanel = dynamic(
+  () => import("./_components/ControlPanel").then(module => module.ControlPanel),
+  { loading: renderPanelLoading },
+);
+const FacebookWorkspace = dynamic(
+  () => import("./_components/FacebookWorkspace").then(module => module.FacebookWorkspace),
+  { loading: () => <PanelLoading message="Memuat Facebook Studio…" /> },
+);
+const HistorySection = dynamic(
+  () => import("./_components/HistorySection").then(module => module.HistorySection),
+  { loading: renderPanelLoading },
+);
+const InspirationWorkspace = dynamic(
+  () => import("./_components/InspirationWorkspace").then(module => module.InspirationWorkspace),
+  { loading: () => <PanelLoading message="Memuat Studio Inspirasi…" /> },
+);
+const QuickStartCard = dynamic(
+  () => import("./_components/QuickStartCard").then(module => module.QuickStartCard),
+  { loading: renderPanelLoading },
+);
+const ResultsSection = dynamic(
+  () => import("./_components/ResultsSection").then(module => module.ResultsSection),
+  { loading: renderPanelLoading },
+);
+const ViralAnalysisResults = dynamic(
+  () => import("./_components/ViralAnalysisResults").then(module => module.ViralAnalysisResults),
+  { loading: renderPanelLoading },
+);
+
 const CLEANUP_SUCCESS_DISPLAY_MS = 6_000;
 
 export default function HomePage() {
@@ -141,28 +173,24 @@ export default function HomePage() {
       setJobsRefreshFailed(true);
       throw error;
     });
-    const failedJobs = nextJobs.filter(
-      (item) => item.status === "failed" || item.status === "cancelled",
-    );
-    const unreportedFailures = failedJobs.filter(
-      (item) => !reportedFailureIds.current.has(item.id),
-    );
     // Historical failures remain on their cards. A background job must not
     // replace the current job's error or re-toast on every page visit.
-    const currentFailure = unreportedFailures.find((item) => item.id === trackedJobId.current);
-    if (currentFailure) {
-      const message = currentFailure.status === "cancelled" ? "Proses dibatalkan." : "Sumber belum menghasilkan klip layak. Detail tersedia di Riwayat.";
-      toast.error(message, { id: `job-failure-${currentFailure.id}` });
+    for (const item of nextJobs) {
+      if (item.status !== "failed" && item.status !== "cancelled") continue;
+      if (reportedFailureIds.current.has(item.id)) continue;
+      reportedFailureIds.current.add(item.id);
+      if (item.id === trackedJobId.current) {
+        const message = item.status === "cancelled" ? "Proses dibatalkan." : "Sumber belum menghasilkan klip layak. Detail tersedia di Riwayat.";
+        toast.error(message, { id: `job-failure-${item.id}` });
+      }
     }
-    unreportedFailures.forEach((item) => reportedFailureIds.current.add(item.id));
     setJobs(nextJobs);
     setJobsRefreshFailed(false);
-    setDataReady(current => ({ ...current, jobs: true }));
+    setDataReady(current => current.jobs ? current : { ...current, jobs: true });
     return nextJobs;
   }, []);
 
   const {
-    clipMode,
     isSubmitting,
     isBusy,
     hasSourceInput,
@@ -204,24 +232,26 @@ export default function HomePage() {
     if (latestResult) setJob(latestResult);
   }, [studioView, job?.clips.length, resultJobs]);
 
-  const loadYouTubeUploads = useCallback(async () => {
+  // Fast queue polls only need upload rows. Configuration still refreshes
+  // on the regular status sweep, manual sync, and account actions.
+  const loadYouTubeUploads = useCallback(async (refreshConfig = true) => {
     const [, uploads] = await Promise.all([
-      getYouTubeConfig().then(config => { setYoutubeConfig(config); }),
+      refreshConfig ? getYouTubeConfig().then(setYoutubeConfig) : undefined,
       getYouTubeUploads().then(uploads => {
         setYoutubeUploads(uploads);
-        setDataReady(current => ({ ...current, youtube: true }));
+        setDataReady(current => current.youtube ? current : { ...current, youtube: true });
         return uploads;
       }),
     ]);
     return uploads;
   }, []);
 
-  const loadTikTokUploads = useCallback(async () => {
+  const loadTikTokUploads = useCallback(async (refreshConfig = true) => {
     const [, uploads] = await Promise.all([
-      getTikTokConfig().then(config => { setTiktokConfig(config); }),
+      refreshConfig ? getTikTokConfig().then(setTiktokConfig) : undefined,
       getTikTokUploads().then(uploads => {
         setTiktokUploads(uploads);
-        setDataReady(current => ({ ...current, tiktok: true }));
+        setDataReady(current => current.tiktok ? current : { ...current, tiktok: true });
         return uploads;
       }),
     ]);
@@ -333,7 +363,7 @@ export default function HomePage() {
 
   useEffect(() => {
     if (studioView === "facebook" || !hasActiveTikTokUpload) return;
-    const poll = createPollingTask(async () => { await loadTikTokUploads(); }, () => !document.hidden);
+    const poll = createPollingTask(async () => { await loadTikTokUploads(false); }, () => !document.hidden);
     const interval = window.setInterval(poll.run, 1500);
     return () => { poll.stop(); window.clearInterval(interval); };
   }, [studioView, hasActiveTikTokUpload, loadTikTokUploads]);
@@ -380,7 +410,7 @@ export default function HomePage() {
   useEffect(() => {
     if (studioView === "facebook" || !hasActiveYouTubeUpload) return;
     const poll = createPollingTask(async (isCurrent) => {
-      const result = await Promise.all([loadYouTubeUploads(), loadJobs()]).catch(() => null);
+      const result = await Promise.all([loadYouTubeUploads(false), loadJobs()]).catch(() => null);
       if (!result || !isCurrent()) return;
       const [nextUploads, nextJobs] = result;
       const selectedJobId = job?.id;
@@ -553,12 +583,10 @@ export default function HomePage() {
         onSelectJob={item => { handleSelectHistoryJob(item); window.location.hash = item.clips.length ? "results" : "history"; }}
         onCreate={mode => { handleClipModeChange(mode); window.location.hash = "quick-start-title"; }} /> : null}
 
-      {studioView === "automation" ? <AutomationWorkspace
+      {studioView === "automation" ? <CronActivity
         schedule={cronSchedule}
         receivedAt={cronReceivedAt}
         refreshFailed={cronRefreshFailed}
-        youtube={youtubeUploads}
-        tiktok={tiktokUploads}
       /> : null}
 
       {studioView === "facebook" ? <FacebookWorkspace /> : null}

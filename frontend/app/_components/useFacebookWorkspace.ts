@@ -30,7 +30,10 @@ export function useFacebookWorkspace() {
       if(!visibleNow())return;
       const own=++generation;
       await refresh();
-      const working=!!current.current?.autopilot.active||current.current?.productions.some(row=>['queued','running'].includes(row.job.status))||current.current?.uploads.some(row=>['queued','running'].includes(row.status));
+      const snapshot = current.current;
+      const working = (snapshot?.autopilot.config.enabled && Boolean(snapshot.autopilot.active))
+        || snapshot?.productions.some(row => ['queued', 'running'].includes(row.job.status))
+        || snapshot?.uploads.some(row => ['queued', 'running'].includes(row.status));
       if(mounted&&own===generation&&visibleNow())timer=setTimeout(()=>void cycle(),working?5000:30000);
     };
     const cancel=()=>{controller.current?.abort();controller.current=null;flight.current=null;};

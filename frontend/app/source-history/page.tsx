@@ -256,7 +256,7 @@ export default function SourceHistoryPage() {
       <section className="sourceArchiveHero">
         <div className="sourceArchiveHeroCopy">
           <span className="sourceLogEyebrow"><Terminal size={15} /> ARSIP PRODUKSI</span>
-          <h2>Arsip sumber</h2>
+          <h1>Arsip sumber</h1>
           <p>Temukan sumber yang pernah diolah, hasil video, dan riwayat penggunaannya.</p>
         </div>
       </section>

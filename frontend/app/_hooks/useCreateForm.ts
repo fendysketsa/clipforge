@@ -546,10 +546,16 @@ export function useCreateForm({ jobs, activeJob, setActiveJob, setJob, loadJobs 
     setSlowMotionNoVoice(Boolean(selectedJob.request.slow_motion_no_voice));
   }, []);
 
-  const preparedInput = prepareStoryInput(storyText, storyFormat);
+  const storyMode = useMemo(() => {
+    const input = prepareStoryInput(storyText, storyFormat);
+    return {
+      horror: isHorrorCinemaPrompt(input),
+      hypitQuick: isHypitQuickPrompt(input),
+      presenter: isArticlePresenterPrompt(input),
+    };
+  }, [storyText, storyFormat]);
 
   return {
-    clipMode,
     isSubmitting,
     isBusy,
     hasSourceInput: Boolean(url.trim() || storyText.trim()),
@@ -592,16 +598,16 @@ export function useCreateForm({ jobs, activeJob, setActiveJob, setJob, loadJobs 
       onStart: () => { void handleStartJob(); },
     },
     controlProps: {
-      storyAspectRatio: isHorrorCinemaPrompt(preparedInput) ? "16:9" : isHypitQuickPrompt(preparedInput) ? "9:16" : storyAspectRatio,
+      storyAspectRatio: storyMode.horror ? "16:9" : storyMode.hypitQuick ? "9:16" : storyAspectRatio,
       clipMode,
-      presentationMode: clipMode === "long_animate" && isArticlePresenterPrompt(preparedInput),
-      fixedStoryDuration: clipMode === "long_animate" && isHorrorCinemaPrompt(preparedInput),
+      presentationMode: clipMode === "long_animate" && storyMode.presenter,
+      fixedStoryDuration: clipMode === "long_animate" && storyMode.horror,
       cropMode,
       isBusy,
       isSubmitting,
       maxDuration,
       minDuration,
-      compilationTargetSeconds: isHorrorCinemaPrompt(preparedInput) ? 600 : compilationTargetSeconds,
+      compilationTargetSeconds: storyMode.horror ? 600 : compilationTargetSeconds,
       onCompilationTargetSecondsChange: setCompilationTargetSeconds,
       targetClips,
       maxClips: maxClips as number | null,

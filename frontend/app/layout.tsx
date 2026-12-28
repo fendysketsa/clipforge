@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "ClipForge Studio",
   description: "Ruang produksi video, review hasil, dan otomasi channel.",
   icons: {
-    icon: "/favicon.svg",
+    icon: { url: "/favicon.svg?v=camber", type: "image/svg+xml", sizes: "any" },
   },
 };
 
