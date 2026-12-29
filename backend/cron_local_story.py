@@ -118,7 +118,7 @@ def resources_ready(*, min_kib=3_500_000):
 def inference(messages, *, predict, temperature=0.3, schema='json'):
     reply = ollama('/api/chat', dict(model=MODEL, stream=False, format=schema, messages=messages,
         keep_alive=0, options=dict(temperature=temperature, num_ctx=3072, num_gpu=0, num_thread=4,
-                                   num_predict=predict)), timeout=210)
+                                   num_predict=predict)), timeout=420)
     if reply.get('done') is not True or reply.get('done_reason') == 'length':
         raise ValueError('Jawaban Ollama lokal tidak lengkap.')
     return json.loads(reply['message']['content'])
@@ -163,9 +163,19 @@ def editorial_payload(topic, recent=(), correction=None):
         'Pilih situasi berbeda sesuai topik. Tutup dengan konsekuensi konkret. '
         'Expression dari ' + ', '.join(production.EXPRESSIONS) + '. '
         'Isi setting, time dan prop dengan kode Inggris dari daftar, misalnya home, day, book. '
+        'Gunakan HANYA benda dari prop_options. Jika benda di topik tidak tersedia, pilih yang terdekat dan pakai '
+        'benda itu saja; jangan menarasikan benda lain. Narasi setiap adegan give/pick_up/put_down/work wajib '
+        'menyebut kata benda dari prop_words untuk prop terpilih. '
+        'Narasi adegan context WAJIB menyebut kata tempat dari place_words untuk setting terpilih dan kata waktu '
+        'dari time_words untuk time terpilih; jangan menyebut tempat atau waktu lain. '
+        'Adegan opening tidak boleh memakai give/pick_up/put_down/work. '
+        'Isi dialogue hanya jika kalimat itu muncul PERSIS di narration adegan tersebut, selain itu string kosong. '
         'Utamakan adegan yang dapat dimengerti tanpa hiasan. Keluarkan JSON sesuai schema saja. '
     )
     user = dict(topic=topic, setting_options=LOCATIONS, time_options=TIMES, prop_options=PROPS,
+                place_words={key: value[0] for key, value in LOCATIONS.items()},
+                time_words={key: value[0] for key, value in TIMES.items()},
+                prop_words={key: value[0] for key, value in PROPS.items()},
                 recent_titles=list(recent)[-6:])
     if correction:
         user['correction'] = correction
@@ -207,9 +217,12 @@ def compile_plan(topic, identity, payload):
         intro = f'{TIMES[time_of_day][0].capitalize()} itu di {LOCATIONS[setting][0]}.'
         # The renderer and this explicit location/time cue use the same plan.
         lines[1] = intro + ' ' + lines[1]
-    if (len(set(lines)) != 4 or not 65 <= sum(map(word_count, lines)) <= 95
-            or not 5 <= word_count(lines[0]) <= 10 or not 10 <= word_count(lines[1]) <= 20
-            or any(not 17 <= word_count(line) <= 34 for line in lines[2:])):
+    # The local 4B model reliably lands within a few words of the target
+    # ranges. Keep the pacing guard wide enough for that variance; the spoken
+    # duration is still measured against MIN_SECONDS..MAX_SECONDS in voice().
+    if (len(set(lines)) != 4 or not 58 <= sum(map(word_count, lines)) <= 95
+            or not 5 <= word_count(lines[0]) <= 12 or not 9 <= word_count(lines[1]) <= 22
+            or any(not 15 <= word_count(line) <= 36 for line in lines[2:])):
         raise ValueError('Panjang atau variasi narasi empat adegan belum tepat.')
 
     colors = production.COLORS
@@ -225,15 +238,29 @@ def compile_plan(topic, identity, payload):
     motion_actions = {'give', 'pick_up', 'put_down', 'work'}
     for i, beat in enumerate(raw_scenes):
         action, expression, cue, outcome = (beat.get(key) for key in ('motion', 'expression', 'cue', 'outcome'))
+        if expression not in production.EXPRESSIONS:
+            expression = ('curious', 'focused', 'focused', 'relieved')[i]
+        if (not isinstance(outcome, str) or DENIED.search(outcome)
+                or not 4 <= len(outcome.strip()) <= 160):
+            outcome = lines[i].strip()[:160] or f'Adegan {i+1} selesai.'
         lead = 1 if beat.get('actor') == 'partner' else 0
         other = 1-lead
         actor_x = positions[lead]
         direction = 1 if lead == 0 else -1
-        if isinstance(cue, str) and cue.casefold() not in lines[i].casefold():
+        def cue_in_line(value):
+            return (isinstance(value, str) and 1 <= word_count(value) <= 6
+                    and value.casefold() in lines[i].casefold())
+        if not cue_in_line(cue):
             cue = next((word for word in ACTION_WORDS.get(action, ()) if spoken_has(lines[i], (word,))), '')
-        if (action not in ACTION_NAMES or expression not in production.EXPRESSIONS or not isinstance(cue, str)
-                or not 1 <= word_count(cue) <= 6 or cue.casefold() not in lines[i].casefold()
-                or not isinstance(outcome, str) or DENIED.search(outcome) or not 4 <= len(outcome) <= 160):
+        if not cue_in_line(cue):
+            # Local models sometimes echo the motion name, return an empty cue,
+            # or send a phrase that is not spoken. Fall back to the opening
+            # words of the line so the cue stays a real span of the narration
+            # that the speech splitter can anchor to.
+            match = re.search(r"[\w'-]+(?:\s+[\w'-]+){0,3}", lines[i])
+            cue = match.group(0) if match else ''
+        if (action not in ACTION_NAMES or not isinstance(cue, str)
+                or not 1 <= word_count(cue) <= 6 or cue.casefold() not in lines[i].casefold()):
             raise ValueError(f'Aksi, isyarat atau hasil adegan {i+1} belum didukung.')
         if action in motion_actions and not spoken_has(lines[i], PROPS[prop]):
             raise ValueError(f'Narasi adegan {i+1} perlu menyebut properti yang disentuh.')
@@ -271,13 +298,23 @@ def compile_plan(topic, identity, payload):
         quoted = beat.get('dialogue') or []
         if isinstance(quoted, str):
             quoted = [dict(actor='partner' if lead else 'hero', text=quoted)]
-        if not isinstance(quoted, list) or len(quoted)>2 or any(
-                not isinstance(line,dict) or line.get('actor') not in {'hero','partner'}
-                or not isinstance(line.get('text'),str) or not 1 <= word_count(line['text']) <= 15
-                for line in quoted):
-            raise ValueError(f'Dialog adegan {i+1} tidak valid.')
-        dialogue = [dict(speaker=2 if line['actor']=='partner' else 1,text=line['text']) for line in quoted]
-        split_speakers(lines[i], dialogue)
+        if not isinstance(quoted, list):
+            quoted = []
+        dialogue = []
+        for line in quoted[:2]:
+            if (not isinstance(line, dict) or line.get('actor') not in {'hero','partner'}
+                    or not isinstance(line.get('text'), str) or not 1 <= word_count(line['text']) <= 15):
+                continue
+            # Only a quote that appears exactly once can own a speaker track;
+            # the local model often invents dialogue that is not in the script.
+            text = line['text'].strip()
+            if not text or lines[i].count(text) != 1:
+                continue
+            dialogue.append(dict(speaker=2 if line['actor']=='partner' else 1, text=text))
+        try:
+            split_speakers(lines[i], dialogue)
+        except ValueError:
+            dialogue = []
         scenes.append(dict(scene_id=f'SCENE_{i+1:03}', role=production.STRUCTURES['story'][i],
             objective=payload['meaning'], initial_state=state, action=cue, end_state=outcome,
             camera=('wide','medium','medium','close')[i], setting=setting, time_of_day=time_of_day, narration=lines[i],
@@ -311,7 +348,7 @@ def author(topic, identity, previous=()):
         raise ValueError('RAM atau ruang kerja lokal sedang tidak cukup untuk episode cron.')
     evidence = installed_model(verify_license=True) if not curated or vision_enabled() else None
     correction = None
-    for attempt in range(2):
+    for attempt in range(4):
         try:
             payload = curated[1] if curated else editorial_payload(topic, [row.get('title') for row in previous], correction)
             plan = compile_plan(topic, identity, payload)
@@ -329,8 +366,8 @@ def author(topic, identity, previous=()):
         except (ValueError, KeyError, TypeError) as exc:
             if curated:
                 raise ValueError(f'Adegan dari katalog lokal ditahan: {exc}') from exc
-            if attempt:
-                raise ValueError(f'Adegan Ollama lokal ditahan setelah satu koreksi: {exc}') from exc
+            if attempt == 3:
+                raise ValueError(f'Adegan Ollama lokal ditahan setelah koreksi: {exc}') from exc
             correction = str(exc)[:240]
 
 
