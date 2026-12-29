@@ -5013,6 +5013,8 @@ MAX_CONCURRENT_STORY_JOBS = max(
     env_int("FENDY_CLIPPER_MAX_CONCURRENT_STORY_JOBS", 1),
 )
 story_job_slots = threading.BoundedSemaphore(MAX_CONCURRENT_STORY_JOBS)
+MAX_CONCURRENT_FACEBOOK_JOBS = max(1, env_int("FACEBOOK_MAX_ACTIVE_JOBS", 2))
+facebook_job_slots = threading.BoundedSemaphore(MAX_CONCURRENT_FACEBOOK_JOBS)
 youtube_worker_lock = threading.Lock()
 youtube_worker_running = False
 youtube_worker_thread: threading.Thread | None = None
@@ -14016,13 +14018,13 @@ def run_youtube_upload(upload_id: str) -> None:
 
 
 def social_upload_cooldown_remaining(now: datetime | None = None) -> float:
-    """A durable gap between actual browser uploads, shared across platforms."""
+    """Clipper's durable gap between YouTube and TikTok uploads."""
     current = now or datetime.now(timezone.utc)
     with youtube_uploads_lock:
         rows = list(youtube_uploads.values())
     with tiktok_uploads_lock:
         rows += list(tiktok_uploads.values())
-    remaining = facebook_upload_cooldown(current) if 'facebook_upload_cooldown' in globals() else 0.0
+    remaining = 0.0
     for row in rows:
         if row.dry_run or not row.started_at or row.status not in {'completed', 'failed'}:
             continue
@@ -17803,6 +17805,8 @@ def worker_lane_for_request(
     request: ClipJobRequest,
 ) -> tuple[threading.BoundedSemaphore, int, str]:
     """Return an independent capacity lane for the requested product."""
+    if request.target_platform == "facebook":
+        return facebook_job_slots, MAX_CONCURRENT_FACEBOOK_JOBS, "Facebook Studio"
     if request.clip_mode in {"long_animate", "highlight_5m"}:
         return story_job_slots, MAX_CONCURRENT_STORY_JOBS, "Long Generator"
     return clip_job_slots, MAX_CONCURRENT_CLIP_JOBS, "Short"
@@ -22432,6 +22436,7 @@ def wait_for_no_active_clipping_job(timeout_seconds: int = 3600) -> None:
         with jobs_lock:
             has_active = any(
                 job.status in {"queued", "running"}
+                and job.request.target_platform != "facebook"
                 and job.request.clip_mode not in long_modes
                 for job in jobs.values()
             )
@@ -22795,6 +22800,7 @@ def queue_auto_viral_clip_job(job_request: ClipJobRequest, *, source_recovery_pa
     parallel_lanes = env_bool("FENDY_CLIPPER_ALLOW_PARALLEL_LANES", True)
     with jobs_lock:
         if any(item.status in {"queued", "running"}
+               and item.request.target_platform != "facebook"
                and (not parallel_lanes
                     or (incoming_long and item.request.clip_mode in long_modes)
                     or (not incoming_long and item.request.clip_mode not in long_modes))

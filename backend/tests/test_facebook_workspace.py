@@ -171,8 +171,30 @@ def test_legacy_duplicate_with_remote_evidence_never_opens_uploader(client,rende
     persisted.save()
     target(*args)
     final=json.loads(ledger.read_text())['uploads']
-    assert row['id'] not in final
-    assert 'prior' in final and len(final)==1
+    assert final[row['id']]['status']=='cancelled'
+    assert final[row['id']]['submission_started'] is False
+    assert 'prior' in final and len(final)==2
+
+
+def test_approved_facebook_upload_dispatches_without_clipper_delay_and_keeps_post_checkpoint(client,rendered,monkeypatch):
+    job,clip,_,_=rendered
+    queued=[]
+    monkeypatch.setattr(facebook_api,'start_background',lambda target,*args:queued.append((target,args)))
+    monkeypatch.setattr(api,'social_upload_turn',nullcontext)
+    monkeypatch.setattr(api,'social_upload_cooldown_remaining',lambda:pytest.fail('Clipper cooldown leaked to Facebook'))
+    def interrupted(_path,_caption,_profile,checkpoint):
+        checkpoint(submission_started=True)
+        raise RuntimeError('Link belum diterima')
+    monkeypatch.setattr(facebook_browser,'upload',interrupted)
+    ledger=api.JOBS_PATH.parent/'facebook_workspace.json'
+    ledger.write_text(json.dumps({'schema':1,'uploads':{},'session':{'account_verified':True,
+        'verified_profile_id':'1234','checked_at':datetime.now(timezone.utc).isoformat()}}))
+    response=client.post('/api/facebook/uploads',json={'job_id':job.id,'clip_url':clip.url})
+    assert response.status_code==200
+    target,args=queued[0]
+    target(*args)
+    row=json.loads(ledger.read_text())['uploads'][response.json()['id']]
+    assert row['status']=='needs_review' and row['submission_started'] is True
 
 
 def test_create_validates_rights_before_queuing(client,monkeypatch):

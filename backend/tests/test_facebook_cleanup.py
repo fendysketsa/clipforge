@@ -45,7 +45,7 @@ def test_confirmed_generated_upload_frees_workspace_preserves_history_and_source
     job.request.source_file=source.name
     expected=sum(p.stat().st_size for p in media.parent.iterdir())
     result=cleanup.cleanup_once(api,store)
-    assert result==dict(cleaned_uploads=1,removed_files=8,freed_bytes=expected,deferred=0,errors=[])
+    assert result==dict(cleaned_uploads=1,cleaned_productions=0,removed_files=8,freed_bytes=expected,deferred=0,errors=[])
     assert not media.parent.exists() and source.read_bytes()==b'original input'
     assert api.jobs[job.id].clips[0].url==row['clip_url']
     saved=facebook_api.Store(store.path).data['uploads'][row['id']]
@@ -53,6 +53,39 @@ def test_confirmed_generated_upload_frees_workspace_preserves_history_and_source
     assert saved['sha256']==row['sha256'] and saved['caption']==row['caption']
     assert saved['local_cleanup']['state']=='deleted'
     assert cleanup.cleanup_once(api,store)['removed_files']==0
+
+
+@pytest.mark.parametrize('guard',[None,'retry','held','upload','source','symlink'])
+def test_failed_generation_cleanup_keeps_job_history_and_protects_references(uploaded,guard):
+    store,_,original,media=uploaded
+    job_id='a'*32
+    target=media.parent.parent/job_id
+    media.parent.rename(target)
+    api.jobs.pop(original.id)
+    clip=original.clips[0].model_copy(update={'url':f'/outputs/facebook_autopilot/{job_id}/{media.name}'})
+    job=original.model_copy(update={'id':job_id,'status':'failed','clips':[clip]})
+    api.jobs[job_id]=job
+    run=dict(key='slot',job_id=job_id,status='failed',attempts=3)
+    store.data['autopilot_runs']={'slot':run}
+    store.data['uploads'].clear()
+    if guard=='retry':
+        run['attempts']=2
+    elif guard=='held':
+        job.request.publication_review_required=True
+    elif guard=='upload':
+        store.data['uploads']['post']={'job_id':job_id,'status':'needs_review','clip_url':clip.url}
+    elif guard=='source':
+        request=api.ClipJobRequest(source_file=clip.url)
+        api.jobs['referenced']=job.model_copy(update={'id':'referenced','request':request,'clips':[]})
+    elif guard=='symlink':
+        (target/'link').symlink_to(target/'voice_0.wav')
+    result=cleanup.cleanup_once(api,store)
+    assert result['cleaned_productions']==int(guard is None)
+    assert target.exists()==(guard is not None)
+    saved=api.jobs[job_id]
+    assert saved.status=='failed' and bool(saved.clips)==(guard is not None)
+    if guard is None:
+        assert facebook_api.Store(store.path).data['autopilot_runs']['slot']['local_cleanup']['state']=='deleted'
 
 
 @pytest.mark.parametrize('change',[

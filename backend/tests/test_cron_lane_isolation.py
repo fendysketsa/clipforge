@@ -48,6 +48,18 @@ def test_long_modes_use_a_separate_worker_lane(mode):
     assert label == "Long Generator"
 
 
+def test_facebook_render_does_not_block_clipper_cron(monkeypatch):
+    job = _job("short")
+    job.request.target_platform = "facebook"
+    monkeypatch.setattr(api, "jobs", {job.id: job})
+    monkeypatch.setattr(api, "save_jobs_unlocked", lambda: None)
+    monkeypatch.setenv("FENDY_CLIPPER_ALLOW_PARALLEL_LANES", "false")
+    monkeypatch.setattr(api.time, "sleep", lambda _: pytest.fail("Cron waited for Facebook"))
+    api.wait_for_no_active_clipping_job(timeout_seconds=1)
+    assert api.queue_auto_viral_clip_job(api.ClipJobRequest()).id
+    assert api.worker_lane_for_request(job.request)[0] is api.facebook_job_slots
+
+
 def test_active_short_job_still_blocks(monkeypatch):
     monkeypatch.setattr(api, "jobs", {"short": _job("short")})
     monkeypatch.setattr(api.time, "sleep", lambda _seconds: None)

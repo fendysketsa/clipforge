@@ -4,8 +4,22 @@ from email.utils import parsedate_to_datetime
 import math
 
 QC_DELAYS=(300,900,3600,21600)
+MAX_GENERATION_ATTEMPTS=3
+MAX_QC_ATTEMPTS=len(QC_DELAYS)+1
 VERSION=1
 UNRESOLVED_STORY_AGE_SECONDS=6*3600
+
+
+def generation_terminal(row):
+    return row.get('status') == 'dropped' or (
+        row.get('status') == 'failed' and (
+            row.get('recovery_action') == 'qc_retry_exhausted'
+            or (row.get('attempts') or 0) >= MAX_GENERATION_ATTEMPTS))
+
+
+def post_evidence(row):
+    return any(row.get(key) for key in ('submission_started', 'submission_accepted', 'upload_confirmed',
+                                        'video_url', 'remote_story_url', 'candidate_video_urls'))
 
 
 def retry_after_seconds(headers):
@@ -70,8 +84,7 @@ def upload_plan(row,current=None):
         return 'none'
     if row.get('recovery_status')=='skipped':
         return 'none'
-    if (row.get('status')=='needs_review' or row.get('submission_started')
-            or row.get('video_url') or row.get('remote_story_url')):
+    if row.get('status')=='needs_review' or post_evidence(row):
         return 'verify_remote'
     if row.get('submission_started') is not False:return 'inspect_failure'
     if row.get('recovery_status')=='skipped':return 'none'

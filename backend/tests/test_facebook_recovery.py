@@ -77,14 +77,15 @@ def test_synchronize_keeps_locally_closed_story_dropped(runner):
     assert store.data['autopilot_runs'][key]['status']=='dropped'
 
 
-def test_stale_unresolved_story_is_discarded_without_browser_or_replay(runner,monkeypatch):
+def test_stale_unresolved_story_is_closed_without_browser_or_replay(runner,monkeypatch):
     worker,store,key,queued=runner
     row=unresolved_story(autopilot_key=key)
     store.data['uploads'][row['id']]=row
     store.data['autopilot_runs'][key].update(status='needs_review',upload_id=row['id'])
     monkeypatch.setattr(facebook_runner.browser,'connection',lambda *_:pytest.fail('No browser for stale story closure'))
-    assert worker.recover_uploads() is False
-    assert row['id'] not in store.data['uploads']
+    assert worker.recover_uploads() is True
+    assert store.data['uploads'][row['id']]['recovery_status']=='skipped'
+    assert store.data['uploads'][row['id']]['submission_started'] is True
     assert store.data['autopilot_runs'][key]['status']=='dropped'
     assert not queued
 
@@ -166,46 +167,51 @@ def test_retry_budget_unknown_errors_and_possible_posts_never_get_transfer_retry
     assert recovery.upload_plan(row,NOW)=='verify_remote'
 
 
-def test_failed_upload_is_discarded_without_blocking_the_queue(runner):
+def test_expired_unsent_story_is_skipped_without_blocking_the_queue(runner):
     worker,store,key,queued=runner
     row=story();row['created_at']='2020-01-01T00:00:00+00:00'
     store.data['uploads'][row['id']]=dict(row)
     worker.recover_uploads()
-    assert row['id'] not in store.data['uploads']
+    assert store.data['uploads'][row['id']]['recovery_action']=='skip_expired_story'
     assert not queued
     assert worker.recover_uploads() is False
 
 
-def test_manual_ambiguous_post_is_discarded_without_reconcile_or_replay(runner):
+def test_manual_ambiguous_post_reconciles_without_replay(runner):
     worker,store,key,_=runner
     row=story();row.update(status='needs_review',submission_started=True,
         remote_story_url='https://www.facebook.com/stories/123/456/')
     store.data['uploads'][row['id']]=dict(row)
-    worker.reconcile=lambda *args:pytest.fail('No remote matching')
+    reconciled=[]
+    worker.reconcile=lambda *args:reconciled.append(args)
     worker.retry=lambda *args:pytest.fail('Never replay an uncertain Post')
-    assert worker.recover_uploads() is False
-    assert row['id'] not in store.data['uploads']
+    assert worker.recover_uploads() is True
+    assert reconciled==[(row['id'],row['remote_story_url'])]
+    assert store.data['uploads'][row['id']]['submission_started'] is True
 
 
-def test_submitted_story_without_remote_id_is_discarded_without_browser(runner,monkeypatch):
+def test_submitted_story_without_remote_id_keeps_its_checkpoint(runner,monkeypatch):
     worker,store,_,_=runner
     row=story()
     row.update(status='needs_review',submission_started=True,attempts=1,
         finished_at=NOW.isoformat(),profile_id='1234')
     store.data['uploads'][row['id']]=dict(row)
     monkeypatch.setattr(facebook_runner.browser,'connection',
-        lambda *_:pytest.fail('No browser for discarded story'))
+        lambda *_:pytest.fail('No reconciliation callback in this fixture'))
     assert worker.recover_uploads() is False
-    assert row['id'] not in store.data['uploads']
+    assert store.data['uploads'][row['id']]['status']=='needs_review'
 
 
-def test_failed_upload_never_waits_for_retry_dispatch(runner):
+def test_failed_transfer_retries_the_same_unsent_upload(runner):
     worker,store,key,_=runner
     row=story();row.update(attempts=1,message='network timed out',finished_at='2020-01-01T00:00:00+00:00')
     store.data['uploads'][row['id']]=dict(row)
-    worker.retry=lambda *args:pytest.fail('Failed uploads are deleted, not retried')
+    retried=[]
+    worker.retry=lambda identifier:retried.append(identifier)
+    assert worker.recover_uploads() is True
+    assert retried==[row['id']]
+    assert store.data['uploads'][row['id']]['recovery_action']=='retry_transfer'
     assert worker.recover_uploads() is False
-    assert row['id'] not in store.data['uploads']
 
 
 def test_autonomous_recovery_never_runs_while_paused(runner,monkeypatch):

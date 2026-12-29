@@ -24,6 +24,7 @@ import facebook_originals as originals
 import facebook_stories as stories
 import facebook_runner
 import facebook_autopilot
+import facebook_recovery
 import facebook_creative as creative
 import facebook_motion as motion
 import facebook_cleanup
@@ -97,7 +98,7 @@ def now() -> str:
 
 
 def retry_block_reason(row):
-    if row.get('submission_started') or row.get('upload_confirmed') or row.get('video_url'):
+    if row.get('submission_started') is not False or facebook_recovery.post_evidence(row):
         return 'Post mungkin sudah dikirim. Cocokkan remote; upload ulang diblokir.'
     if row.get('recovery_status')=='skipped':
         return 'Story lama dilewati otomatis sebelum pernah dikirim. Catatan dan file tetap dipertahankan.'
@@ -181,45 +182,18 @@ def install(app, api):
             # A filesystem/ledger failure must never demote a confirmed remote
             # upload to an ambiguous submission or trigger another Post.
             logging.getLogger(__name__).warning('Facebook local cleanup deferred: %s',type(exc).__name__)
-            return dict(cleaned_uploads=0,removed_files=0,freed_bytes=0,deferred=1,
-                        errors=[dict(error=type(exc).__name__)])
+            return dict(cleaned_uploads=0,cleaned_productions=0,removed_files=0,freed_bytes=0,deferred=1,
+                         errors=[dict(error=type(exc).__name__)])
 
-    def retire_upload_clip(row):
-        """Autopilot productions whose upload was discarded leave no stuck card."""
-        if not row.get('autopilot_key'):
-            return
-        with api.jobs_lock:
-            job = api.jobs.get(row.get('job_id'))
-            if not job:
-                return
-            remaining = [clip for clip in job.clips if clip.url != row.get('clip_url')]
-            if len(remaining) == len(job.clips):
-                return
-            if remaining:
-                api.jobs[job.id] = job.model_copy(update=dict(clips=remaining, updated_at=now()))
-            else:
-                api.jobs.pop(job.id, None)
-            try:
-                api.save_jobs_unlocked()
-            except Exception:
-                api.jobs[job.id] = job
-
-    def discard_upload(identifier, reason=''):
-        """Delete a failed/unconfirmed upload so it never blocks the lane."""
-        data = store()
+    def finish_unconfirmed(data, identifier, reason, **evidence):
         with data.lock:
-            row = data.data['uploads'].pop(identifier, None)
-            if not row:
-                return None
-            for run in data.data.get('autopilot_runs', {}).values():
-                if (run.get('upload_id') == identifier or
-                        (row.get('autopilot_key') and run.get('key') == row.get('autopilot_key'))):
-                    if run.get('status') not in {'completed', 'dropped', 'cancelled'}:
-                        run.update(status='dropped', updated_at=now(),
-                            message=reason or 'Upload gagal atau tidak terverifikasi; entri dihapus.')
-            data.save()
-        retire_upload_clip(row)
-        return row
+            row = data.data['uploads'][identifier]
+            if row.get('upload_confirmed'):
+                return
+            changes = {key: value for key, value in evidence.items() if value}
+            uncertain = facebook_recovery.post_evidence({**row, **changes}) or row.get('submission_started') is not False
+            data.update(identifier, **changes, status='needs_review' if uncertain else 'failed',
+                        message=reason, finished_at=now())
 
     def destination_browser(row):
         data=store()
@@ -254,8 +228,10 @@ def install(app, api):
         try:
             probe = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_streams',
                 '-show_format', '-of', 'json', str(path)], timeout=20))
-            issues.extend(strategy.media_issues(probe,storytelling_plan=source_plan))
-            encoded_duration=float(probe['format']['duration']) if not strategy.media_issues(probe,storytelling_plan=source_plan) else None
+            media_issues = strategy.media_issues(probe, storytelling_plan=source_plan)
+            issues.extend(media_issues)
+            if not media_issues:
+                encoded_duration = float(probe['format']['duration'])
         except Exception:
             issues.append('Media encoded belum dapat diverifikasi.')
         facebook = sidecar.get('facebook') or {}
@@ -293,44 +269,42 @@ def install(app, api):
 
     def run_upload(identifier):
         data = store()
+        confirmed = False
         with api.social_upload_turn():
             with data.lock:
-                row = dict(data.data['uploads'][identifier])
-                if row['status'] != 'queued' or row.get('submission_started'):
+                row = dict(data.data['uploads'].get(identifier) or {})
+                if (row.get('status') != 'queued' or row.get('submission_started') is not False
+                        or facebook_recovery.post_evidence(row)):
+                    return
+                if row.get('autopilot_key') and not facebook_autopilot.config(data.data.get('autopilot'))['enabled']:
+                    return
+                duplicate = any(key != identifier and row.get('sha256') and other.get('sha256') == row['sha256']
+                                and facebook_recovery.post_evidence(other)
+                                for key, other in data.data['uploads'].items())
+                if duplicate:
+                    data.update(identifier, status='cancelled', recovery_status='skipped', finished_at=now(),
+                                message='Video yang sama sudah atau mungkin dikirim; tidak dikirim ulang.')
                     return
             try:
-                # Share the cooldown with YouTube/TikTok; the durable Facebook
-                # ledger additionally provides the same interval for all lanes.
-                import time
-                remaining = api.social_upload_cooldown_remaining()
-                if remaining:
-                    time.sleep(min(600, remaining))
-                with data.lock:
-                    if data.data['uploads'][identifier]['status'] != 'queued':return
-                    duplicate=next((other for key,other in data.data['uploads'].items()
-                        if key!=identifier and row.get('sha256') and other.get('sha256')==row['sha256']
-                        and (other.get('upload_confirmed') or other.get('submission_started') or other.get('video_url'))),None)
-                if duplicate:
-                    discard_upload(identifier, 'Video yang sama sudah dikirim; duplikat dihapus.')
-                    return
                 job, clip, _ = api.find_job_clip(row['job_id'], row['clip_url'])
                 audit = qc(job, clip)
                 if row.get('kind')=='story' and (audit.get('encoded_duration_seconds') or 0)>55:
                     raise RuntimeError('Facebook Story menerima video hingga 55 detik. Pilih Reel untuk video ini.')
                 if audit['issues'] or audit.get('sha256') != row['sha256']:
                     raise RuntimeError('; '.join(audit['issues']) or 'File berubah sejak masuk antrean.')
-                data.update(identifier, status='running', started_at=now(), message='Memeriksa akun dan menyiapkan Reel.')
-                if row.get('autopilot_key') and not facebook_autopilot.config(data.data.get('autopilot'))['enabled']:
-                    raise RuntimeError('Otomasi dijeda sebelum publikasi; file dipertahankan.')
-                if row.get('autopilot_key'):
-                    account=((data.data.get('destinations') or {}).get(row.get('destination_id'),{}).get('monetization')
-                             if row.get('destination_id','main')!='main' else data.data.get('monetization')) or {}
-                    if (account.get('program') or {}).get('state')=='restricted' or (account.get('policy') or {}).get('state')=='restricted':
-                        raise RuntimeError('Pembatasan Facebook masih aktif; publikasi otomatis ditahan.')
                 upload_function = browser.upload_story if row.get('kind') == 'story' else browser.upload
                 with data.lock:
+                    if data.data['uploads'][identifier]['status'] != 'queued':
+                        return
+                    if row.get('autopilot_key'):
+                        if not facebook_autopilot.config(data.data.get('autopilot'))['enabled']:
+                            return
+                        account = destinations.account_snapshot(data.data, row.get('destination_id', 'main'))
+                        if any((account.get(key) or {}).get('state') == 'restricted' for key in ('program', 'policy')):
+                            raise RuntimeError('Pembatasan Facebook masih aktif; publikasi otomatis ditahan.')
                     target=destinations.row_destination(data.data,row,ready=True)
                     owner=dict(data.data.get('session') or {})
+                    data.update(identifier, status='running', started_at=now(), message='Memeriksa akun dan mengirim ke Facebook.')
                 page_target=target if target['kind']=='page' else None
                 with facebook_identity.using(target,owner) if page_target else nullcontext():
                     result = upload_function(api.output_path_from_url(clip.url), row['caption'], row['profile_id'],
@@ -338,11 +312,16 @@ def install(app, api):
                         **({'destination':page_target} if page_target else {}))
                 if result.get('upload_confirmed') is True:
                     data.update(identifier, **result, finished_at=now())
-                    cleanup_local()
+                    confirmed = True
                 else:
-                    discard_upload(identifier, result.get('message') or 'Upload tidak terkonfirmasi; entri dihapus.')
+                    finish_unconfirmed(data, identifier, result.get('message') or 'Upload tidak terkonfirmasi.',
+                        **{key: result.get(key) for key in ('submission_started','submission_accepted',
+                            'video_url','remote_story_url','candidate_video_urls')})
             except Exception as exc:
-                discard_upload(identifier, str(exc)[:500])
+                finish_unconfirmed(data, identifier, originals.qc.safe_error_detail(exc))
+        if confirmed:
+            cleanup_local()
+        runner.wakeup.set()
 
     def workspace_config():
         data = store()
@@ -529,24 +508,27 @@ def install(app, api):
                     if destination_id and row.get('destination_id','main')!=destination_id:
                         raise HTTPException(409,'Video ini sudah terikat pada tujuan lain; buat video baru yang berbeda.')
                     return dict(row)
-            job, clip, _ = api.find_job_clip(job_id,clip_url)
+        job, clip, _ = api.find_job_clip(job_id,clip_url)
+        audit = qc(job, clip)
+        with data.lock:
             planned=data.data.get('autopilot_runs',{}).get(job.request.facebook_autopilot_key) or {}
             bound=planned.get('destination_id',destination_id or 'main')
             if destination_id and planned and destination_id!=bound:
                 raise HTTPException(409,'Tujuan video sudah terikat sejak produksi; tidak dipindahkan.')
+            # Check again after media IO; a concurrent request may have
+            # reserved the same file while this caller was verifying it.
+            for row in data.data['uploads'].values():
+                if ((row['job_id'], row['clip_url']) == (job.id, clip.url)
+                        or audit.get('sha256') and row.get('sha256') == audit['sha256']):
+                    if row.get('destination_id','main')!=bound:
+                        raise HTTPException(409,'File yang sama sudah terikat ke akun/Page lain; upload lintas tujuan ditahan.')
+                    return dict(row)
             try:target=destinations.row_destination(data.data,{**planned,'destination_id':bound},ready=bound!='main')
             except ValueError as exc:raise HTTPException(409,str(exc)) from exc
-            audit = qc(job, clip)
             if kind=='story' and (audit.get('encoded_duration_seconds') or 0)>55:
                 raise HTTPException(409,'Facebook Story menerima video hingga 55 detik. Pilih Reel untuk video ini.')
             if audit['issues']:
                 raise HTTPException(409, '; '.join(audit['issues']))
-            # Both exact source and hash are durable idempotency identities.
-            for row in data.data['uploads'].values():
-                if row['sha256'] == audit['sha256'] or (row['job_id'], row['clip_url']) == (job.id, clip.url):
-                    if row.get('destination_id','main')!=target['id']:
-                        raise HTTPException(409,'File yang sama sudah terikat ke akun/Page lain; upload lintas tujuan ditahan.')
-                    return dict(row)
             status = data.data.get('session') or {}
             try:
                 age = (datetime.now(timezone.utc) - datetime.fromisoformat(status.get('checked_at', ''))).total_seconds()
@@ -565,7 +547,7 @@ def install(app, api):
                        owner_id=target['owner_id'],destination_id=target['id'],destination_label=target['label'],
                        submission_started=False, upload_confirmed=False, video_url=None,
                        attempts=1,
-                       created_at=now(), updated_at=now(), message='Menunggu browser bersama.')
+                        created_at=now(), updated_at=now(), message='QC lulus; menunggu giliran browser.')
             data.data['uploads'][identifier] = row
             data.save()
         start_background(run_upload, identifier)
@@ -634,8 +616,7 @@ def install(app, api):
 
     runner = facebook_runner.Runner(api,store,session_check,enqueue_media,retry,
         lambda identifier,url:reconcile(identifier,FacebookVerifyInput(video_url=url)),
-        cleanup=cleanup_local,refresh_monetization=run_monetization_check,
-        discard=discard_upload)
+        cleanup=cleanup_local,refresh_monetization=run_monetization_check)
 
     def office_snapshot():
         data=store()
@@ -836,7 +817,8 @@ def install(app, api):
     def autopilot_settings(request: FacebookAutopilotInput):
         data=store()
         with data.lock:
-            settings={**facebook_autopilot.config(data.data.get('autopilot')),'enabled':request.enabled}
+            previous = facebook_autopilot.config(data.data.get('autopilot'))
+            settings={**previous,'enabled':request.enabled}
             if request.series is not None:settings['series']=request.series
             if request.trends_enabled is not None:settings['trends_enabled']=request.trends_enabled
             if request.render_style is not None:settings['render_style']=request.render_style
@@ -849,6 +831,11 @@ def install(app, api):
                 raise HTTPException(409,'Rotasi dengan niche berbeda memerlukan pencarian tren aktif.')
             data.data['autopilot']=settings
             data.save()
+            pending = [row['id'] for row in data.data['uploads'].values()
+                       if row.get('autopilot_key') and row.get('status') == 'queued'] if request.enabled and not previous['enabled'] else []
+        for identifier in pending:
+            start_background(run_upload, identifier)
+        runner.wakeup.set()
         return runner.state()
 
     @app.get('/api/facebook/activity')
@@ -875,9 +862,12 @@ def install(app, api):
                 data.data.update(monetization_check='failed', monetization_error=
                     'Pemeriksaan terhenti saat restart. Jalankan pemeriksaan lagi; bukti sebelumnya tetap tersimpan.')
             for identifier, row in data.data['uploads'].items():
-                if row['status'] == 'running' or (row['status'] == 'queued' and row.get('submission_started')):
-                    row.update(status='needs_review', message='Runtime direstart; periksa remote sebelum tindakan berikutnya.')
-                elif row['status'] == 'queued':
+                if row['status'] in {'queued', 'running'} and (
+                        row.get('submission_started') is not False or facebook_recovery.post_evidence(row)):
+                    row.update(status='needs_review', finished_at=now(),
+                               message='Runtime direstart; periksa remote sebelum tindakan berikutnya.')
+                elif row['status'] in {'queued', 'running'}:
+                    row.update(status='queued')
                     pending.append(identifier)
             data.save()
         for identifier in pending:
@@ -885,18 +875,6 @@ def install(app, api):
         start_background(session_check)
         runner.start()
 
-    # Expose only the durable cooldown to the existing two upload lanes.
-    def cooldown(current):
-        data = store()
-        with data.lock:
-            rows = list(data.data['uploads'].values())
-        remaining = 0.0
-        for row in rows:
-            if row.get('finished_at'):
-                finished = datetime.fromisoformat(row['finished_at'])
-                remaining = max(remaining, (finished - current).total_seconds() + 45)
-        return max(0.0, min(600, remaining))
-    api.facebook_upload_cooldown = cooldown
     def protected(job_id, clip_urls=None):
         data = store()
         with data.lock:

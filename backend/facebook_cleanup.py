@@ -1,4 +1,4 @@
-"""Delete published or proven undispatched terminal artifacts, keeping receipts.
+"""Reclaim local Facebook artifacts after publication or terminal failure.
 
 No remote delete, no source-input cleanup, and no cleanup of ambiguous uploads.
 The persisted deletion checkpoint makes interruptions safe to resume at startup.
@@ -10,6 +10,7 @@ import re
 import threading
 
 import facebook_browser as browser
+import facebook_recovery as recovery
 
 VERSION = 1
 TERMINAL_VERSION = 1
@@ -66,8 +67,102 @@ def retire_terminal_clip(api,job,clip_url):
         raise
 
 
+def unlink_artifacts(files, checkpoint, result):
+    for path in files:
+        size = path.stat().st_size
+        path.unlink()
+        for record in (checkpoint, result):
+            record['removed_files'] += 1
+            record['freed_bytes'] += size
+
+
+def remove_empty_workspace(folder):
+    for directory in sorted((path for path in folder.rglob('*') if path.is_dir()),
+                            key=lambda path: len(path.parts), reverse=True):
+        directory.rmdir()
+    folder.rmdir()
+
+
+def cleanup_failed_productions(api, store, result, root):
+    """Reclaim only owned generation workspaces after recovery is exhausted."""
+    workspace = root / 'facebook_autopilot'
+    if workspace.is_symlink() or (workspace.exists() and workspace.is_mount()):
+        return
+    runs = store.data.get('autopilot_runs', {})
+    uploads = list(store.data['uploads'].values())
+    foreign = [*api.youtube_uploads.values(), *api.tiktok_uploads.values()]
+    uploads_by_job = {row.get('job_id') for row in uploads}
+    uploads_by_job.update(getattr(row, 'source_job_id', None) for row in foreign)
+    upload_paths = [api.output_path_from_url(row.get('clip_url')) for row in uploads]
+    upload_paths.extend(api.output_path_from_url(row.clip_url) for row in foreign)
+    for key, run in runs.items():
+        if not recovery.generation_terminal(run) or run.get('upload_id'):
+            continue
+        prior = run.get('local_cleanup') or {}
+        if prior.get('state') in {'deleted', 'missing'}:
+            continue
+        job_id = str(run.get('job_id') or '')
+        if not re.fullmatch(r'[a-f0-9]{32}', job_id) or job_id in uploads_by_job:
+            continue
+        job = api.jobs.get(job_id)
+        if (not job or job.status != 'failed' or job.request.target_platform != 'facebook'
+                or job.request.facebook_autopilot_key != key
+                or job.request.publication_review_required or job.request.review_only
+                or job_id in api.job_processes
+                or any(item.startswith(job_id + '\n') for item in api.long_qc_active)):
+            continue
+        folder = workspace / job_id
+        # Any linked job or upload may still need the workspace, even if
+        # its reference is to an intermediate rather than the final MP4.
+        dependencies = list(upload_paths)
+        for other in api.jobs.values():
+            dependencies.append(api.output_path_from_url(other.request.source_file))
+            dependencies.append(api.output_path_from_url(other.repair_source_clip_url))
+            if other.id != job_id:
+                if other.repair_source_job_id == job_id:
+                    dependencies.append(folder)
+                for clip in other.clips:
+                    dependencies.extend(api.clip_artifact_paths(clip))
+        if (any(path and path.resolve().is_relative_to(folder) for path in dependencies)
+                or any(not (path := api.output_path_from_url(clip.url))
+                       or not path.is_relative_to(folder) for clip in job.clips)):
+            result['deferred'] += 1
+            continue
+        try:
+            if folder.is_symlink() or (folder.exists() and (not folder.is_dir() or folder.is_mount())):
+                result['deferred'] += 1
+                continue
+            paths = list(folder.rglob('*')) if folder.is_dir() else []
+            if any(path.is_symlink() or (path.is_dir() and path.is_mount())
+                   or not (path.is_file() or path.is_dir()) for path in paths):
+                result['deferred'] += 1
+                continue
+            removed, freed = prior.get('removed_files', 0), prior.get('freed_bytes', 0)
+            checkpoint = dict(state='deleting', started_at=prior.get('started_at') or now(),
+                              disposition='generation_failed', removed_files=removed, freed_bytes=freed)
+            run['local_cleanup'] = checkpoint
+            store.save()
+            unlink_artifacts((path for path in paths if path.is_file()), checkpoint, result)
+            if folder.exists():
+                remove_empty_workspace(folder)
+            if job.clips:
+                api.jobs[job_id] = job.model_copy(update=dict(clips=[], updated_at=now()))
+                try:
+                    api.save_jobs_unlocked()
+                except Exception:
+                    api.jobs[job_id] = job
+                    raise
+            checkpoint.update(state='deleted' if paths or prior else 'missing', completed_at=now())
+            store.save()
+            result['cleaned_productions'] += 1
+        except OSError as exc:
+            run.setdefault('local_cleanup', {}).update(state='error', error=type(exc).__name__, checked_at=now())
+            store.save()
+            result['errors'].append(dict(job_id=job_id, error=type(exc).__name__))
+
+
 def cleanup_once(api, store):
-    result = dict(cleaned_uploads=0, removed_files=0, freed_bytes=0, deferred=0, errors=[])
+    result = dict(cleaned_uploads=0, cleaned_productions=0, removed_files=0, freed_bytes=0, deferred=0, errors=[])
     # Match upload-admission order. Nonblocking acquisition also prevents a
     # lock-order inversion with API readers or a concurrently finishing worker.
     locks = [_lock, api.youtube_upload_creation_lock, api.tiktok_upload_creation_lock,
@@ -176,18 +271,9 @@ def cleanup_once(api, store):
                 row['local_cleanup'] = checkpoint
                 row.setdefault('title',clip.title or job.source_title or clip.name)
                 store.save()  # Persist remote identity and intent before unlink.
-                for path in existing:
-                    size = path.stat().st_size
-                    path.unlink()
-                    checkpoint['removed_files'] += 1
-                    checkpoint['freed_bytes'] += size
-                    result['removed_files'] += 1
-                    result['freed_bytes'] += size
+                unlink_artifacts(existing, checkpoint, result)
                 if whole and owned.exists():
-                    for folder in sorted((p for p in owned.rglob('*') if p.is_dir()),
-                                         key=lambda p: len(p.parts), reverse=True):
-                        folder.rmdir()
-                    owned.rmdir()
+                    remove_empty_workspace(owned)
                 if discard:retire_terminal_clip(api,job,row['clip_url'])
                 checkpoint.update(state='deleted', completed_at=now())
                 store.save()
@@ -197,4 +283,5 @@ def cleanup_once(api, store):
                 checkpoint.update(state='error', error=type(exc).__name__, checked_at=now())
                 store.save()
                 result['errors'].append(dict(upload_id=row['id'], error=type(exc).__name__))
+        cleanup_failed_productions(api, store, result, root)
         return result

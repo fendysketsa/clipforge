@@ -311,10 +311,14 @@ def test_pending_operator_request_stays_on_disk_while_another_production_is_acti
     worker.consume_requested();assert request.exists()
 
 
-def test_requested_original_respects_shared_production_capacity(runner):
+def test_requested_original_respects_only_facebook_production_capacity(runner,monkeypatch):
     worker,store,key,_=runner
     store.data['autopilot_runs'][key]['status']='dropped'
-    api.jobs.update(one=SimpleNamespace(status='running'),two=SimpleNamespace(status='queued'))
+    monkeypatch.setattr(api,'MAX_CONCURRENT_FACEBOOK_JOBS',1)
+    cron=SimpleNamespace(status='running',request=api.ClipJobRequest())
+    api.jobs['cron']=cron
+    assert worker.has_production_capacity()
+    api.jobs['facebook']=SimpleNamespace(status='queued',request=api.ClipJobRequest(target_platform='facebook'))
     with pytest.raises(ValueError,match='kapasitas'):worker.request_original('e'*32,'group')
 
 
@@ -478,15 +482,15 @@ def test_empty_provider_response_is_retryable_without_guessing_a_pass(monkeypatc
         originals.qc.vision_review({'target_platform':'facebook','original_demo':True},[])
 
 
-def test_dropped_source_is_retired_and_concise_audit_is_preserved(runner,monkeypatch):
+def test_dropped_source_cannot_upload_and_keeps_evidence_for_guarded_cleanup(runner,monkeypatch):
     worker,store,key,queued=runner
     monkeypatch.setattr(originals,'audit',lambda *args,**kwargs:{'status':'reviewed','audit':
         {'decision':'DROP_SOURCE','evidence':['Incomplete simulated action at 12 seconds.']}})
     worker.process(key)
     assert store.data['autopilot_runs'][key]['status']=='dropped'
     assert store.data['autopilot_runs'][key]['qc_evidence']
-    assert not queued and api.jobs['autojob'].clips==[]
-    assert not (api.OUTPUTS_DIR/'facebook_autopilot/autojob').exists()
+    assert not queued and api.jobs['autojob'].status=='failed'
+    assert (api.OUTPUTS_DIR/'facebook_autopilot/autojob').exists()
 
 
 def test_manual_checkbox_cannot_bypass_generated_content_independent_qc(runner,monkeypatch):
@@ -501,17 +505,31 @@ def test_manual_checkbox_cannot_bypass_generated_content_independent_qc(runner,m
     assert any('QC independen' in issue for issue in result.json()['issues'])
 
 
-def test_ambiguous_post_is_discarded_without_blocking_the_lane(runner,monkeypatch):
+def test_ambiguous_post_keeps_identity_and_can_only_reconcile(runner,monkeypatch):
     worker,store,key,queued=runner
     store.data['autopilot_runs'][key].update(upload_id='u',status='needs_review')
     url='https://www.facebook.com/reel/123/'
     store.data['uploads']['u']=dict(id='u',status='needs_review',submission_started=True,
         upload_confirmed=False,candidate_video_urls=[url],created_at=moment().isoformat())
-    worker.reconcile=lambda *args:pytest.fail('No remote matching')
+    attempts=[]
+    worker.reconcile=lambda *args:attempts.append(args)
     worker.retry=lambda _:pytest.fail('Ambiguous Post must never be retried')
     worker.tick();worker.synchronize()
-    assert 'u' not in store.data['uploads'] and not queued
-    assert store.data['autopilot_runs'][key]['status']=='dropped'
+    assert attempts==[('u',url)] and not queued
+    assert store.data['uploads']['u']['submission_started']
+    assert store.data['autopilot_runs'][key]['status']=='needs_review'
+
+
+def test_ready_video_dispatches_before_recovery_without_rerender_or_qc(runner,monkeypatch):
+    worker,store,key,queued=runner
+    store.data['autopilot_runs'][key].update(status='ready',attempts=2)
+    monkeypatch.setattr(worker,'recover_uploads',lambda:pytest.fail('New dispatch has priority'))
+    monkeypatch.setattr(originals,'render',lambda *args:pytest.fail('Do not re-render approved video'))
+    monkeypatch.setattr(originals,'audit',lambda *args:pytest.fail('Do not re-audit approved video'))
+    worker.tick()
+    assert len(queued)==1
+    assert store.data['autopilot_runs'][key]['attempts']==2
+    assert store.data['autopilot_runs'][key]['upload_id']=='u'
 
 
 def bonus_snapshot(current):

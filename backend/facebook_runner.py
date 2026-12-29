@@ -5,7 +5,6 @@ import hashlib
 import os
 from pathlib import Path
 import threading
-import shutil
 import uuid
 
 import facebook_activity as activity
@@ -34,13 +33,12 @@ def age(value):
 
 
 class Runner:
-    def __init__(self,api,store,session_check,enqueue,retry,reconcile=None,cleanup=None,refresh_monetization=None,discard=None):
+    def __init__(self,api,store,session_check,enqueue,retry,reconcile=None,cleanup=None,refresh_monetization=None):
         self.api,self.store,self.session_check=api,store,session_check
         self.enqueue,self.retry=enqueue,retry
         self.reconcile=reconcile
         self.cleanup=cleanup
         self.refresh_monetization=refresh_monetization
-        self.discard=discard
         self.stop=threading.Event();self.lock=threading.Lock();self.activity_lock=threading.Lock();self.thread=None
         self.start_lock=threading.Lock()
         self.wakeup=threading.Event()
@@ -78,6 +76,12 @@ class Runner:
     def enabled(self):
         data=self.store()
         with data.lock:return policy.config(data.data.get('autopilot'))['enabled'] and not self.stop.is_set()
+
+    def has_production_capacity(self):
+        with self.api.jobs_lock:
+            active = sum(job.status in {'queued', 'running'} and job.request.target_platform == 'facebook'
+                         for job in self.api.jobs.values())
+        return active < self.api.MAX_CONCURRENT_FACEBOOK_JOBS
 
     def request_original(self,request_id,topic=None,series=None,custom_topic=None,style=None,
                          destination_id=None,shot_count=None,format=None,references=()):
@@ -119,8 +123,8 @@ class Runner:
                 target=destinations.choose(data.data,destination_id)
                 if any(r.get('status') in policy.ACTIVE for r in rows.values()):
                     raise ValueError('Masih ada produksi atau unggahan yang harus diselesaikan.')
-                with api_job_capacity(self.api) as available:
-                    if not available:raise ValueError('Menunggu kapasitas produksi; maksimal dua proses bersamaan.')
+                if not self.has_production_capacity():
+                    raise ValueError('Menunggu kapasitas produksi Facebook Studio.')
                 snapshot=destinations.account_snapshot(data.data,target['id'])
                 if any((snapshot.get(k) or {}).get('state')=='restricted' for k in ('program','policy')):
                     raise ValueError('Pembatasan Facebook masih aktif; publikasi ditahan.')
@@ -200,13 +204,14 @@ class Runner:
         finally:self.lock.release()
 
     def process_requested(self,key):
-        # Both this action and the cron tick own the same lock. A request
-        # that lost the race to cron must not start a second render or Post.
+        # The Facebook scheduler and this action share a lock so an operator
+        # request can never start a second render or Post.
         with self.lock:
             data=self.store()
             with data.lock:row=dict(data.data.get('autopilot_runs',{}).get(key) or {})
             if row.get('status')=='reserved' and not row.get('attempts'):
-                self.process(key)
+                try:self.process(key)
+                finally:self.wakeup.set()
 
     def consume_requested(self):
         """Normal startup consumes durable operator requests exactly once."""
@@ -351,9 +356,11 @@ class Runner:
     def process(self,key):
         api=self.api;data=self.store()
         with data.lock:row=dict(data.data['autopilot_runs'][key])
-        with data.lock:destinations.row_destination(data.data,row)
         if fiction.retired(row):
             self.retire_unwanted()
+            return
+        if row['status'] == 'ready':
+            self.dispatch_ready(row)
             return
         job_id=row['job_id'];folder=api.OUTPUTS_DIR/'facebook_autopilot'/job_id
         clip_url=f'/outputs/facebook_autopilot/{job_id}/facebook_original.mp4'
@@ -365,6 +372,7 @@ class Runner:
             api.set_job(job_id,status='running',progress_percent=percent,progress_stage=stage,progress_detail=message)
             self.update(key,status='rendering',progress_percent=percent,message=message)
         try:
+            with data.lock:destinations.row_destination(data.data,row)
             with api.jobs_lock:
                 job=api.jobs.get(job_id)
                 if not job:
@@ -421,7 +429,9 @@ class Runner:
                     if not source_plan.get('production'):source_plan['caption_font_size']=58
                 with data.lock:history=list(data.data['autopilot_runs'].values())
                 fiction.validate_plan(source_plan,history)
-                media=originals.render(source_plan,folder,progress)
+                with api.facebook_job_slots:
+                    progress(1, 'rendering', 'Menyiapkan render Facebook Studio.')
+                    media=originals.render(source_plan,folder,progress)
             sidecar=json.loads(media.with_suffix('.json').read_text())
             if job_id in api.cancelled_job_ids:raise InterruptedError('Produksi Facebook dibatalkan.')
             clip=api.ClipFile(name=media.name,url=clip_url,size_bytes=media.stat().st_size,
@@ -446,7 +456,8 @@ class Runner:
                          record['scene_repairs'],decision['repair_instructions'],originals.director_config())
                     self.update(key,repair_attempted=True,repair_instructions=decision['repair_instructions'],
                                 authored_plan=source_plan,repaired_scene_ids=source_plan['repaired_scene_ids'])
-                    media=originals.render(source_plan,folder,progress)
+                    with api.facebook_job_slots:
+                        media=originals.render(source_plan,folder,progress)
                     clip=clip.model_copy(update={'size_bytes':media.stat().st_size})
                     api.set_job(job_id,status='completed',clips=[clip],progress_percent=100,finished_at=now())
                     record=originals.audit(media,job_id,clip_url,repair_attempted=True)
@@ -455,7 +466,8 @@ class Runner:
                     self.update(key,repair_attempted=True,repair_instructions=decision['repair_instructions'])
                     source_plan=json.loads((folder/'source-plan.json').read_text())
                     source_plan.update(repair_attempted=True,caption_font_size=58)
-                    media=originals.render(source_plan,folder,progress)
+                    with api.facebook_job_slots:
+                        media=originals.render(source_plan,folder,progress)
                     clip=clip.model_copy(update={'size_bytes':media.stat().st_size})
                     api.set_job(job_id,status='completed',clips=[clip],progress_percent=100,finished_at=now())
                     record=originals.audit(media,job_id,clip_url,repair_attempted=True)
@@ -474,23 +486,11 @@ class Runner:
                     qc_provider_error=record.get('provider_error'),
                     **recovery.qc_wait_changes(dict(qc_attempts=row.get('qc_attempts',0)+1),record))
                 if dropped:
-                    api.set_job(job_id,status='failed',clips=[],error='QC menolak sumber; video ditarik dari hasil upload.')
-                    if folder.resolve().is_relative_to((api.OUTPUTS_DIR/'facebook_autopilot').resolve()) and folder.name==job_id:
-                        shutil.rmtree(folder)
+                    api.set_job(job_id,status='failed',error='QC menolak sumber; video tidak diunggah.')
                 return
             self.update(key,status='ready',progress_percent=100,message='QC lulus; menyiapkan publikasi Facebook.',
-                next_qc_at=None,recovery_action='qc_passed',qc_provider_model=record.get('provider_model'))
-            if not self.enabled() or job_id in api.cancelled_job_ids:return
-            with data.lock:
-                session=dict(data.data.get('session') or {})
-            if not session.get('account_verified') and age(session.get('checked_at'))<1800:
-                raise RuntimeError(session.get('message') or 'Login Facebook diperlukan sebelum upload.')
-            if not session.get('account_verified') or age(session.get('checked_at'))>=600:
-                session=self.session_check()
-            if not session.get('account_verified'):
-                raise RuntimeError(session.get('message') or 'Login Facebook diperlukan sebelum upload.')
-            result=self.enqueue(job_id,clip_url,row['kind'])
-            self.update(key,status=result['status'],upload_id=result['id'],message=result.get('message'))
+                 next_qc_at=None,recovery_action='qc_passed',qc_provider_model=record.get('provider_model'))
+            self.dispatch_ready(row)
         except InterruptedError as exc:
             api.set_job(job_id,status='cancelled',finished_at=now(),error=str(exc))
             self.update(key,status='cancelled',message=str(exc))
@@ -504,13 +504,39 @@ class Runner:
                     **recovery.qc_wait_changes(dict(qc_attempts=row.get('qc_attempts',0)+1),{}))
                 return
             if isinstance(exc,VisualQualityRejected):
-                api.set_job(job_id,status='failed',clips=[],finished_at=now(),error=message)
+                api.set_job(job_id,status='failed',finished_at=now(),error=message)
                 self.update(key,status='dropped',message=message,recovery_action='visual_repair_exhausted')
                 return
-            # Keep a successfully rendered file for a pre-submission retry.
             with api.jobs_lock:completed=bool(api.jobs.get(job_id) and api.jobs[job_id].status=='completed')
-            if not completed:api.set_job(job_id,status='failed',finished_at=now(),error=message)
+            if (not completed or isinstance(exc, originals.SourceRejected)
+                    or row.get('attempts', 0) + 1 >= recovery.MAX_GENERATION_ATTEMPTS):
+                api.set_job(job_id,status='failed',finished_at=now(),error=message)
             self.update(key,status='dropped' if isinstance(exc,originals.SourceRejected) else 'failed',message=message)
+
+    def dispatch_ready(self, row):
+        """Admit an independently approved file without repeating production or QC."""
+        key, job_id = row['key'], row['job_id']
+        if not self.enabled() or job_id in self.api.cancelled_job_ids:
+            return
+        data = self.store()
+        try:
+            with data.lock:
+                target = destinations.row_destination(data.data, row)
+                account = destinations.account_snapshot(data.data, target['id'])
+                session = dict(data.data.get('session') or {})
+            if any((account.get(name) or {}).get('state') == 'restricted' for name in ('program', 'policy')):
+                raise RuntimeError('Pembatasan Facebook masih aktif; publikasi otomatis ditahan.')
+            if not session.get('account_verified') and age(session.get('checked_at')) < 1800:
+                raise RuntimeError(session.get('message') or 'Login Facebook diperlukan sebelum upload.')
+            if not session.get('account_verified') or age(session.get('checked_at')) >= 600:
+                session = self.session_check()
+            if not session.get('account_verified'):
+                raise RuntimeError(session.get('message') or 'Login Facebook diperlukan sebelum upload.')
+            result = self.enqueue(job_id, f'/outputs/facebook_autopilot/{job_id}/facebook_original.mp4', row['kind'])
+        except Exception as exc:
+            self.update(key, last_dispatch_at=now(), message=originals.qc.safe_error_detail(exc))
+            return
+        self.update(key, status=result['status'], upload_id=result['id'], message=result.get('message'))
 
     def story_lane_ready(self,destination_id='main'):
         data=self.store()
@@ -539,34 +565,10 @@ class Runner:
             return verified is True
         except Exception:return False
 
-    def drop_upload(self,identifier,reason=''):
-        if self.discard:
-            return self.discard(identifier,reason)
-        data=self.store()
-        with data.lock:
-            row=data.data['uploads'].pop(identifier,None)
-            if not row:return None
-            for run in data.data.get('autopilot_runs',{}).values():
-                if (run.get('upload_id')==identifier or
-                        (row.get('autopilot_key') and run.get('key')==row.get('autopilot_key'))):
-                    if run.get('status') not in {'completed','dropped','cancelled'}:
-                        run.update(status='dropped',updated_at=now(),
-                            message=reason or 'Upload gagal atau tidak terverifikasi; entri dihapus.')
-            data.save()
-        return row
-
     def recover_uploads(self):
         """Include uploads without an autopilot run; preserve retry and Post identity."""
         data=self.store()
         with data.lock:uploads=[dict(row) for row in data.data['uploads'].values()]
-        # Failed or unconfirmed uploads are deleted instead of blocking the
-        # queue forever; skipped tombstones remain as harmless history.
-        blocked=[row for row in uploads if row.get('status') in {'failed','needs_review'}
-            and row.get('upload_confirmed') is not True and row.get('recovery_status')!='skipped']
-        for row in blocked:
-            self.drop_upload(row['id'],row.get('message') or 'Upload gagal atau tidak terverifikasi; entri dihapus.')
-        if blocked:
-            uploads=[row for row in uploads if row not in blocked]
         for row in uploads:
             closure=recovery.close_unresolved_story(row)
             if closure:
@@ -650,37 +652,47 @@ class Runner:
             self.synchronize()
             self.retire_unwanted()
             if not self.enabled():
-                if self.cleanup:self.cleanup()
                 self.note('Otomasi Facebook dijeda.');return
-            try:recovered=self.recover_uploads()
-            finally:
-                if self.cleanup:self.cleanup()
-            # A newly terminal upload is disposed in this same tick, including
-            # its card, rather than waiting for the next operator refresh.
-            if recovered:return
             data=self.store()
             with data.lock:
                 runs={key:dict(row) for key,row in data.data['autopilot_runs'].items()}
+            for row in runs.values():
+                if (row.get('status') == 'ready' and not row.get('upload_id')
+                        and age(row.get('last_dispatch_at')) >= 30):
+                    self.dispatch_ready(row)
+                    return
             # Retry only known pre-Post failures, never ambiguous submissions.
             for row in runs.values():
                 if row.get('upload_id'):
                     # The upload ledger is the single owner of transfer and
                     # remote-verification cooldowns, including manual uploads.
                     continue
-                elif row.get('status') in {'reserved','rendering','ready'} or (
+                if row.get('status') == 'qc_wait' and (row.get('qc_attempts') or 0) >= recovery.MAX_QC_ATTEMPTS:
+                    message = 'Batas pemulihan QC tercapai; video tidak diunggah.'
+                    with self.api.jobs_lock:
+                        job = self.api.jobs.get(row['job_id'])
+                    if job and job.status not in {'failed', 'cancelled'}:
+                        self.api.set_job(job.id, status='failed', error=message, finished_at=now())
+                    self.update(row['key'], status='failed', message=message,
+                                recovery_action='qc_retry_exhausted', next_qc_at=None)
+                    return
+                if row.get('status') in {'reserved','rendering'} or (
                         row.get('status') in {'qc','qc_wait'} and recovery.qc_due(row)) or (
-                        row.get('status')=='failed' and row.get('attempts',1)<3 and age(row.get('updated_at'))>=1800):
+                        row.get('status')=='failed' and not recovery.generation_terminal(row)
+                        and age(row.get('updated_at'))>=1800):
                     self.process(row['key']);return
                 elif row.get('status') in {'queued','running'} and self._job_stalled(row):
                     # The job behind an active run was cancelled or lost (for
                     # example an operator cancel). Without this the run stays
                     # "active" forever and every later slot is blocked.
-                    if row.get('attempts',0)>=3:
+                    if row.get('attempts',0)>=recovery.MAX_GENERATION_ATTEMPTS:
                         self.update(row['key'],status='failed',
                             message='Produksi Facebook berhenti tanpa hasil; tidak diulang otomatis.')
                     else:
                         self.process(row['key'])
                     return
+            if self.recover_uploads():
+                return
             with data.lock:
                 target=destinations.choose(data.data)
                 snapshot=destinations.account_snapshot(data.data,target['id'])
@@ -694,35 +706,42 @@ class Runner:
                     **({'destination_id':target['id']} if target['id']!='main' else {}))
             if not slot:
                 self.note('Menunggu jadwal berikutnya atau hasil proses yang sedang berjalan.');return
-            with api_job_capacity(self.api) as available:
-                if not available:self.note('Menunggu kapasitas produksi; maksimal dua proses bersamaan.');return
+            if not self.has_production_capacity():
+                self.note('Menunggu kapasitas produksi Facebook Studio.')
+                return
+            with data.lock:
                 recent_rows=sorted(runs.values(),key=lambda r:r.get('created_at',''))[-7:]
                 series=policy.config(data.data.get('autopilot'))['series']
-                if series==stories.SERIES_KEY:
-                    picked=self.pick_story(slot['content_seed'],list(runs.values()),target=target)
-                    content=stories.plan(slot['content_seed'],slot['kind'],picked['text'],style=picked['style'])
-                    content['editorial']=picked['editorial']
-                    content.update(self.story_settings(slot['kind'],content['editorial']))
-                else:
-                    recent={r.get('topic') for r in recent_rows}
-                    topic=creative.choose_topic(slot['content_seed'],originals.topic_keys(series),recent)
-                    content=originals.plan(slot['content_seed'],slot['kind'],topic=topic,series=series)
-                with data.lock:
-                    if slot['key'] in data.data['autopilot_runs']:return
-                    row={**slot,'title':content['title'],'topic':content['topic'],'series':series,
-                         'production_version':content.get('production_version') if content.get('story') else None,
-                         'custom_topic':content.get('custom_topic'),
-                         'style':(content.get('story') or {}).get('style'),
-                         'editorial':content.get('editorial'),
-                         'storytelling':content.get('storytelling'),
-                         'status':'reserved','job_id':uuid.uuid4().hex,
-                         'created_at':now(),'updated_at':now(),'progress_percent':0,
-                         'message':'Slot Facebook dicatat; menyiapkan cerita topik.' if content.get('story')
-                             else 'Slot Facebook dicatat; menyiapkan demonstrasi asli.'}
-                    destinations.reserve(data.data,row,target)
-                    data.data['autopilot_runs'][slot['key']]=row;data.save()
-                self.process(slot['key'])
-        finally:self.lock.release()
+            if series==stories.SERIES_KEY:
+                picked=self.pick_story(slot['content_seed'],list(runs.values()),target=target)
+                content=stories.plan(slot['content_seed'],slot['kind'],picked['text'],style=picked['style'])
+                content['editorial']=picked['editorial']
+                content.update(self.story_settings(slot['kind'],content['editorial']))
+            else:
+                recent={r.get('topic') for r in recent_rows}
+                topic=creative.choose_topic(slot['content_seed'],originals.topic_keys(series),recent)
+                content=originals.plan(slot['content_seed'],slot['kind'],topic=topic,series=series)
+            with data.lock:
+                if slot['key'] in data.data['autopilot_runs']:return
+                row={**slot,'title':content['title'],'topic':content['topic'],'series':series,
+                     'production_version':content.get('production_version') if content.get('story') else None,
+                     'custom_topic':content.get('custom_topic'),
+                     'style':(content.get('story') or {}).get('style'),
+                     'editorial':content.get('editorial'),
+                     'storytelling':content.get('storytelling'),
+                     'status':'reserved','job_id':uuid.uuid4().hex,
+                     'created_at':now(),'updated_at':now(),'progress_percent':0,
+                     'message':'Slot Facebook dicatat; menyiapkan cerita topik.' if content.get('story')
+                         else 'Slot Facebook dicatat; menyiapkan demonstrasi asli.'}
+                destinations.reserve(data.data,row,target)
+                data.data['autopilot_runs'][slot['key']]=row;data.save()
+            self.process(slot['key'])
+        finally:
+            try:
+                if self.cleanup:
+                    self.cleanup()
+            finally:
+                self.lock.release()
 
     def loop(self):
         while not self.stop.is_set():
@@ -730,11 +749,11 @@ class Runner:
             try:
                 self.retire_unwanted()
                 self.consume_requested()
+                self.tick()
                 self.studio_refresh()
                 data=self.store()
                 with data.lock:trend_refresh=self.enabled() and policy.config(data.data.get('autopilot'))['trends_enabled']
                 if trend_refresh:facebook_trends.refresh(self.api.JOBS_PATH.parent/'facebook_trends.json')
-                self.tick()
             except Exception as exc:self.note('Otomasi menunggu pemulihan: '+originals.qc.safe_error_detail(exc))
             self.wakeup.wait(30)
 
@@ -749,13 +768,3 @@ class Runner:
                 data.save()
             self.stop.clear();self.thread=threading.Thread(target=self.loop,daemon=True,name='facebook-autopilot');self.thread.start()
             return True
-
-
-from contextlib import contextmanager
-
-@contextmanager
-def api_job_capacity(api):
-    # Called before registering the new job, without holding this lock during IO.
-    limit=max(1,api.env_int('FACEBOOK_MAX_ACTIVE_JOBS',2))
-    with api.jobs_lock:available=sum(job.status in {'queued','running'} for job in api.jobs.values())<limit
-    yield available
