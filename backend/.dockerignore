@@ -15,5 +15,6 @@ remotion/.hypit
 jobs.json
 **/*.pyc
 deployment-manifest.json
+.deployment-activated.json
 .gitignore
 .pytest_cache

@@ -390,9 +390,29 @@ def report_path(role: str) -> Path:
     return Path(os.environ.get('CLIPFORGE_DEPLOYMENT_REPORT_DIR', '/app/data/deployment')) / (role + '.json')
 
 
+def activation_receipt(role: str, manifest: dict) -> dict:
+    return dict(schema=1, role=role, release_id=manifest['release_id'], hostname=socket.gethostname())
+
+
+def verified_activation(role: str, manifest: dict) -> bool:
+    # This file lives in this container's writable layer, not a shared mount.
+    # A freshly recreated container must always verify against mounted source.
+    try:
+        receipt = json.loads((ROOT / '.deployment-activated.json').read_text())
+    except (OSError, ValueError):
+        return False
+    return receipt == activation_receipt(role, manifest)
+
+
 def prepare(role: str, command: list[str]) -> dict:
     source = os.environ.get('CLIPFORGE_VERIFY_SOURCE_DIR', '').strip()
-    manifest = verify_manifest(ROOT, Path(source) if source else None)
+    manifest = verify_manifest(ROOT)
+    source_verified = bool(source and fingerprint(Path(source)) == manifest['files'])
+    if source and not source_verified:
+        if not verified_activation(role, manifest):
+            raise RuntimeError('Source changed since the image was built; rerun the same Compose command')
+        print('Workspace source has changed; restarting the previously verified image. '
+              'Rebuild with the standard Compose command to activate the changes.', file=sys.stderr, flush=True)
     if role == 'backend':
         verify_dependencies()
     elif role == 'telegram-bot':
@@ -401,7 +421,7 @@ def prepare(role: str, command: list[str]) -> dict:
     else:
         raise RuntimeError('Unknown deployment role')
     record = dict(schema=1, verified=True, role=role, release_id=manifest['release_id'],
-                  source_verified=bool(source), hostname=socket.gethostname(),
+                  source_verified=source_verified, hostname=socket.gethostname(),
                   app_pid=os.getppid(), prepared_at=time.time(), command=command)
     if role == 'telegram-bot':
         record['backend'] = backend_contract(os.environ.get('BACKEND_API_BASE', 'http://127.0.0.1:8010').rstrip('/'))
@@ -429,6 +449,8 @@ def health(role: str) -> dict:
         command = Path(f"/proc/{int(record['app_pid'])}/cmdline").read_bytes().split(b'\0')
         if not any(Path(os.fsdecode(arg)).name == 'telegram_bot.py' for arg in command if arg):
             raise RuntimeError('Telegram bot process is not running')
+    if record.get('source_verified') and not verified_activation(role, manifest):
+        write_json(ROOT / '.deployment-activated.json', activation_receipt(role, manifest))
     return dict(healthy=True, role=role, release_id=record['release_id'])
 
 

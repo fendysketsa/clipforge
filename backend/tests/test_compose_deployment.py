@@ -109,6 +109,35 @@ def test_prepare_preserves_cron_session_and_upload_checkpoints(project,tmp_path,
     assert all((state/name).read_text()==value for name,value in files.items())
 
 
+def test_healthy_container_restarts_after_workspace_edit_but_new_container_refuses(project,tmp_path,monkeypatch,capsys):
+    source=tmp_path/'source';shutil.copytree(project,source)
+    monkeypatch.setattr(deploy,'ROOT',project)
+    monkeypatch.setattr(deploy,'verify_dependencies',lambda:None)
+    monkeypatch.setattr(deploy,'backend_contract',lambda _: {'director_policy':4})
+    monkeypatch.setenv('CLIPFORGE_DEPLOYMENT_REPORT_DIR',str(tmp_path/'reports'))
+    monkeypatch.setenv('CLIPFORGE_VERIFY_SOURCE_DIR',str(source))
+    command=['python','-m','uvicorn','api:app']
+    assert deploy.prepare('backend',command)['source_verified']
+    (source/'api.py').write_text('new_source=True')
+    with pytest.raises(RuntimeError,match='Source changed'):
+        deploy.prepare('backend',command)
+
+    assert deploy.health('backend')['healthy']
+    assert not deploy.prepare('backend',command)['source_verified']
+    assert 'previously verified image' in capsys.readouterr().err
+    assert deploy.health('backend')['healthy']
+    new_container=tmp_path/'new-container'
+    shutil.copytree(project,new_container,ignore=shutil.ignore_patterns('.deployment-activated.json'))
+    monkeypatch.setattr(deploy,'ROOT',new_container)
+    with pytest.raises(RuntimeError,match='Source changed'):
+        deploy.prepare('backend',command)
+
+    monkeypatch.setattr(deploy,'ROOT',project)
+    (project/'api.py').write_text('invalid_image=True')
+    with pytest.raises(RuntimeError,match='Image source differs'):
+        deploy.prepare('backend',command)
+
+
 def test_bot_cannot_start_with_another_backend_release(project,tmp_path,monkeypatch):
     monkeypatch.setattr(deploy,'ROOT',project)
     monkeypatch.setenv('CLIPFORGE_DEPLOYMENT_REPORT_DIR',str(tmp_path/'reports'))
@@ -329,7 +358,7 @@ for(const name of ['package.json','package-lock.json','next.config.ts','tsconfig
 for(const dir of ['app','public','.next/static'])fs.mkdirSync(dir,{recursive:true});
 fs.writeFileSync('app/page.tsx','original source');
 fs.writeFileSync('.next/BUILD_ID','build-a');
-const js='jobDirectorRecovery history-four-columns jobPlatformQueue /reconcile dijadwalkan ulang otomatis pengaturan privasi tertunda jobAutomaticHandling Percepat pemeriksaan Terjadwal otomatis cronActivityHeading Detail pemeriksaan cronDailyLanes studioSidebar studioQueueRow connectionCard studioThemeToggle fbWorkspace facebook/uploads fbBuildGrid fbScheduleBar facebook/workspace fbAutopilot facebook/autopilot Antrean produksi & upload Buat dan upload video. Buat video Tonton preview clipforge.facebook.pending-build overviewMetrics overviewRecentRow Semua produksi, satu tempat. Buka navigasi Penanganan otomatis aktif /api/uploads/attention Sedang dipulihkan Rincian percobaan sebelumnya Klip yang ditolak dibersihkan otomatis officeHQ /api/ai-office officeFloorRooms officeIncidentBoard officeWorkBoard officeWorkTools AI Office 3D office3dFloor officeWalker officeDioramaStage officePersonLabel officeSpeech Antrean langsung RYUUNDY / CREATIVE STUDIO officeTodoBoard officeTodoList officeTodoMood To-do kantor data-urgency worldX worldZ Aktifkan gerak';
+const js='jobDirectorRecovery history-four-columns jobPlatformQueue /reconcile dijadwalkan ulang otomatis pengaturan privasi tertunda jobAutomaticHandling Terjadwal otomatis Jadwal produksi cronActivityHeading Detail pemeriksaan cronDailyLanes studioSidebar connectionCard studioThemeToggle fbWorkspace facebook/uploads fbCreationColumn fbScheduleBar facebook/workspace fbAutopilot facebook/autopilot Buat dan upload video. Hasil video sendiri Buat video Tonton preview clipforge.facebook.pending-build overviewMetrics overviewRecentRow Semua produksi, satu tempat. Buka navigasi Sedang dipulihkan Rincian percobaan sebelumnya officeHQ /api/ai-office officeFloorRooms officeIncidentBoard officeWorkBoard officeWorkTools AI Office 3D office3dFloor officeWalker officeDioramaStage officePersonLabel officeSpeech Antrean langsung RYUUNDY / CREATIVE STUDIO officeTodoBoard officeTodoList officeTodoMood To-do kantor data-urgency worldX worldZ Aktifkan gerak';
 const css='.outputWorkspacePane .jobList{grid-template-columns:repeat(4,minmax(0,1fr))}.clipGrid{grid-template-columns:repeat(3,minmax(0,1fr))}:root[data-theme=light]{color-scheme:light}';
 const shell='studioSidebar overviewMetrics Buka navigasi';
 const panels=js+' cacheMaintenancePanel /api/runtime/cache/cleanup felix_siauw_short Ust. Felix Siauw · Shorts jobTikTokPostReview Verifikasi posting ini Jeda susulan Pemulihan RYUUNDY Antrean publikasi Short YouTube /image-motion Peta adegan Pakai di storyboard Naskah lokal · Motion Comic Simpan ilustrasi panel';
