@@ -14017,13 +14017,18 @@ def run_youtube_upload(upload_id: str) -> None:
             youtube_upload_processes.pop(upload_id, None)
 
 
-def social_upload_cooldown_remaining(now: datetime | None = None) -> float:
-    """Clipper's durable gap between YouTube and TikTok uploads."""
+def social_upload_cooldown_remaining(
+    now: datetime | None = None, *, platform: Literal['youtube', 'tiktok'] | None = None,
+) -> float:
+    """A durable cooldown belonging to the platform that used the browser."""
     current = now or datetime.now(timezone.utc)
-    with youtube_uploads_lock:
-        rows = list(youtube_uploads.values())
-    with tiktok_uploads_lock:
-        rows += list(tiktok_uploads.values())
+    rows = []
+    if platform != 'tiktok':
+        with youtube_uploads_lock:
+            rows.extend(youtube_uploads.values())
+    if platform != 'youtube':
+        with tiktok_uploads_lock:
+            rows.extend(tiktok_uploads.values())
     remaining = 0.0
     for row in rows:
         if row.dry_run or not row.started_at or row.status not in {'completed', 'failed'}:
@@ -14082,7 +14087,7 @@ def execute_social_upload(platform: Literal['youtube', 'tiktok'], upload_id: str
         row = queued_row()
         if row is None:
             return
-        remaining = social_upload_cooldown_remaining()
+        remaining = social_upload_cooldown_remaining(platform=platform)
         if remaining > 1:
             setter(upload_id, logs=[*row.logs,
                 f'UPLOAD_BROWSER_COOLDOWN: menunggu jeda {math.ceil(remaining)} detik; tidak ada transfer atau Post bersamaan.'][-120:])
@@ -14091,11 +14096,11 @@ def execute_social_upload(platform: Literal['youtube', 'tiktok'], upload_id: str
             time.sleep(min(1.0, remaining))
             if queued_row() is None:
                 return
-            remaining = social_upload_cooldown_remaining()
+            remaining = social_upload_cooldown_remaining(platform=platform)
         with social_upload_turn():
             if queued_row() is None:
                 return
-            remaining = social_upload_cooldown_remaining()
+            remaining = social_upload_cooldown_remaining(platform=platform)
             if remaining <= 0:
                 runner(upload_id)
                 return
@@ -24311,6 +24316,11 @@ def auto_viral_daily_upload_slots(
     )
 
 
+def scheduled_tiktok_has_capacity(now: datetime | None = None) -> bool:
+    return (env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', False)
+            and auto_viral_daily_upload_slots('tiktok', now) > 0)
+
+
 def auto_viral_daily_youtube_content_counts(
     now: datetime | None = None,
 ) -> dict[Literal["short", "long"], int]:
@@ -24620,7 +24630,7 @@ def queue_auto_viral_short_uploads_while_long_renders(
     request: AutoViralRequest,
     processed: list[dict[str, Any]],
     item: dict[str, Any],
-) -> None:
+) -> tuple[dict[str, list[Any]], dict[str, Exception]]:
     """Queue the finished Short while its paired Long Story is still rendering.
 
     The final upload checkpoint remains responsible for verification and local
@@ -24632,7 +24642,8 @@ def queue_auto_viral_short_uploads_while_long_renders(
         raise RuntimeError("Job ID Short hilang sebelum antrean upload dibuat")
 
     queued_platforms: list[str] = []
-    early_queue_errors: list[str] = []
+    admitted: dict[str, list[Any]] = {}
+    early_queue_errors: dict[str, Exception] = {}
     if request.auto_upload_youtube:
         try:
             existing_ids = [
@@ -24641,15 +24652,18 @@ def queue_auto_viral_short_uploads_while_long_renders(
                 if isinstance(upload, dict) and str(upload.get("id") or "")
             ]
             with youtube_uploads_lock:
+                if any(upload_id not in youtube_uploads for upload_id in existing_ids):
+                    raise UploadCheckpointMissing("Catatan YouTube tidak ditemukan; tidak membuat Post pengganti.")
                 youtube_jobs = [
                     youtube_uploads[upload_id]
                     for upload_id in existing_ids
                     if upload_id in youtube_uploads
                     and youtube_uploads[upload_id].status
-                    in {"queued", "running", "completed"}
+                    in {"queued", "running", "completed", "awaiting_approval"}
                 ]
             if not youtube_jobs:
                 with youtube_upload_creation_lock:
+                    ensure_auto_viral_campaign_not_cancelled(run_id)
                     available_slots = require_auto_viral_daily_upload_slot("youtube")
                     youtube_jobs = create_youtube_upload_batch_records(
                         job_id,
@@ -24675,9 +24689,12 @@ def queue_auto_viral_short_uploads_while_long_renders(
                 }
                 for upload in youtube_jobs
             ]
+            admitted["youtube"] = youtube_jobs
             queued_platforms.append("YouTube")
+        except AutoViralCampaignCancelled:
+            raise
         except Exception as exc:
-            early_queue_errors.append(f"YouTube: {exc}")
+            early_queue_errors["youtube"] = exc
 
     if request.auto_upload_tiktok:
         try:
@@ -24687,6 +24704,8 @@ def queue_auto_viral_short_uploads_while_long_renders(
                 if isinstance(upload, dict) and str(upload.get("id") or "")
             ]
             with tiktok_uploads_lock:
+                if any(upload_id not in tiktok_uploads for upload_id in existing_ids):
+                    raise UploadCheckpointMissing("Catatan TikTok tidak ditemukan; tidak membuat Post pengganti.")
                 tiktok_jobs = [
                     tiktok_uploads[upload_id]
                     for upload_id in existing_ids
@@ -24696,6 +24715,7 @@ def queue_auto_viral_short_uploads_while_long_renders(
                 ]
             if not tiktok_jobs:
                 with tiktok_upload_creation_lock:
+                    ensure_auto_viral_campaign_not_cancelled(run_id)
                     available_slots = require_auto_viral_daily_upload_slot("tiktok")
                     tiktok_jobs = create_tiktok_upload_batch_records(
                         job_id,
@@ -24720,23 +24740,57 @@ def queue_auto_viral_short_uploads_while_long_renders(
                 }
                 for upload in tiktok_jobs
             ]
+            admitted["tiktok"] = tiktok_jobs
             queued_platforms.append("TikTok")
+        except AutoViralCampaignCancelled:
+            raise
         except Exception as exc:
-            early_queue_errors.append(f"TikTok: {exc}")
+            early_queue_errors["tiktok"] = exc
 
     update_auto_viral_run(run_id, processed=processed)
     if queued_platforms:
         append_auto_viral_log(
             run_id,
-            f"Short {job_id[:10]} langsung masuk worker {' + '.join(queued_platforms)} "
-            "sambil Long Story dirender.",
+            f"Short {job_id[:10]} masuk worker {' + '.join(queued_platforms)} tanpa menunggu platform lain.",
         )
     if early_queue_errors:
         append_auto_viral_log(
             run_id,
             "Antrean awal belum lengkap; checkpoint final akan mencoba lagi: "
-            + "; ".join(early_queue_errors),
+            + "; ".join(f"{platform}: {error}" for platform, error in early_queue_errors.items()),
         )
+    return admitted, early_queue_errors
+
+
+def cron_short_upload_ready(job: ClipJob, request: AutoViralRequest) -> bool:
+    """A Short may continue when at least one requested platform accepts it."""
+    if request.auto_upload_tiktok and best_automatic_upload_clip_urls(
+        job, request.clips_per_video, allow_audited_automation=True, require_youtube_fyp_target=False,
+    ):
+        return True
+    if request.auto_upload_youtube:
+        return bool(best_automatic_upload_clip_urls(
+            job, request.clips_per_video, allow_audited_automation=True, require_youtube_fyp_target=True,
+        ))
+    return not request.auto_upload_tiktok
+
+
+def separate_cron_platform_uploads(request: AutoViralRequest) -> bool:
+    return request.auto_upload_tiktok and (
+        request.auto_upload_youtube or request.auto_publish_paired_long_video
+    )
+
+
+def require_campaign_upload_readiness(request: AutoViralRequest, *, scheduled: bool) -> None:
+    if scheduled and separate_cron_platform_uploads(request):
+        return  # Platform workers handle their own admission, without a joint gate.
+    try:
+        if request.auto_upload_youtube or request.auto_publish_paired_long_video:
+            require_youtube_ready()
+        if request.auto_upload_tiktok:
+            require_tiktok_ready()
+    except HTTPException as exc:
+        raise RuntimeError(str(exc.detail)) from exc
 
 
 def cleanup_verified_auto_viral_item(
@@ -24808,6 +24862,9 @@ def upload_auto_viral_processed_jobs(
         or request.auto_publish_paired_long_video
     ):
         raise RuntimeError("Tidak ada platform upload yang diaktifkan")
+    with auto_viral_lock:
+        run = auto_viral_runs.get(run_id)
+    independent_shorts = bool(run and run.trigger == "schedule" and separate_cron_platform_uploads(request))
     upload_items = [
         item
         for item in processed
@@ -24832,6 +24889,7 @@ def upload_auto_viral_processed_jobs(
         stored_paired_long = item.get("paired_long_youtube_uploads", [])
         long_job_id = str(item.get("long_job_id") or "").strip()
         publish_item_long = auto_viral_item_should_publish_long(request, item)
+        blocked: dict[str, str] = {}
         expected_groups_verified: list[bool] = []
         if request.auto_upload_youtube:
             expected_groups_verified.append(
@@ -24848,12 +24906,7 @@ def upload_auto_viral_processed_jobs(
                 )
             )
         if publish_item_long:
-            expected_groups_verified.append(
-                persisted_upload_group_is_verified(
-                    stored_paired_long,
-                    platform="youtube",
-                )
-            )
+            expected_groups_verified.append(paired_long_upload_is_public_and_verified(item))
         if expected_groups_verified and all(expected_groups_verified):
             if not item.get("cleanup_completed"):
                 item["status"] = "cleanup_pending"
@@ -24887,30 +24940,30 @@ def upload_auto_viral_processed_jobs(
         if publish_item_long and (
             finished_long_job is None or finished_long_job.status != "completed"
         ):
-            hold_auto_viral_upload_item(
-                item,
-                f"Checkpoint Long Story {long_job_id[:10] or '-'} sudah tidak tersedia; pasangan Short + Long tidak dapat dipublikasikan otomatis.",
-            )
-            update_auto_viral_run(
-                run_id,
-                processed=processed,
-                progress_current=position,
-            )
-            append_auto_viral_log(
-                run_id,
-                f"Checkpoint Long Story {long_job_id[:10] or '-'} ditahan dan tidak akan diulang lagi.",
-            )
-            continue
+            if independent_shorts:
+                publish_item_long = False
+                blocked["youtube_long"] = "Checkpoint Long Story belum tersedia."
+            else:
+                hold_auto_viral_upload_item(
+                    item,
+                    f"Checkpoint Long Story {long_job_id[:10] or '-'} sudah tidak tersedia; pasangan Short + Long tidak dapat dipublikasikan otomatis.",
+                )
+                update_auto_viral_run(run_id, processed=processed, progress_current=position)
+                append_auto_viral_log(
+                    run_id,
+                    f"Checkpoint Long Story {long_job_id[:10] or '-'} ditahan dan tidak akan diulang lagi.",
+                )
+                continue
 
         # A durable backlog may have been rendered by an older policy version.
         # Re-check every requested platform before creating any upload so a
         # permanent review hold cannot retry forever or leave a half-uploaded
         # cross-platform pair. Keep the local file for the operator instead.
         if isinstance(finished_job, ClipJob):
-            review_holds: list[str] = []
+            review_holds: dict[str, str] = {}
             platform_checks = [
-                ("YouTube", True, request.auto_upload_youtube),
-                ("TikTok", False, request.auto_upload_tiktok),
+                ("youtube", True, request.auto_upload_youtube),
+                ("tiktok", False, request.auto_upload_tiktok),
             ]
             for platform_label, require_fyp_target, enabled in platform_checks:
                 if not enabled:
@@ -24928,17 +24981,15 @@ def upload_auto_viral_processed_jobs(
                     for clip in finished_job.clips
                     if (issue := youtube_monetization_preflight_issue(finished_job, clip))
                 ]
-                review_holds.append(
-                    f"{platform_label}: "
-                    + (
-                        issues[0]
-                        if issues
-                        else "clip tidak lolos gate kualitas upload otomatis"
-                    )
+                review_holds[platform_label] = (
+                    issues[0] if issues else "clip tidak lolos gate kualitas upload otomatis"
                 )
-            if review_holds:
+            if review_holds and (not independent_shorts or (
+                not publish_item_long and all(not enabled or platform in review_holds
+                                              for platform, _, enabled in platform_checks)
+            )):
                 item["status"] = "manual_review_required"
-                item["error"] = "; ".join(review_holds)
+                item["error"] = "; ".join(f"{platform}: {reason}" for platform, reason in review_holds.items())
                 item["cleanup"] = "ditahan untuk review manual; file dipertahankan"
                 update_auto_viral_run(
                     run_id,
@@ -24950,6 +25001,7 @@ def upload_auto_viral_processed_jobs(
                     f"Job {job_id[:10]} tidak diulang lagi: {item['error']}",
                 )
                 continue
+            blocked.update(review_holds)
 
         if publish_item_long and isinstance(
             finished_long_job, ClipJob
@@ -24961,33 +25013,22 @@ def upload_auto_viral_processed_jobs(
                 require_youtube_fyp_target=False,
             )
             if not eligible_long_urls:
-                long_issues = [
-                    issue
-                    for clip in finished_long_job.clips
-                    if (
-                        issue := youtube_monetization_preflight_issue(
-                            finished_long_job,
-                            clip,
-                        )
+                if independent_shorts:
+                    publish_item_long = False
+                    blocked["youtube_long"] = "Long Story tidak lolos gate AI/QC untuk auto-public."
+                else:
+                    long_issues = [
+                        issue for clip in finished_long_job.clips
+                        if (issue := youtube_monetization_preflight_issue(finished_long_job, clip))
+                    ]
+                    item["status"] = "ai_review_failed"
+                    item["error"] = long_issues[0] if long_issues else "Long Story tidak lolos gate AI/QC untuk auto-public"
+                    item["cleanup"] = "auto-public diblokir; file dipertahankan untuk perbaikan otomatis"
+                    update_auto_viral_run(run_id, processed=processed, progress_current=position)
+                    append_auto_viral_log(
+                        run_id, f"Long Story {long_job_id[:10]} gagal audit otomatis: {item['error']}",
                     )
-                ]
-                item["status"] = "ai_review_failed"
-                item["error"] = (
-                    long_issues[0]
-                    if long_issues
-                    else "Long Story tidak lolos gate AI/QC untuk auto-public"
-                )
-                item["cleanup"] = "auto-public diblokir; file dipertahankan untuk perbaikan otomatis"
-                update_auto_viral_run(
-                    run_id,
-                    processed=processed,
-                    progress_current=position,
-                )
-                append_auto_viral_log(
-                    run_id,
-                    f"Long Story {long_job_id[:10]} gagal audit otomatis: {item['error']}",
-                )
-                continue
+                    continue
 
         update_auto_viral_run(
             run_id,
@@ -24999,11 +25040,28 @@ def upload_auto_viral_processed_jobs(
             message=f"Upload background {position}/{total} ke platform aktif",
         )
         item["status"] = "uploading"
-        failures: list[str] = []
-        failed_platforms: set[str] = set()
+        admitted: dict[str, list[Any]] = {}
+        if independent_shorts:
+            # Admit each Short to its own worker before waiting on a remote
+            # result. A YouTube capacity/transport error cannot drop TikTok.
+            for platform, enabled in (("tiktok", request.auto_upload_tiktok), ("youtube", request.auto_upload_youtube)):
+                if not enabled or platform in blocked:
+                    continue
+                single_platform = request.model_copy(update={
+                    "auto_upload_youtube": platform == "youtube",
+                    "auto_upload_tiktok": platform == "tiktok",
+                })
+                queue, errors = queue_auto_viral_short_uploads_while_long_renders(run_id, single_platform, processed, item)
+                admitted.update(queue)
+                blocked.update({name: str(exc) for name, exc in errors.items()})
+            stored_youtube = item.get("youtube_uploads", stored_youtube)
+            stored_tiktok = item.get("tiktok_uploads", stored_tiktok)
+        failures = [f"{platform}: {reason}" for platform, reason in blocked.items()]
+        failed_platforms = set(blocked)
         claimed_youtube_uploads: list[YouTubeUploadJob] = []
+        youtube_pending = False
 
-        if request.auto_upload_youtube:
+        if request.auto_upload_youtube and "youtube" not in blocked:
             ensure_auto_viral_campaign_not_cancelled(run_id)
             prior_ids = [
                 str(upload.get("id") or "")
@@ -25016,12 +25074,13 @@ def upload_auto_viral_processed_jobs(
                     for upload_id in prior_ids
                     if upload_id in youtube_uploads
                 ]
-            youtube_jobs = [
-                upload
-                for upload in prior_youtube
-                if upload.status in {"queued", "running", "completed"}
-            ]
-            if not youtube_jobs:
+                youtube_jobs = (
+                    [youtube_uploads.get(upload.id, upload) for upload in admitted.get("youtube", [])]
+                    if independent_shorts else [
+                        upload for upload in prior_youtube if upload.status in {"queued", "running", "completed"}
+                    ]
+                )
+            if not youtube_jobs and not independent_shorts:
                 with youtube_upload_creation_lock:
                     ensure_auto_viral_campaign_not_cancelled(run_id)
                     available_slots = require_auto_viral_daily_upload_slot("youtube")
@@ -25036,7 +25095,9 @@ def upload_auto_viral_processed_jobs(
                     )
                     ensure_auto_viral_campaign_not_cancelled(run_id)
                     queue_youtube_upload_jobs(youtube_jobs)
-            finished_youtube = wait_for_uploads([upload.id for upload in youtube_jobs])
+            finished_youtube = youtube_jobs if independent_shorts else wait_for_uploads(
+                [upload.id for upload in youtube_jobs],
+            )
             item["youtube_uploads"] = item["uploads"] = [
                 {
                     "platform": "youtube",
@@ -25059,6 +25120,11 @@ def upload_auto_viral_processed_jobs(
                 for upload in finished_youtube
                 if youtube_upload_was_claimed(upload)
             ]
+            if independent_shorts:
+                youtube_pending = any(upload.status in {'queued', 'running', 'awaiting_approval'}
+                                      for upload in finished_youtube)
+                finished_youtube = [upload for upload in finished_youtube
+                                    if upload.status not in {'queued', 'running', 'awaiting_approval'}]
             failures.extend(
                 f"YouTube: {upload.error or 'upload belum terverifikasi di Studio'}"
                 for upload in finished_youtube
@@ -25074,7 +25140,7 @@ def upload_auto_viral_processed_jobs(
             ):
                 failed_platforms.add("youtube")
 
-        if request.auto_upload_tiktok:
+        if request.auto_upload_tiktok and "tiktok" not in blocked:
             ensure_auto_viral_campaign_not_cancelled(run_id)
             prior_ids = [
                 str(upload.get("id") or "")
@@ -25087,12 +25153,10 @@ def upload_auto_viral_processed_jobs(
                     for upload_id in prior_ids
                     if upload_id in tiktok_uploads
                 ]
-            tiktok_jobs = [
-                upload
-                for upload in prior_tiktok
-                if upload.status in {"queued", "running", "completed"}
+            tiktok_jobs = admitted.get("tiktok", []) if independent_shorts else [
+                upload for upload in prior_tiktok if upload.status in {"queued", "running", "completed"}
             ]
-            if not tiktok_jobs:
+            if not tiktok_jobs and not independent_shorts:
                 with tiktok_upload_creation_lock:
                     ensure_auto_viral_campaign_not_cancelled(run_id)
                     available_slots = require_auto_viral_daily_upload_slot("tiktok")
@@ -25155,21 +25219,29 @@ def upload_auto_viral_processed_jobs(
                 if upload.status in {"queued", "running", "completed"}
             ]
             if not long_upload_jobs:
-                with youtube_upload_creation_lock:
-                    ensure_auto_viral_campaign_not_cancelled(run_id)
-                    require_auto_viral_daily_upload_slot("youtube")
-                    long_upload_jobs = create_youtube_upload_batch_records(
-                        finished_long_job.id,
-                        YouTubeBatchUploadRequest(
-                            best_count=1,
-                            visibility="public",
-                            playlist=auto_viral_youtube_playlist(request),
-                            made_for_kids=auto_viral_youtube_made_for_kids(request),
-                        ),
-                    )
-                    ensure_auto_viral_campaign_not_cancelled(run_id)
-                    queue_youtube_upload_jobs(long_upload_jobs)
-            finished_long_uploads = wait_for_uploads(
+                try:
+                    with youtube_upload_creation_lock:
+                        ensure_auto_viral_campaign_not_cancelled(run_id)
+                        require_auto_viral_daily_upload_slot("youtube")
+                        long_upload_jobs = create_youtube_upload_batch_records(
+                            finished_long_job.id,
+                            YouTubeBatchUploadRequest(
+                                best_count=1,
+                                visibility="public",
+                                playlist=auto_viral_youtube_playlist(request),
+                                made_for_kids=auto_viral_youtube_made_for_kids(request),
+                            ),
+                        )
+                        ensure_auto_viral_campaign_not_cancelled(run_id)
+                        queue_youtube_upload_jobs(long_upload_jobs)
+                except AutoViralCampaignCancelled:
+                    raise
+                except (HTTPException, RuntimeError, OSError, ValueError) as exc:
+                    if not independent_shorts:
+                        raise
+                    failures.append(f"YouTube Long: {exc}")
+                    failed_platforms.add("youtube_long")
+            finished_long_uploads = long_upload_jobs if independent_shorts else wait_for_uploads(
                 [upload.id for upload in long_upload_jobs]
             )
             item["paired_long_youtube_uploads"] = [
@@ -25190,6 +25262,11 @@ def upload_auto_viral_processed_jobs(
             if not finished_long_uploads:
                 failures.append("YouTube Long: tidak ada job upload yang selesai")
                 failed_platforms.add("youtube_long")
+            if independent_shorts:
+                youtube_pending |= any(upload.status in {'queued', 'running', 'awaiting_approval'}
+                                       for upload in finished_long_uploads)
+                finished_long_uploads = [upload for upload in finished_long_uploads
+                                         if upload.status not in {'queued', 'running', 'awaiting_approval'}]
             failures.extend(
                 f"YouTube Long: {upload.error or 'publikasi belum terverifikasi'}"
                 for upload in finished_long_uploads
@@ -25256,7 +25333,7 @@ def upload_auto_viral_processed_jobs(
                 ),
             )
             continue
-        if any(
+        if not independent_shorts and any(
             row.get("status") == "awaiting_approval"
             for key in ("youtube_uploads", "paired_long_youtube_uploads")
             for row in item.get(key, [])
@@ -25301,6 +25378,14 @@ def upload_auto_viral_processed_jobs(
                 ),
             )
             continue
+        if youtube_pending:
+            # A pending YouTube row is still owned by its uploader. Keep the
+            # files and checkpoint intact while letting TikTok finish this run.
+            item["status"] = "awaiting_upload"
+            item["awaiting_youtube_worker"] = True
+            item["cleanup"] = "YouTube masih diproses oleh worker terpisah; file lokal tetap disimpan."
+            update_auto_viral_run(run_id, processed=processed, progress_current=position)
+            continue
         item["status"] = "cleanup_pending"
         item["cleanup"] = "upload terverifikasi; cleanup lokal akan dilanjutkan"
         update_auto_viral_run(run_id, processed=processed)
@@ -25311,6 +25396,67 @@ def upload_auto_viral_processed_jobs(
             f"Semua upload job {job_id[:10]} selesai di platform aktif.",
         )
     return processed
+
+
+def reconcile_split_cron_deliveries_once() -> None:
+    """Reclaim media only after both independently queued destinations confirm."""
+    with auto_viral_lock:
+        runs = [run for run in auto_viral_runs.values()
+                if run.trigger == "schedule" and run.status == "completed"
+                and any(item.get("awaiting_youtube_worker") for item in run.processed)]
+    for run in runs:
+        processed = [dict(item) for item in run.processed]
+        updated = False
+        for item in processed:
+            if not item.get("awaiting_youtube_worker"):
+                continue
+            for key in ("youtube_uploads", "paired_long_youtube_uploads"):
+                snapshots = item.get(key, [])
+                with youtube_uploads_lock:
+                    records = [youtube_uploads.get(str(snapshot.get("id") or "")) for snapshot in snapshots]
+                refreshed = [
+                    {
+                        **snapshot,
+                        "status": upload.status,
+                        "video_url": upload.video_url,
+                        "upload_confirmed": upload.upload_confirmed,
+                        "dry_run": upload.dry_run,
+                        "error": upload.error,
+                    } if upload else snapshot
+                    for snapshot, upload in zip(snapshots, records)
+                ]
+                if refreshed != snapshots:
+                    item[key] = refreshed
+                    if key == "youtube_uploads":
+                        item["uploads"] = refreshed
+                    updated = True
+            groups = [(item.get("tiktok_uploads"), "tiktok")]
+            if run.request.auto_upload_youtube:
+                groups.append((item.get("youtube_uploads"), "youtube"))
+            if auto_viral_item_should_publish_long(run.request, item):
+                if not paired_long_upload_is_public_and_verified(item):
+                    continue
+                url = item["paired_long_youtube_uploads"][0]["video_url"]
+                item["published_long_url"] = url
+                item["short_long_pairs"] = [
+                    {**pair, "long_public_url": url} if isinstance(pair, dict) else pair
+                    for pair in item.get("short_long_pairs", [])
+                ]
+            if not all(persisted_upload_group_is_verified(rows, platform=platform) for rows, platform in groups):
+                continue
+            cleanup_verified_auto_viral_item(run.id, run.request, item)
+            item.pop("awaiting_youtube_worker", None)
+            updated = True
+        if updated:
+            verified_count = sum(item.get("status") == "completed" for item in processed)
+            pending_count = sum(bool(item.get("awaiting_youtube_worker")) for item in processed)
+            update_auto_viral_run(
+                run.id,
+                processed=processed,
+                progress_current=verified_count,
+                message=f"Automation selesai; {verified_count} batch terverifikasi terupload"
+                + (f", {pending_count} batch belum terverifikasi di YouTube" if pending_count else ""),
+            )
 
 
 def upload_auto_viral_until_success(
@@ -25973,16 +26119,7 @@ def run_auto_viral_campaign(run_id: str) -> None:
                 niche_production={"route": "hold", "reason": "active_strike",
                                   "theme": run_request.cron_theme_key})
             return
-        if run_request.auto_upload_youtube or run_request.auto_publish_paired_long_video:
-            try:
-                require_youtube_ready()
-            except HTTPException as exc:
-                raise RuntimeError(str(exc.detail)) from exc
-        if run_request.auto_upload_tiktok:
-            try:
-                require_tiktok_ready()
-            except HTTPException as exc:
-                raise RuntimeError(str(exc.detail)) from exc
+        require_campaign_upload_readiness(run_request, scheduled=run.trigger == "schedule")
 
         source_pool_target = max(run_request.video_count * 3, run_request.video_count)
         source_cooldown_days = max(
@@ -26134,25 +26271,7 @@ def run_auto_viral_campaign(run_id: str) -> None:
                     raise RuntimeError(finished_job.error or f"Job selesai dengan status {finished_job.status}")
 
                 if deferred_background_upload:
-                    youtube_ready = bool(
-                        not run_request.auto_upload_youtube
-                        or best_automatic_upload_clip_urls(
-                            finished_job,
-                            run_request.clips_per_video,
-                            allow_audited_automation=True,
-                            require_youtube_fyp_target=True,
-                        )
-                    )
-                    tiktok_ready = bool(
-                        not run_request.auto_upload_tiktok
-                        or best_automatic_upload_clip_urls(
-                            finished_job,
-                            run_request.clips_per_video,
-                            allow_audited_automation=True,
-                            require_youtube_fyp_target=False,
-                        )
-                    )
-                    if not (youtube_ready and tiktok_ready):
+                    if not cron_short_upload_ready(finished_job, run_request):
                         repair_job = create_completed_job_repair_once(finished_job)
                         if repair_job is not None:
                             append_auto_viral_log(
@@ -26178,23 +26297,9 @@ def run_auto_viral_campaign(run_id: str) -> None:
                             item["clip_count"] = len(repaired_job.clips)
                             finished_job = repaired_job
 
-                    if run_request.auto_upload_youtube and not best_automatic_upload_clip_urls(
-                        finished_job,
-                        run_request.clips_per_video,
-                        allow_audited_automation=True,
-                        require_youtube_fyp_target=True,
-                    ):
+                    if not cron_short_upload_ready(finished_job, run_request):
                         raise RuntimeError(
-                            "Tidak ada clip yang lolos seluruh gate kualitas dan upload YouTube"
-                        )
-                    if run_request.auto_upload_tiktok and not best_automatic_upload_clip_urls(
-                        finished_job,
-                        run_request.clips_per_video,
-                        allow_audited_automation=True,
-                        require_youtube_fyp_target=False,
-                    ):
-                        raise RuntimeError(
-                            "Tidak ada clip yang lolos seluruh gate kualitas dan upload TikTok"
+                            "Tidak ada clip yang lolos gate kualitas platform upload yang diminta"
                         )
 
                 build_paired_long = bool(
@@ -26516,6 +26621,7 @@ def run_auto_viral_campaign(run_id: str) -> None:
         verified_count = sum(
             1 for item in processed if item.get("status") == "completed"
         )
+        pending_platform = sum(bool(item.get("awaiting_youtube_worker")) for item in processed)
         held_count = sum(
             1
             for item in processed
@@ -26548,6 +26654,7 @@ def run_auto_viral_campaign(run_id: str) -> None:
                 )
                 else (
                     f"Automation selesai; {verified_count} batch terverifikasi terupload"
+                    + (f", {pending_platform} batch menunggu worker YouTube" if pending_platform else "")
                     + (
                         f", {held_count} batch ditahan tanpa menghambat cron"
                         if held_count
@@ -26623,16 +26730,7 @@ def resume_scheduled_auto_viral_upload(run_id: str) -> None:
             or run.request.auto_publish_paired_long_video
         ):
             raise RuntimeError("Checkpoint tidak meminta upload platform apa pun")
-        if run.request.auto_upload_youtube or run.request.auto_publish_paired_long_video:
-            try:
-                require_youtube_ready()
-            except HTTPException as exc:
-                raise RuntimeError(str(exc.detail)) from exc
-        if run.request.auto_upload_tiktok:
-            try:
-                require_tiktok_ready()
-            except HTTPException as exc:
-                raise RuntimeError(str(exc.detail)) from exc
+        require_campaign_upload_readiness(run.request, scheduled=True)
         update_auto_viral_run(
             run_id,
             status="running",
@@ -26650,6 +26748,7 @@ def resume_scheduled_auto_viral_upload(run_id: str) -> None:
         verified_count = sum(
             1 for item in processed if item.get("status") == "completed"
         )
+        pending_platform = sum(bool(item.get("awaiting_youtube_worker")) for item in processed)
         held_count = sum(
             1
             for item in processed
@@ -26681,6 +26780,9 @@ def resume_scheduled_auto_viral_upload(run_id: str) -> None:
                 else (
                     "Automation selesai; semua hasil berkualitas yang tersedia "
                     "terverifikasi terupload satu kali ke setiap platform."
+                    if not pending_platform
+                    else f"Automation backlog selesai; {verified_count} batch terverifikasi terupload, "
+                         f"{pending_platform} batch menunggu worker YouTube."
                 )
             ),
         )
@@ -27309,23 +27411,35 @@ def get_cron_life_stories() -> dict[str, Any]:
 def scheduled_cron_life_story_request() -> AutoViralRequest | None:
     status = cron_life_story_status()
     recovery = channel_safety.strike_guard_active()
+    tiktok_enabled = scheduled_tiktok_has_capacity()
+    youtube_recovery_hold = youtube_channel_recovery_mode() and not recovery
     if (status['state'] != 'ready' or not daily_cron_plan_enabled()
-            or (youtube_channel_recovery_mode() and not recovery)):
+            or (youtube_recovery_hold and not tiktok_enabled)):
         return None
     plan = daily_cron_plan_status()
+    lane = status['quota_lane']
+    youtube_enabled = (
+        env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE', False)
+        and not youtube_recovery_hold and not channel_safety.emergency_stop_active()
+    )
+    if tiktok_enabled and (not youtube_enabled or not plan['lanes'].get(lane, {}).get('remaining')):
+        # A TikTok-only original uses its own posting budget. A full YouTube
+        # Private or scheduled Short queue cannot prevent its reservation.
+        plan = {**plan, 'lanes': {**plan['lanes'], lane: {
+            'remaining': 1, 'used': len(auto_viral_daily_platform_upload_keys('tiktok')),
+        }}}
+        youtube_enabled = False
     state = cron_life_story.read(JOBS_PATH.parent / 'cron_life_stories.json')
-    if not cron_life_story.due(state, plan, status['daily_attempt_limit'], lane=status['quota_lane']):
+    if not cron_life_story.due(state, plan, status['daily_attempt_limit'], lane=lane):
         return None
     from cron_local_story import MIN_SECONDS, MAX_SECONDS
     return AutoViralRequest(cron_original_story=True, cron_theme_key=cron_life_story.THEME,
-        cron_daily_lane=status['quota_lane'], cron_production_day=plan['day'],
+         cron_daily_lane=lane, cron_production_day=plan['day'],
         theme_focus=cron_life_story.SERIES, video_count=1, clips_per_video=1, top=1,
         min_duration=MIN_SECONDS, max_duration=MAX_SECONDS,
         create_paired_long_video=False,
-        auto_upload_youtube=(env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE', False)
-                             and not channel_safety.emergency_stop_active()),
-        auto_upload_tiktok=(env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', False)
-                            and not channel_safety.strike_guard_active()))
+        auto_upload_youtube=youtube_enabled,
+        auto_upload_tiktok=tiktok_enabled)
 
 
 def scheduled_auto_viral_request() -> AutoViralRequest:
@@ -27342,9 +27456,7 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
     youtube_upload_requested = env_bool(
         "AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE", False
     )
-    tiktok_upload_requested = env_bool(
-        "AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK", False
-    )
+    tiktok_upload_requested = scheduled_tiktok_has_capacity()
     paired_long_public_requested = env_bool(
         "AUTO_VIRAL_SCHEDULE_PAIRED_LONG_AUTO_PUBLIC", False
     )
@@ -27360,7 +27472,9 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
     creator_perspective = os.environ.get(
         "AUTO_VIRAL_SCHEDULE_CREATOR_PERSPECTIVE", ""
     ).strip()
-    youtube_browser_ready = scheduled_auto_viral_youtube_browser_ready()
+    youtube_browser_ready = bool(
+        (youtube_upload_requested or paired_long_public_requested) and scheduled_auto_viral_youtube_browser_ready()
+    )
     rights_profile_ready = scheduled_auto_viral_rights_profile_ready()
     niche = os.environ.get("AUTO_VIRAL_SCHEDULE_NICHE", "auto")
     if niche not in {"auto", *ISLAMIC_EVERGREEN_NICHES.keys()}:
@@ -27571,7 +27685,7 @@ def scheduled_auto_viral_request() -> AutoViralRequest:
                     "cron_editorial_month": request.cron_editorial_month,
                     "cron_monthly_niche_id": request.cron_monthly_niche_id,
                     "auto_upload_youtube": request.auto_upload_youtube,
-                    "auto_upload_tiktok": False,
+                    "auto_upload_tiktok": original.auto_upload_tiktok,
                 })
     if not niche_trial and not strike_active:
         story_request = scheduled_cron_life_story_request()
@@ -28224,8 +28338,11 @@ def auto_viral_schedule_status() -> AutoViralScheduleStatus:
 
 def auto_viral_daily_mix_not_before(now: datetime) -> datetime | None:
     """Pause discovery only after the complete Short/Long mix or hard cap."""
-    if not env_bool("AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE", False):
+    if scheduled_tiktok_has_capacity(now):
         return None
+    if not env_bool("AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE", False):
+        return (auto_viral_next_upload_date(now)
+                if env_bool('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', False) else None)
     if daily_cron_plan_enabled():
         return None if daily_cron_plan.next_short_lane(daily_cron_plan_status(now)) else auto_viral_next_upload_date(now)
     if youtube_cron_buffer_enabled() and not youtube_cron_capacity_room():
@@ -28256,6 +28373,8 @@ def auto_viral_daily_mix_not_before(now: datetime) -> datetime | None:
 
 def auto_viral_daily_mix_incomplete(now: datetime) -> bool:
     """Return whether another recurring run can still fill today's upload mix."""
+    if scheduled_tiktok_has_capacity(now):
+        return True
     if not env_bool("AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_YOUTUBE", False):
         return False
     if daily_cron_plan_enabled():
@@ -28363,7 +28482,9 @@ def auto_viral_next_run_at(
             auto_viral_boot_not_before(now),
             anchor + timedelta(minutes=auto_viral_retry_delay_minutes()),
         )
-    if not daily_cron_plan_enabled() and youtube_cron_buffer_enabled() and not youtube_cron_capacity_room() and not auto_viral_run_can_resume_upload(latest):
+    if (not daily_cron_plan_enabled() and youtube_cron_buffer_enabled()
+            and not scheduled_tiktok_has_capacity(now) and not youtube_cron_capacity_room()
+            and not auto_viral_run_can_resume_upload(latest)):
         return youtube_cron_capacity_retry_at(now)
     if (
         latest is not None
@@ -28520,8 +28641,9 @@ def queue_missing_scheduled_uploads_once() -> dict[str, int]:
             for key in ('job_id','long_job_id','repair_job_id')}
     with jobs_lock:
         snapshot=list(jobs.values())
-    for platform in ('youtube','tiktok'):
+    for platform in ('tiktok','youtube'):
         if not env_bool(f'AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_{platform.upper()}',False):continue
+        if not auto_viral_daily_upload_slots(platform):continue
         owned=scheduled_upload_recovery_source_ids(platform)
         lock,records=(youtube_uploads_lock,youtube_uploads) if platform=='youtube' else (tiktok_uploads_lock,tiktok_uploads)
         with lock:
@@ -28531,7 +28653,7 @@ def queue_missing_scheduled_uploads_once() -> dict[str, int]:
                     or job.status!='completed' or not job.clips or job.request.publication_review_required
                     or job.request.review_only or job.request.scheduled_news_hot):continue
             eligible=best_automatic_upload_clip_urls(job,1,allow_audited_automation=True,
-                require_youtube_fyp_target=True,require_numeric_fyp_score=True)
+                require_youtube_fyp_target=platform=='youtube',require_numeric_fyp_score=platform=='youtube')
             urls=[url for url in eligible if (job.id,url) not in attempted]
             urls=pending_completed_job_upload_urls(job,urls,platform=platform)
             if not urls:continue
@@ -28539,12 +28661,14 @@ def queue_missing_scheduled_uploads_once() -> dict[str, int]:
                 if platform=='youtube':
                     require_youtube_ready()
                     with youtube_upload_creation_lock:
+                        require_auto_viral_daily_upload_slot('youtube')
                         uploads=create_youtube_upload_batch_records(job.id,YouTubeBatchUploadRequest(
                             clip_urls=urls,visibility=youtube_default_visibility()))
                         queue_youtube_upload_jobs(uploads)
                 else:
                     require_tiktok_ready()
                     with tiktok_upload_creation_lock:
+                        require_auto_viral_daily_upload_slot('tiktok')
                         uploads=create_tiktok_upload_batch_records(job.id,TikTokBatchUploadRequest(clip_urls=urls))
                         queue_tiktok_upload_jobs(uploads)
                 counts[platform]+=sum(item.status=='queued' for item in uploads)
@@ -28614,8 +28738,8 @@ def queue_scheduled_upload_recoveries_once() -> dict[str, int]:
     if not auto_viral_schedule_enabled():
         return counts
     errors: dict[str, str] = {}
-    for platform, recover in (('youtube', queue_youtube_draft_recoveries_once),
-                              ('tiktok', queue_retryable_tiktok_uploads_once)):
+    for platform, recover in (('tiktok', queue_retryable_tiktok_uploads_once),
+                              ('youtube', queue_youtube_draft_recoveries_once)):
         requested = env_bool(f'AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_{platform.upper()}', False)
         if platform == 'youtube':
             requested = requested or env_bool('AUTO_VIRAL_SCHEDULE_PAIRED_LONG_AUTO_PUBLIC', False)
@@ -28650,6 +28774,7 @@ def auto_viral_scheduler_loop() -> None:
                 with auto_viral_scheduler_lock:
                     auto_viral_scheduler_health.update(last_tick_at=now.isoformat(), phase="checking")
                 queue_scheduled_upload_recoveries_once()
+                reconcile_split_cron_deliveries_once()
                 reconcile_stalled_scheduled_upload_runs(now)
                 cleanup_recovered_source_jobs_once()
                 cleanup_rejected_source_jobs_once()

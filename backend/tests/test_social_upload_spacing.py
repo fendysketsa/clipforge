@@ -33,7 +33,7 @@ def test_two_platform_workers_never_run_browser_uploads_concurrently(monkeypatch
     api.youtube_uploads['yt']=row('yt',status='queued')
     api.tiktok_uploads['tt']=NS(id='tt',status='queued',logs=[],attention_archived_at=None)
     entered=threading.Event();release=threading.Event();second=threading.Event()
-    monkeypatch.setattr(api,'social_upload_cooldown_remaining',lambda:0)
+    monkeypatch.setattr(api,'social_upload_cooldown_remaining',lambda **kwargs:0)
     def first(_):
         entered.set();assert release.wait(2)
     monkeypatch.setattr(api,'run_youtube_upload',first)
@@ -51,7 +51,7 @@ def test_cooldown_wait_releases_the_shared_browser_turn(monkeypatch):
     api.youtube_uploads['yt']=row('yt',status='queued')
     monkeypatch.setattr(api,'save_youtube_uploads_unlocked',lambda:None)
     values=iter([5,0,0])
-    monkeypatch.setattr(api,'social_upload_cooldown_remaining',lambda:next(values,0))
+    monkeypatch.setattr(api,'social_upload_cooldown_remaining',lambda **kwargs:next(values,0))
     observed=[]
     monkeypatch.setattr(api.time,'sleep',lambda _:observed.append(api.social_upload_execution_lock.locked()))
     ran=[]
@@ -63,7 +63,7 @@ def test_cooldown_wait_releases_the_shared_browser_turn(monkeypatch):
 
 def test_cancelled_or_deleted_queue_entry_never_starts_after_cooldown(monkeypatch):
     api.youtube_uploads['yt']=row('yt',status='queued')
-    monkeypatch.setattr(api,'social_upload_cooldown_remaining',lambda:30)
+    monkeypatch.setattr(api,'social_upload_cooldown_remaining',lambda **kwargs:30)
     monkeypatch.setattr(api,'save_youtube_uploads_unlocked',lambda:None)
     monkeypatch.setattr(api.time,'sleep',lambda _:api.youtube_uploads.pop('yt',None))
     monkeypatch.setattr(api,'run_youtube_upload',lambda _:pytest.fail('Deleted entry executed'))
@@ -98,6 +98,21 @@ def test_failed_upload_releases_turn_for_other_platform():
         with api.social_upload_turn():raise RuntimeError('browser disconnected')
     with api.social_upload_turn():assert len(api.social_upload_waiting_turns)==1
     assert not api.social_upload_waiting_turns
+
+
+def test_youtube_failure_cooldown_does_not_delay_tiktok(monkeypatch):
+    now=datetime.now(timezone.utc)
+    monkeypatch.setenv('SOCIAL_UPLOAD_FAILURE_GAP_SECONDS','90')
+    api.youtube_uploads['yt']=row(status='failed',finished=(now-timedelta(seconds=10)).isoformat())
+    api.tiktok_uploads['tt']=NS(id='tt',status='queued',logs=[],attention_archived_at=None,
+                               started_at=None,dry_run=False)
+    assert api.social_upload_cooldown_remaining(now,platform='youtube')==80
+    assert api.social_upload_cooldown_remaining(now,platform='tiktok')==0
+    monkeypatch.setattr(api.time,'sleep',lambda _:pytest.fail('TikTok is waiting for YouTube'))
+    calls=[]
+    monkeypatch.setattr(api,'run_tiktok_upload',calls.append)
+    api.execute_social_upload('tiktok','tt')
+    assert calls==['tt']
 
 
 class Post:

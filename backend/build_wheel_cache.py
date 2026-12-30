@@ -8,6 +8,13 @@ import shutil
 from urllib.parse import urlparse
 
 
+TRUSTED_WHEEL_HOSTS = frozenset({
+    'files.pythonhosted.org',
+    'download.pytorch.org',
+    'download-r2.pytorch.org',
+})
+
+
 def stage(source,destination):
     source=Path(source);destination=Path(destination)
     destination.mkdir(parents=True,exist_ok=True)
@@ -22,7 +29,7 @@ def stage(source,destination):
         name=row['filename'];digest=row['sha256'];url=urlparse(row['source_url'])
         if (Path(name).name!=name or not name.endswith('.whl') or
                 not re.fullmatch('[a-f0-9]{64}',digest) or url.scheme!='https' or
-                url.hostname!='files.pythonhosted.org' or url.username or url.password):
+                url.hostname not in TRUSTED_WHEEL_HOSTS or url.username or url.password):
             raise ValueError('Invalid preserved-wheel identity.')
         path=source/name
         if path.is_symlink() or not path.is_file():raise ValueError('Preserved wheel missing or symlinked.')

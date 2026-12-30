@@ -52,7 +52,7 @@ def test_cron_tick_runs_both_recoveries_while_generic_operator_is_off(cron,monke
     monkeypatch.setattr(api,'queue_youtube_draft_recoveries_once',recover('youtube'))
     monkeypatch.setattr(api,'queue_retryable_tiktok_uploads_once',recover('tiktok'))
     assert api.queue_scheduled_upload_recoveries_once()=={'youtube':1,'tiktok':1}
-    assert [platform for platform,ids in calls]==['youtube','tiktok']
+    assert [platform for platform,ids in calls]==['tiktok','youtube']
     assert all(ids=={'scheduled-short','scheduled-repair','scheduled-long'} for _,ids in calls)
     state=api.auto_viral_upload_recovery_status
     assert state['last_tick_at'] and state['errors']=={} and state['queued']=={'youtube':1,'tiktok':1}

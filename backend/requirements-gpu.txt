@@ -1,4 +1,6 @@
 # Production backend: retain GPU transcription and its existing CPU fallback.
 -r requirements.txt
-nvidia-cublas-cu12>=12,<13; platform_system == "Linux" and platform_machine == "x86_64"
-nvidia-cudnn-cu12>=9,<10; platform_system == "Linux" and platform_machine == "x86_64"
+# Match the CUDA 12.8 runtime pinned by the isolated torch 2.8.0+cu128 worker so
+# both environments share the same verified wheels and GPU runtime generation.
+nvidia-cublas-cu12>=12.8.4.1,<12.8.5; platform_system == "Linux" and platform_machine == "x86_64"
+nvidia-cudnn-cu12>=9.10.2.21,<9.10.3; platform_system == "Linux" and platform_machine == "x86_64"

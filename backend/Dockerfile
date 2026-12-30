@@ -101,7 +101,11 @@ RUN --mount=type=cache,id=clipforge-pip,target=/root/.cache/pip,sharing=locked \
     && python /usr/local/bin/clipforge-build-wheel-cache.py /build-download-cache/.build-cache/wheels /tmp/verified-build-wheels \
     && python -m venv /opt/free-animation \
     && /opt/free-animation/bin/pip install --find-links=/tmp/verified-build-wheels --timeout 120 --retries 10 --upgrade pip==26.3 \
-    && /opt/free-animation/bin/pip install --index-url https://download.pytorch.org/whl/cu128 --find-links=/tmp/verified-build-wheels --timeout 120 --retries 10 --resume-retries 25 torch==2.8.0 torchvision==0.23.0 \
+    && torch_version=2.8.0 \
+    && torch_package="torch==$torch_version" \
+    && cached_torch="/tmp/verified-build-wheels/torch-${torch_version}+cu128-cp312-cp312-manylinux_2_28_x86_64.whl" \
+    && if [ -f "$cached_torch" ]; then torch_package="$cached_torch"; fi \
+    && /opt/free-animation/bin/pip install --index-url https://download.pytorch.org/whl/cu128 --find-links=/tmp/verified-build-wheels --timeout 120 --retries 10 --resume-retries 25 "$torch_package" torchvision==0.23.0 \
     && /opt/free-animation/bin/pip install --find-links=/tmp/verified-build-wheels --timeout 120 --retries 10 --resume-retries 25 -r /tmp/requirements-free-animation.txt \
     && /opt/free-animation/bin/pip check \
     && rm -rf /tmp/verified-build-wheels

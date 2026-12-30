@@ -33,10 +33,22 @@ def test_corrupt_payload_cannot_be_offered_to_pip(tmp_path):
     assert list((tmp_path/'stage').iterdir())==[]
 
 
+@pytest.mark.parametrize('source_url',[
+    'https://download.pytorch.org/whl/cu128/example.whl',
+    'https://download-r2.pytorch.org/whl/cu128/example.whl',
+])
+def test_official_pytorch_hosts_are_trusted_wheel_sources(tmp_path,source_url):
+    source,row,_=fixture(tmp_path);row['source_url']=source_url
+    (source/'manifest.json').write_text(json.dumps(dict(schema=1,wheels=[row])))
+    assert cache.stage(source,tmp_path/'stage')==1
+
+
 @pytest.mark.parametrize('change',[
     {'filename':'../outside.whl'},
     {'source_url':'https://untrusted.invalid/example.whl'},
     {'source_url':'https://attacker@files.pythonhosted.org/example.whl'},
+    {'source_url':'https://download.pytorch.org.attacker.invalid/example.whl'},
+    {'source_url':'http://download.pytorch.org/whl/cu128/example.whl'},
 ])
 def test_untrusted_manifest_cannot_escape_the_build_cache(tmp_path,change):
     source,row,_=fixture(tmp_path);row.update(change)

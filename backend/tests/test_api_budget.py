@@ -5513,7 +5513,7 @@ def test_paired_long_queues_short_platforms_before_long_render(monkeypatch):
     assert item["tiktok_uploads"][0]["id"] == "early-tiktok"
     assert item["status"] == "running"
     assert api.auto_viral_runs[run.id].processed[0]["long_job_id"] == "slow-long-job"
-    assert any("sambil Long Story dirender" in line for line in api.auto_viral_runs[run.id].logs)
+    assert any("tanpa menunggu platform lain" in line for line in api.auto_viral_runs[run.id].logs)
 
     with api.auto_viral_lock:
         api.auto_viral_runs.pop(run.id, None)
@@ -5948,11 +5948,13 @@ def test_deferred_upload_queues_youtube_and_tiktok_before_cleanup(monkeypatch):
         request=request,
     )
     youtube_queued = SimpleNamespace(
-        id="youtube-1", status="queued", title="YouTube", video_url=None, error=None
+        id="youtube-1", status="queued", title="YouTube", video_url=None,
+        upload_confirmed=False, dry_run=False, error=None,
     )
     youtube_done = SimpleNamespace(
         id="youtube-1",
         status="completed",
+        clip_url="/outputs/job-cross/short.mp4",
         title="YouTube",
         video_url="https://youtu.be/result",
         upload_confirmed=True,
@@ -5960,11 +5962,13 @@ def test_deferred_upload_queues_youtube_and_tiktok_before_cleanup(monkeypatch):
         error=None,
     )
     tiktok_queued = SimpleNamespace(
-        id="tiktok-1", status="queued", clip_name="TikTok", profile_url=None, error=None
+        id="tiktok-1", status="queued", clip_name="TikTok", profile_url=None,
+        upload_confirmed=False, dry_run=False, error=None,
     )
     tiktok_done = SimpleNamespace(
         id="tiktok-1",
         status="completed",
+        clip_url="/outputs/job-cross/short.mp4",
         clip_name="TikTok",
         profile_url="https://tiktok.com/@target",
         upload_confirmed=True,
@@ -5979,10 +5983,16 @@ def test_deferred_upload_queues_youtube_and_tiktok_before_cleanup(monkeypatch):
     monkeypatch.setattr(api, "save_auto_viral_runs_unlocked", lambda: None)
     monkeypatch.setattr(api, "create_youtube_upload_batch_records", lambda *_args, **_kwargs: [youtube_queued])
     monkeypatch.setattr(api, "create_tiktok_upload_batch_records", lambda *_args, **_kwargs: [tiktok_queued])
-    monkeypatch.setattr(api, "queue_youtube_upload_jobs", lambda jobs: queued.extend(job.id for job in jobs))
+    def queue_youtube(rows):
+        queued.extend(row.id for row in rows)
+        api.youtube_uploads[youtube_done.id] = youtube_done
+    monkeypatch.setattr(api, "queue_youtube_upload_jobs", queue_youtube)
     monkeypatch.setattr(api, "queue_tiktok_upload_jobs", lambda jobs: queued.extend(job.id for job in jobs))
-    monkeypatch.setattr(api, "wait_for_uploads", lambda _ids: [youtube_done])
-    monkeypatch.setattr(api, "wait_for_tiktok_uploads", lambda _ids: [tiktok_done])
+    monkeypatch.setattr(api, "wait_for_uploads", lambda _ids: pytest.fail("Crowd-out of the TikTok worker"))
+    def wait_tiktok(_ids):
+        api.tiktok_uploads[tiktok_done.id] = tiktok_done
+        return [tiktok_done]
+    monkeypatch.setattr(api, "wait_for_tiktok_uploads", wait_tiktok)
     monkeypatch.setattr(
         api,
         "cleanup_uploaded_auto_viral_job",
@@ -5995,7 +6005,7 @@ def test_deferred_upload_queues_youtube_and_tiktok_before_cleanup(monkeypatch):
         [{"job_id": "job-cross", "job_status": "completed", "status": "awaiting_upload"}],
     )
 
-    assert queued == ["youtube-1", "tiktok-1"]
+    assert queued == ["tiktok-1", "youtube-1"]
     assert processed[0]["youtube_uploads"][0]["status"] == "completed"
     assert processed[0]["tiktok_uploads"][0]["status"] == "completed"
     assert processed[0]["cleanup"] == "1 clip dihapus setelah upload terverifikasi"
@@ -6201,6 +6211,7 @@ def test_deferred_upload_queues_every_clipper_result_without_manual_click(monkey
         upload = SimpleNamespace(
             id=f"youtube-{job_id}",
             status="queued",
+            clip_url=f"/outputs/{job_id}/short.mp4",
             title=f"YouTube {job_id}",
             video_url=None,
             upload_confirmed=False,
@@ -6214,6 +6225,7 @@ def test_deferred_upload_queues_every_clipper_result_without_manual_click(monkey
         upload = SimpleNamespace(
             id=f"tiktok-{job_id}",
             status="queued",
+            clip_url=f"/outputs/{job_id}/short.mp4",
             clip_name=f"TikTok {job_id}",
             profile_url=None,
             upload_confirmed=False,
@@ -6240,6 +6252,7 @@ def test_deferred_upload_queues_every_clipper_result_without_manual_click(monkey
             upload.status = "completed"
             upload.profile_url = "https://www.tiktok.com/@target"
             upload.upload_confirmed = True
+            api.tiktok_uploads[upload_id] = upload
             finished.append(upload)
         return finished
 
@@ -6247,17 +6260,17 @@ def test_deferred_upload_queues_every_clipper_result_without_manual_click(monkey
     monkeypatch.setattr(api, "require_auto_viral_daily_upload_slot", lambda _platform: 7)
     monkeypatch.setattr(api, "create_youtube_upload_batch_records", make_youtube)
     monkeypatch.setattr(api, "create_tiktok_upload_batch_records", make_tiktok)
-    monkeypatch.setattr(
-        api,
-        "queue_youtube_upload_jobs",
-        lambda jobs: queued.extend(job.id for job in jobs),
-    )
+    def queue_youtube(rows):
+        ids = [row.id for row in rows]
+        queued.extend(ids)
+        api.youtube_uploads.update({row.id: row for row in finish_youtube(ids)})
+    monkeypatch.setattr(api, "queue_youtube_upload_jobs", queue_youtube)
     monkeypatch.setattr(
         api,
         "queue_tiktok_upload_jobs",
         lambda jobs: queued.extend(job.id for job in jobs),
     )
-    monkeypatch.setattr(api, "wait_for_uploads", finish_youtube)
+    monkeypatch.setattr(api, "wait_for_uploads", lambda _ids: pytest.fail("Cron must not wait for YouTube"))
     monkeypatch.setattr(api, "wait_for_tiktok_uploads", finish_tiktok)
     monkeypatch.setattr(
         api,
@@ -6268,12 +6281,12 @@ def test_deferred_upload_queues_every_clipper_result_without_manual_click(monkey
     result = api.upload_auto_viral_processed_jobs(run.id, request, processed)
 
     assert queued == [
-        "youtube-clipper-job-1",
         "tiktok-clipper-job-1",
-        "youtube-clipper-job-2",
+        "youtube-clipper-job-1",
         "tiktok-clipper-job-2",
-        "youtube-clipper-job-3",
+        "youtube-clipper-job-2",
         "tiktok-clipper-job-3",
+        "youtube-clipper-job-3",
     ]
     assert deleted == ["clipper-job-1", "clipper-job-2", "clipper-job-3"]
     assert all(item["status"] == "completed" for item in result)

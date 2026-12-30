@@ -99,18 +99,18 @@ def test_cron_selection_and_missing_local_model_are_explicit(configured,monkeypa
     assert status['local_only'] and status['automatic_fallback'] is None
 
 
-def test_strike_allows_original_short_without_tiktok_distribution(configured, monkeypatch):
+def test_youtube_strike_does_not_disable_separately_audited_original_on_tiktok(configured, monkeypatch):
     monkeypatch.setenv('CHANNEL_STRIKE_GUARD', 'true')
     monkeypatch.delenv('CHANNEL_STRIKE_EXPIRES_AT', raising=False)
     monkeypatch.setenv('AUTO_VIRAL_SCHEDULE_AUTO_UPLOAD_TIKTOK', 'true')
     private_plan = plan()
-    private_plan['lanes']['private_short'] = dict(remaining=2, used=0)
+    private_plan['lanes']['private_short'] = dict(remaining=0, used=2)
     monkeypatch.setattr(api, 'daily_cron_plan_status', lambda: private_plan)
     request = api.scheduled_cron_life_story_request()
     assert request.cron_original_story
     assert request.cron_daily_lane == 'private_short'
     assert (request.min_duration, request.max_duration) == (local_story.MIN_SECONDS, local_story.MAX_SECONDS)
-    assert not request.auto_upload_tiktok
+    assert request.auto_upload_tiktok
 
 
 def test_worker_flags_and_short_format_do_not_leak_into_manual_jobs(monkeypatch):
