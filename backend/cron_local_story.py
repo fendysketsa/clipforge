@@ -10,16 +10,25 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import time
 
 import facebook_production as production
 import facebook_stories as stories
+from cinematic import local_voice
 
 VERSION = 1
 MODEL = 'qwen3-vl:4b-instruct-q4_K_M'
 MODEL_LICENSE = 'https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/blob/main/LICENSE'
-VOICE_LICENSE = 'https://github.com/espeak-ng/espeak-ng/blob/master/COPYING'
-RIGHTS = f'Visual dan efek suara prosedural ClipForge; Ollama {MODEL} Apache-2.0; narasi lokal eSpeak NG bahasa Indonesia.'
+VOICE_PROVIDER = local_voice.PROVIDER
+VOICE_LICENSE = f'{local_voice.REPOSITORY}@{local_voice.REVISION}'
+RIGHTS = (f'Visual kartun 2D prosedural ClipForge; Ollama {MODEL} Apache-2.0; '
+          f'narasi lokal Pocket TTS Indonesia {local_voice.REVISION[:12]}.')
+ENGINE = 'motlab_cinematic_2d'
+PLACEHOLDER_NAMES = frozenset({'actor', 'hero', 'partner', 'tokoh', 'nama', 'nama utama', 'nama kedua',
+                                'tokoh utama', 'tokoh kedua', 'pemeran utama', 'pemeran kedua',
+                                'actor hero', 'actor partner'})
+PLACEHOLDER_TEXT = re.compile(r'\bactor\s+(?:hero|partner)\b', re.I)
 GEOMETRY = (1080, 1920)
 MIN_SECONDS, MAX_SECONDS = 26, 55
 ACTION_NAMES = ('observe', 'walk', 'talk', 'give', 'pick_up', 'put_down', 'point', 'work')
@@ -83,10 +92,17 @@ def installed_model(*, verify_license=False):
     return match['digest']
 
 
+def voice_assets_ready():
+    assets = Path(os.getenv('CLIPFORGE_CINEMATIC_VOICE_MODELS', '/opt/clipforge-cinematic-voice')).resolve()
+    python = Path(os.getenv('FREE_ANIMATION_PYTHON', sys.executable))
+    return all((assets / name).is_file() for name in local_voice.ASSETS) and python.is_file()
+
+
 def capabilities():
     from motlab_story_renderer import rendering_capabilities
     runtime = rendering_capabilities()
-    ready = all(shutil.which(name) for name in ('ffmpeg', 'ffprobe', 'espeak-ng')) and runtime['motlab_installed']
+    ready = (all(shutil.which(name) for name in ('ffmpeg', 'ffprobe')) and runtime['motlab_installed']
+             and voice_assets_ready())
     if not ready:
         return dict(ready=False, reason='waiting_for_local_renderer')
     if not resources_ready(min_kib=1_300_000):
@@ -153,8 +169,10 @@ def editorial_payload(topic, recent=(), correction=None):
         'Gunakan kalimat sederhana yang bisa ditunjukkan. Pilih satu benda yang bermakna dalam konflik dan hasil. '
         'Empat adegan. opening konflik 7-10 kata. context keadaan 15-20 kata yang menyebut waktu dan tempat. '
         'action keputusan yang mengubah benda 23-29 kata. ending akibat dan penutup 23-29 kata. '
-        'Total 68-88 kata dan kalimat utuh. Nama tokoh utama konsisten. '
-        'actor hero untuk nama utama atau partner untuk nama kedua. Dialogue adalah kutipan langsung persis '
+        'Total 68-88 kata dan kalimat utuh. Pilih dua nama orang Indonesia yang wajar, berbeda, dan masing-masing 3-16 huruf '
+        'untuk tokoh utama dan tokoh kedua. Jangan memakai kata actor, hero, partner, tokoh, atau nama sebagai nama orang. '
+        'Tulis nama itu persis di setiap narasi yang menyebut tokoh. Tulis setiap kalimat sekali saja dan jangan mengulang kalimat. '
+        'Field actor setiap adegan berisi hero untuk tokoh utama atau partner untuk tokoh kedua. Dialogue adalah kutipan langsung persis '
         'di narasi yang diucapkan actor itu, atau string kosong jika hanya narator. Isi cue dengan 1-5 kata dari narasi, '
         'persis frasa yang memicu gerakan (contoh motion pick_up dan cue mengambil buku). '
         'Sebut nama benda dalam adegan aksi. Hanya aksi ini tersedia: observe mengamati, walk berjalan, talk berbicara, '
@@ -204,11 +222,28 @@ def compile_plan(topic, identity, payload):
             raise ValueError(f'Nilai naskah {key} tidak valid.')
     if payload['name'].casefold() == payload['partner'].casefold():
         raise ValueError('Nama kedua tokoh harus berbeda.')
+    if any(payload[role].strip().casefold() in PLACEHOLDER_NAMES
+           or PLACEHOLDER_TEXT.search(payload[role]) for role in ('name', 'partner')):
+        raise ValueError('Nama tokoh tidak boleh memakai label kosong seperti actor hero atau actor partner.')
     raw_scenes = payload['scenes']
     if any(not isinstance(beat, dict) or not isinstance(beat.get('narration'), str)
            or DENIED.search(beat['narration']) for beat in raw_scenes):
         raise ValueError('Narasi adegan belum valid.')
     lines = [beat['narration'].strip() for beat in raw_scenes]
+    script_fields = [payload[key] for key in ('title', 'caption', 'name', 'partner', 'meaning')]
+    script_fields += lines + [str(beat.get(key) or '') for beat in raw_scenes
+                              for key in ('outcome', 'cue', 'dialogue')]
+    if PLACEHOLDER_TEXT.search(' '.join(script_fields)):
+        raise ValueError('Naskah masih memuat label kosong actor hero atau actor partner.')
+    sentences = [part.strip().casefold()
+                 for line in lines for part in re.split(r'(?<=[.!?…])\s+', line.strip()) if part.strip()]
+    if len(sentences) != len(set(sentences)):
+        raise ValueError('Narasi mengulang kalimat yang sama.')
+    spoken_names = ' '.join(lines)
+    if not spoken_has(spoken_names, (payload['name'],)) or not spoken_has(spoken_names, (payload['partner'],)):
+        raise ValueError('Narasi wajib menyebut nama kedua tokoh.')
+    if any(PLACEHOLDER_TEXT.search(str(beat.get('dialogue') or '')) for beat in raw_scenes):
+        raise ValueError('Dialog masih memuat label kosong actor hero atau actor partner.')
     has_place, has_time = spoken_has(lines[1], LOCATIONS[setting]), spoken_has(lines[1], TIMES[time_of_day])
     if (not has_place and any(spoken_has(lines[1], names) for names in LOCATIONS.values())
             or not has_time and any(spoken_has(lines[1], names) for names in TIMES.values())):
@@ -329,12 +364,12 @@ def compile_plan(topic, identity, payload):
                scene['object']['from_y'] != scene['object']['to_y'] for scene in scenes):
         raise ValueError('Cerita membutuhkan interaksi properti yang menghasilkan perubahan terlihat.')
     source = stories.plan(identity, 'reel', topic=topic, style='cerita_orisinal')
-    contract = dict(version=production.VERSION, topic=source['custom_topic'], engine='motlab', visual_style='authored_3d_cartoon',
+    contract = dict(version=production.VERSION, topic=source['custom_topic'], engine='motlab', visual_style='authored_2d_cartoon',
                     analysis=dict(category='moral_story', structure='story', meaning=payload['meaning'],
                                   message=payload['meaning'], audience='Penonton umum'), characters=cast, scenes=scenes)
     result = production.assemble(source, dict(title=payload['title'], caption=payload['caption'], narration=lines,
         panels=source['story']['panels'], production=contract))
-    result['narration_provider'] = 'espeak_ng_local_id'
+    result['narration_provider'] = VOICE_PROVIDER
     return result
 
 
