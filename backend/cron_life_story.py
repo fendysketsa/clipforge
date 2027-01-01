@@ -224,12 +224,12 @@ def preflight(sidecar: dict, expected_script: str | None = None, *, recovery=Fal
         duration = 0
     local = section('local_production')
     if local:
-        from cron_local_story import MIN_SECONDS, MAX_SECONDS, MODEL
+        from cron_local_story import ENGINE, MIN_SECONDS, MAX_SECONDS, MODEL
         provider = local.get('provider')
         if (local.get('version') != 1 or provider not in {'ollama_loopback','clipforge_local_episode'}
                 or (provider == 'ollama_loopback' and local.get('model') != MODEL)
                 or local.get('external_providers_used') is not False
-                or section('video_generation').get('engine') != 'motlab_cinematic_3d'
+                or section('video_generation').get('engine') not in {'motlab_cinematic_3d', ENGINE}
                 or local.get('visual_review', {}).get('passed') is not True
                 or local.get('visual_review', {}).get('method') not in {
                     'decoded_frames_and_planned_contacts','decoded_frames_and_local_vision'}
@@ -237,7 +237,8 @@ def preflight(sidecar: dict, expected_script: str | None = None, *, recovery=Fal
                 or local.get('media_sha256') != section('final_qc').get('media_sha256')):
             return 'Bukti produksi lokal dan QC visual cerita cron belum sah.'
         if ('character_motion' in local
-                or section('narration_quality').get('timestamps') == 'measured_phrase_and_pcm_phonemes'):
+                or section('narration_quality').get('timestamps') in {
+                    'measured_phrase_and_pcm_phonemes', 'measured_phrase_and_word_timings'}):
             from local_character_motion import VERSION as MOTION_VERSION
             motion = local.get('character_motion')
             if (not isinstance(motion, dict) or motion.get('version') != MOTION_VERSION

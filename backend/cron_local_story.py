@@ -431,37 +431,48 @@ def voice(stages, folder, progress, *, scenes):
     from types import SimpleNamespace
     import numpy as np
     from cinematic.audio import RATE, _write_wav
-    from local_character_motion import FPS, LocalSpeech, mouth_frames, split_speakers
+    from cinematic.local_voice import PocketFilmSpeech
+    from film_neural_voice import articulation_events
+    from local_character_motion import FPS, mouth_frames, split_speakers
 
     samples_per_frame = RATE // FPS
+    turns = []
+    for stage, scene in zip(stages, scenes, strict=True):
+        parts = []
+        for speaker, sentence in split_speakers(stage['text'], scene.get('dialogue', [])):
+            for phrase in phrase_parts(sentence, scene['direction']['action_cue']):
+                if re.search(r'\w', phrase):
+                    parts.append((speaker, phrase))
+        turns.append(parts)
+    lines = list(dict.fromkeys(line for parts in turns for line in parts))
+    seed = int.from_bytes(hashlib.sha256(' '.join(text for _, text in lines).encode()).digest()[:8], 'little')
+    speech = PocketFilmSpeech(lines, seed, lambda: None, folder=folder, timeout=1200)
     cursor = 0
     segments, chunks = [], []
-    with LocalSpeech() as synth:
-        for index, (stage, scene) in enumerate(zip(stages, scenes, strict=True)):
-            progress(14+index*5, 'voice', f'Menyinkronkan narasi dan fonem adegan {index+1}/4')
-            stage['start'] = cursor/RATE
-            stage['speech_frames'] = []
-            for speaker, sentence in split_speakers(stage['text'], scene.get('dialogue', [])):
-                for phrase in phrase_parts(sentence, scene['direction']['action_cue']):
-                    if not re.search(r'\w', phrase):
-                        continue
-                    pcm, phones = synth.speak(phrase, speaker)
-                    audible = np.flatnonzero(np.abs(pcm) >= .007)
-                    if not len(audible):
-                        raise ValueError('Narasi offline kosong.')
-                    offset = max(0, audible[0]-synth.sample_rate//14)
-                    pcm = pcm[offset:audible[-1]+synth.sample_rate//10]
-                    ratio = RATE/synth.sample_rate
-                    samples = np.interp(np.arange(round(len(pcm)*ratio))/ratio, np.arange(len(pcm)), pcm)
-                    frames = ceil(max(.83*RATE, len(samples)+RATE//8)/samples_per_frame)
-                    segment = np.zeros(frames*samples_per_frame, dtype=np.float32)
-                    segment[:len(samples)] = samples
-                    offset_phones = [(at-offset/synth.sample_rate, shape) for at,shape in phones]
-                    stage['speech_frames'].extend(mouth_frames(segment, RATE, offset_phones, speaker))
-                    chunks.append(segment)
-                    segments.append(SimpleNamespace(start=cursor/RATE, end=(cursor+len(segment))/RATE, text=phrase))
-                    cursor += len(segment)
-            stage['end'] = cursor/RATE
+    for index, parts in enumerate(turns):
+        stage = stages[index]
+        progress(14+index*5, 'voice', f'Menyinkronkan narasi dan kata adegan {index+1}/4')
+        stage['start'] = cursor/RATE
+        stage['speech_frames'] = []
+        for speaker, phrase in parts:
+            pcm, words = speech.speak(phrase, speaker)
+            audible = np.flatnonzero(np.abs(pcm) >= .007)
+            if not len(audible):
+                raise ValueError('Narasi offline kosong.')
+            offset = max(0, audible[0]-speech.sample_rate//14)
+            pcm = pcm[offset:audible[-1]+speech.sample_rate//10]
+            ratio = RATE/speech.sample_rate
+            samples = np.interp(np.arange(round(len(pcm)*ratio))/ratio, np.arange(len(pcm)), pcm)
+            frames = ceil(max(.83*RATE, len(samples)+RATE//8)/samples_per_frame)
+            segment = np.zeros(frames*samples_per_frame, dtype=np.float32)
+            segment[:len(samples)] = samples
+            trim = offset/speech.sample_rate
+            events = [(at-trim, shape) for at,shape in articulation_events(words)]
+            stage['speech_frames'].extend(mouth_frames(segment, RATE, events, speaker))
+            chunks.append(segment)
+            segments.append(SimpleNamespace(start=cursor/RATE, end=(cursor+len(segment))/RATE, text=phrase))
+            cursor += len(segment)
+        stage['end'] = cursor/RATE
     length = cursor/RATE
     if not MIN_SECONDS <= length <= MAX_SECONDS:
         raise ValueError(f'Narasi terukur {length:.1f} detik di luar jatah {MIN_SECONDS}–{MAX_SECONDS} detik.')
@@ -663,14 +674,14 @@ def render(script: str, root: Path, progress):
     length=master['video_seconds']
     sidecar=dict(title=plan['title'], text=' '.join(s['text'] for s in plan['stages']), start=0, end=length, duration=length,
                  output_duration_seconds=length, aspect_ratio='9:16', narrative_arc_complete=True,
-                 reason='Kartun sinematik 3D orisinal dengan kamera berlapis, volume bercahaya, dan karakter yang bergerak sesuai narasi.',
+                 reason='Kartun animasi 2D orisinal dengan kamera berlapis dan karakter yang bergerak sesuai narasi.',
                  final_qc=dict(master, resolution='1080x1920', fps=30),
                  render_quality_qc=provenance['render_quality_qc'],
-                 narration_quality=dict(passed=True, provider='espeak_ng_local_id', timestamps='measured_phrase_and_pcm_phonemes'),
+                 narration_quality=dict(passed=True, provider=VOICE_PROVIDER, timestamps='measured_phrase_and_word_timings'),
                  cold_open_contract=dict(quality_gate_passed=review['passed'] and contact['passed']),
                  dynamic_captions=dict(presentation='stable_phrase_no_active_word_flicker'),
                  rights=dict(third_party_video_used=False, third_party_music_used=False, source_voice_cloned=False),
-                 video_generation=dict(subject_motion_enabled=True, engine='motlab_cinematic_3d'),
+                 video_generation=dict(subject_motion_enabled=True, engine=ENGINE),
                  local_production=dict(metadata, media_sha256=master['media_sha256'], visual_review=review,
                                        contacts=contact, character_motion=character_motion, scene_cache=stamp['scene_cache'],
                                        elapsed_seconds=round(elapsed,2),
@@ -678,9 +689,9 @@ def render(script: str, root: Path, progress):
                  asset_license_ledger=dict(complete=True, manual_document_review_required_before_publication=True,
                      entries=[dict(asset_class='script', provider=provider,
                                    proof_reference=metadata.get('model_license') or 'Episode orisinal ClipForge'),
-                              dict(asset_class='voice', provider='espeak_ng_local_id', proof_reference=VOICE_LICENSE),
-                              dict(asset_class='visuals_and_foley', provider='clipforge_procedural_3d',
-                                   proof_reference='Original repository-authored 3D geometry, lighting and synthesized foley.')]))
+                              dict(asset_class='voice', provider=VOICE_PROVIDER, proof_reference=VOICE_LICENSE),
+                              dict(asset_class='visuals_and_foley', provider='clipforge_procedural_2d',
+                                   proof_reference='Original repository-authored 2D vector geometry and synthesized foley.')]))
     clip_dir.mkdir(parents=True,exist_ok=True)
     new_media = work/'clip_01_cron_life_story.mp4'
     staged = clip_dir/'.cron-final.tmp'

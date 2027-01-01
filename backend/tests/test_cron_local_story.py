@@ -28,7 +28,7 @@ def draft():
 def test_model_plans_the_story_and_renderer_owns_the_geometry():
     plan = local.compile_plan('Dua panitia menukar kotak sebelum acara warga.', 'job-example', draft())
     scenes = plan['production']['scenes']
-    assert len(scenes) == 4 and plan['narration_provider'] == 'espeak_ng_local_id'
+    assert len(scenes) == 4 and plan['narration_provider'] == local.VOICE_PROVIDER
     assert scenes[2]['object']['to_x'] == scenes[3]['object']['from_x']
     assert scenes[2]['end_state'] == scenes[3]['initial_state']
     assert [scene['camera'] for scene in scenes] == ['wide', 'medium', 'medium', 'close']
@@ -43,6 +43,35 @@ def test_engine_rejects_missing_context_and_unstaged_object():
     raw['prop'] = 'phone'
     with pytest.raises(ValueError, match='properti'):
         local.compile_plan('Dua panitia menukar kotak sebelum acara warga.', 'job', raw)
+
+
+def test_voice_uses_pocket_speech_and_word_timed_mouth_frames(monkeypatch, tmp_path):
+    import numpy as np
+    from types import SimpleNamespace
+
+    from cinematic import local_voice
+
+    class Speech:
+        sample_rate = local_voice.RATE
+
+        def __init__(self, lines, seed, cancel, **kwargs):
+            assert lines and all(speaker and isinstance(text, str) for speaker, text in lines)
+
+        def speak(self, text, speaker):
+            pcm = np.zeros(self.sample_rate * 7, dtype=np.float32)
+            pcm[1000:-1000] = .2
+            words = [SimpleNamespace(text=word, start=.1 + i * .35, end=.1 + (i + 1) * .35)
+                     for i, word in enumerate(text.split())]
+            return pcm, words
+
+    monkeypatch.setattr(local_voice, 'PocketFilmSpeech', Speech)
+    narration = 'Raka berkata halo kepada semua yang hadir di ruangan.'
+    stages = [dict(text=narration) for _ in range(4)]
+    scenes = [dict(dialogue=[dict(speaker=1, text=narration)], direction=dict(action_cue='')) for _ in range(4)]
+    track, segments, length = local.voice(stages, tmp_path, lambda *args: None, scenes=scenes)
+    assert track.is_file() and segments and local.MIN_SECONDS <= length <= local.MAX_SECONDS
+    assert all(len(stage['speech_frames']) and
+               len({tuple(row[1:]) for row in stage['speech_frames']}) >= 3 for stage in stages)
 
 
 def test_phrase_split_preserves_the_director_action_cue():
