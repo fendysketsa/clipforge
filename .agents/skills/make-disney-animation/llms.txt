@@ -1,0 +1,8 @@
+# make-disney-animation
+
+> AI agent skill for cinematic procedural 3D/2D animation (Disney 12 Principles, Blender EEVEE/Cycles PBR look-dev, volumetric lighting, and 7-stem stereo sound design) in Blender + Remotion.
+
+## Plain-Text Resources (No Clone Needed)
+- Full Skill (SKILL.md): https://marcelinobudiman.github.io/make-disney-animation/SKILL.md
+- Raw GitHub SKILL.md: https://raw.githubusercontent.com/MarcelinoBudiman/make-disney-animation/main/SKILL.md
+- GitHub Repository: https://github.com/MarcelinoBudiman/make-disney-animation

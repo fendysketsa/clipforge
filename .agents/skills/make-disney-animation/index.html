@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>make-disney-animation</title>
+  <meta name="description" content="AI agent skill for cinematic procedural 3D/2D animation (Disney&#x27;s 12 Principles, Blender PBR look-dev, volumetric fog &amp; bloom, and 7-stem stereo sound design). Zero clone required." />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0f172a;
+      --accent-hover: #334155;
+      --code-bg: #0f172a;
+      --code-text: #f8fafc;
+      --link: #0369a1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+    header {
+      margin-bottom: 28px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.75rem, 3vw, 2.25rem);
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    h2 {
+      margin: 0 0 4px;
+      font-size: 1.15rem;
+    }
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn.primary:hover { background: var(--accent-hover); }
+    pre {
+      margin: 0;
+      padding: 16px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .install-cmd {
+      padding: 12px 14px;
+      font-size: 0.82rem;
+    }
+    .note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    a { color: var(--link); }
+    footer {
+      margin-top: 36px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>make-disney-animation</h1>
+      <p class="subtitle">AI agent skill for cinematic procedural 3D/2D animation (Disney&#x27;s 12 Principles, Blender PBR look-dev, volumetric fog &amp; bloom, and 7-stem stereo sound design). Zero clone required.</p>
+      <div class="links">
+        <a class="btn" href="./SKILL.md">Direct SKILL.md</a>
+        <a class="btn" href="./llms.txt">llms.txt</a>
+        <a class="btn" href="https://raw.githubusercontent.com/MarcelinoBudiman/make-disney-animation/main/SKILL.md">raw.githubusercontent.com</a>
+        <a class="btn" href="https://github.com/MarcelinoBudiman/make-disney-animation">GitHub Repo</a>
+        
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Quick Install (No Clone Required)</h2>
+          <p class="desc">Works directly in Claude Code, Cursor, Antigravity, Codex, and Windsurf.</p>
+        </div>
+        <button class="btn" type="button" data-copy="install-code">Copy command</button>
+      </div>
+      <pre class="install-cmd"><code id="install-code">mkdir -p ~/.agents/skills/make-disney-animation &amp;&amp; curl -fsSL https://raw.githubusercontent.com/MarcelinoBudiman/make-disney-animation/main/SKILL.md -o ~/.agents/skills/make-disney-animation/SKILL.md</code></pre>
+      <p class="note">Using Gemini, ChatGPT, or Claude web chat? Paste this page URL or the direct <code>SKILL.md</code> link above — no cloning required.</p>
+    </section>
+    
+    <section class="card" id="skill-md">
+      <div class="card-head">
+        <div>
+          <h2>Full Agent Skill (SKILL.md)</h2>
+          <p class="desc">Complete Blender + Remotion animation, look-dev, and sound design runbook.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="button" data-copy="skill-md-code">Copy</button>
+          <a class="btn" href="./SKILL.md">Raw text</a>
+        </div>
+      </div>
+      <pre><code id="skill-md-code">---
+name: make-disney-animation
+description: &gt;-
+  End-to-end procedural animation, Blender EEVEE/Cycles AAA look-dev, and
+  psychoacoustic sound engineering workflow applying Disney&#x27;s 12 Principles of
+  Animation, natural motion physics, non-slop art direction, and multi-stem
+  stereo sound design in Blender + Remotion (Three.js / SVG). Use when asked to
+  create high-FPS animations, creature/mech motion, explosive VFX sequences, or
+  synced cinematic soundscapes.
+---
+
+# Make Disney Animation &amp; AAA Look-Dev Runbook
+
+Use this runbook when building cinematic procedural animations — either in **Blender 5.x (EEVEE / Cycles Metal)** composited into Remotion for AAA game-level fidelity, or in **2D SVG / 3D Three.js WebGL** inside Remotion.
+
+## 1. Worldbuilding, Real Assets &amp; Art Direction (Zero AI Slop)
+- **Never fake AAA mechs/creatures with raw primitives:** Do not assemble hero sci-fi characters purely from untextured `BoxGeometry`/`SphereGeometry` when high-detail CC0 assets exist. Import a real PBR `.glb`/`.fbx` (with BaseColor, Metallic/Roughness, and Normal maps) and boost clearcoat (`Coat Weight: 0.72`) for wet cinematic specular sheen.
+- **Dense Instanced Environments (Zero Empty Voids):** Replace flat gradient backdrops with procedural instanced architecture receding deep into the frame (e.g., 10+ steel hangar arches, catwalks, warning bollards, cargo crates, overhead light bars, glowing portal bulkhead).
+- **Procedural Wet Floor Reflections:** Drive `Principled BSDF` roughness with a Noise + ColorRamp puddle mask (`0.025` mirror puddles mixed with `0.36` wet asphalt) plus `Coat Weight: 0.85` so overhead lights, mech silhouettes, and energy blasts reflect sharply.
+- **Volumetric Fog + Compositor Bloom + AgX Grading:**
+  - Fill the scene with a soft `Principled Volume` scatter box (`Density: 0.006–0.010`, `Anisotropy: 0.70`) so lights cast cinematic god-rays without washing out dark shadows.
+  - Enable Blender Compositor `Glare` (`FOG_GLOW`, threshold `1.05`, mix `0.18–0.22`).
+  - Use **`AgX - Punchy`** color management with slightly moody exposure (`-0.35` to `-0.45`) so emissive VFX pop cleanly.
+
+## 2. Pacing, Breathing Room &amp; The 12 Disney Principles
+Never rush from state to state. Structure sequences into distinct acts with **breathing idle holds (`1.0–2.0s`)** and **dramatic pauses**:
+- **Squash &amp; Stretch:** Preserve volume (`scaleX = scaleY = 1 / sqrt(scaleZ)` in Blender Z-up) on breathing, anticipation crouches, and recoil recovery.
+- **Anticipation + Trembling + Vacuum Pause:** Escalate tension with `60–140Hz` micro-tremors and inward particle suction, then hold a **`0.20–0.30s` breathless vacuum pause** right before release (compress energy core tightly).
+- **Axis-Safe Beam VFX &amp; Muzzle Lock:** Measure exact world-space cannon/emitter vertices before placing VFX. Rotate the VFX pivot matching character yaw, and **never scale a rotated cylinder&#x27;s length axis** (`scale = (r, r, 1.0)` when `rotation_euler.x = pi/2`) so energy beams start flush inside the barrel with zero backward overhang.
+- **Timing, Impact Flash &amp; Camera Recoil:**
+  - Use **2-frame clamped impact flashes** on major detonations (`[t0-0.01, t0, t0+0.05, t0+0.22] -&gt; [0, 0.65, 0.30, 0]`).
+  - Layer damped spring camera recoil shake and a subtle `4–5%` punch-zoom on climax blasts.
+- **Seamless Looping:** Match final frame camera orbit, subject pose, and lighting back to Frame 0 when building loops.
+
+## 3. Real-SFX + 7-Stem Psychoacoustic Sound Engineering (`48kHz` Stereo WAV)
+Do not rely solely on plain sine waves or white noise. **Layer real recorded royalty-free SFX** (CC0 / Mixkit explosions, plasma blasts, hydraulic robot servos) with synthesized psychoacoustic stems synced to exact timestamps:
+1. **Ambient Bed &amp; Pulse:** Low tonal drone (`40–65Hz`) + subtle rhythmic pulse ducked cleanly under voiceover.
+2. **Real Mechanical Micro-Foley:** Recorded hydraulic/servo whirs &amp; metallic clicks timed to armor reveals and limb arcs.
+3. **Organic Tension Riser:** Ascending capacitor whine (`420Hz -&gt; 2400Hz`) + real beam spool-up leading into peaks.
+4. **True Dead Silence Vacuum (`0.20–0.35s`):** Hard-gate ALL ambient beds and foley to zero right before climax detonation.
+5. **5-Layer Detonation Hit:** Sub-bass drop (`155Hz -&gt; 26Hz`) + real sub-boom WAV + real plasma explosion WAV + sharp laser snap + Skywalker-style metallic spring resonance ring tail.
+6. **Motion-Synced Wipe Whooshes:** Panned aerodynamic sweeps timed to every live wipe transition.
+7. **Resolution Seal:** Warm consonant chord chime on final end-card settle.
+- Master with soft-clip limiting (`tanh`) and clean headroom so spoken voiceover stays razor clear.
+
+## 4. Still-First Visual Gate &amp; Fast Multi-Pass Workflow
+1. **Model Lineup Gate:** When sourcing 3D assets, render fast `640×640` EEVEE thumbnails of candidates side-by-side and visually pick the strongest silhouette and PBR texture detail.
+2. **Still-First Visual QC (Mandatory):** Before rendering animated sequences, render full `1080×1920` key stills covering `Before`, `World`, `PBR`, and `Peak Blast`. Inspect pixel-by-pixel for barrel/muzzle alignment, fog washout, exposure contrast, and camera framing.
+3. **Synchronized Multi-Pass Wipe:** Render identical camera orbits &amp; timings across `before`, `world`, `pbr`, and `final` passes as H.264 MP4s (`-g 15 -movflags +faststart`), then composite live vertical wipe sliders, word-level kinetic captions, and SFX in Remotion.
+4. **Final Verification:** Verify rendered MP4 with `ffprobe` (`width`, `height`, `r_frame_rate`, `nb_frames`, `duration`) and inspect keyframes.
+</code></pre>
+    </section>
+
+    <footer>
+      MIT License &copy; 2026 <a href="https://github.com/MarcelinoBudiman">Marcelino Budiman</a>
+    </footer>
+  </main>
+  <script>
+    document.querySelectorAll('[data-copy]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.getAttribute('data-copy'));
+        if (!el) return;
+        navigator.clipboard.writeText(el.innerText).then(function () {
+          var orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(function () { btn.textContent = orig; }, 1500);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "make-disney-animation": {
+      "commit": "a5849d1e81d6542ef74370bb9e93b90a468025e0",
+      "computedHash": "91f30bdc06c0ff0209442c20c1d86f9e0cdb468a64138c4915986b6b65f02c50",
+      "skillPath": "SKILL.md",
+      "source": "MarcelinoBudiman/make-disney-animation",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
