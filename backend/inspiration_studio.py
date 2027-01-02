@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import threading
 from functools import partial
 from typing import Any, Callable
@@ -216,6 +217,13 @@ class ProjectStore:
         project = {**project, "updated_at": _now()}
         self._write(self._project_dir(project["id"]) / "project.json", project)
         return project
+
+    def delete(self, project_id: str) -> None:
+        with self._locked():
+            path = self._project_dir(project_id)
+            if not (path / "project.json").is_file():
+                raise ProjectNotFound("Project inspirasi tidak ditemukan.")
+            shutil.rmtree(path)
 
     def list(self) -> list[dict[str, Any]]:
         folder = self.root / "projects"

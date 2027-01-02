@@ -618,6 +618,18 @@ def create_router(root: Path, *, start_cron: bool = True) -> APIRouter:
         stages = stages_for_mode(mode)
         return enqueue(project_id, background, from_stage=request.stage, stages=stages, plan_only=request.plan_only)
 
+    @router.delete("/projects/{project_id}")
+    def delete_project(project_id: str) -> dict[str, str]:
+        _require_enabled(settings())
+        project = project_or_404(project_id)
+        running = project.get("status") in {"running", "queued"} or any(
+            state.get("status") == "running" for state in (project.get("stages") or {}).values()
+        )
+        if running:
+            raise HTTPException(409, "Batalkan project yang masih berjalan sebelum menghapusnya.")
+        store.delete(project_id)
+        return {"status": "ok", "removed_project": project_id}
+
     @router.post("/projects/{project_id}/stages/{stage}/retry", status_code=202)
     def retry_stage(project_id: str, stage: str, background: BackgroundTasks) -> dict[str, Any]:
         _require_enabled(settings())

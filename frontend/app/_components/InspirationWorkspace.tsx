@@ -12,6 +12,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { API_BASE } from "../../lib/apiClient";
 
@@ -320,6 +321,18 @@ export function InspirationWorkspace() {
       selectProject(created.id);
       setUrl("");
     }, "Project inspirasi dibuat.");
+  };
+
+  const deleteProject = (projectId: string) => {
+    if (!window.confirm("Hapus project ini beserta semua hasilnya? Tindakan ini tidak bisa dibatalkan.")) return;
+    void perform("delete", async () => {
+      await request(`/projects/${projectId}`, { method: "DELETE" });
+      if (selection.current === projectId) {
+        selection.current = "";
+        setSelectedId("");
+        setProject(null);
+      }
+    }, "Project dihapus.");
   };
 
   const runProject = (stage?: StageKey, planOnly = false) => {
@@ -646,6 +659,11 @@ export function InspirationWorkspace() {
                 disabled={Boolean(busy) || project.job?.cancel_requested}>
                 Batalkan
               </button>}
+              <button type="button" className="secondary" onClick={() => deleteProject(project.id)}
+                disabled={Boolean(busy) || active} title="Hapus project beserta semua hasilnya">
+                {busy === "delete" ? <Loader2 size={15} className="spin" /> : <Trash2 size={15} />}
+                Hapus
+              </button>
             </div>
           </div>
           <p className="projectUrl">{selectedLocalRender ? project.options.local_idea : project.source_url}</p>
