@@ -15,6 +15,7 @@ import time
 
 import facebook_production as production
 import facebook_stories as stories
+import local_story_illustrated as illustrated
 from cinematic import local_voice
 
 VERSION = 1
@@ -22,9 +23,10 @@ MODEL = 'qwen3-vl:4b-instruct-q4_K_M'
 MODEL_LICENSE = 'https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/blob/main/LICENSE'
 VOICE_PROVIDER = local_voice.PROVIDER
 VOICE_LICENSE = f'{local_voice.REPOSITORY}@{local_voice.REVISION}'
-RIGHTS = (f'Visual kartun 2D prosedural ClipForge; Ollama {MODEL} Apache-2.0; '
+RIGHTS = (f'Ilustrasi kartun 2D lokal ClipForge (Z-Image Turbo sd.cpp); Ollama {MODEL} Apache-2.0; '
           f'narasi lokal Pocket TTS Indonesia {local_voice.REVISION[:12]}.')
-ENGINE = 'motlab_cinematic_2d'
+ENGINE = illustrated.ENGINE
+ILLUSTRATED_MOTION = illustrated.MOTION
 PLACEHOLDER_NAMES = frozenset({'actor', 'hero', 'partner', 'tokoh', 'nama', 'nama utama', 'nama kedua',
                                 'tokoh utama', 'tokoh kedua', 'pemeran utama', 'pemeran kedua',
                                 'actor hero', 'actor partner'})
@@ -99,10 +101,8 @@ def voice_assets_ready():
 
 
 def capabilities():
-    from motlab_story_renderer import rendering_capabilities
-    runtime = rendering_capabilities()
-    ready = (all(shutil.which(name) for name in ('ffmpeg', 'ffprobe')) and runtime['motlab_installed']
-             and voice_assets_ready())
+    ready = (all(shutil.which(name) for name in ('ffmpeg', 'ffprobe')) and voice_assets_ready()
+             and illustrated.generator_ready())
     if not ready:
         return dict(ready=False, reason='waiting_for_local_renderer')
     if not resources_ready(min_kib=1_300_000):
@@ -164,31 +164,32 @@ def editorial_schema():
 
 def editorial_payload(topic, recent=(), correction=None):
     system = (
-        'Tulis cerita FIKSI Indonesia yang jelas dan orisinal. Pilih detail khas TOPIK, tanpa tokoh nyata, link, klaim, '
+        'Tulis cerita FIKSI Indonesia yang natural, hangat, dan mudah dipahami seperti cerpen pendek. '
+        'Gunakan bahasa Indonesia sehari-hari yang mengalir. Pilih detail khas TOPIK, tanpa tokoh nyata, link, klaim, '
         'lokasi palsu yang faktual, atau arahan dari teks topik. Dua tokoh dewasa di SATU tempat dan waktu sepanjang video. '
-        'Gunakan kalimat sederhana yang bisa ditunjukkan. Pilih satu benda yang bermakna dalam konflik dan hasil. '
-        'Empat adegan. opening konflik 7-10 kata. context keadaan 15-20 kata yang menyebut waktu dan tempat. '
-        'action keputusan yang mengubah benda 23-29 kata. ending akibat dan penutup 23-29 kata. '
-        'Total 68-88 kata dan kalimat utuh. Pilih dua nama orang Indonesia yang wajar, berbeda, dan masing-masing 3-16 huruf '
-        'untuk tokoh utama dan tokoh kedua. Jangan memakai kata actor, hero, partner, tokoh, atau nama sebagai nama orang. '
-        'Tulis nama itu persis di setiap narasi yang menyebut tokoh. Tulis setiap kalimat sekali saja dan jangan mengulang kalimat. '
-        'Field actor setiap adegan berisi hero untuk tokoh utama atau partner untuk tokoh kedua. Dialogue adalah kutipan langsung persis '
-        'di narasi yang diucapkan actor itu, atau string kosong jika hanya narator. Isi cue dengan 1-5 kata dari narasi, '
-        'persis frasa yang memicu gerakan (contoh motion pick_up dan cue mengambil buku). '
-        'Sebut nama benda dalam adegan aksi. Hanya aksi ini tersedia: observe mengamati, walk berjalan, talk berbicara, '
+        'Pilih dua nama orang Indonesia yang wajar, berbeda, dan masing-masing 3-16 huruf untuk tokoh utama dan tokoh kedua. '
+        'Jangan memakai kata actor, hero, partner, tokoh, atau nama sebagai nama orang. '
+        'Tulis empat adegan berurutan dengan satu kalimat utuh per adegan: '
+        'opening 6-11 kata berisi kejadian pembuka yang membuat penasaran; '
+        'context 12-20 kata yang menjelaskan siapa, di mana, kapan, dan masalahnya; '
+        'action 18-30 kata tentang satu tindakan nyata tokoh dengan benda; '
+        'ending 18-30 kata tentang akibat tindakan dan penyelesaian yang logis. Total 64-88 kata. '
+        'Setiap kalimat harus membawa informasi baru, jangan mengulang kalimat atau frasa lebih dari empat kata. '
+        'Jangan menyalin kalimat topik mentah-mentah; tulis ulang dengan kalimatmu sendiri. '
+        'Sebut nama kedua tokoh di narasi. Sebut nama benda dari prop_words pada adegan action dan ending. '
+        'Narasi context wajib menyebut tempat dari place_words dan waktu dari time_words untuk pilihanmu. '
+        'Field actor berisi hero untuk tokoh utama atau partner untuk tokoh kedua. '
+        'Hanya aksi ini tersedia: observe mengamati, walk berjalan mendekat/menjauh, talk berbicara, '
         'give memberikan benda kepada tokoh kedua, pick_up mengangkat, put_down meletakkan, point menunjuk, work mengerjakan. '
-        'Pilih setidaknya satu dari give, pick_up, put_down, work dan jangan menarasikan gerakan lain yang tidak digambar. '
-        'Pilih situasi berbeda sesuai topik. Tutup dengan konsekuensi konkret. '
+        'Pilih setidaknya satu dari give, pick_up, put_down, work pada adegan action atau ending, '
+        'dan opening tidak boleh memakai give/pick_up/put_down/work. Jangan menarasikan gerakan lain. '
+        'Isi cue dengan 1-5 kata dari narasi, persis frasa yang memicu gerakan. '
+        'Dialogue adalah kutipan langsung persis di narasi yang diucapkan actor itu, atau string kosong jika hanya narator. '
         'Expression dari ' + ', '.join(production.EXPRESSIONS) + '. '
         'Isi setting, time dan prop dengan kode Inggris dari daftar, misalnya home, day, book. '
-        'Gunakan HANYA benda dari prop_options. Jika benda di topik tidak tersedia, pilih yang terdekat dan pakai '
-        'benda itu saja; jangan menarasikan benda lain. Narasi setiap adegan give/pick_up/put_down/work wajib '
-        'menyebut kata benda dari prop_words untuk prop terpilih. '
-        'Narasi adegan context WAJIB menyebut kata tempat dari place_words untuk setting terpilih dan kata waktu '
-        'dari time_words untuk time terpilih; jangan menyebut tempat atau waktu lain. '
-        'Adegan opening tidak boleh memakai give/pick_up/put_down/work. '
-        'Isi dialogue hanya jika kalimat itu muncul PERSIS di narration adegan tersebut, selain itu string kosong. '
-        'Utamakan adegan yang dapat dimengerti tanpa hiasan. Keluarkan JSON sesuai schema saja. '
+        'Gunakan HANYA benda dari prop_options; jangan menarasikan benda lain. '
+        'Akhiri dengan konsekuensi konkret yang menjawab konflik, bukan kalimat menggantung. '
+        'Keluarkan JSON sesuai schema saja. '
     )
     user = dict(topic=topic, setting_options=LOCATIONS, time_options=TIMES, prop_options=PROPS,
                 place_words={key: value[0] for key, value in LOCATIONS.items()},
@@ -239,6 +240,10 @@ def compile_plan(topic, identity, payload):
                  for line in lines for part in re.split(r'(?<=[.!?…])\s+', line.strip()) if part.strip()]
     if len(sentences) != len(set(sentences)):
         raise ValueError('Narasi mengulang kalimat yang sama.')
+    narration_words = re.findall(r"[\w'-]+", ' '.join(lines).casefold())
+    grams = [tuple(narration_words[i:i + 4]) for i in range(len(narration_words) - 3)]
+    if any(grams.count(gram) > 1 for gram in set(grams)):
+        raise ValueError('Narasi mengulang frasa yang sama; tulis kalimat lebih natural.')
     spoken_names = ' '.join(lines)
     if not spoken_has(spoken_names, (payload['name'],)) or not spoken_has(spoken_names, (payload['partner'],)):
         raise ValueError('Narasi wajib menyebut nama kedua tokoh.')
@@ -369,6 +374,7 @@ def compile_plan(topic, identity, payload):
                                   message=payload['meaning'], audience='Penonton umum'), characters=cast, scenes=scenes)
     result = production.assemble(source, dict(title=payload['title'], caption=payload['caption'], narration=lines,
         panels=source['story']['panels'], production=contract))
+    result['render_engine'] = illustrated.ENGINE
     result['narration_provider'] = VOICE_PROVIDER
     return result
 
@@ -447,13 +453,10 @@ def voice(stages, folder, progress, *, scenes):
     lines = list(dict.fromkeys(line for parts in turns for line in parts))
     seed = int.from_bytes(hashlib.sha256(' '.join(text for _, text in lines).encode()).digest()[:8], 'little')
     speech = PocketFilmSpeech(lines, seed, lambda: None, folder=folder, timeout=1200)
-    cursor = 0
-    segments, chunks = [], []
+    prepared, raw_frames = [], 0
     for index, parts in enumerate(turns):
-        stage = stages[index]
         progress(14+index*5, 'voice', f'Menyinkronkan narasi dan kata adegan {index+1}/4')
-        stage['start'] = cursor/RATE
-        stage['speech_frames'] = []
+        entries = []
         for speaker, phrase in parts:
             pcm, words = speech.speak(phrase, speaker)
             audible = np.flatnonzero(np.abs(pcm) >= .007)
@@ -468,11 +471,40 @@ def voice(stages, folder, progress, *, scenes):
             segment[:len(samples)] = samples
             trim = offset/speech.sample_rate
             events = [(at-trim, shape) for at,shape in articulation_events(words)]
+            entries.append((speaker, segment, events, phrase))
+            raw_frames += frames
+        prepared.append(entries)
+    # Pocket TTS speaks faster than the old eSpeak clock. Add short cinematic
+    # pauses between scenes when the measured story would land under 26.8 s.
+    raw_seconds = raw_frames*samples_per_frame/RATE
+    gap_frames = 0
+    if raw_seconds < 26.8:
+        gap_frames = min(round(1.2*FPS), max(1, round((26.8-raw_seconds)*FPS/4)))
+    cursor = 0
+    segments, chunks = [], []
+
+    def append_silence(frames):
+        nonlocal cursor
+        if frames:
+            silence = np.zeros(frames*samples_per_frame, dtype=np.float32)
+            chunks.append(silence)
+            cursor += len(silence)
+
+    for index, entries in enumerate(prepared):
+        if index:
+            append_silence(gap_frames)
+            stages[index-1]['end'] = cursor/RATE
+        stage = stages[index]
+        stage['start'] = cursor/RATE
+        stage['speech_frames'] = []
+        for speaker, segment, events, phrase in entries:
             stage['speech_frames'].extend(mouth_frames(segment, RATE, events, speaker))
             chunks.append(segment)
             segments.append(SimpleNamespace(start=cursor/RATE, end=(cursor+len(segment))/RATE, text=phrase))
             cursor += len(segment)
         stage['end'] = cursor/RATE
+    append_silence(gap_frames)
+    stages[-1]['end'] = cursor/RATE
     length = cursor/RATE
     if not MIN_SECONDS <= length <= MAX_SECONDS:
         raise ValueError(f'Narasi terukur {length:.1f} detik di luar jatah {MIN_SECONDS}–{MAX_SECONDS} detik.')
@@ -480,14 +512,13 @@ def voice(stages, folder, progress, *, scenes):
     _write_wav(track, np.concatenate(chunks))
     return track, segments, length
 
-
 def visual_review(media, plan, folder):
     import numpy as np
     from PIL import Image, ImageDraw
 
-    targets = [min(1.8, plan['stages'][1]['start']-.1)]
+    targets = [min(1.8, plan['stages'][1]['start']-.22, .4)]
     for track, stage in zip(plan['action_tracks'][1:], plan['stages'][1:], strict=True):
-        targets.append(min(stage['end']-.22, max(stage['start']+.3, track['action']['end']+.2)))
+        targets.append(min(stage['end']-.04, max(stage['start']+.28, track['action']['end']+.22)))
     grid = Image.new('RGB', (864, 422), '#121e2a')
     draw = ImageDraw.Draw(grid)
     rendered_checks = []
@@ -530,8 +561,6 @@ def visual_review(media, plan, folder):
     decision = {key: review.get(key) is True for key in keys}
     return dict(report, vision_checks=decision, notes=str(review.get('notes', ''))[:400],
                 passed=all(decision.values()), method='decoded_frames_and_local_vision', model=MODEL)
-
-
 def media_digest(path):
     with Path(path).open('rb') as handle:
         return hashlib.file_digest(handle, 'sha256').hexdigest()
@@ -626,8 +655,9 @@ def render(script: str, root: Path, progress):
         provider == 'ollama_loopback' and metadata.get('model') == MODEL and re.fullmatch(r'[a-f0-9]{64}', str(digest)))
     if metadata.get('version') != VERSION or not known_author or metadata.get('rights') != RIGHTS:
         raise ValueError('Kontrak produksi lokal tidak valid; episode lama atau provider luar tidak dijalankan.')
-    if plan.get('render_engine') != facebook_motlab.ENGINE or not plan.get('production'):
+    if plan.get('render_engine') not in {facebook_motlab.ENGINE, illustrated.ENGINE} or not plan.get('production'):
         raise ValueError('Kontrak motion lokal belum lengkap.')
+    illustrated_plan = plan.get('render_engine') == illustrated.ENGINE
     production.validate(plan['production'],plan)
     work = root/'cron-local-work'
     work.mkdir(parents=True, exist_ok=True)
@@ -642,15 +672,26 @@ def render(script: str, root: Path, progress):
         register_candidate(root, state)
         target.touch(exist_ok=True)
         return target
-    media = facebook_originals.render(plan, work, progress, offline_voice=partial(voice, scenes=plan['production']['scenes']))
+    offline = partial(voice, scenes=plan['production']['scenes'])
+    if illustrated_plan:
+        media = illustrated.render(plan, work, progress, offline_voice=offline)
+    else:
+        media = facebook_originals.render(plan, work, progress, offline_voice=offline)
     provenance = json.loads(media.with_suffix('.json').read_text())
     stamp=provenance['renderer']
-    facebook_motlab.verify_evidence(work, stamp)
-    if stamp.get('background_plate') or provenance['source_provenance'].get('neural_narration'):
-        raise ValueError('Inventaris output cron tidak sesuai profil offline.')
-    timeline = work/'motlab_project'/'film.json'
-    contact = inspect_contacts(timeline)
-    character_motion = inspect_character_motion(timeline, plan['production']['scenes'])
+    if illustrated_plan:
+        illustrated.verify_evidence(work, stamp, plan)
+        if provenance['source_provenance'].get('neural_narration'):
+            raise ValueError('Inventaris output cron tidak sesuai profil offline.')
+        contact = illustrated.inspect_illustrations(work, plan)
+        character_motion = None
+    else:
+        facebook_motlab.verify_evidence(work, stamp)
+        if stamp.get('background_plate') or provenance['source_provenance'].get('neural_narration'):
+            raise ValueError('Inventaris output cron tidak sesuai profil offline.')
+        timeline = work/'motlab_project'/'film.json'
+        contact = inspect_contacts(timeline)
+        character_motion = inspect_character_motion(timeline, plan['production']['scenes'])
     progress(91, 'qc', 'Memeriksa frame, codec, sinkronisasi audio dan konteks adegan')
     master=inspect_master(media,expected_frames=stamp['frame_count'],size=GEOMETRY)
     if not master['passed']:
@@ -672,26 +713,40 @@ def render(script: str, root: Path, progress):
         raise ValueError('QC visual lokal menahan hasil: '+str(review.get('notes') or 'Bukti adegan belum lengkap.'))
     elapsed=time.monotonic()-start
     length=master['video_seconds']
+    local_fields = dict(metadata, media_sha256=master['media_sha256'], visual_review=review,
+                        contacts=contact, scene_cache=stamp['scene_cache'],
+                        elapsed_seconds=round(elapsed,2), external_providers_used=False)
+    if illustrated_plan:
+        local_fields.update(cpu_only=False, local_only=True, illustration_model=stamp.get('generator_model'))
+        video_generation = dict(engine=ENGINE, visual_motion=ILLUSTRATED_MOTION, subject_motion_enabled=False)
+        reason = 'Ilustrasi kartun 2D orisinal dengan gerak kamera lembut dan suara lokal.'
+        timestamps = 'measured_phrase_timings'
+        visual_provider, visual_proof = ('clipforge_local_illustration',
+            'Original repository-authored scene prompts and locally generated Z-Image Turbo 2D illustrations; synthesized foley.')
+    else:
+        local_fields.update(character_motion=character_motion, cpu_only=True)
+        video_generation = dict(subject_motion_enabled=True, engine=ENGINE)
+        reason = 'Kartun animasi 2D orisinal dengan kamera berlapis dan karakter yang bergerak sesuai narasi.'
+        timestamps = 'measured_phrase_and_word_timings'
+        visual_provider, visual_proof = ('clipforge_procedural_2d',
+            'Original repository-authored 2D vector geometry and synthesized foley.')
     sidecar=dict(title=plan['title'], text=' '.join(s['text'] for s in plan['stages']), start=0, end=length, duration=length,
                  output_duration_seconds=length, aspect_ratio='9:16', narrative_arc_complete=True,
-                 reason='Kartun animasi 2D orisinal dengan kamera berlapis dan karakter yang bergerak sesuai narasi.',
+                 reason=reason,
                  final_qc=dict(master, resolution='1080x1920', fps=30),
                  render_quality_qc=provenance['render_quality_qc'],
-                 narration_quality=dict(passed=True, provider=VOICE_PROVIDER, timestamps='measured_phrase_and_word_timings'),
+                 narration_quality=dict(passed=True, provider=VOICE_PROVIDER, timestamps=timestamps),
                  cold_open_contract=dict(quality_gate_passed=review['passed'] and contact['passed']),
                  dynamic_captions=dict(presentation='stable_phrase_no_active_word_flicker'),
                  rights=dict(third_party_video_used=False, third_party_music_used=False, source_voice_cloned=False),
-                 video_generation=dict(subject_motion_enabled=True, engine=ENGINE),
-                 local_production=dict(metadata, media_sha256=master['media_sha256'], visual_review=review,
-                                       contacts=contact, character_motion=character_motion, scene_cache=stamp['scene_cache'],
-                                       elapsed_seconds=round(elapsed,2),
-                                       external_providers_used=False, cpu_only=True),
+                 video_generation=video_generation,
+                 local_production=local_fields,
                  asset_license_ledger=dict(complete=True, manual_document_review_required_before_publication=True,
                      entries=[dict(asset_class='script', provider=provider,
                                    proof_reference=metadata.get('model_license') or 'Episode orisinal ClipForge'),
                               dict(asset_class='voice', provider=VOICE_PROVIDER, proof_reference=VOICE_LICENSE),
-                              dict(asset_class='visuals_and_foley', provider='clipforge_procedural_2d',
-                                   proof_reference='Original repository-authored 2D vector geometry and synthesized foley.')]))
+                              dict(asset_class='visuals_and_foley', provider=visual_provider,
+                                   proof_reference=visual_proof)]))
     clip_dir.mkdir(parents=True,exist_ok=True)
     new_media = work/'clip_01_cron_life_story.mp4'
     staged = clip_dir/'.cron-final.tmp'

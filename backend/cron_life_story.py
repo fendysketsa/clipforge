@@ -223,13 +223,14 @@ def preflight(sidecar: dict, expected_script: str | None = None, *, recovery=Fal
     except (TypeError, ValueError):
         duration = 0
     local = section('local_production')
+    from cron_local_story import ENGINE, ILLUSTRATED_MOTION
     if local:
-        from cron_local_story import ENGINE, MIN_SECONDS, MAX_SECONDS, MODEL
+        from cron_local_story import MIN_SECONDS, MAX_SECONDS, MODEL
         provider = local.get('provider')
         if (local.get('version') != 1 or provider not in {'ollama_loopback','clipforge_local_episode'}
                 or (provider == 'ollama_loopback' and local.get('model') != MODEL)
                 or local.get('external_providers_used') is not False
-                or section('video_generation').get('engine') not in {'motlab_cinematic_3d', ENGINE}
+                or section('video_generation').get('engine') not in {'motlab_cinematic_3d', 'motlab_cinematic_2d', ENGINE}
                 or local.get('visual_review', {}).get('passed') is not True
                 or local.get('visual_review', {}).get('method') not in {
                     'decoded_frames_and_planned_contacts','decoded_frames_and_local_vision'}
@@ -256,8 +257,11 @@ def preflight(sidecar: dict, expected_script: str | None = None, *, recovery=Fal
     ledger = section('asset_license_ledger')
     if ledger.get('complete') is not True:
         return 'Bukti izin provider gambar, suara dan musik cerita cron belum lengkap.'
+    generation = section('video_generation')
+    visual_motion_ok = (generation.get('subject_motion_enabled') is True
+        or (generation.get('engine') == ENGINE and generation.get('visual_motion') == ILLUSTRATED_MOTION))
     if (recovery or local) and (
-        section('video_generation').get('subject_motion_enabled') is not True
+        not visual_motion_ok
         or section('rights').get('third_party_video_used') is not False
         or (section('rights').get('third_party_music_used') is not False
             and str(section('rights').get('third_party_music_license') or '').casefold() not in {'cc0', 'cc0-1.0'})
@@ -281,13 +285,19 @@ def mark_render(path: Path, sidecar: dict, script: str, title: str) -> Path:
             if source.is_file():
                 shutil.copy2(source, target.with_name(target.stem + suffix))
     local_motion = bool(sidecar.get('local_production'))
+    from cron_local_story import ENGINE, ILLUSTRATED_MOTION
+    generation = sidecar.get('video_generation') if isinstance(sidecar.get('video_generation'), dict) else {}
+    illustrated = (generation.get('engine') == ENGINE
+        and generation.get('visual_motion') == ILLUSTRATED_MOTION)
     sidecar.update(title=title or sidecar.get('title'), output_format='portrait_short',
         cron_life_story=dict(version=VERSION, series=SERIES, fiction=True,
             owner_direction_sha256=hashlib.sha256(BRIEF.encode()).hexdigest(),
             script_sha256=hashlib.sha256(script.encode()).hexdigest(),
             source_media_reused=False, reference_used_for_structure_only=True,
-            motion_recipe='local_semantic_character_and_prop_motion' if local_motion else 'original_illustrated_scenes_with_camera',
-            subject_motion_claimed=local_motion))
+            motion_recipe=('original_local_illustrated_scenes_with_camera' if illustrated else
+                           'local_semantic_character_and_prop_motion' if local_motion else
+                           'original_illustrated_scenes_with_camera'),
+            subject_motion_claimed=local_motion and not illustrated))
     return target
 
 
